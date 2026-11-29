@@ -19,6 +19,7 @@ import ThinkPill from './composer/ThinkPill.js';
 import UsageMeter from './composer/UsageMeter.js';
 import ConversationMenu from './conversation/ConversationMenu.js';
 import ConversationView from './conversation/ConversationView.js';
+import BackgroundTaskArtifacts from './jobs/BackgroundTaskArtifacts.js';
 import ConversationJobsStrip from './jobs/ConversationJobsStrip.js';
 import PendingMessages from './pending/PendingMessages.js';
 import PlanPanel from './plan/PlanPanel.js';
@@ -86,6 +87,7 @@ export default class ChatMode {
     choiceChips: ReplyChoiceChips,
     voice: VoiceBridge, sender: TurnSender, hostTurns: HostTurns, stream: StreamView, events: ChatEventRouter, finisher: StreamFinisher,
     conversation: ConversationView, landing: LandingView, convMenu: ConversationMenu, jobsStrip: ConversationJobsStrip,
+    taskArtifacts: BackgroundTaskArtifacts,
     plan: PlanPanel, pending: PendingMessages,
     tasks: ScheduledTaskView, taskMenu: ScheduledTaskMenu, triggers: TriggerView, triggerMenu: TriggerMenu,
     triggerSections: TriggerSections,

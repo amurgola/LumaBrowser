@@ -10,7 +10,12 @@ live modules all call these methods, so their names are the contract
 
 ## Methods
 
-- `new HubService({ calendar, inbox, board, sync, inbound, openUrl, connections?, contexts?, summarizer?, focus?, contacts?, profiler?, reader?, opener?, now? })`:
+- `new HubService({ calendar, inbox, board, sync, inbound, openUrl, connections?, contexts?, summarizer?, focus?, contacts?, profiler?, reader?, opener?, people?, now? })`:
+  `people` is `{ affiliations, relations, detail, timeline }`
+  ([AffiliationService](contacts/AffiliationService.md),
+  [RelationService](contacts/RelationService.md),
+  [ContactDetail](contacts/ContactDetail.md),
+  [TimelineService](timeline/TimelineService.md)) for the People page;
   `connections` is `{ monitor, accounts, tabs }`; `contexts` a
   [ContextService](context/ContextService.md), `summarizer` an
   [ActivitySummarizer](summary/ActivitySummarizer.md), `focus` a
@@ -40,11 +45,13 @@ live modules all call these methods, so their names are the contract
   `ContextService.forItem`, or `null`), `lastNotification` and, with a
   contact service, `people`: the participants the Hub knows as contacts,
   `[{ participant, name, contactId, kind, role, about, homeContextName,
-  count, apps }]`, each found by `ContactService.lookup` over the item's app
-  and context (`_withPeople`, which shapes one with `_asParticipant`:
-  `homeContextName` is the name of the context the contact belongs to or
-  `null`, `count` its notifications over every way it appears, `apps` the
-  apps it has written through);
+  affiliations, toYou, count, apps }]`, each found by
+  `ContactService.lookup` over the item's app and context (`_withPeople`,
+  which shapes one with `_asParticipant`: `homeContextName` is the name of
+  the context the contact belongs to or `null`, `affiliations` its ties as
+  `[{ contextName, role, primary }]`, `toYou` what it is to the user from
+  its relations with `me` (`['boss', 'friend']`), `count` its notifications
+  over every way it appears, `apps` the apps it has written through);
   newest activity first), `getThread(id)`,
   `setThreadState(id, state, { snoozeUntil })` (`done` dismisses an item from
   the feed, `open` restores it; `reviewed` and `snoozed` are still accepted),
@@ -88,6 +95,21 @@ live modules all call these methods, so their names are the contract
   `_feedItem`). Answers `The browser is not available.` without an opener
   and `Activity item not found.` for an unknown id; the opener adds its
   own. The activity widget's `Open` calls it.
+- The People page (each throws `People are not available.` without the
+  `people` parts or the contact service):
+  `peopleIndex({ query? })` (`ContactDetail.index`), `personDetail(id)`
+  (`ContactDetail.person`), `contextDetail(id)` (`ContactDetail.context`
+  plus `summary`: the context's activity card `{ headline, summary,
+  needsYou, reason, source, updatedAt }` when the summariser made one, else
+  `null`; nothing is written for it), `contactTimeline(query)`
+  (`TimelineService.timeline`), `setAffiliation({ contactId, contextId,
+  role?, primary?, startsOn?, endsOn? })` (the context by id or name, as
+  `_contextIdOf` reads it) and `removeAffiliation(contactId, contextId)`
+  (each answers the contact's ties), `addRelation({ fromId?, toId, label,
+  inverse? })`, `removeRelation(id)`, `setContactIdentity(identityId, {
+  contextId?, shared? })` (a context by id or name), `moveContactIdentity(
+  identityId, contactId)`, `undoContactMerge(mergeId)` and
+  `confirmContact(id)`.
 - People: `listContacts({ query?, limit? })` -> `{ contacts, suggestions,
   kinds }` (who the Hub has seen, each with its identities and profile, the
   pairs that may be one person, and the form of each kind of contact; all

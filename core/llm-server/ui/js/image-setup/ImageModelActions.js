@@ -1,4 +1,5 @@
 import Dialogs from '../dialogs/Dialogs.js';
+import ImageTunePanel from './ImageTunePanel.js';
 import QuantPicker from './QuantPicker.js';
 
 export default class ImageModelActions {
@@ -13,6 +14,7 @@ export default class ImageModelActions {
     else if (act === 'dl-cancel') await this._cancelDownload();
     else if (act === 'pin') await this._pin(id, btn);
     else if (act === 'move') await this._move(id, btn);
+    else if (act === 'tune') await this._tune(id);
     else if (act === 'loras') this._panel.loraModal.open(id);
     else if (act === 'update-file') await this._updateFile(id, btn);
     else if (act === 'uninstall') await this._uninstall(id, btn);
@@ -53,6 +55,12 @@ export default class ImageModelActions {
       await this._panel.reload('server');
       this._repaintBoth();
     }
+  }
+
+  async _tune(id) {
+    const api = this._panel.api();
+    if (!ImageTunePanel.available(api)) return;
+    await new ImageTunePanel({ imageApi: api, root: document.body }).open(id);
   }
 
   async _move(id, btn) {

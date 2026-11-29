@@ -135,8 +135,17 @@ class TurnStream {
 
   _persistToolTrace({ tools, artifacts }) {
     try {
-      this._store.updateMessage(this._asstId, { toolCalls: { tools: tools || [], artifacts: artifacts || [] } });
+      const own = artifacts || [];
+      const ids = new Set(own.map((artifact) => artifact && artifact.id));
+      const shown = this._heldArtifacts().filter((artifact) => artifact && !ids.has(artifact.id));
+      this._store.updateMessage(this._asstId, { toolCalls: { tools: tools || [], artifacts: [...own, ...shown] } });
     } catch (_) {}
+  }
+
+  _heldArtifacts() {
+    const row = typeof this._store.getMessage === 'function' ? this._store.getMessage(this._asstId) : null;
+    const held = row && row.toolCalls && row.toolCalls.artifacts;
+    return Array.isArray(held) ? held : [];
   }
 }
 

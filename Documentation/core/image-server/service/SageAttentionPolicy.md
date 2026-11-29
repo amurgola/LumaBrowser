@@ -14,8 +14,10 @@ CUDA SageAttention (`--sage-attn`).
   launch runs the model's INT8 copy of its diffusion weights.
   1. `SD_SAGE_ATTN=0` is off for everyone; `=1` skips the model and card checks
      (the flag probe still applies).
-  2. A launch where neither the model has `sageAttention: true` nor
-     `int8Weights` is set gets `{ false, note: null }`.
+  2. The user's tune on the model (`model.tune.sageAttention`): `off` is off with the note "turned off in Tune"
+     (unless `SD_SAGE_ATTN=1`); `on` asks for it like a model that opts in, under the same checks.
+     A launch where neither the tune, the model (`sageAttention: true`) nor
+     `int8Weights` asks gets `{ false, note: null }`.
   3. Off, with a reason in the note, when the runtime id is not CUDA (`cuda` or
      `luma`), the diagnostics have no CUDA card reading, any pinned card's
      `computeCapability` is unknown or below `MIN_COMPUTE_CAPABILITY` (8.0), or

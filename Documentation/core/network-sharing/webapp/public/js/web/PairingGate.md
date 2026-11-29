@@ -27,4 +27,6 @@ Mounting adds `chat-mode` to `<body>` (chat.css hides `[data-cm-overlay]`
 popovers otherwise: the agent picker, mode menus, voice popovers), then
 `chatMode.mount(#chatRoot, chatApi)` and `show()`; once mounted, re-entering
 only calls `show()`. A missing chat shows `Chat UI failed to load. Refresh the page.`
+`whenMounted()` resolves once `chatMode.mount` (async) has finished, at once while the card shows; a deep link
+opened before that would be replaced by the start page the mount renders last.
 `luma-unauthorized` clears the token and shows `Pairing ended. Enter the PIN or your access key again.`

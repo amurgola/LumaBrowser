@@ -1066,3 +1066,20 @@ Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
 LumaBrowser uses xterm.js unmodified to draw the built-in terminal and to keep
 each terminal's screen as text. Licensed under the MIT License, reproduced
 above under the @vscode/ripgrep entry.
+
+================================================================================
+
+Kotlin standard library (org.jetbrains.kotlin:kotlin-stdlib, in the Android app
+under mobile/android) - Apache License 2.0
+https://github.com/JetBrains/kotlin
+
+Copyright 2010-2025 JetBrains s.r.o. and Kotlin Programming Language
+contributors.
+
+The LumaBrowser Android app (mobile/android) is written in Kotlin and its APK
+contains the Kotlin standard library unmodified; it has no other runtime
+libraries. Licensed under the Apache License 2.0, reproduced above under the
+@mlc-ai/web-llm entry. The app's build and test tools are not distributed in
+the APK: the Gradle wrapper and the Android Gradle Plugin (Apache License 2.0),
+JUnit 4 (Eclipse Public License 1.0), Hamcrest (BSD 3-Clause) and org.json
+(public domain) are used only to build and test it.

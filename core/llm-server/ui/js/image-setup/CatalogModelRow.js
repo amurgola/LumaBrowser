@@ -1,10 +1,12 @@
 import ByteFormatter from '../format/ByteFormatter.js';
 import HtmlEscaper from '../format/HtmlEscaper.js';
+import ModelTree from '../models/ModelTree.js';
+import ModelTreeOptions from '../models/ModelTreeOptions.js';
 import DownloadDetail from './DownloadDetail.js';
 import QuantPicker from './QuantPicker.js';
 
 export default class CatalogModelRow {
-  static view(m, installed, dl, vramBytes) {
+  static view(m, installed, dl, vramBytes, pos = null) {
     const isInstalled = installed.some((x) => x.id === m.id);
     const isDownloading = !!(dl && dl.id === m.id);
     const quantHtml = (!isInstalled && !dl) ? QuantPicker.html(m, vramBytes) : '';
@@ -14,14 +16,14 @@ export default class CatalogModelRow {
       mlKey: m.id,
       expanded: isDownloading,
       caretEmpty: !(action || m.blurb || m.licenseNote || quantHtml || isDownloading),
-      name: m.label || m.id,
+      name: pos ? ModelTree.rowName(m) : (m.label || m.id),
       tagsHtml: CatalogModelRow._tags(m, isInstalled),
       sizeText: `~${sizeBytes ? ByteFormatter.bytes(sizeBytes) : '?'}`,
       actionsHtml: action,
       metaHtml: '',
       ctxFitHtml: '', fitHtml: '',
       quantHtml,
-      groupHtml: '',
+      groupHtml: pos ? ModelTreeOptions.headHtml(pos) : '',
       dlHtml: isDownloading ? DownloadDetail.html(dl) : '',
       blurbHtml: CatalogModelRow._blurb(m),
       shardsHtml: '',

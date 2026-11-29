@@ -41,6 +41,13 @@ class TaskMessageRepository {
     ).map(TaskMessageRepository.hydrate);
   }
 
+  listBetween({ from, to, limit = 500 }) {
+    return this._db.query(
+      `SELECT m.*, t.title AS task_title, t.source_id AS task_source_id, t.url AS task_url FROM hub_task_messages m JOIN hub_tasks t ON t.id = m.task_id WHERE m.at >= ? AND m.at < ? ORDER BY m.at DESC LIMIT ?`,
+      from, to, limit,
+    ).map((row) => ({ ...TaskMessageRepository.hydrate(row), taskTitle: row.task_title || '', sourceId: row.task_source_id || null, taskUrl: row.task_url || '' }));
+  }
+
   static hydrate(row) {
     return {
       id: row.id,

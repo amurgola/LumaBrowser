@@ -36,6 +36,8 @@ class ImageApi extends PreloadSection {
       getModelDisplayNames: () => ipcRenderer.invoke('core.imageServer.getModelDisplayNames'),
       setModelDisplayName: (key, name) => ipcRenderer.invoke('core.imageServer.setModelDisplayName', key, name),
       setModelKind: (modelId, kind) => ipcRenderer.invoke('core.imageServer.setModelKind', modelId, kind),
+      getModelTune: (modelId) => ipcRenderer.invoke('core.imageServer.getModelTune', modelId),
+      setModelTune: (modelId, overrides) => ipcRenderer.invoke('core.imageServer.setModelTune', modelId, overrides),
       modelCatalog: () => ipcRenderer.invoke('core.imageServer.modelCatalog'),
       downloadModel: (args) => ipcRenderer.invoke('core.imageServer.downloadModel', args),
       cancelModelDownload: () => ipcRenderer.invoke('core.imageServer.cancelModelDownload'),

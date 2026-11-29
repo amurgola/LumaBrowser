@@ -6,6 +6,7 @@ const SharingRouter = require('../host/routes/SharingRouter');
 const OriginPolicy = require('../OriginPolicy');
 const ShareRouter = require('./ShareRouter');
 const WebMountRegistry = require('./WebMountRegistry');
+const DashboardPageRouter = require('./DashboardPageRouter');
 
 class WebAppServer extends SharingListener {
   static BODY_LIMIT = '50mb';
@@ -22,6 +23,8 @@ class WebAppServer extends SharingListener {
       shellUiDir: path.join(coreDir, 'shell', 'ui'),
       monacoDir: path.join(modulesDir, 'monaco-editor', 'min', 'vs'),
       chartDir: path.join(modulesDir, 'chart.js', 'dist'),
+      dashboardUiDir: path.join(coreDir, 'dashboard', 'ui'),
+      gridstackDir: path.join(modulesDir, 'gridstack', 'dist'),
     };
   }
 
@@ -36,6 +39,7 @@ class WebAppServer extends SharingListener {
     this._dirs = { ...WebAppServer.defaultAssetDirs(), ...assetDirs };
     this._mounts = new WebMountRegistry();
     this._hooksRouter = null;
+    this._app = null;
   }
 
   setHooksRouter(router) {
@@ -46,6 +50,11 @@ class WebAppServer extends SharingListener {
     return this._mounts.register(prefix, handlers);
   }
 
+  sharedApp() {
+    if (!this._app) this._app = this.buildApp();
+    return this._app;
+  }
+
   buildApp() {
     const app = express();
     app.disable('x-powered-by');
@@ -54,6 +63,7 @@ class WebAppServer extends SharingListener {
     this._useOriginGate(app);
     this._useHostRoutes(app);
     app.use(this._mounts.createDispatcher());
+    this._useDashboard(app);
     this._useDesktopUi(app);
     app.use(express.static(this._dirs.publicDir, { index: WebAppServer.SHELL_FILE }));
     this._useSpaFallback(app);
@@ -91,6 +101,10 @@ class WebAppServer extends SharingListener {
     if (this._hooksRouter) app.use('/hooks', this._hooksRouter);
   }
 
+  _useDashboard(app) {
+    new DashboardPageRouter(this._hostService, { dashboardUiDir: this._dirs.dashboardUiDir, gridstackDir: this._dirs.gridstackDir }).mount(app);
+  }
+
   _useDesktopUi(app) {
     app.use('/llm-ui/lib/monaco', express.static(this._dirs.monacoDir));
     app.use('/llm-ui/lib/chart', express.static(this._dirs.chartDir));
@@ -108,7 +122,8 @@ class WebAppServer extends SharingListener {
   }
 
   _createServer() {
-    const server = http.createServer(this.buildApp());
+    this._app = this.buildApp();
+    const server = http.createServer(this._app);
     server.on('upgrade', (req, socket, head) => this._onUpgrade(req, socket, head));
     return server;
   }

@@ -1,9 +1,9 @@
 import DefaultsOptions from '../../setup-ui/defaults/DefaultsOptions.js';
 import ChatModals from '../common/ChatModals.js';
-import Dom from '../../dom/Dom.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import TuneDialog from './TuneDialog.js';
 
-export default class ModelTunePanel {
+export default class ModelTunePanel extends TuneDialog {
   static REQUEST_FIELDS = [
     { id: 'reasoningEffort', label: 'Thinking', kind: 'select', options: DefaultsOptions.EFFORT },
     { id: 'temperature', label: 'Temperature', kind: 'number', min: 0, max: 2, step: 0.05 },
@@ -34,8 +34,8 @@ export default class ModelTunePanel {
   ];
 
   constructor(ctx) {
+    super();
     this._ctx = ctx;
-    this._busy = false;
   }
 
   static available(api) {
@@ -48,38 +48,19 @@ export default class ModelTunePanel {
     if (!(r && r.success && r.view)) return;
     this._view = r.view;
     this._label = label || ref;
-    this._back = this._build();
-    this._ctx.root.appendChild(this._back);
-    this._arm();
+    const card = this._show(this._ctx.root, this._cardHtml());
+    if (r.view.profile) card.querySelector('[data-tune-name]').value = r.view.profile.name;
+    const flags = card.querySelector('[data-field="launchFlags"]');
+    if (flags) flags.value = r.view.model.launchFlags || '';
     if (highlight) this._outline(highlight);
   }
 
-  static OUTLINE_CLASS = 'cm-setting-hl';
-
-  _outline(fieldId) {
-    const el = this._back.querySelector('[data-field="' + fieldId + '"]');
-    if (!el) return;
-    const row = el.closest('.cm-tune-row');
-    row.classList.add(ModelTunePanel.OUTLINE_CLASS);
-    el.addEventListener('input', () => row.classList.remove(ModelTunePanel.OUTLINE_CLASS), { once: true });
-    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
-    el.focus();
-    if (typeof el.select === 'function') el.select();
-  }
-
-  _build() {
-    const v = this._view;
-    const back = Dom.el('div', 'cm-modal-back');
-    const card = Dom.el('div', 'cm-modal cm-tune');
-    card.innerHTML = this._headHtml()
+  _cardHtml() {
+    return this._headHtml()
       + '<div class="cm-tune-rows">' + ModelTunePanel.REQUEST_FIELDS.map((f) => this._rowHtml(f, this._ownValue(f.id))).join('') + '</div>'
       + this._sourceHtml()
       + (this._showsLaunch() ? this._launchHtml() : '')
       + this._footHtml();
-    back.appendChild(card);
-    for (const el of card.querySelectorAll('[data-field]')) el.addEventListener('input', () => this._markRow(el));
-    if (v.profile) card.querySelector('[data-tune-name]').value = v.profile.name;
-    return back;
   }
 
   _sourceHtml() {
@@ -122,25 +103,6 @@ export default class ModelTunePanel {
       + '<button class="cm-modal-btn primary" data-act="save">Save</button></div>';
   }
 
-  _rowHtml(field, value) {
-    const esc = HtmlEscaper.escape;
-    const id = 'cm-tune-' + field.id;
-    const set = value !== undefined && value !== null;
-    const control = field.kind === 'select'
-      ? '<select id="' + id + '" class="cm-modal-input" data-field="' + field.id + '">'
-        + '<option value="">' + esc(this._inheritText(field)) + '</option>'
-        + field.options.map((o) => '<option value="' + esc(o.id) + '"' + (o.id === value ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('')
-        + '</select>'
-      : '<input id="' + id + '" class="cm-modal-input" type="number" data-field="' + field.id + '"'
-        + ' min="' + field.min + '"' + (field.max != null ? ' max="' + field.max + '"' : '') + ' step="' + field.step + '"'
-        + ' placeholder="' + esc(this._inheritText(field)) + '" value="' + (set ? esc(String(value)) : '') + '" />';
-    const hint = field.hint ? ' title="' + esc(field.hint) + '"' : '';
-    return '<div class="cm-tune-row' + (set ? ' set' : '') + '"' + hint + '>'
-      + '<label class="cm-tune-label" for="' + id + '">' + esc(field.label) + '</label>'
-      + control + (field.suffix ? '<span class="cm-tune-suffix">' + esc(field.suffix) + '</span>' : '')
-      + '</div>';
-  }
-
   _inheritText(field) {
     const v = this._view;
     const fromModel = v.profile ? v.model.overrides[field.id] : undefined;
@@ -179,43 +141,9 @@ export default class ModelTunePanel {
     return base ? base.label : this._view.baseRef;
   }
 
-  _markRow(el) {
-    el.closest('.cm-tune-row').classList.toggle('set', String(el.value).trim() !== '');
-  }
-
-  _arm() {
-    const back = this._back;
-    const flags = back.querySelector('[data-field="launchFlags"]');
-    if (flags) flags.value = this._view.model.launchFlags || '';
-    this._onKey = (ev) => {
-      if (this._busy) return;
-      if (ev.key === 'Escape') { ev.preventDefault(); this._close(); }
-      else if (ev.key === 'Enter' && ev.target.tagName !== 'SELECT') { ev.preventDefault(); this._save(); }
-    };
-    document.addEventListener('keydown', this._onKey, true);
-    back.addEventListener('click', (ev) => this._onClick(ev));
-  }
-
-  _onClick(ev) {
-    if (ev.target === this._back) { this._close(); return; }
-    const act = ev.target.closest('[data-act]');
-    if (!act) return;
-    const action = act.dataset.act;
-    if (action === 'cancel') this._close();
-    else if (action === 'save') this._save();
-    else if (action === 'profile') this._saveAsProfile();
+  _onAct(action) {
+    if (action === 'profile') this._saveAsProfile();
     else if (action === 'delete') this._deleteProfile();
-  }
-
-  _formOverrides(fields) {
-    const out = {};
-    for (const f of fields) {
-      const el = this._back.querySelector('[data-field="' + f.id + '"]');
-      const raw = el ? String(el.value).trim() : '';
-      if (raw === '') continue;
-      out[f.id] = f.kind === 'number' ? Number(raw) : raw;
-    }
-    return out;
   }
 
   async _save() {
@@ -267,29 +195,8 @@ export default class ModelTunePanel {
     if (wasSelected) this._ctx.models.selectRef(v.baseRef);
   }
 
-  async _nested(open) {
-    this._busy = true;
-    try { return await open(); } finally { this._busy = false; }
-  }
-
   async _refresh() {
     await this._ctx.models.refresh();
     if (this._ctx.thinkPill && this._ctx.thinkPill.load) this._ctx.thinkPill.load();
-  }
-
-  _showError(message) {
-    let el = this._back && this._back.querySelector('.cm-tune-error');
-    if (!el) {
-      el = Dom.el('div', 'cm-tune-error');
-      this._back.querySelector('.cm-modal-actions').before(el);
-    }
-    el.textContent = message || 'Could not save.';
-  }
-
-  _close() {
-    if (this._onKey) document.removeEventListener('keydown', this._onKey, true);
-    this._onKey = null;
-    if (this._back) this._back.remove();
-    this._back = null;
   }
 }

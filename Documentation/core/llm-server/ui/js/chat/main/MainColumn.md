@@ -19,6 +19,8 @@ mid-stream.
   button (task and trigger runs, mode setup).
 - `clearComposerBar()`, `syncActiveTitle()`.
 - `pinBottom()`, `maybeScroll()`, `updateJumpPill()`.
+- `revealMessage(messageId)` -> whether the turn is in the thread: scrolls it to the
+  middle, smoothly (the strip's "1 ready" and the results line's "shown earlier" link).
 
 A task's or trigger's runs view has no conversation, so its title opens that
 row's menu instead.

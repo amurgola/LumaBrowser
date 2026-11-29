@@ -1,5 +1,99 @@
 # Changelog
 
+## 2.3.2
+
+### New features
+- **LumaBrowser for Android (first build).** A phone app for your own LumaBrowser: the chat you use in the web app, the Dashboard with the Hub, and Android notifications when something on your computer needs you. It talks only to your computer: no Google services, no cloud push, no tracking.
+  - On the same Wi-Fi it finds your computer by itself; elsewhere you type its address. You sign in with a user's access key or the host PIN.
+  - Given a local address, it uses your computer's encrypted connection by itself and remembers its certificate. If your computer later presents a different certificate, the app refuses it and says so.
+  - Notifications come per kind: web notifications from your tabs, Hub alerts and items, approvals an agent is waiting for, page watches, app notices, and "Reply ready" when a chat reply finishes while the app is in the background. Tapping one opens its page, and each kind can be switched off in the app's Settings.
+  - Notifications arrive while the phone keeps its connection. Without the battery exemption the app offers, Android may hold them back while the phone sleeps.
+  - This first build is not in an app store. It is built from the `mobile/android` folder of the source as a debug APK and installed by hand.
+- **Network Sharing: notifications on your phone and other signed-in devices.** A new switch, **Notifications (alerts and finished replies)**, under Settings, Sharing, What to share. It sends what this computer alerts you about, and finished web chat replies, to signed-in phones and browsers. A "Reply ready" notification opens that conversation.
+- **Network Sharing: your Dashboard on a phone or in another browser.** A new switch, **Dashboard and settings (read and write)**, shows this computer's Dashboard, with the Hub's inbox, tasks and People, in the Android app and at `/dashboard-ui/` of the web app.
+  - From there you can change Hub settings and run, pause or delete scheduled updates. Writing or changing an update's instructions, approvals, arranging widgets and anything that opens a tab on the computer are still done at the computer.
+  - A link you open there opens on the device in your hand, not as a tab on the computer.
+  - On a phone the widgets are one column in your layout's order, each as tall as what it shows.
+  - Both new switches are off by default, because they carry your private mail, chat and alerts, and the Dashboard can change settings on your computer. Leave them off under What to share and set them to Allow for your own user under Users, so people you share chat with do not get them.
+- **Hub: the People tab (Hub add-on 1.1.0).** The Dashboard now has tabs: your widgets under Overview, and People, where the Hub keeps who is who.
+  - **One person, many addresses.** A person is one record however many ways they reach you, and a name on a chat app counts once per workspace. Items stay with the address they came through, so splitting a person off loses nothing.
+  - **Companies with a role.** A person can be tied to several contexts, each with a role and optional start and end days: CTO at one company, advisor at another.
+  - **A context per address.** Say which context an address belongs to, and mail from it is filed there whatever mailbox it lands in. An address several people send through (a team mailbox) can be marked shared, so it never joins those people into one.
+  - **Relations.** People relate to you and to each other with a label and its other side: your boss, your friend, who reports to whom.
+  - **Merges you can undo.** A merge is undone exactly, and two people you said are different are never suggested again, nor joined by the Hub on its own.
+  - **To sort.** People the Hub has seen but you have not placed wait there, with the pairs that may be one person and the evidence for each.
+  - **A timeline.** What passed with a person or in a context, day by day, newest first: messages and mail, meetings and task comments. Narrow it to one channel, context or address, or pick a day.
+  - **The assistant knows them too.** Ask the chat "who is Casey" or "what did Casey and I talk about on Tuesday", and "@dashboard" names each person's contexts with their roles.
+  - Clicking a person in the Activity widget opens them in the People tab. Settings, Hub, People and Contexts keep working as before.
+- **Tune each image and video model.** Every installed image model has a **Tune** button in Setup, and each media model in the chat's gear menu has a sliders button that opens the same dialog. A row left blank keeps the model's own value, shown as "Inherit (value)".
+  - **Steps, Guidance, Sampler, Scheduler**, and **Flow shift** on a video model: these win over what a chat, a mode or a paired computer asks for.
+  - **Width, Height, Prompt prefix, Negative prompt**: the model's defaults. A request's own value still wins.
+  - **VAE tiling** and **SageAttention**: On or Off instead of Auto, applied the next time the model loads.
+  - A picture made by a paired computer follows that computer's settings, so its models have no Tune button here. Values you edit for one step in the Roleplay Lab still win over a model's tune.
+- **Image models are grouped by family everywhere.** Setup's installed and catalogue lists, the Image Defaults, the chat gear's media models, the Game and Roleplay setup forms (Game add-on 0.1.1, Roleplay Mode add-on 1.2.5), the Settings providers picker and a sharing user's permissions now show image and video models under the same family and line headings as language models, such as "Qwen-Image 2.1 · Turbo". A closed picker shows the model's full name, such as "Qwen-Image 2.1 Turbo · INT8".
+- **Background pictures appear as each one finishes.** When the assistant queues several pictures or videos in the background, each now shows under the reply that asked for it as soon as it is done, instead of all together at the end.
+  - While the rest still render, the bar above the message box ends with "1 ready"; clicking it takes you to that reply.
+  - The results line at the end points back with "2 images shown earlier" instead of drawing them again.
+  - The pictures are kept if you reload, switch conversation or close LumaBrowser before the rest finish, and you can already ask for a change to a finished one while the others render.
+- **The AI Chat side panel shows background tasks.** A line above the input says what is running ("2 tasks running · Fox · queued"). What a task made joins the reply as a card that opens it in a tab, and the assistant's follow-up once the tasks end is written in the panel. Pictures and other artifacts a reply makes directly are cards too.
+- **Coding agents in the terminal know about LumaBrowser.** A terminal you open in the browser now starts in a LumaBrowser workspace folder of its own instead of your home folder. An agent CLI started there (Claude Code, Codex, Gemini CLI, opencode, Copilot CLI or aider) is told about the tab beside the terminal and LumaBrowser's tools, and finds the `luma-browser` MCP server already set up.
+  - The agent still asks you to trust the folder the first time, and tool calls are confirmed as usual. The folders are reused, so that answer and the agent's history for the folder carry over.
+  - No API key is written into the folder. If you require an API key, the MCP server reports that it has none.
+  - Your home folder is one `cd ~` away. Terminals opened on a folder (Code mode, a restored terminal that had moved elsewhere) and terminals the assistant opens start where they did before.
+
+### Changes
+- **Speech no longer makes a short grunt between sentences.** With Kokoro and the other built-in voices, a sentence ending in a closing quote or bracket, or a stray symbol such as a lone ";", was spoken as a short "uuf". Pieces with nothing to read are now dropped before speaking, in voice mode, read aloud, Luma On Demand, Network Sharing and desktop integration. Text without them sounds exactly as before.
+- **The encrypted listener serves the web app and shows its fingerprint.** Network Sharing's encrypted listener (port 3443 by default) now serves the web app too while the web app is on. Settings, Sharing, Encrypted listener shows its port and certificate fingerprint, to compare with what a phone or a paired LumaBrowser remembered.
+- **Hub: mail and direct messages follow the address they came through.** Such an item is filed by the context you gave that address, else where it arrived when the person is tied to that context, else the person's primary context. For someone tied to one context only, nothing changes.
+- **The Dashboard in a narrow window is one column.** At 640 px wide or less the Dashboard is Live only and stacks its widgets in reading order; widgets are arranged in a wider window.
+- **LumaBrowser's own tabs no longer reload by themselves.** The Dashboard or the LLM tab could reload five seconds after the page changed its own address in place, losing what was on screen.
+- **Web chat replies stream through a proxy or tunnel.** The web app now asks a proxy in front of it not to hold a reply back until it is complete.
+- **A burst of command output stays within its limit.** Output that arrived all at once and was larger than the limit was kept whole in memory; it is now cut to its last part like any other, and the complete output is still saved to its file.
+- **Hub: "Tomorrow" and "Yesterday" name the right day when the clocks change.** For an hour after a 23-hour day they named the wrong day.
+- **Search finds the new settings.** "Tune an image model", "Encrypted listener", "Notifications" and "Dashboard and settings" are in the search palette.
+
+## 2.3.1
+
+### New features
+- **Game mode: pick the language model that builds your game.** The New game form has a **Language model** choice: keep the current chat model, or pick any installed local model or provider model. Every build turn of that game uses it. A model you pick later in the chat's gear menu becomes the game's model from then on.
+- **Game mode: the game bar sits above the message box.** The game's controls (Play, Pop out, Export zip, Share link and New game) are now in a bar just above where you type, instead of a card docked on the right. It starts folded, and stays open or folded across conversations until you close LumaBrowser. Progress and results of export, share and reset show on the bar. It stays in place when you regenerate or edit a message.
+- **Game mode: art is drawn after the reply, without holding up the build.** Every asset gets a placeholder at once, and its real picture is drawn in the background once the assistant has finished its reply, then replaces the placeholder by itself.
+  - The renders show in the bar above the message box, where each one can be cancelled. Stopping a build also cancels its waiting renders.
+  - On a single-GPU PC the art waits for the chat model to finish writing before it takes the card, so the reply is never slowed down.
+  - If a render fails, the placeholder stays and the assistant is told which art is missing. Art still waiting when you close LumaBrowser goes back to its placeholder.
+  - Placeholders now have a darker frame, so they show up even on a backdrop of the same colour, and a backdrop's placeholder is a dark, quiet colour so the sprites on it stand out.
+- **Game mode: test runs check whether the game can be played.** When the assistant test-runs a game, it now also learns:
+  - where a collision box does not match the art the player sees;
+  - when objects have fallen or drifted far off screen;
+  - how much of the screen the backdrop covers;
+  - what text was on screen at each moment, and when a score, timer or lives counter never changed while the test was playing.
+
+  The assistant is told to fix or disprove each of these before saying the game is ready, and not to describe play the test did not show.
+
+### Changes
+- **The assistant looks up names it does not know.** Asked about a person, company, product or project it has no context for, the assistant with tools on now searches for the name exactly as written before saying who or what it is. It used to guess from memory, often naming someone or something else. Well-known names are still answered directly.
+- **Pictures sent from a paired LumaBrowser reach the host's model.** A picture attached in a LumaBrowser connected to another machine's models was refused by the host with "started without image input". The host now loads the model's vision support for that message, or says the model cannot see images, as it does for a picture attached on the host.
+- **A message that is retried keeps its pictures.** When the first try of a message with a picture failed, the retry went out without the picture, and the model could describe an image it never saw.
+- **Pairing no longer takes over your own image generation.** Pairing with another machine used to make its image servers the ones in use, even where this PC has its own image models and a default set. Your local setup now stays in use for anything it can make. The other machine's servers are still listed and can be picked by hand.
+- **Images asked for a model on this PC are made on this PC.** With another machine's image server in use, an image requested from a model installed here (such as a game asset with its own model) used to be drawn by the other machine's model instead.
+- **Qwen-Image 2.1 uses less video memory with SageAttention.** SageAttention made the model hold its cache at twice the size it needs. A large edit (1760x2400 with a full-size reference, on an RTX 5090) now peaks at 23.3 GB instead of 28.9 GB, in the same time and with the same picture.
+- **Image models that share a card with the chat model stay warm.** An image model that has to make room for the chat model between renders now rests in system RAM again instead of stopping, so the next edit does not start from cold (the second Qwen-Image 2.1 Turbo edit of a session went from 34 to 30 seconds). The image status line now shows "CPU weight-offload on" for such a model.
+- **Stop also cancels an image that has not started yet.** Stopping an image while it was still choosing where to render could let it start anyway.
+
+## 2.3.0
+
+### New features
+- **Basalt runs on RTX 40 and RTX 30 series cards (Basalt Runtime add-on 1.4).** The LumaByte build of Basalt now takes an NVIDIA RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card. It is updated to Basalt 0.5.7. The upstream build still needs an RTX 50 series card.
+  - Older cards are much slower at reading prompts: measured with Qwen3.8 27B, an RTX 3090 reads about 1,050 tokens per second against about 14,000 on an RTX 5090, and writes at about a third of the speed.
+  - A context that does not fit is made smaller for the card: on a 24 GB RTX 3090, Qwen3.8 27B starts at 98,304 instead of 131,072.
+  - To use a second card, the model's extra flags must name the cards and the mode, for example `--gpu 0,1 --gpu-mode peer`. Basalt 0.5.7 does not start with a list of cards and no mode.
+- **Qwen3.8 27B split over two cards.** With `--gpu 0,1 --gpu-mode split` (or `--gpu all`) in the model's extra flags, its context is sized for all the cards together, and Setup shows every card it uses. Two RTX 3090s hold the full 262,144 context, and read prompts about half again as fast as one card.
+
+### Changes
+- **Better card detection on mixed PCs.** Basalt picks the right card, and reads its video memory correctly, on PCs with a mix of cards such as an RTX 3090 beside an RTX 4090.
+- **Basalt stays awake on PCs with little RAM.** Putting a model to sleep moves it into system RAM, so on a 16 GB PC the model stays awake instead, and unloading it when idle is what frees the card.
+- **Known issue:** with an RTX 50 main card and an older second card, Qwen3.8 Flash Next reads prompts 15 to 18% slower on Basalt 0.5.7 than on 0.5.6. Writing speed is unchanged.
+
 ## 2.2.9
 
 ### New features

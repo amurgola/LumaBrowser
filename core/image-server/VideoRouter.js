@@ -1,5 +1,6 @@
 const ImageAdapterRegistry = require('./server/image/ImageAdapterRegistry');
 const ImageModelResolver = require('./router/ImageModelResolver');
+const ImageTuneLayer = require('./router/ImageTuneLayer');
 const VideoFrameFit = require('./video/VideoFrameFit');
 const VideoRequestPlanner = require('./video/VideoRequestPlanner');
 const VideoRun = require('./video/VideoRun');
@@ -33,7 +34,8 @@ class VideoRouter {
     const model = await this._models.resolve(wantId);
     const refusal = VideoRouter._refusal(wantId, model, request);
     if (refusal) return VideoRouter._fail(send, refusal);
-    return this._generateOn(model, { request: VideoRouter._fitted(model, request), wantId, send, startedAt });
+    const tuned = ImageTuneLayer.overRequest(VideoRouter._fitted(model, request), model);
+    return this._generateOn(model, { request: tuned, wantId, send, startedAt });
   }
 
   abort() {

@@ -12,6 +12,11 @@ and send calls. The shells themselves live in the terminal host process ([Termin
 - **Session environment.** Every program in a terminal can read `LUMA_TERMINAL` (the session id), `LUMA_API_PORT` (the
   local API) and, for a terminal opened under a page, `LUMA_TAB_ID`. [ShellLaunch](shells/ShellLaunch.md) adds
   `TERM_PROGRAM=LumaBrowser`.
+- **Start folder** (`_startFolder`). A folder the caller names is used as is (Code mode, `terminal_open` with `cwd`, a
+  restored tab whose shell had moved elsewhere). A user's terminal that names none, or names a workspace slot (a
+  restored or restarted terminal's old folder, which may be another session's by now), starts in a
+  [TerminalWorkspace](workspace/TerminalWorkspace.md) slot of its own; `close`, or a shell that cannot start, gives the
+  slot back. An agent's terminal (`origin: 'agent'`) keeps the home folder, as `terminal_open` documents.
 - **One viewer per session.** Attaching a second viewer tells the first it was detached. The screen so far is fetched
   before the viewer is set, so a viewer sees every byte once (see [PtySession](host/PtySession.md) `snapshot`).
 - **The user's hand.** `setHeld(id, true)` (the tab's "Take over" button) makes `agentRun` and `agentSend` answer
@@ -21,7 +26,7 @@ and send calls. The shells themselves live in the terminal host process ([Termin
 
 ## Methods
 
-- `new TerminalService({ host, profiles, launch, apiPort })`, getter `profiles`.
+- `new TerminalService({ host, profiles, launch, apiPort, tabContext, workspace })`, getter `profiles`.
 - `open({ profileId, cwd, size, besideTabId, startupCommand, origin })` -> session view; rejects for an unknown
   profile or a shell that cannot start.
 - `list()`, `get(id)` -> `{ ...host info, origin, viewed, held, agentActive, besideTabId }` or null.

@@ -645,6 +645,13 @@
         .cm-plan-now, .cm-pending-note, .cm-jobs-now { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .cm-plan-now { color: var(--text); }
         .cm-jobs-now { color: var(--text-muted); }
+        .cm-jobs-ready, .cm-task-notice-back {
+            flex: none; border: 0; background: transparent; padding: 2px 6px; border-radius: var(--radius-md);
+            color: var(--accent); font: inherit; font-size: var(--text-sm); cursor: pointer;
+        }
+        .cm-jobs-ready:hover, .cm-task-notice-back:hover { background: var(--surface-hover); }
+        .cm-jobs-ready:focus-visible, .cm-task-notice-back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+        .cm-task-notice-back { display: block; align-self: flex-start; margin: 0 auto 6px -6px; }
         .cm-pending-note { color: var(--text-muted); }
         .cm-plan-toggle, .cm-pending-btn {
             flex: none; width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
@@ -1870,6 +1877,8 @@
         }
         .cm-tune-btn svg { width: 14px; height: 14px; }
         .cm-model-opt:hover .cm-tune-btn, .cm-model-opt.sel .cm-tune-btn, .cm-tune-btn:focus-visible { opacity: 1; }
+        .cm-gear-field .cm-tune-btn { margin-left: calc(var(--space-2) * -0.5); }
+        .cm-gear-field:hover .cm-tune-btn { opacity: 1; }
         .cm-tune-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
         .cm-tune-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 

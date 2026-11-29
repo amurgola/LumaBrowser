@@ -14,3 +14,5 @@
     IpClass.clientIp(req), peerHint })` answered by `PinPairing.toReply`
     (200 `{ token, name }`, 401, or 429 with `retryAfterMs`).
   - `GET /resources` (`requireToken`): `service.buildManifest(req.sharingToken)`.
+  - `GET /client` (`requireToken`): `service.clientInfo(req.sharingToken)`, what this client may use beyond chat
+    (`{ name, user, notifications, dashboard }`); the Android app reads it on every start.

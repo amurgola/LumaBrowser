@@ -1,11 +1,14 @@
+const ImageTuneLayer = require('../router/ImageTuneLayer');
+
 class ImageLaunchInputs {
   static NO_RUNTIME = 'No default image runtime selected.';
   static NO_MODEL = 'No default image model selected.';
   static NO_API_KEY = 'API security is enabled but no keys exist. Create one in Settings → API Security before starting the image server.';
 
-  constructor({ runtimeDetector, scanner }) {
+  constructor({ runtimeDetector, scanner, tuneOf = () => null }) {
     this._detector = runtimeDetector;
     this._scanner = scanner;
+    this._tuneOf = tuneOf;
   }
 
   static defaultsRefusal(runtimeId, modelId) {
@@ -27,7 +30,7 @@ class ImageLaunchInputs {
   async model({ modelId, modelsDir }) {
     const scan = await this._scanner.scan(modelsDir);
     const model = (scan.models || []).find((m) => m.id === modelId);
-    return model ? { model } : { error: `Image model "${modelId}" not found in ${modelsDir}.` };
+    return model ? { model: ImageTuneLayer.onto(model, this._tuneOf(model.id)) } : { error: `Image model "${modelId}" not found in ${modelsDir}.` };
   }
 
   static apiKeyRefusal(apiKeyInfo) {

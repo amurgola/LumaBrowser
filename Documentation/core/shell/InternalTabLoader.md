@@ -52,11 +52,25 @@ navigation and ignored, as are subframe failures.
 
 ## Stall watchdog
 
-Every main-frame `did-start-navigation` arms a `STALL_MS` (5 s) timer;
-`did-navigate`, a main-frame `did-fail-load` or `destroyed` disarms it. When it
-fires the navigation has neither committed nor failed, which for a page served
-by the local gateway means it stalled: the loader counts an attempt and loads
-the next URL (the http URL, or the file:// copy once the retries are used up).
+Every main-frame `did-start-navigation` that loads a document arms a
+`STALL_MS` (5 s) timer; `did-navigate`, a main-frame `did-fail-load` or
+`destroyed` disarms it. When it fires the navigation has neither committed nor
+failed, which for a page served by the local gateway means it stalled: the
+loader counts an attempt and loads the next URL (the http URL, or the file://
+copy once the retries are used up).
+
+A same-document navigation (a hash change, `history.replaceState` or
+`pushState`) neither arms the timer nor resets the failure flag
+(`_sameDocument`: Electron's `details.isSameDocument`, else the deprecated
+positional `isInPlace`). It loads nothing and is followed by
+`did-navigate-in-page`, never `did-navigate`, so before 2026-11-29 it left the
+timer running and the loader reloaded the page five seconds later, dropping
+the page's state and its hash. A real navigation already pending keeps its
+timer. Checked live on 2026-11-29 in an isolated instance
+(`tmp/itl-live.js`): after hash, `replaceState` and `pushState` writes the
+Dashboard and the LLM tab kept their document for 8 s, and a navigation to a
+server that never answers was still started again after about 5.5 s; with the
+old behaviour patched back in (`--control`) both tabs were reloaded.
 
 Seen on 2026-10-21: on the user's profile the LLM tab's first load, released
 by `TabLifecycle` the moment Bitwarden finished loading into `persist:main`,

@@ -26,7 +26,7 @@ class ImageServerConfigs {
       if (!server || server.location !== 'local') return server;
       return {
         ...server,
-        models: installed.filter((model) => model.kind === server.kind).map((model) => ({ id: model.id, label: model.label })),
+        models: installed.filter((model) => model.kind === server.kind).map((model) => ({ id: model.id, label: model.label, grouping: model.grouping })),
         selectedModel: server.selectedModelId || null,
         modelField: InstalledImageModels.DEFAULT_FIELDS[server.kind] || null,
       };

@@ -6,6 +6,7 @@ const ClientRequestKnobs = require('./ClientRequestKnobs');
 const ChatCompletionStream = require('./ChatCompletionStream');
 const LlmModelGate = require('./LlmModelGate');
 const WebChatTurnFlags = require('./WebChatTurnFlags');
+const HostAlertEvents = require('../events/HostAlertEvents');
 
 class ChatCompletionTurn extends SharedLlmTurn {
   constructor(service, turns, agents) {
@@ -123,6 +124,18 @@ class ChatCompletionTurn extends SharedLlmTurn {
       onDone: (summary) => this._complete(summary),
       onError: (err) => this._fail(err),
     };
+  }
+
+  _complete(summary) {
+    super._complete(summary);
+    this._announceReply();
+  }
+
+  _announceReply() {
+    const credential = this._req.sharingToken;
+    if (!this._webChat.isWebChat || !credential || credential.viaApiKey) return;
+    const fields = HostAlertEvents.chatReply({ conversationId: this._webChat.clientConversationId, content: this._content, owner: credential.id });
+    if (fields) this._service.publishEvent(fields);
   }
 
   _onDelta(text) {

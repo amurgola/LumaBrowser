@@ -89,16 +89,17 @@ class ContactTidy {
   _join(ids) {
     const contacts = [...new Set(ids)].map((id) => this._contacts.get(id)).filter(Boolean);
     if (contacts.length < 2) return 0;
-    const described = (c) => (ContactProfile.isEmpty(c.profile) && !c.contextId ? 0 : 1);
+    const described = (c) => (ContactProfile.isEmpty(c.profile) && !c.contextId && !c.confirmed ? 0 : 1);
     const [keeper, ...others] = contacts.sort((a, b) => described(b) - described(a) || b.count - a.count);
-    for (const other of others) this._contacts.merge(keeper.id, other.id);
-    return others.length;
+    const joined = others.filter((other) => !this._contacts.keptApart(keeper.id, other.id));
+    for (const other of joined) this._contacts.join(keeper.id, other.id);
+    return joined.length;
   }
 
   _dropEmpty() {
     const used = new Set(this._repository.listIdentities().map((i) => i.contactId));
     for (const contact of this._repository.listContacts()) {
-      if (!used.has(contact.id) && ContactProfile.isEmpty(contact.profile) && !contact.contextId) this._repository.deleteContact(contact.id);
+      if (!used.has(contact.id) && ContactProfile.isEmpty(contact.profile) && !contact.contextId && !contact.confirmedAt) this._repository.deleteContact(contact.id);
     }
   }
 

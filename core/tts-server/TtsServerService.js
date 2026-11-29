@@ -15,6 +15,7 @@ const TtsVoiceSettings = require('./TtsVoiceSettings');
 const TtsExternalVoices = require('./TtsExternalVoices');
 const TtsModelInstaller = require('./TtsModelInstaller');
 const PendingSyntheses = require('./PendingSyntheses');
+const TtsSentenceFilter = require('./TtsSentenceFilter');
 
 class TtsServerService {
   static READY_TIMEOUT_MS = 120 * 1000;
@@ -243,9 +244,11 @@ class TtsServerService {
     const speed = Number(args.speed) > 0 ? Number(args.speed) : this.getSpeed();
     const text = String(args.text || '');
     if (info && info.external) return this._external.synthesize(id, info.modelId, { text, speed }, onChunk);
+    const speakable = TtsSentenceFilter.speakable(text);
+    if (!speakable) return { canceled: false };
     const sid = Number.isFinite(args.sid) ? Number(args.sid) : this.getSid(info ? info.modelId : null);
     const scaled = speed * this._speedScale(info ? info.modelId : null);
-    return this._sendToWorker(id, { type: 'synthesize', id, text, sid, speed: scaled }, onChunk);
+    return this._sendToWorker(id, { type: 'synthesize', id, text: speakable, sid, speed: scaled }, onChunk);
   }
 
   _speedScale(modelId) {

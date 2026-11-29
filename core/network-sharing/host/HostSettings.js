@@ -28,6 +28,8 @@ class HostSettings {
     shareGpus: { key: 'core.sharing.shareGpus', fallback: false },
     shareAgents: { key: 'core.sharing.shareAgents', fallback: true },
     shareVoice: { key: 'core.sharing.shareVoice', fallback: true },
+    shareNotifications: { key: 'core.sharing.shareNotifications', fallback: false },
+    shareDashboard: { key: 'core.sharing.shareDashboard', fallback: false },
   };
 
   constructor(db) {

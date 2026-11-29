@@ -10,7 +10,8 @@ tab sharing: an Express router and/or a raw WebSocket upgrade handler.
 
 - `WebMountRegistry.normalizePrefix(prefix)`: `'/tab/'` and `'tab'` -> `'/tab'`;
   `''`, `'/'` and nullish -> `null`.
-- `WebMountRegistry.RESERVED_PREFIXES`: `/sharing`, `/share`, `/hooks`, `/llm-ui`.
+- `WebMountRegistry.RESERVED_PREFIXES`: `/sharing`, `/share`, `/hooks`, `/llm-ui`, `/dashboard-ui` (the
+  Dashboard mirror, [DashboardPageRouter](DashboardPageRouter.md)).
 - `register(prefix, { router, upgrade })` returns an unregister function. Throws
   `registerMount: a non-root prefix like "/tab" is required`,
   `registerMount: "<p>" is reserved by the web backend`,

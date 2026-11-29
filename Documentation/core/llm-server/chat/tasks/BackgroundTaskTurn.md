@@ -26,10 +26,15 @@ streamed to whichever chat pages follow it. Started by
      followers' `send`, and `userNotice: { provider: 'background-task', toolCalls }`
      ([ChatTurn](../router/ChatTurn.md)).
 - `rowData(tasks)`: what the stored user row keeps beside its text:
-  `{ startedBy, backgroundTasks, artifacts }`. `startedBy` is the assistant message that
-  started the tasks when they all came from one reply (else null); `backgroundTasks` is
-  each task's `{ id, title, tool, state, durationMs, stoppedBy }`; `artifacts` is
-  everything the tasks made, kept where an attached image is kept.
+  `{ startedBy, backgroundTasks, artifacts, artifactsShown }`. `startedBy` is the
+  assistant message that started the tasks when they all came from one reply (else
+  null); `backgroundTasks` is each task's `{ id, title, tool, state, durationMs,
+  stoppedBy }`; `artifacts` is what the tasks made that is not in the thread yet (a
+  failed or stopped task's, or one whose reply was gone), kept where an attached image
+  is kept; `artifactsShown` is `{ id, type }` of what was shown earlier, under the reply
+  as each task ended or by the status tool, so the page draws nothing twice and can
+  point back to it. Rows written before `artifactsShown` existed hold every artifact in
+  `artifacts` and still draw them.
 
 ## Why a user-role row
 

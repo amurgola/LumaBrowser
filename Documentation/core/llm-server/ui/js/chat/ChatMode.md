@@ -98,6 +98,10 @@ handlers on it. ResonantJs itself still caches array templates on
 Component `jobsStrip` ([ConversationJobsStrip](jobs/ConversationJobsStrip.md)) shows the open
 conversation's running background jobs above the composer.
 
+Component `taskArtifacts` ([BackgroundTaskArtifacts](jobs/BackgroundTaskArtifacts.md)) puts
+what a background task made under the reply that asked for it the moment the host says the
+task ended.
+
 Component `hostTurns` ([HostTurns](stream/HostTurns.md)) follows the turns the host starts
 by itself when a reply's background tasks have ended, and component `taskNotices`
 ([TaskNoticeView](turns/TaskNoticeView.md)) draws the message that opens such a turn as a

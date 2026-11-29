@@ -14,13 +14,17 @@ use the host's shared models without the Electron app. Extends
   SharingHostService (throws without one). `assetDirs` overrides any of
   `WebAppServer.defaultAssetDirs()` (tests).
 - `WebAppServer.defaultAssetDirs()` returns `{ publicDir, llmUiDir, shellUiDir,
-  monacoDir, chartDir }`: `webapp/public`, `core/llm-server/ui`, `core/shell/ui`,
-  `node_modules/monaco-editor/min/vs`, `node_modules/chart.js/dist`.
+  monacoDir, chartDir, dashboardUiDir, gridstackDir }`: `webapp/public`, `core/llm-server/ui`, `core/shell/ui`,
+  `node_modules/monaco-editor/min/vs`, `node_modules/chart.js/dist`, `core/dashboard/ui`,
+  `node_modules/gridstack/dist`.
 - `WebAppServer.normalizePrefix(prefix)`: see [WebMountRegistry](WebMountRegistry.md).
 - `setHooksRouter(router)`: the trigger webhook receiver, mounted at `/hooks` on
   the next (re)start.
 - `registerMount(prefix, { router, upgrade })`: an extra surface, served live;
   returns an unregister function. See [WebMountRegistry](WebMountRegistry.md).
+- `sharedApp()`: the app the plain listener serves, built afresh on each start of the plain listener (so a hooks
+  router set later still lands), or on first use when it never started. The TLS listener
+  ([TlsSharingServer](../host/TlsSharingServer.md)) serves the same app, so a mount registered later is live on both.
 - `buildApp()` returns the Express app the listener serves (also what tests drive
   with supertest).
 - `start(port)` resolves `{ success, port }` or `{ success: false, error }`;
@@ -37,6 +41,9 @@ use the host's shared models without the Electron app. Extends
 5. `/share`: [ShareRouter](ShareRouter.md) with `publicDir` (anonymous, whitelist-only).
 6. `/hooks`: the hooks router, when set.
 7. Registered mounts (dynamic dispatcher).
+7a. The Dashboard mirror: `/dashboard-ui` and `/llm-ui/ext` through
+    [DashboardPageRouter](DashboardPageRouter.md) (browser credential plus `shareDashboard`), ahead of `/llm-ui` so
+    the widget route is not shadowed by the chat's static files.
 8. `/llm-ui/lib/monaco`, `/llm-ui/lib/chart`, `/llm-ui/luma-modal.js` (from
    `shellUiDir`), then `/llm-ui` (the real desktop chat UI).
 9. The PWA's static files (`index.html` as index; see [WebClient](public/WebClient.md)).

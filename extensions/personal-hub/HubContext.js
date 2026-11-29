@@ -7,7 +7,7 @@ class HubContext {
   static FREQUENT_NOTIFICATIONS = 10;
   static ACTIVITY_DAYS = 7;
   static ACTIVITY_NOTE = 'What reached the user recently: chat messages, mail, calendar and task notices. This is background about their day, not a to-do list: nothing here is unread or waiting to be cleared.';
-  static ACTIVITY_MORE = 'hub_get_thread for every message behind an item (read these before saying who someone is or what they want: an item above shows only its last message); hub_list_contacts for what is recorded about a person and everywhere they appear; hub_list_threads for older or dismissed items; hub_list_notifications for earlier days';
+  static ACTIVITY_MORE = 'hub_get_thread for every message behind an item (read these before saying who someone is or what they want: an item above shows only its last message); hub_get_contact for who a person is (their companies and roles, how they relate to the user, every address); hub_contact_timeline for what passed with a person or context on a day or over a range; hub_list_threads for older or dismissed items; hub_list_notifications for earlier days';
   static MAX_NOTIFICATIONS = 120;
   static DESCRIPTION_CHARS = 200;
   static BODY_CHARS = 240;
@@ -178,13 +178,16 @@ class HubContext {
   }
 
   static _worthNaming(person) {
-    return !!(person.about || person.kind === 'person' || person.homeContextName || person.count >= HubContext.FREQUENT_NOTIFICATIONS);
+    return !!(person.about || person.kind === 'person' || person.homeContextName || (person.affiliations || []).length || person.count >= HubContext.FREQUENT_NOTIFICATIONS);
   }
 
   static _personLine(person) {
     const bits = [];
     if (person.kind === 'person') bits.push('person');
-    if (person.homeContextName) bits.push(person.homeContextName);
+    if ((person.toYou || []).length) bits.push(`your ${person.toYou.join(', ')}`);
+    const ties = person.affiliations || [];
+    if (ties.length) bits.push(ties.map((t) => `${t.contextName}${t.role ? `: ${t.role}` : ''}${t.primary && ties.length > 1 ? ' (primary)' : ''}`).join(', '));
+    else if (person.homeContextName) bits.push(person.homeContextName);
     if (person.count) bits.push(`${person.count} notification${person.count === 1 ? '' : 's'}${(person.apps || []).length ? ` on ${person.apps.join(', ')}` : ''}`);
     return `- ${person.name}${bits.length ? ` (${bits.join('; ')})` : ''}: ${person.about || 'nothing recorded'}`;
   }

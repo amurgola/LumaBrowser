@@ -18,7 +18,8 @@ postProcess.
 - `regenerateFrom({ fromKey, overrides, options })` replays the steps before
   `fromKey` from their saved PNGs.
 - `regenerateStep({ stepKey, overrides })` -> `{ success, error, stepKey, step }`,
-  a fresh seed unless the override pins one.
+  a fresh seed unless the override pins one. The edited fields ride as `explicitSettings`, so a model's saved image
+  tune does not replace them ([ImageTuneLayer](../../../core/image-server/router/ImageTuneLayer.md)).
 - `runText({ options })` -> `{ success, outDir, transcript, data, probe, cast,
   prose, judge, error }`: the scripted text playthrough through [LabTextRun](LabTextRun.md),
   every turn a real chat turn through `router()`, written by

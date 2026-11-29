@@ -9,6 +9,7 @@ export default class NetworkSharingPanel {
     shareLocalLlm: 'gsShareLocalLlm', shareRemoteLlms: 'gsShareRemoteLlms',
     shareImageGen: 'gsShareImageGen', shareImageEdit: 'gsShareImageEdit', shareVideoGen: 'gsShareVideoGen',
     shareGpus: 'gsShareGpus', shareAgents: 'gsShareAgents', shareVoice: 'gsShareVoice',
+    shareNotifications: 'gsShareNotifications', shareDashboard: 'gsShareDashboard',
   };
 
   constructor({ feedback, renderProviders }) {
@@ -51,6 +52,11 @@ export default class NetworkSharingPanel {
     return bits.join(', ');
   }
 
+  static tlsHint(cfg) {
+    if (!cfg.tlsRunning || !cfg.tlsFingerprint) return 'Starts once the sharing host is enabled above.';
+    return `Port ${cfg.tlsPort}. Certificate SHA-256: ${cfg.tlsFingerprint}`;
+  }
+
   static webHint(cfg) {
     if (cfg.webRunning) return [`Live: open http://<this PC's IP>:${cfg.webPort} on another device`, 'var(--good)'];
     if (cfg.webEnabled && !cfg.enabled) return ['Starts once the sharing host is enabled above.', 'var(--text-muted)'];
@@ -62,7 +68,7 @@ export default class NetworkSharingPanel {
     return {
       name: $('gsShareName'), pin: $('gsSharePin'), pinStatus: $('gsSharePinStatus'), hostBody: $('gsShareHostBody'),
       webEnabled: $('gsShareWebEnabled'), webPort: $('gsShareWebPort'), webUrl: $('gsShareWebUrl'),
-      publicUrl: $('gsSharePublicUrl'),
+      publicUrl: $('gsSharePublicUrl'), tlsInfo: $('gsShareTlsInfo'),
     };
   }
 
@@ -104,6 +110,7 @@ export default class NetworkSharingPanel {
     if (el.webEnabled) el.webEnabled.checked = !!cfg.webEnabled;
     if (el.webPort && document.activeElement !== el.webPort) el.webPort.value = cfg.webPort || 80;
     if (el.publicUrl && document.activeElement !== el.publicUrl) el.publicUrl.value = cfg.webPublicUrl || '';
+    if (el.tlsInfo) el.tlsInfo.textContent = NetworkSharingPanel.tlsHint(cfg);
     if (!el.webUrl) return;
     const [text, color] = NetworkSharingPanel.webHint(cfg);
     el.webUrl.textContent = text;

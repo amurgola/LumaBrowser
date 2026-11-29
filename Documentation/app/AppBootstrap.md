@@ -15,8 +15,9 @@ The composition root of the Electron main process. `main.js` (package.json
   (this process is exiting and nothing is built), else `true`. Steps:
   1. `_createContext`: the [AppContext](AppContext.md) and its [BootClock](BootClock.md).
   2. `_prepareProcess`: [ProcessSetup](process/ProcessSetup.md).
-  3. `_buildServices`: [AllRenderers](events/AllRenderers.md), [DesktopNotice](events/DesktopNotice.md),
-     then [AppServices](services/AppServices.md) (every pre-ready service).
+  3. `_buildServices`: [DesktopNotificationTap](../core/shell/DesktopNotificationTap.md)`.install` on Electron's
+     Notification (every desktop notification is also heard in-process), [AllRenderers](events/AllRenderers.md),
+     [DesktopNotice](events/DesktopNotice.md), then [AppServices](services/AppServices.md) (every pre-ready service).
   4. `_buildWindowControllers`: [MainWindow](window/MainWindow.md) over
      [WindowServices](browser/WindowServices.md), [DeferredServices](ready/DeferredServices.md),
      [UpdateCheck](ready/UpdateCheck.md).

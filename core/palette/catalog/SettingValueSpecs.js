@@ -74,6 +74,8 @@ const SettingValueSpecs = {
   'sharing.share-gpus': ON_OFF,
   'sharing.share-agents': { format: 'onoff', default: true },
   'sharing.share-voice': { format: 'onoff', default: true },
+  'sharing.share-notifications': { format: 'onoff', default: false },
+  'sharing.share-dashboard': { format: 'onoff', default: false },
   'about.auto-update': { format: 'onoff', default: true },
 };
 

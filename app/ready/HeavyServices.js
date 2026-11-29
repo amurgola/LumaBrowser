@@ -22,6 +22,7 @@ class HeavyServices {
   async run() {
     this._startGateway();
     await this._activateExtensions();
+    this._attachSharingAlerts();
     this._ctx.agentDeps = this._buildAgentDeps();
     this._armBackgroundWork();
     this._upgradeAddons();
@@ -145,6 +146,12 @@ class HeavyServices {
     } catch (err) {
       this._log.error('Extension activation error:', err.message);
     }
+  }
+
+  _attachSharingAlerts() {
+    const sources = this._s.sharingAlertSources;
+    if (!sources) return;
+    sources.attach({ extensionManager: this._s.extensionManager, chatRouter: global.__lumaChatRouter || null });
   }
 
   _buildAgentDeps() {

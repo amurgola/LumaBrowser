@@ -16,6 +16,10 @@ editable (Edit), the persisted geometry and dock drag-in.
   the id the saved layout, placed detection and removal break). No `x` means
   `autoPosition`; size defaults to `DEFAULT_W` 4 x `DEFAULT_H` 3.
 - `removeCard(cardEl)` (fires `removed`), `discardDropped(el)` (no event).
+- `readingOrder()`: sets each card's CSS `order` to its reading place (row
+  `y` times 12, plus `x`): the one-column layout of a narrow screen follows
+  it, the absolute grid of a wider one ignores it. Called after each card is
+  added and on every `change`.
 - `setStatic(isStatic)`, `layoutItems()` (`[{ rootId, x, y, w, h }]`, nodes
   without an id skipped; null before init), `armDragIn()` (rows matching
   `DOCK_DRAG_SELECTOR`, cloned helper appended to body).

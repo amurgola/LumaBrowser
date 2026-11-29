@@ -3,8 +3,9 @@ const HubContext = require('./HubContext');
 class HubService {
   static SIGN_IN_URLS = { google: 'https://calendar.google.com/calendar/u/0/r', microsoft: 'https://teams.cloud.microsoft/' };
 
-  constructor({ calendar, inbox, board, sync, inbound, openUrl, connections = null, contexts = null, summarizer = null, focus = null, contacts = null, profiler = null, reader = null, opener = null, now = () => new Date() }) {
+  constructor({ calendar, inbox, board, sync, inbound, openUrl, connections = null, contexts = null, summarizer = null, focus = null, contacts = null, profiler = null, reader = null, opener = null, people = null, now = () => new Date() }) {
     this._now = now;
+    this._people = people;
     this._opener = opener;
     this._contacts = contacts;
     this._profiler = profiler;
@@ -67,6 +68,9 @@ class HubService {
     return {
       participant, name: contact.name, contactId: contact.id, kind: contact.kind, role: contact.role, about: contact.about,
       homeContextName: this._homeContext(contact, contexts).homeContextName,
+      affiliations: (contact.affiliations || []).map((tie) => ({ contextName: HubService._contextName(tie.contextId, contexts), role: tie.role, primary: tie.primary }))
+        .filter((tie) => tie.contextName),
+      toYou: this._people ? this._people.relations.of(contact.id).filter((tie) => tie.otherId === 'me').map((tie) => tie.is) : [],
       count: contact.count,
       apps: [...new Set(contact.identities.map((identity) => identity.app))],
     };
@@ -160,10 +164,14 @@ class HubService {
   saveContactProfile(id, patch) { return this._requireContacts().saveProfile(id, this._withContext(patch || {})); }
   _withContext(patch) {
     if (patch.contextId == null || patch.contextId === '') return patch;
-    const wanted = String(patch.contextId).trim().toLowerCase();
+    return { ...patch, contextId: this._contextIdOf(patch.contextId) };
+  }
+
+  _contextIdOf(value) {
+    const wanted = String(value).trim().toLowerCase();
     const context = this.listContexts().find((c) => c.id.toLowerCase() === wanted || c.name.toLowerCase() === wanted);
-    if (!context) throw new Error(`There is no context "${patch.contextId}".`);
-    return { ...patch, contextId: context.id };
+    if (!context) throw new Error(`There is no context "${value}".`);
+    return context.id;
   }
   suggestContactDetails(id, proposals) { return this._requireContacts().propose(id, proposals || []); }
   learnContact(id) {
@@ -178,6 +186,34 @@ class HubService {
   _requireContacts() {
     if (!this._contacts) throw new Error('Contacts are not available.');
     return this._contacts;
+  }
+
+  peopleIndex(query) { return this._requirePeople().detail.index(query || {}); }
+  personDetail(id) { return this._requirePeople().detail.person(id); }
+  contextDetail(id) {
+    const detail = this._requirePeople().detail.context(id);
+    const card = this._summarizer ? this._summarizer.cards().find((c) => c.contextId === id) : null;
+    return { ...detail, summary: card ? { headline: card.headline, summary: card.summary, needsYou: !!card.needsYou, reason: card.reason || '', source: card.source, updatedAt: card.updatedAt } : null };
+  }
+  contactTimeline(query) { return this._requirePeople().timeline.timeline(query || {}); }
+  setAffiliation(input) {
+    const tie = input || {};
+    return this._requirePeople().affiliations.set({ ...tie, contextId: this._contextIdOf(tie.contextId || '') });
+  }
+  removeAffiliation(contactId, contextId) { return this._requirePeople().affiliations.remove(contactId, contextId); }
+  addRelation(input) { return this._requirePeople().relations.add(input || {}); }
+  removeRelation(id) { return this._requirePeople().relations.remove(id); }
+  setContactIdentity(identityId, patch) {
+    const next = { ...(patch || {}) };
+    if (next.contextId) next.contextId = this._contextIdOf(next.contextId);
+    return this._requireContacts().setIdentity(identityId, next);
+  }
+  moveContactIdentity(identityId, contactId) { return this._requireContacts().moveIdentity(identityId, contactId); }
+  undoContactMerge(mergeId) { return this._requireContacts().undoMerge(mergeId); }
+  confirmContact(id) { return this._requireContacts().confirm(id); }
+  _requirePeople() {
+    if (!this._people || !this._contacts) throw new Error('People are not available.');
+    return this._people;
   }
   listNotifications(query) { return this._inbox.listNotifications(query || {}); }
 

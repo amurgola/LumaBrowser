@@ -62,6 +62,7 @@ export default class ChatSubscriptions {
 
   _onJobEvent(ev) {
     if (ev && ev.type === 'turn') { this._ctx.hostTurns.follow(ev.payload).catch(() => {}); return; }
+    if (ev && ev.type === 'shown') this._ctx.taskArtifacts.show(ev.payload);
     this._ctx.jobsStrip.onEvent(ev);
     if (ev && ev.type === 'posted') this._ctx.convList.refresh();
   }

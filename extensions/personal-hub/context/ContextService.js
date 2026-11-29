@@ -30,16 +30,34 @@ class ContextService {
   }
 
   resolve(facts = {}, contexts = this.list()) {
+    let place;
+    const placeOf = () => (place === undefined ? (place = ContextService._byRules(ContextService.PLACE_KINDS, facts, contexts)) : place);
     return ContextService._named(facts.named, contexts)
       || ContextService._byRules(ContextService.TOPIC_KINDS, facts, contexts)
-      || ContextService._existing(facts.home, contexts)
-      || ContextService._byRules(ContextService.PLACE_KINDS, facts, contexts);
+      || this._fromPerson(facts.direct, placeOf, contexts)
+      || placeOf();
   }
 
   forItem(item, contexts = this.list()) {
+    return this.resolve(this._factsOf(item, contexts), contexts);
+  }
+
+  badgesForItem(item, contexts = this.list()) {
+    const facts = this._factsOf(item, contexts);
+    const place = ContextService._byRules(ContextService.PLACE_KINDS, facts, contexts);
+    const known = this._sender(ContextService._latestSender(item), place);
+    return {
+      filed: this.resolve(facts, contexts),
+      place,
+      sender: known && !known.shared ? ContextService._existing(known.identityContextId, contexts) : null,
+    };
+  }
+
+  _factsOf(item, contexts) {
     const last = (item && item.lastNotification) || {};
     const participants = (item && item.participants) || [];
-    return this.resolve({
+    const sender = last.sender || (participants.length === 1 ? participants[0] : '');
+    return {
       conversation: (item && item.title) || '',
       subject: ActivityKind.of(item) === ActivityKind.MAIL ? (item && item.title) || '' : '',
       url: last.url || (item && item.url) || '',
@@ -48,8 +66,8 @@ class ContextService {
       sender: last.sender || participants.join(' '),
       app: item && item.app,
       named: item && item.context && (item.context.hubContext || item.context.company),
-      home: this._home(item, last.sender || (participants.length === 1 ? participants[0] : ''), contexts),
-    }, contexts);
+      direct: this._people && contexts.length && sender && ActivityKind.isDirect(item, sender) ? { app: item.app, sender } : null,
+    };
   }
 
   forSource(kind, sourceId, contexts = this.list()) {
@@ -63,11 +81,36 @@ class ContextService {
     return ContextService._existing(contact.contextId, contexts) || ContextService._namedIn(contact.role, contexts);
   }
 
-  _home(item, sender, contexts) {
-    if (!this._people || !sender || !ActivityKind.isDirect(item, sender)) return null;
-    let contact = null;
-    try { contact = this._people.find({ app: item.app, sender }); } catch (_) { contact = null; }
-    return this.contextOfContact(contact, contexts);
+  describedContextOf(contact, contexts = this.list()) {
+    const id = this.contextOfContact(contact, contexts);
+    const tied = ((contact && contact.affiliations) || []).some((a) => a.contextId === id);
+    return id && !tied ? id : null;
+  }
+
+  _fromPerson(direct, placeOf, contexts) {
+    if (!direct) return null;
+    const known = this._sender(direct, placeOf());
+    if (!known || known.shared) return null;
+    const stated = ContextService._existing(known.identityContextId, contexts);
+    if (stated) return stated;
+    const place = placeOf();
+    if (place && ContextService._currentTies(known.contact).includes(place)) return place;
+    return this.contextOfContact(known.contact, contexts);
+  }
+
+  _sender(direct, place) {
+    if (!this._people || !direct || !direct.sender) return null;
+    try { return this._people.sender({ app: direct.app, sender: direct.sender, place }); } catch (_) { return null; }
+  }
+
+  static _latestSender(item) {
+    const last = (item && item.lastNotification) || {};
+    return last.sender ? { app: item.app, sender: last.sender } : null;
+  }
+
+  static _currentTies(contact) {
+    const today = new Date().toISOString().slice(0, 10);
+    return ((contact && contact.affiliations) || []).filter((a) => !a.endsOn || a.endsOn >= today).map((a) => a.contextId);
   }
 
   static _byRules(kinds, facts, contexts) {

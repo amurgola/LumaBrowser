@@ -25,6 +25,9 @@ production behaviour is unchanged.
 - `beforeImage(opts)` assigns the step key; for a frozen step records a replay
   and returns `{ frozen: { b64, mime }, record }` (skip the model); otherwise
   applies any override and returns `{ opts }` (run).
+- `LabHarness.withOverride(opts, override)` the params with the person's step edits on top and those fields named
+  in `explicitSettings`, so a model's saved image tune does not replace them
+  ([ImageTuneLayer](../image-server/router/ImageTuneLayer.md)); the params unchanged without an edit.
 - `afterImage(result, effective)` records the pending step. `effective` is the
   router's resolved params (`meta` event), overlaid so steps that left
   sampler, cfg and so on to model defaults show what actually ran.

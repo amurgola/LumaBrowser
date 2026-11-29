@@ -18,9 +18,12 @@ app and context. One contact has many identities; an identity is unique per
   `person` or `general`, `profile` the object
   [ContactProfile](ContactProfile.md) keeps, stored as JSON; stamps
   `updated_at`), `setContext(id, contextId)` -> the row (the context the
-  contact belongs to, `''` or nothing for none; stamps `updated_at`),
-  `deleteContact(id)` -> whether a row went, `listContacts()` by name,
-  `countContacts()`.
+  contact belongs to, `''` or nothing for none; stamps `updated_at`; only
+  [AffiliationService](AffiliationService.md) and the migration call it,
+  to keep it equal to the primary tie), `confirm(id, at?)` -> the row
+  (`confirmed_at` set once), `restoreContact(row)` -> the row (a contact
+  put back exactly as it was, undoing a merge), `deleteContact(id)` ->
+  whether a row went, `listContacts()` by name, `countContacts()`.
 - Identities: `getIdentity(id)`, `findIdentity(app, handle, contextId)` (the
   one identity of that key; a missing context is the empty string),
   `identitiesByHandle(handle)` (every identity with this handle, whatever
@@ -42,8 +45,8 @@ app and context. One contact has many identities; an identity is unique per
   `moveIdentities(fromContactId, toContactId)` -> how many moved.
 - `static hydrateContact(row)`, `static hydrateIdentity(row)`.
 
-Contacts hydrate to `{ id, name, kind, profile, contextId, createdAt,
-updatedAt }` (`kind` `general` when the column is empty, `profile` the
+Contacts hydrate to `{ id, name, kind, profile, contextId, confirmedAt,
+createdAt, updatedAt }` (`kind` `general` when the column is empty, `profile` the
 parsed JSON, `{}` when it does not parse, `contextId` `null` when the
 column is empty), identities to
 `{ id, contactId, app, handle, display, contextId, firstAt, lastAt, count }`.

@@ -21,6 +21,10 @@ access, so this class reads pages and opens tabs for them.
   [SilentTab](web-tools/SilentTab.md) in the shared `persist:websearch` partition
   when a browser is available. Success:
   `{ success: true, url, content, truncated, totalChars, status? | viaBrowser? }`.
+- `fetchPageHeadless(params)`: the same read through the same queue with the guarded headless fetch only, never
+  the silent tab. For callers on another device (the Network Sharing Dashboard,
+  [RemoteDashboard](../../network-sharing/host/dashboard/RemoteDashboard.md)): the tab loads the URL in this
+  computer's browser, where redirects and the page's own scripts are not held to SafeFetch's public-address rule.
 - `openTab({ url })`: opens a real, focused user tab
   (`browserService.createTab(url, { kind: 'user' })`) and returns
   `{ success: true, tabId }`; errors `openTab needs an absolute http(s) URL.`,

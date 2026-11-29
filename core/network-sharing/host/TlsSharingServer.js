@@ -6,6 +6,7 @@ const HostCertificate = require('../tls/HostCertificate');
 
 class TlsSharingServer extends SharingListener {
   static BODY_LIMIT = '50mb';
+  static HOOKS_PREFIX = '/hooks';
 
   constructor({ hostService, getCredentials } = {}) {
     super();
@@ -41,7 +42,14 @@ class TlsSharingServer extends SharingListener {
     app.disable('x-powered-by');
     app.use(express.json({ limit: TlsSharingServer.BODY_LIMIT }));
     app.use('/sharing', SharingRouter.create(this._hostService));
+    app.use((req, res, next) => this._webClient(req, res, next));
     return app;
+  }
+
+  _webClient(req, res, next) {
+    if (req.path === TlsSharingServer.HOOKS_PREFIX || req.path.startsWith(`${TlsSharingServer.HOOKS_PREFIX}/`)) return next();
+    const webApp = typeof this._hostService.webClientApp === 'function' ? this._hostService.webClientApp() : null;
+    return webApp ? webApp(req, res, next) : next();
   }
 
   _onListening() {

@@ -11,6 +11,7 @@ const WorkspaceFiles = require('./chat/WorkspaceFiles');
 const WorkspaceFileIpcHandlers = require('./chat/workspace/WorkspaceFileIpcHandlers');
 const ConversationJobPoster = require('./chat/jobs/ConversationJobPoster');
 const ConversationJobs = require('./chat/jobs/ConversationJobs');
+const BackgroundTaskDisplay = require('./chat/tasks/BackgroundTaskDisplay');
 const BackgroundTasks = require('./chat/tasks/BackgroundTasks');
 const BackgroundTaskTurn = require('./chat/tasks/BackgroundTaskTurn');
 const BackgroundTaskWake = require('./chat/tasks/BackgroundTaskWake');
@@ -335,6 +336,7 @@ class LlmServerIpcHandlers {
   }
 
   static _registerBackgroundTasks(router, tasks = BackgroundTasks.shared) {
+    new BackgroundTaskDisplay({ tasks, getStore: () => (router && router.chatStore) || null, announce: (shown) => LlmServerBroadcast.backgroundTaskShown(shown) }).watch();
     const idle = new ChatIdleWait({ getRouter: () => router });
     const followers = new HostTurnFollowers({ announce: (turn) => LlmServerBroadcast.hostTurnStarting(turn) });
     LlmServerIpcHandlers._handle('convJobs.followTurn', (event, requestId) =>

@@ -5,8 +5,14 @@ const WebAppServer = require('../../core/network-sharing/webapp/WebAppServer');
 const TlsSharingServer = require('../../core/network-sharing/host/TlsSharingServer');
 const RpcLendingService = require('../../core/network-sharing/host/RpcLendingService');
 const AppGlobals = require('../AppGlobals');
+const HostAlertSources = require('../../core/network-sharing/host/events/HostAlertSources');
+const RemoteDashboard = require('../../core/network-sharing/host/dashboard/RemoteDashboard');
+const DashboardWidgetAssets = require('../../core/network-sharing/webapp/DashboardWidgetAssets');
+const DashboardActions = require('../../core/dashboard/DashboardActions');
+const ArtifactActions = require('../../core/llm-server/ipc/ArtifactActions');
 const SharingNotices = require('../sharing/SharingNotices');
 const SharingPorts = require('../sharing/SharingPorts');
+const ChatTaskServices = require('./ChatTaskServices');
 
 class SharingServices {
   static PROVIDERS_CHANGED_CHANNEL = 'core.llmServer.serverEvent';
@@ -21,6 +27,7 @@ class SharingServices {
     this._s.sharingNotices = new SharingNotices({ notifyModelStatus: (m, t) => this._ctx.notifyModelStatus(m, t), notice: this._ctx.desktopNotice });
     this._buildHost();
     this._attachListeners();
+    this._buildDashboardMirror();
     this._buildClient();
     this._s.restGateway.getApp().use('/sharing', SharingRouter.create(this._s.sharingHostService));
     this._s.sharingPorts = new SharingPorts({ getApiPort: () => this._ctx.apiPort, hostService: this._s.sharingHostService, rpcLending: this._s.rpcLendingService });
@@ -51,6 +58,27 @@ class SharingServices {
     host.setTlsServer(this._s.sharingTlsServer);
     this._s.rpcLendingService = AppGlobals.publish('__lumaRpcLending', new RpcLendingService({ db: this._db, llmServerService: this._s.llmServerService }));
     host.setRpcLending(this._s.rpcLendingService);
+  }
+
+  _buildDashboardMirror() {
+    const s = this._s;
+    const host = s.sharingHostService;
+    host.setDashboardBackend(new RemoteDashboard({
+      actions: new DashboardActions({
+        dashboardService: s.dashboardService,
+        getAgentDeps: () => this._ctx.agentDeps,
+        llmServerService: s.llmServerService,
+        artifactTaskStore: s.artifactTaskStore,
+        artifactTaskScheduler: s.artifactTaskScheduler,
+        getChatStore: ChatTaskServices.chatStore,
+        getExtensionManager: () => s.extensionManager,
+      }),
+      artifacts: new ArtifactActions({ artifactStore: () => s.artifactStore }),
+      artifactData: s.artifactDataStore,
+      liveApi: s.liveApi,
+      widgetAssets: new DashboardWidgetAssets(() => s.extensionManager),
+    }));
+    s.sharingAlertSources = new HostAlertSources({ publish: (fields) => host.publishEvent(fields) });
   }
 
   _buildClient() {

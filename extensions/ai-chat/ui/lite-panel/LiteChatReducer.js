@@ -13,6 +13,7 @@ export default class LiteChatReducer {
   static createInitialState() {
     return {
       conversationId: null,
+      assistantMessageId: null,
       running: false,
       content: '',
       hasReasoning: false,
@@ -45,7 +46,11 @@ export default class LiteChatReducer {
   }
 
   static _meta(state, p) {
-    return { ...state, conversationId: p.conversationId || state.conversationId };
+    return {
+      ...state,
+      conversationId: p.conversationId || state.conversationId,
+      assistantMessageId: p.assistantMessageId || state.assistantMessageId,
+    };
   }
 
   static _status(state, p) {
@@ -72,7 +77,7 @@ export default class LiteChatReducer {
   }
 
   static _artifact(state, p) {
-    const card = { tool: 'artifact', status: 'done', summary: p.title || p.name || 'Artifact created' };
+    const card = { tool: 'artifact', status: 'done', summary: p.title || p.name || 'Artifact created', artifactId: p.id || null, artifactType: p.type || null };
     return { ...state, tools: state.tools.concat([card]) };
   }
 

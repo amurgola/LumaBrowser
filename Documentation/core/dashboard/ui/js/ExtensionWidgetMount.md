@@ -2,8 +2,10 @@
 
 `core/dashboard/ui/js/ExtensionWidgetMount.js`
 
-Mounts one extension-contributed widget: imports its ES module from the
-gateway and calls its default export's `mount(root, host)`.
+Mounts one extension-contributed widget or page: imports its ES module from
+the gateway and calls its default export's `mount(root, host)`. A page
+([DashboardTabs](DashboardTabs.md)) follows the same contract; its `root` is
+the page's `.db-page-view`.
 
 ## Widget module contract
 
@@ -17,8 +19,10 @@ export default {
 
 ## Methods (static)
 
-- `mount(root, meta, api)` -> `{ dispose }`. `meta` is the catalog's extension
-  entry (`{ url, extensionId, ... }`), `api` is `window.dashboardAPI`.
+- `mount(root, meta, api, nav = null)` -> `{ dispose }`. `meta` is the
+  catalog's extension entry (`{ url, extensionId, ... }`), `api` is
+  `window.dashboardAPI`, `nav` the page navigation the host carries
+  ([ExtensionWidgetHost](ExtensionWidgetHost.md)).
   Idempotent per element (`root.dataset.mounted = '1'`). Imports `meta.url`
   through `ExtensionWidgetMount.importer` (a replaceable seam; jsdom cannot
   import a URL), builds the host with

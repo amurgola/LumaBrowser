@@ -1,4 +1,5 @@
 import HtmlEscaper from '../format/HtmlEscaper.js';
+import ModelTreeOptions from '../models/ModelTreeOptions.js';
 import FoldMemory from '../setup/FoldMemory.js';
 
 export default class ImageDefaultsMarkup {
@@ -62,9 +63,10 @@ export default class ImageDefaultsMarkup {
       </div>`;
   }
 
-  static _option(m, selectedId) {
+  static optionsHtml(models, selectedId) {
     const esc = HtmlEscaper.escape;
-    return `<option value="${esc(m.id)}"${m.id === selectedId ? ' selected' : ''}>${esc(m.displayName || m.label || m.id)}</option>`;
+    const option = (m, name) => `<option value="${esc(m.id)}"${m.id === selectedId ? ' selected' : ''}>${esc(name)}</option>`;
+    return ModelTreeOptions.html(models, option, ModelTreeOptions.FULL_NAMES);
   }
 
   static _modelsRow(groups, defaults) {
@@ -73,7 +75,7 @@ export default class ImageDefaultsMarkup {
             <span class="defaults-trio-cap">${cap}</span>
             <select id="${id}"${list.length ? '' : ' disabled'}>
               <option value="">${list.length ? emptyChoice : 'Download one first'}</option>
-              ${list.map((m) => ImageDefaultsMarkup._option(m, selectedId)).join('')}
+              ${ImageDefaultsMarkup.optionsHtml(list, selectedId)}
             </select>
           </label>`;
     return `

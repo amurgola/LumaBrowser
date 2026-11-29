@@ -54,6 +54,12 @@ export default class DashboardGrid {
     this._grid.makeWidget(item, DashboardGrid._widgetOptions(rootId, pos));
   }
 
+  readingOrder() {
+    for (const node of this._nodes()) {
+      if (node && node.el) node.el.style.order = String((node.y || 0) * DashboardGrid.OPTIONS.column + (node.x || 0));
+    }
+  }
+
   removeCard(cardEl) {
     const item = cardEl.closest('.grid-stack-item');
     if (item && this._grid) this._grid.removeWidget(item);

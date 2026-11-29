@@ -6,22 +6,22 @@ export default class ExtensionWidgetMount {
 
   static importer = (url) => import(url);
 
-  static async mount(root, meta, api) {
+  static async mount(root, meta, api, nav = null) {
     if (!root || root.dataset.mounted === '1') return { dispose: () => {} };
     root.dataset.mounted = '1';
     try {
-      return await ExtensionWidgetMount._mountInto(root, meta, api);
+      return await ExtensionWidgetMount._mountInto(root, meta, api, nav);
     } catch (e) {
       ExtensionWidgetMount._showError(root, e);
       return { dispose: () => {} };
     }
   }
 
-  static async _mountInto(root, meta, api) {
+  static async _mountInto(root, meta, api, nav) {
     const mod = await ExtensionWidgetMount.importer(meta.url);
     const widget = mod && mod.default;
     if (!widget || typeof widget.mount !== 'function') throw new Error(ExtensionWidgetMount.NO_MOUNT);
-    const host = ExtensionWidgetHost.create(api, meta.extensionId);
+    const host = ExtensionWidgetHost.create(api, meta.extensionId, nav);
     const teardown = await widget.mount(root, host);
     return { dispose: () => ExtensionWidgetMount._dispose(teardown) };
   }

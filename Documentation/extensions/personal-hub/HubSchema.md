@@ -44,9 +44,22 @@ seeds the default board columns the first time.
 - `hub_contacts`: the people the activity feed has seen, one row per person
   (`name`), with `kind` (`person` or `general`, default `general`),
   `profile`, what is known about the contact as JSON (default `{}`;
-  [ContactProfile](contacts/ContactProfile.md)) and `context_id`, the
-  context the contact belongs to (empty for none;
-  [ContextService](context/ContextService.md)`.contextOfContact`).
+  [ContactProfile](contacts/ContactProfile.md)), `context_id`, the
+  context the contact belongs to, kept equal to its primary tie's (empty
+  for none; [ContextService](context/ContextService.md)`.contextOfContact`),
+  and `confirmed_at`, when the user confirmed it (null: still to sort).
+- `hub_affiliations`: a contact's ties to contexts, unique per
+  `(contact_id, context_id)`, with `role`, `is_primary`, `starts_on` and
+  `ends_on` ([AffiliationService](contacts/AffiliationService.md)).
+- `hub_relations`: labelled ties between people, or the user (`me`) and a
+  person: `from_id`, `to_id`, `label` (what to_id is to from_id) and
+  `inverse` ([RelationService](contacts/RelationService.md)).
+- `hub_identity_settings`: what the user said about one address or handle,
+  keyed by `identity_key` ([IdentityKey](contacts/IdentityKey.md)):
+  `context_id` and `shared`.
+- `hub_contact_merges`: every merge of two contacts with the JSON `record`
+  an exact undo needs, `merged_at` and `undone_at`
+  ([ContactMerge](contacts/ContactMerge.md)).
 - `hub_contact_identities`: every way a contact appears (`contact_id`, the
   `app`, the `handle`: an address or a normalised name, the `display` name,
   the `context_id` it was seen in, empty for none, `first_at`, `last_at` and
@@ -59,7 +72,9 @@ seeds the default board columns the first time.
   activity the text reflects) and `taken_at`
   ([ConversationReader](snapshot/ConversationReader.md)).
 
-That is fourteen tables.
+That is eighteen tables. Index names avoid the words `from`, `into`, `join`
+and `update` followed by a space: the extension DatabaseService reads the
+word after one of them as a table name.
 
 ## Methods
 
@@ -68,9 +83,11 @@ That is fourteen tables.
   and `hub_contacts.kind` (`TEXT NOT NULL DEFAULT 'general'`),
   `hub_contacts.profile` (`TEXT NOT NULL DEFAULT '{}'`) and
   `hub_contacts.context_id` (`TEXT NOT NULL DEFAULT ''`), and
-  `hub_threads.dismissed_at` (`TEXT`); each skipped when
-  the column exists), then seeds `DEFAULT_COLUMNS`
-  (backlog, todo, doing, review, done) when the column table is empty.
+  `hub_threads.dismissed_at` (`TEXT`), and `hub_contacts.confirmed_at`
+  (`TEXT`); each skipped when the column exists), seeds `DEFAULT_COLUMNS`
+  (backlog, todo, doing, review, done) when the column table is empty, and
+  runs [PeopleMigration](contacts/PeopleMigration.md) (once: Belongs to
+  becomes the primary tie, described contacts are confirmed).
 
 ## Why
 

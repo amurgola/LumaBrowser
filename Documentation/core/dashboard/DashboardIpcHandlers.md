@@ -4,7 +4,9 @@
 
 IPC controller for the Dashboard: routes `core.dashboard.*` to DashboardActions.
 Each handler is wrapped by `IpcEnvelope.enveloped`, so a throw replies
-`{ success: false, error }`.
+`{ success: false, error }`. The failure fields some replies add come from
+[DashboardFailureFields](DashboardFailureFields.md) (`_handle` looks them up by
+channel), the table a mirror of these handlers shares.
 
 ## Methods
 
@@ -12,7 +14,7 @@ Each handler is wrapped by `IpcEnvelope.enveloped`, so a throw replies
 - `register()` registers 8 channels, plus 8 task channels when `artifactTaskStore` is given:
   - `core.dashboard.open` -> `open()`
   - `core.dashboard.pin(rootId)` -> `pin`
-  - `core.dashboard.widgets.listLive` -> `listLiveWidgets()` (failure adds `widgets: [], extensionWidgets: [], hidden: []`)
+  - `core.dashboard.widgets.listLive` -> `listLiveWidgets()` (failure adds `widgets: [], extensionWidgets: [], extensionPages: [], hidden: []`)
   - `core.dashboard.ext.call(extensionId, method, args)` -> `callExtension` (failure adds `result: null`)
   - `core.dashboard.widgets.setHidden(rootId, hidden)` -> `setWidgetHidden`
   - `core.dashboard.layout.get` -> `getLayout()` (failure adds `layout: []`)

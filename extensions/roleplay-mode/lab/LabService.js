@@ -86,6 +86,8 @@ class LabService {
 
   static _stepOpts(base, ov, stepKey) {
     const merged = Object.assign({}, base, ov);
+    const edited = Object.keys(ov || {});
+    if (edited.length) merged.explicitSettings = edited;
     if (ov.seed == null) merged.seed = null;
     merged.label = String(stepKey).replace(/#\d+$/, '');
     return merged;

@@ -46,6 +46,11 @@ from the extension's own ui folder (`WidgetDom.esc` for escaping; see
 ## Methods
 
 - `new ContextsSection(tab)` (see [HubSection](HubSection.md)).
+- `focus({ contextId })`: from the next load, only that context's block
+  shows; the others are drawn hidden in the same form, so `Save contexts`
+  still saves the whole set. Add context, Up, Down and Remove are left out
+  while focused. The Dashboard's People page shows a context's rules this
+  way ([ContextView](../pages/ContextView.md)).
 
 ## IPC
 

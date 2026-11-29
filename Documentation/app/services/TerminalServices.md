@@ -11,4 +11,7 @@ here; it starts with the first terminal. Shell integration files go under `<user
 
 - `new TerminalServices(ctx)`, `build()` -> the terminal service.
 
-The service is given a `TerminalTabContext` over the tab manager.
+The service is given a `TerminalTabContext` over the tab manager and a
+[TerminalWorkspace](../../core/terminal/workspace/TerminalWorkspace.md) under `<userData>/terminal/workspaces`, which
+reads the MCP entry (`McpServerEntry.build`, no API key) and the tool list (`mcpAggregator.getAllTools()`) when a
+terminal opens, because the gateway is built after this.

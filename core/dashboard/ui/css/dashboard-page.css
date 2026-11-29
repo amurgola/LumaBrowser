@@ -111,3 +111,82 @@ html, body {
     .db-mode-slider,
     .db-mode-slider button { transition: none; }
 }
+
+.db-tabs {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-soft);
+    align-self: center;
+}
+.db-tabs[hidden] { display: none; }
+.db-tabs button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    height: 24px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+.db-tabs button:hover { color: var(--text-primary); }
+.db-tabs button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.db-tabs button.active { color: var(--text-primary); background: var(--bg-elevated); }
+
+.db-pages { flex: 1; min-height: 0; display: flex; padding: var(--space-3) var(--space-4) var(--space-4); }
+.db-pages[hidden] { display: none; }
+.db-page-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.db-page-view[hidden] { display: none; }
+#dbRoot.db-on-page { height: calc(100vh - var(--space-6)); }
+#dbRoot.db-on-page .db-main,
+#dbRoot.db-on-page .db-mode-slider,
+#dbRoot.db-on-page .db-sub { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .db-tabs button { transition: none; }
+}
+
+@media (max-width: 640px) {
+    body { padding: 0; }
+    #dbRoot.db-on-page { height: 100vh; }
+    .db-page-head { padding: var(--space-3) var(--space-3) var(--space-1); }
+    .db-page-head-row { flex-wrap: wrap; row-gap: var(--space-2); }
+    .db-title { font-size: var(--text-lg); }
+    .db-mode-slider,
+    .db-dock,
+    .db-sub { display: none !important; }
+    .db-grid-wrap { padding: var(--space-2); }
+    .db-pages { padding: var(--space-2); }
+    .db-empty { padding: 0 var(--space-4); }
+    .grid-stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        height: auto !important;
+        min-height: 0 !important;
+    }
+    .grid-stack > .grid-stack-item {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        flex: 0 0 auto;
+    }
+    .grid-stack > .grid-stack-item > .grid-stack-item-content {
+        position: relative !important;
+        inset: auto !important;
+        overflow: hidden !important;
+    }
+    .grid-stack > .grid-stack-item > .ui-resizable-handle { display: none !important; }
+    .db-card-body { flex: none; overflow: visible; }
+    .db-card-body .cm-live-root { min-height: 0; }
+}

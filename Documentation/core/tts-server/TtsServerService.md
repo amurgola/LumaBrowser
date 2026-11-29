@@ -42,6 +42,13 @@ extension engine ([TtsEngineRegistry](TtsEngineRegistry.md)) to that engine.
   The worker receives `speed` multiplied by the catalog voice's `speedScale`
   (KittenTTS Nano 1.25, everything else 1), so a user speed of 1.0 stays
   conversational on every voice.
+  For a sherpa voice the text first goes through
+  [TtsSentenceFilter](TtsSentenceFilter.md): sentences with nothing to read
+  (a closing quote or bracket after the full stop, a stray `;`) are dropped,
+  and a request with nothing left resolves `{ canceled: false }` at once with
+  no chunks and is never sent to the worker. Every caller (chat voice mode,
+  read aloud, Luma On Demand, Network Sharing, the desktop integration add-on)
+  reaches the worker through here. Extension engines get the text as given.
 - `cancel(id)` cancels an extension request through its engine, or tells the
   worker and resolves the request as `{ canceled: true }`.
 - `stop()` stops the worker and calls `stop()` on every extension engine.
@@ -65,6 +72,12 @@ extension engine ([TtsEngineRegistry](TtsEngineRegistry.md)) to that engine.
   recommended voice (Kokoro needs about 8 threads to stay ahead of realtime).
 - Kokoro voices get `KokoroTokenPatcher.patch` before load (best-effort), or
   word endings like "calendar" are cut.
+- The sentence filter sits here, in the main process, not in the renderer's
+  `SpeechText`: the Network Sharing client, On Demand and the desktop
+  integration add-on cut their own sentences, and every one of them could
+  send a piece that ends in `."` or is only `)`. sherpa voiced such a piece as
+  a 100 ms grunt (`npm run probe:tts-noise`, see
+  [TtsNoiseProbeCli](../../tools/tts-noise/TtsNoiseProbeCli.md)).
 - A worker exit fails every request in flight; an exit nobody asked for sets
   `workerState: 'error'` and `lastError`.
 
@@ -84,5 +97,6 @@ backend can share.
 - [PendingSyntheses](PendingSyntheses.md): requests in flight by id.
 - [TtsExternalVoices](TtsExternalVoices.md): extension-engine routing.
 - [TtsModelInstaller](TtsModelInstaller.md): voice downloads.
+- [TtsSentenceFilter](TtsSentenceFilter.md): drops unreadable sentences before the worker.
 - `SherpaWorkerEnv.build` for the worker env, `SherpaRuntimeLayout`,
   `TtsModelsScanner`, `TtsModelCatalog`, `TtsModelConfigBuilder`.

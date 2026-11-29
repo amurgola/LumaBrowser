@@ -44,11 +44,17 @@ class LabHarness {
     const key = this._stepKey(label);
     const frozen = this._frozen[key];
     if (frozen && frozen.b64) return this._replayFrozen(key, label, opts, frozen);
-    const merged = this._overrides[key] ? { ...opts, ...this._overrides[key] } : opts;
+    const merged = LabHarness.withOverride(opts, this._overrides[key]);
     this._pendingKey = key;
     this._pendingOpts = merged;
     this.fullOpts[key] = merged;
     return { opts: merged };
+  }
+
+  static withOverride(opts, override) {
+    const fields = override && typeof override === 'object' ? Object.keys(override) : [];
+    if (!fields.length) return opts;
+    return { ...opts, ...override, explicitSettings: fields };
   }
 
   afterImage(result, effective) {

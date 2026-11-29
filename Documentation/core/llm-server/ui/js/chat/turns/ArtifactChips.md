@@ -17,6 +17,11 @@ blob `url`.
 ## Methods
 
 - `create(message)`, `ArtifactChips.signature(message)`.
+- `sync(asst, message)`: brings an assistant turn's `.cm-artifacts` box (a direct child
+  of its `.cm-asst`) in line with the message, below the body: left alone while its
+  `data-sig` still matches, rebuilt when the artifacts changed. Used by the live stream
+  ([StreamView](../stream/StreamView.md)) and when a background task's pictures arrive
+  under a finished reply ([BackgroundTaskArtifacts](../jobs/BackgroundTaskArtifacts.md)).
 - `userImages(message)`: a user turn's thumbnails; a live image gets its brush
   once the meta event paired it with its artifact (same count, by position).
 - `ArtifactChips.liveImageThumb(dataUrl, name)`.

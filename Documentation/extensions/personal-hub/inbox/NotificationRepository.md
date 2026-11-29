@@ -20,6 +20,12 @@ belongs to.
 - `listRecent({ limit, offset, app, since })`
   (newest first; `app` narrows to one app, `since` to rows received at or
   after that ISO time), `count()`.
+- `listBetween({ from?, to?, senders?, limit = 2000 })`: newest first,
+  received in `[from, to)` (either may be left open); `senders`, lower-case
+  fragments, keeps only notifications whose sender contains one of them (`%`
+  and `_` in a fragment are dropped; an empty list returns nothing). The
+  timeline narrows the log with it before the people memory decides who
+  each notification is from ([TimelineService](../timeline/TimelineService.md)).
 - `setSender(id, sender)`: stores the sender a notification reads as now
   (an empty one as `''`), for
   [InboxService](InboxService.md)`.reclassify`.

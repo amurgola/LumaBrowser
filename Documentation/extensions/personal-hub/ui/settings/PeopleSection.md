@@ -17,7 +17,11 @@ notes, and what a model proposed from the conversations. Shown in Settings > Hub
 Dashboard's settings panel
 ([HubSettingsPanel](../widgets/HubSettingsPanel.md)), so it imports only
 from the extension's own ui folder (`WidgetDom.esc` for escaping and
-`ContactProfileForm`; see [HubSection](HubSection.md)).
+[ContactAbout](ContactAbout.md), which draws the About form and carries out
+its buttons, the same code the Dashboard's People page uses; see
+[HubSection](HubSection.md)). The help text also points to the Dashboard's
+People tab, where a person's ties to contexts with roles, relations and
+timeline live ([HubPeoplePage](../pages/HubPeoplePage.md)).
 
 ## Behaviour
 

@@ -55,3 +55,11 @@ and run by [DeferredServices](DeferredServices.md).
      it installed any, the page-change and notification sources subscribe
      again, so Page Monitors and the Hub brought back on this launch fire
      their triggers without a restart.
+
+## Sharing alerts (2026-11-28)
+
+Right after extension activation, `_attachSharingAlerts()` attaches `services.sharingAlertSources`
+([HostAlertSources](../../core/network-sharing/host/events/HostAlertSources.md)) to the extension manager, the
+chat router (`global.__lumaChatRouter`, for approval questions); desktop notifications reach it through
+[DesktopNotificationTap](../../core/shell/DesktopNotificationTap.md), installed at boot, so signed-in phones hear
+what this desktop is alerted about.

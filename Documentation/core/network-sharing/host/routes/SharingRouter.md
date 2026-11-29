@@ -33,6 +33,10 @@ wires [SharingAuth](SharingAuth.md) and the route groups to their services.
 | `POST /image/generate`, `/image/edit` | token | [MediaRoutes](MediaRoutes.md) |
 | `GET /voice/status` | token | MediaRoutes |
 | `POST /voice/prewarm`, `/voice/transcribe`, `/voice/synthesize` | token + voice shared | MediaRoutes |
+| `GET /client` | token | DiscoveryRoutes |
+| `GET /events` | browser + shareNotifications | [EventRoutes](EventRoutes.md) |
+| `POST /dashboard/invoke` | token + shareDashboard | [DashboardRoutes](DashboardRoutes.md) |
+| `GET /dashboard/events` | browser + shareDashboard | DashboardRoutes |
 
 "token" is the Authorization header only (pairing token or core API key);
 "browser" also accepts the `luma_share_token` cookie or `?token=`.

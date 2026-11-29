@@ -73,19 +73,27 @@ class ManifestValidator {
     const block = manifest.dashboard;
     if (!block) return [];
     if (typeof block !== 'object') return ['"dashboard" should be an object'];
-    const issues = [];
-    for (const widget of Array.isArray(block.widgets) ? block.widgets : []) {
-      const w = widget && typeof widget === 'object' ? widget : {};
-      if (!w.id || !DashboardContribution.ID_PATTERN.test(String(w.id))) issues.push('dashboard.widgets[].id is required (lowercase kebab-case)');
-      if (!w.title) issues.push('dashboard.widgets[].title is required');
-      if (typeof w.file !== 'string' || !w.file) issues.push('dashboard.widgets[].file is required');
-      else if (!fs.existsSync(path.resolve(extDir, w.file))) issues.push(`dashboard widget file not found: ${w.file}`);
-    }
+    const issues = [
+      ...ManifestValidator._moduleIssues(block.widgets, 'widgets', 'widget', extDir),
+      ...ManifestValidator._moduleIssues(block.pages, 'pages', 'page', extDir),
+    ];
     for (const asset of Array.isArray(block.assets) ? block.assets : []) {
       if (typeof asset !== 'string' || !fs.existsSync(path.resolve(extDir, asset))) issues.push(`dashboard asset not found: ${asset}`);
     }
     if (block.api !== undefined && (!Array.isArray(block.api) || block.api.some((m) => typeof m !== 'string'))) {
       issues.push('dashboard.api should be an array of method names');
+    }
+    return issues;
+  }
+
+  static _moduleIssues(list, key, noun, extDir) {
+    const issues = [];
+    for (const entry of Array.isArray(list) ? list : []) {
+      const e = entry && typeof entry === 'object' ? entry : {};
+      if (!e.id || !DashboardContribution.ID_PATTERN.test(String(e.id))) issues.push(`dashboard.${key}[].id is required (lowercase kebab-case)`);
+      if (!e.title) issues.push(`dashboard.${key}[].title is required`);
+      if (typeof e.file !== 'string' || !e.file) issues.push(`dashboard.${key}[].file is required`);
+      else if (!fs.existsSync(path.resolve(extDir, e.file))) issues.push(`dashboard ${noun} file not found: ${e.file}`);
     }
     return issues;
   }

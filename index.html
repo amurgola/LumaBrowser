@@ -1181,6 +1181,12 @@
                                     </div>
                                     <input type="number" id="gsShareWebPort" class="form-input gs-input-port" min="1" max="65535" placeholder="80" aria-label="Web port">
                                 </div>
+                                <div class="gs-row gs-row--nested" id="gsShareTlsRow">
+                                    <div class="gs-row-text">
+                                        <span class="gs-row-label">Encrypted listener</span>
+                                        <span id="gsShareTlsInfo" class="gs-row-help gs-row-help--mono"></span>
+                                    </div>
+                                </div>
                                 <div class="gs-row gs-row--nested" id="gsSharePublicUrlRow">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">Public URL</span>
@@ -1233,6 +1239,8 @@
                                         <label class="luma-check" title="Lets a paired peer run one model across both machines using llama.cpp RPC. One borrower at a time; local model launches wait while the GPUs are lent."><input type="checkbox" id="gsShareGpus"> GPUs for distributed inference (experimental)</label>
                                         <label class="luma-check" title="Offers your custom agents (Setup > Agents) to web and paired chat clients as Chat with agent. An agent brings its own instructions, tool grants and knowledge base, so turn this off to share the model without them."><input type="checkbox" id="gsShareAgents"> Custom agents (Chat with agent)</label>
                                         <label class="luma-check" title="Lets web and paired chat clients talk to the model and hear replies using this computer's speech engines (whisper.cpp and sherpa-onnx). Audio is transcribed and synthesized here; set voice up in this chat's microphone menu first."><input type="checkbox" id="gsShareVoice"> Voice (speech to text and read aloud)</label>
+                                        <label class="luma-check" title="Sends what this computer alerts you about (web notifications from tabs, Hub alerts and items, approvals an agent waits on, app notices) and finished web chat replies to signed-in phones and browsers. These can hold your private mail and chat, so turn it on for one named user (Users, Allow) rather than here for everyone."><input type="checkbox" id="gsShareNotifications"> Notifications (alerts and finished replies)</label>
+                                        <label class="luma-check" title="Shows this computer's Dashboard, with the Hub's mail, chat and tasks, in the web app and the Android app, and lets that device change Hub settings and run, pause or delete scheduled updates here. This is write access to this computer: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareDashboard"> Dashboard and settings (read and write)</label>
                                     </div>
                                 </div>
                                 <details class="gs-fold gs-row-fold" data-gs-fold="share-clients">

@@ -2,8 +2,10 @@
 
 `core/dashboard/ExtensionWidgetCatalog.js`
 
-Lists the Dashboard widgets every active extension contributes (manifest
-`dashboard.widgets`).
+Lists what every active extension contributes to the Dashboard: its widgets
+(manifest `dashboard.widgets`) and its full-area pages (manifest
+`dashboard.pages`), each page a tab of the Dashboard
+([DashboardTabs](ui/js/DashboardTabs.md)).
 
 ## Methods
 
@@ -18,7 +20,9 @@ Lists the Dashboard widgets every active extension contributes (manifest
   (null when the widget declares none). Widgets whose file climbs out of the
   folder, and extensions without a dashboard block, are skipped. Empty without
   a manager.
+- `pages()` -> `[{ pageId, extensionId, id, title, url }]` the same way;
+  `pageId` is `ext:<extensionId>:<pageId>`.
 
 Read by [DashboardActions](DashboardActions.md)`.listLiveWidgets` as
-`extensionWidgets` and by [DashboardSnapshot](DashboardSnapshot.md) to resolve
+`extensionWidgets` and `extensionPages`, and by [DashboardSnapshot](DashboardSnapshot.md) to resolve
 the placed extension widgets.

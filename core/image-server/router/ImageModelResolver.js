@@ -1,5 +1,6 @@
 const path = require('path');
 const ImageModelsScanner = require('../ImageModelsScanner');
+const ImageTuneLayer = require('./ImageTuneLayer');
 
 class ImageModelResolver {
   static LOCAL_PREFIX = 'local::';
@@ -20,7 +21,8 @@ class ImageModelResolver {
 
   async resolve(id) {
     const scan = await this._scanner.scan(this._modelsDir());
-    return (scan.models || []).find((model) => model.id === id) || null;
+    const model = (scan.models || []).find((m) => m.id === id) || null;
+    return model ? ImageTuneLayer.onto(model, this._tuneOf(model.id)) : null;
   }
 
   lorasDir() {
@@ -29,6 +31,10 @@ class ImageModelResolver {
     } catch (_) {
       return null;
     }
+  }
+
+  _tuneOf(id) {
+    return typeof this._svc.getModelTune === 'function' ? this._svc.getModelTune(id) : null;
   }
 
   _modelsDir() {

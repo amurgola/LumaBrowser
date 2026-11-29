@@ -21,7 +21,8 @@ and `<script id="rp-shared">` for `/llm-ui/ext/roleplay-mode/shared.js` (see
   pronouns and one line of who you are, the writing tone with an AI assist) and
   the reply length (Snappy / Balanced / Lush), then a collapsed `More` section
   holding the art style, language model and context, base and edit image models
-  (generation models vs edit or `supportsEdit` models, video excluded),
+  (generation models vs edit or `supportsEdit` models, video excluded; each option carries
+  the model's `grouping`, so the form lists them per family and line),
   characters (name, who they are, looks, a profile group: past, voice, wants, hides,
   tells, toward you; the art studio), scenes, options (images, prose polish,
   samplers off, image profile and relighting) and a pipeline-test button. A
@@ -147,3 +148,10 @@ The composer no longer carries the Scene, Edit, Gallery and Create image buttons
 Removed: `showSceneMenu`, `ensureSceneButton` and their styles (`.rp-scene-btn`, `.rp-edit-btn`, `.rp-scene-item.active`).
 
 An app from before the gear hook (2026-11-12) never calls `renderGear`, so on such an app this version of the add-on has no way to reach these actions; it needs the app that ships with it.
+
+## Changes (2026-11-28, add-on 1.2.5: image models grouped)
+
+`fetchImageModels` passes each model's `grouping`, so the setup form's Base and Scene image model selects list the
+models per family and line ([SelectField](../../core/llm-server/ui/js/chat-ext/fields/SelectField.md)); the Lab's
+edited step values are marked as the person's own (LabService). Version 1.2.4 to 1.2.5 so the packaged app replaces
+a sideloaded copy.

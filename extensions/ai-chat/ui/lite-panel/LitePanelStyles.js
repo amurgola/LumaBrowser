@@ -23,6 +23,12 @@ export default class LitePanelStyles {
     '.ai-lite-card-actions .luma-btn { height: 28px; padding: 0 var(--space-3); font-size: var(--text-sm); }',
     '.ai-lite-notice { margin: 0 0 var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); border: 1px solid var(--border-soft); background: var(--bg-surface-2); color: var(--text-secondary); font-size: var(--text-sm); display: flex; flex-direction: column; gap: var(--space-2); }',
     '.ai-lite-notice .luma-btn { align-self: flex-start; height: 28px; padding: 0 var(--space-3); font-size: var(--text-sm); }',
+    '.ai-lite-jobs { padding: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--border-soft); }',
+    '.ai-lite-artifacts { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 2px 0 var(--space-2); }',
+    'button.ai-lite-artifact { border: 0; background: transparent; padding: 0; font: inherit; text-align: left; color: var(--accent); cursor: pointer; }',
+    'button.ai-lite-artifact:hover { text-decoration: underline; }',
+    'button.ai-lite-artifact:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }',
+    '.ai-lite-task-notice { color: var(--text-muted); font-size: var(--text-sm); }',
   ];
 
   static install(doc = document) {

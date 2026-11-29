@@ -11,6 +11,8 @@ Merged stdout+stderr of one command.
   keeps the most recent `maxBytes` in memory, and once the total passes `maxBytes`
   writes every byte (including those already held) to a spill file
   `<spillDir>/luma-cmd-<time>-<pid>-<random>.log`. Nothing is lost, just relocated.
+  Output that arrives as one chunk larger than `maxBytes` (a fast command read in one
+  pipe read) is cut to its last `maxBytes` in memory; the spill file has all of it.
 - `detach()` opens the spill file now, whatever the size (a detached process needs
   a log from its first byte); returns its path, or null when the disk refused.
 - `snapshot()` `{ text, totalBytes, capturedBytes, spillPath }` without closing.

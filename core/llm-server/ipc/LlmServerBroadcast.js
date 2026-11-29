@@ -38,6 +38,10 @@ class LlmServerBroadcast {
     LlmServerBroadcast.toAll(LlmServerBroadcast.CONVERSATION_JOBS_CHANNEL, { type: 'turn', payload });
   }
 
+  static backgroundTaskShown(payload) {
+    LlmServerBroadcast.toAll(LlmServerBroadcast.CONVERSATION_JOBS_CHANNEL, { type: 'shown', payload });
+  }
+
   static toAll(channel, message) {
     for (const wc of LlmServerBroadcast._allWebContents()) {
       try {

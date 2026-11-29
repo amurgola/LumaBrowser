@@ -1,6 +1,5 @@
 import ChatIcons from '../ChatIcons.js';
 import AgentRunCards from '../turns/AgentRunCards.js';
-import ArtifactChips from '../turns/ArtifactChips.js';
 import ReplyChoices from '../turns/ReplyChoices.js';
 import ThinkPane from '../turns/ThinkPane.js';
 import TurnData from '../turns/TurnData.js';
@@ -160,15 +159,6 @@ export default class StreamView {
       chain.updateLiveDetail(oldTc, m);
     }
     this._ctx.previewSlot.poke();
-    this._syncArtifacts(asst, body, m);
-  }
-
-  _syncArtifacts(asst, body, m) {
-    const arSig = ArtifactChips.signature(m);
-    const oldAr = asst.querySelector('.cm-artifacts');
-    if (oldAr && oldAr.dataset.sig === arSig) return;
-    if (oldAr) oldAr.remove();
-    const fresh = this._ctx.artifactChips.create(m);
-    if (fresh) { fresh.dataset.sig = arSig; asst.insertBefore(fresh, body.nextSibling); }
+    this._ctx.artifactChips.sync(asst, m);
   }
 }

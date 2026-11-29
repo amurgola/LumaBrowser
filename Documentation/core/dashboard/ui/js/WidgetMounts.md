@@ -10,7 +10,10 @@ one store; or an extension widget through its imported module.
 
 - `new WidgetMounts({ api, doc, catalog, cards, refreshDock })`.
 - `mount(rootId, card)`: for an extension entry (`catalog.isExtension`),
-  [ExtensionWidgetMount](ExtensionWidgetMount.md)`.mount(root, meta, api)` with
+  [ExtensionWidgetMount](ExtensionWidgetMount.md)`.mount(root, meta, api, nav)`
+  (`nav` from `tabs.hostFor(extensionId)` when the deps carry `tabs`, a
+  [DashboardTabs](DashboardTabs.md), so the widget can open its extension's
+  pages) with
   no artifact fetch, remembered as `{ kind: 'extension', dispose }`. Otherwise
   fetches the dock's latest version id (falls back to
   the root row); a missing or non-`live` artifact turns the card into a

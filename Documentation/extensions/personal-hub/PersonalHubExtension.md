@@ -35,10 +35,18 @@ when a one-line notification is not enough. Agents reach it through the
   [AccountCalendars](connections/AccountCalendars.md)), [InboxService](inbox/InboxService.md),
   [BoardService](board/BoardService.md) with the ClickUp provider,
   [HubSyncScheduler](sync/HubSyncScheduler.md), [InboundToken](InboundToken.md),
-  [ContactService](contacts/ContactService.md) (given `now`),
+  an [AffiliationService](contacts/AffiliationService.md) and a
+  [ContactMerge](contacts/ContactMerge.md), the
+  [ContactService](contacts/ContactService.md) over them (given `now`),
   [ContextService](context/ContextService.md) (built after the contact
-  service and given it as `people`, so a person's own context can file what
-  they send directly), then `_refit` and `_seedContacts` over the stored
+  service and given it as `people`, so the person and the address they
+  wrote from can file what they send directly), `_peopleParts` (a
+  [RelationService](contacts/RelationService.md), a
+  [ContactGraph](contacts/ContactGraph.md), a
+  [ContactDetail](contacts/ContactDetail.md) and a
+  [TimelineService](timeline/TimelineService.md) over the calendar
+  service, handed to the facade as `people` for the Dashboard's People
+  page), then `_refit` and `_seedContacts` over the stored
   feed, one [SnapshotRepository](snapshot/SnapshotRepository.md)
   shared by the [ConversationReader](snapshot/ConversationReader.md) and the
   [ContactProfiler](contacts/ContactProfiler.md) (over the contact service,
@@ -55,7 +63,7 @@ when a one-line notification is not enough. Agents reach it through the
   as `people` and a [CalendarEvidence](summary/CalendarEvidence.md) over the
   calendar service as `meetings`), [FocusService](focus/FocusService.md)
   and the [HubService](HubService.md) facade (given `contacts`, `profiler`,
-  `reader` and `opener` too). The calendar service is given the
+  `reader`, `opener` and `people` too). The calendar service is given the
   extension's clock (`now`, as milliseconds), so a test's clock reaches the
   sync window. `activate` awaits `secrets.open()` so the stored tokens are decrypted into memory
   before the schedulers start and the first sync asks for one; subscribes to
@@ -129,10 +137,11 @@ mount, `http://127.0.0.1:3000` is assumed.
 
 ## Entry files
 
-- `manifest.js`: id `personal-hub`, name Hub, the fourteen `hub_*` tables
+- `manifest.js`: id `personal-hub`, name Hub, the eighteen `hub_*` tables
   (the first eight plus `hub_contexts`, `hub_context_rules`,
-  `hub_summaries`, `hub_contacts`, `hub_contact_identities` and
-  `hub_snapshots`), optional `core:llm-service` with one slot `summarizer`
+  `hub_summaries`, `hub_contacts`, `hub_contact_identities`,
+  `hub_snapshots`, `hub_identity_settings`, `hub_affiliations`,
+  `hub_relations` and `hub_contact_merges`), optional `core:llm-service` with one slot `summarizer`
   (label `Hub Summaries Model`, not required), which the app registers as
   `personal-hub.summarizer`: the model that writes the activity summaries,
   picked in Settings > Hub or the Dashboard's settings panel and falling back to the active provider when
@@ -149,8 +158,18 @@ mount, `http://127.0.0.1:3000` is assumed.
   settings files it shares with Settings > Hub (`ui/settings/HubSection.js`,
   `SummarySection.js`, `ContextsSection.js`, `PeopleSection.js` and the
   `ContactProfileForm.js` that section imports; the Dashboard serves widget
-  files unbundled, so every imported file is listed), and the
-  `api` method allow-list,
+  files unbundled, so every imported file is listed), one full-area page,
+  `pages: [{ id: 'people', title: 'People', file:
+  './ui/pages/HubPeoplePage.js' }]`, a tab of the Dashboard
+  ([HubPeoplePage](ui/pages/HubPeoplePage.md)), with its views,
+  `ContactAbout.js` and `PeoplePageStyles.js` among the assets, and the
+  `api` method allow-list, which also carries the People page's
+  `peopleIndex`, `personDetail`, `contextDetail`, `contactTimeline`,
+  `setAffiliation`, `removeAffiliation`, `addRelation`, `removeRelation`,
+  `setContactIdentity`, `moveContactIdentity`, `splitContactIdentity`,
+  `mergeContacts`, `undoContactMerge`, `keepContactsApart`, `renameContact`,
+  `confirmContact`, `saveContactProfile`, `learnContact` and
+  `resolveContactSuggestion`,
   which covers the board's `listTaskTargets`, `setTasksHidden`, `linkStatus`
   and `addStatusColumn`, the activity feed's `threadToTask` and
   `setThreadsState`, the distilled view's `listContexts`, `listSummaries`,

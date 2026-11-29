@@ -1,10 +1,12 @@
 import ChatIcons from '../ChatIcons.js';
+import TurnData from './TurnData.js';
 import Dom from '../../dom/Dom.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class TaskNoticeView {
   static PROVIDER = 'background-task';
   static STATE_WORDS = { done: 'finished', failed: 'failed', canceled: 'stopped' };
+  static NOUNS = { image: 'image', video: 'video', audio: 'audio clip' };
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -15,7 +17,8 @@ export default class TaskNoticeView {
   }
 
   render(m) {
-    const turn = Dom.el('div', 'cm-turn task-notice' + (this._continuesReply(m) ? ' is-continuation' : ''));
+    const continues = this._continuesReply(m);
+    const turn = Dom.el('div', 'cm-turn task-notice' + (continues ? ' is-continuation' : ''));
     if (m.id) turn.dataset.msgId = m.id;
     const tasks = TaskNoticeView.tasks(m);
     turn.innerHTML = '<details class="cm-task-notice">'
@@ -26,7 +29,38 @@ export default class TaskNoticeView {
       + '</details>';
     const made = this._ctx.artifactChips.create(m);
     if (made) turn.appendChild(made);
+    const back = continues ? null : this._backToShown(m);
+    if (back) turn.appendChild(back);
     return turn;
+  }
+
+  _backToShown(m) {
+    const shown = TaskNoticeView.shownEarlier(m);
+    if (!shown.length) return null;
+    const link = Dom.el('button', 'cm-task-notice-back', HtmlEscaper.escape(TaskNoticeView.shownLabel(shown)));
+    link.type = 'button';
+    link.title = 'Show them in the conversation';
+    link.addEventListener('click', () => this._ctx.main.revealMessage(this._holderOf(m, shown)));
+    return link;
+  }
+
+  _holderOf(m, shown) {
+    const ids = new Set(shown.map((artifact) => artifact.id));
+    const { messages } = this._ctx.state;
+    const before = messages.slice(0, Math.max(0, messages.indexOf(m))).reverse();
+    const holder = before.find((message) => TurnData.artifacts(message).some((artifact) => artifact && ids.has(artifact.id)));
+    return holder ? holder.id : (m.toolCalls && m.toolCalls.startedBy) || null;
+  }
+
+  static shownEarlier(m) {
+    const list = m && m.toolCalls && Array.isArray(m.toolCalls.artifactsShown) ? m.toolCalls.artifactsShown : [];
+    return list.filter((artifact) => artifact && artifact.id);
+  }
+
+  static shownLabel(shown) {
+    const types = [...new Set(shown.map((artifact) => artifact.type))];
+    const noun = (types.length === 1 && TaskNoticeView.NOUNS[types[0]]) || 'result';
+    return `${shown.length} ${noun}${shown.length === 1 ? '' : 's'} shown earlier`;
   }
 
   _continuesReply(m) {

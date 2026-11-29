@@ -4,6 +4,7 @@ const ProcessSetup = require('./process/ProcessSetup');
 const AppServices = require('./services/AppServices');
 const AllRenderers = require('./events/AllRenderers');
 const DesktopNotice = require('./events/DesktopNotice');
+const DesktopNotificationTap = require('../core/shell/DesktopNotificationTap');
 const CoreIpcRegistrar = require('./ipc/CoreIpcRegistrar');
 const DebugIpc = require('./debug/DebugIpc');
 const MainWindow = require('./window/MainWindow');
@@ -46,6 +47,7 @@ class AppBootstrap {
 
   _buildServices() {
     this.ctx.renderers = new AllRenderers(this._electron.webContents);
+    DesktopNotificationTap.install(this._electron.Notification);
     this.ctx.desktopNotice = new DesktopNotice({ Notification: this._electron.Notification, iconPath: this.ctx.iconPath() });
     new AppServices(this.ctx, { log: this._log }).build();
   }

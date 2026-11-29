@@ -1,5 +1,9 @@
+import ChatIcons from '../ChatIcons.js';
 import Dom from '../../dom/Dom.js';
 import ImageDefaultsMarkup from '../../image-setup/ImageDefaultsMarkup.js';
+import ImageTunePanel from '../../image-setup/ImageTunePanel.js';
+import ModelTree from '../../models/ModelTree.js';
+import ModelTreeOptions from '../../models/ModelTreeOptions.js';
 
 export default class MediaModelChoice {
   static META_KEY = 'mediaModels';
@@ -79,7 +83,26 @@ export default class MediaModelChoice {
     const select = remoteName ? MediaModelChoice._remoteSelect(remoteName) : MediaModelChoice._select(spec, models, engine.defaults, binding);
     row.title = remoteName ? 'Runs on ' + remoteName + ', which chooses the model.' : spec.hint;
     row.appendChild(select);
+    if (!remoteName) this._addTuneButton(row, select, spec, engine.defaults);
     return row;
+  }
+
+  _addTuneButton(row, select, spec, defaults) {
+    const image = this._ctx.api.image;
+    if (!ImageTunePanel.available(image)) return;
+    const btn = Dom.el('button', 'cm-tune-btn', ChatIcons.sliders);
+    btn.type = 'button';
+    btn.title = 'Tune the ' + spec.label.toLowerCase() + ' model';
+    btn.setAttribute('aria-label', btn.title);
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = select.value || defaults[spec.field];
+      if (!id) return;
+      if (this._ctx.popovers && this._ctx.popovers.closeAll) this._ctx.popovers.closeAll();
+      new ImageTunePanel({ imageApi: image, root: this._ctx.root || document.body }).open(id);
+    });
+    row.appendChild(btn);
   }
 
   static _select(spec, models, defaults, binding) {
@@ -87,7 +110,7 @@ export default class MediaModelChoice {
     select.dataset.mediaJob = spec.job;
     const current = models.find((m) => m.id === defaults[spec.field]);
     select.appendChild(MediaModelChoice._option('', 'Default (' + (current ? MediaModelChoice._name(current) : spec.noDefault) + ')'));
-    for (const m of models) select.appendChild(MediaModelChoice._option(m.id, MediaModelChoice._name(m)));
+    ModelTreeOptions.append(select, models, (m, name) => MediaModelChoice._option(m.id, name), ModelTreeOptions.FULL_NAMES);
     const picked = (binding.picks() || {})[spec.job];
     select.value = models.some((m) => m.id === picked) ? picked : '';
     select.addEventListener('change', () => binding.pick(spec.job, select.value));
@@ -109,7 +132,7 @@ export default class MediaModelChoice {
   }
 
   static _name(model) {
-    return model.displayName || model.label || model.id;
+    return ModelTree.label(model);
   }
 
   _pick(job, id) {

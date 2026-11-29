@@ -25,6 +25,18 @@ export default class ArtifactChips {
     return box;
   }
 
+  sync(asst, m) {
+    const sig = ArtifactChips.signature(m);
+    const old = asst.querySelector(':scope > .cm-artifacts');
+    if (old && old.dataset.sig === sig) return;
+    if (old) old.remove();
+    const fresh = this.create(m);
+    if (!fresh) return;
+    fresh.dataset.sig = sig;
+    const body = asst.querySelector(':scope > .cm-asst-body');
+    asst.insertBefore(fresh, body ? body.nextSibling : null);
+  }
+
   static isVisual(af) {
     return !!af && (af.type === 'image' || af.type === 'video');
   }

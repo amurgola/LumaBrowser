@@ -11,7 +11,8 @@ Static markup of the AI Chat extension.
 - `CHAT_PANEL_HTML`: `#aiChatPanel` with the `data-resize="ai-chat"` handle,
   header (`#aiChatModel`, `#aiChatTools`/`#aiChatToolsPop`, `#aiChatContext`,
   `#aiChatStatus`, `#aiChatNewConversation`, `#aiChatClear`, `#aiChatClose`),
-  history (`#aiChatHistoryList`), thread (`#aiChatMessages`) and composer
+  history (`#aiChatHistoryList`), thread (`#aiChatMessages`), the running background
+  tasks line (`#aiChatJobs`, hidden while nothing runs) and composer
   (`#aiChatInput`, `#aiChatSend`, `#aiChatStop`).
 - `CHAT_MODALS_HTML`: the delete confirmation `#aiChatConfirmModal`.
 

@@ -83,6 +83,10 @@ General, "Listen when Luma Live opens" makes it wait for a click on the micropho
   add a relation, a birth date, further details and notes that the
   assistant reads. The Hub's model can suggest details from your
   conversations; nothing is kept until you accept it.
+- **People tab:** a tab of the Dashboard for people and contexts: each
+  person's companies with a role, relations, every address with its own
+  context, merges you can undo, and a day-by-day timeline of what passed.
+  See [People and contexts](people.md).
 - **To task:** turn anything asked of you into a board task in one click.
 
 ## Extensions

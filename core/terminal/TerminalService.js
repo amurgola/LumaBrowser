@@ -4,13 +4,14 @@ class TerminalService extends EventEmitter {
   static DEFAULT_SIZE = Object.freeze({ cols: 120, rows: 30 });
   static USER_HOLDS = 'The user has taken over this terminal. Ask them to hand it back, or read it with terminal_read.';
 
-  constructor({ host, profiles, launch, apiPort = () => null, tabContext = null }) {
+  constructor({ host, profiles, launch, apiPort = () => null, tabContext = null, workspace = null }) {
     super();
     this._host = host;
     this._profiles = profiles;
     this._launch = launch;
     this._apiPort = apiPort;
     this._tabContext = tabContext;
+    this._workspace = workspace;
     this._sessions = new Map();
     this._nextId = 1;
   }
@@ -22,8 +23,7 @@ class TerminalService extends EventEmitter {
   async open(options = {}) {
     const profile = this._profileFor(options.profileId);
     const id = `t${this._nextId++}`;
-    const launch = this._launchFor(profile, id, options);
-    const info = await this._host.request('open', { id, launch, size: options.size || TerminalService.DEFAULT_SIZE });
+    const info = await this._startShell(profile, id, options);
     this._sessions.set(id, {
       info, origin: options.origin === 'agent' ? 'agent' : 'user', viewer: null, held: false, agentActive: options.origin === 'agent',
       besideTabId: options.besideTabId == null ? null : options.besideTabId,
@@ -82,6 +82,7 @@ class TerminalService extends EventEmitter {
     const session = this._sessions.get(id);
     if (!session) return { success: false, error: 'Unknown terminal' };
     this._sessions.delete(id);
+    if (this._workspace) this._workspace.release(id);
     if (session.viewer) session.viewer.send({ type: 'closed', id });
     this.emit('closed', id);
     try { await this._host.request('close', { id }); } catch (_) {}
@@ -139,6 +140,22 @@ class TerminalService extends EventEmitter {
     const profile = profileId ? this._profiles.get(profileId) : this._profiles.defaultProfile();
     if (!profile) throw new Error(profileId ? `Unknown terminal profile "${profileId}".` : 'No shell was found on this computer.');
     return profile;
+  }
+
+  _startFolder(id, options) {
+    if (!this._workspace || options.origin === 'agent') return options.cwd;
+    if (options.cwd && !this._workspace.contains(options.cwd)) return options.cwd;
+    return this._workspace.prepare(id, { besideTabId: options.besideTabId }) || null;
+  }
+
+  async _startShell(profile, id, options) {
+    try {
+      const launch = this._launchFor(profile, id, { ...options, cwd: this._startFolder(id, options) });
+      return await this._host.request('open', { id, launch, size: options.size || TerminalService.DEFAULT_SIZE });
+    } catch (err) {
+      if (this._workspace) this._workspace.release(id);
+      throw err;
+    }
   }
 
   _launchFor(profile, id, options) {

@@ -59,10 +59,16 @@ export default class WidgetDom {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
+  static shiftDay(dayKey, days) {
+    const [y, m, d] = String(dayKey).split('-').map(Number);
+    return WidgetDom.dayKey(new Date(y, m - 1, d + days, 12).toISOString());
+  }
+
   static dayLabel(dayKey, now = Date.now()) {
-    if (dayKey === WidgetDom.dayKey(null, now)) return 'Today';
-    if (dayKey === WidgetDom.dayKey(null, now + WidgetDom.DAY_MS)) return 'Tomorrow';
-    if (dayKey === WidgetDom.dayKey(null, now - WidgetDom.DAY_MS)) return 'Yesterday';
+    const today = WidgetDom.dayKey(null, now);
+    if (dayKey === today) return 'Today';
+    if (dayKey === WidgetDom.shiftDay(today, 1)) return 'Tomorrow';
+    if (dayKey === WidgetDom.shiftDay(today, -1)) return 'Yesterday';
     const date = new Date(`${dayKey}T12:00:00`);
     if (Number.isNaN(date.getTime())) return dayKey;
     return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });

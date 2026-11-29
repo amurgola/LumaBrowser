@@ -17,6 +17,7 @@ const ImageSlotRoles = require('./service/ImageSlotRoles');
 const ImageServerSettings = require('./service/ImageServerSettings');
 const CivitaiAuth = require('../shared/download/CivitaiAuth');
 const ImageModelDisplayNames = require('./service/ImageModelDisplayNames');
+const ImageModelTuneStore = require('./service/ImageModelTuneStore');
 const RemoteImageServerStore = require('./service/RemoteImageServerStore');
 const ImageServerSelection = require('./service/ImageServerSelection');
 const InstalledImageModels = require('./service/InstalledImageModels');
@@ -134,6 +135,10 @@ class ImageServerService {
   resolveModelDisplayName(stem) { return this._displayNames.resolve(stem); }
 
 
+  getModelTune(modelId) { return this._modelTunes.get(modelId); }
+  setModelTune(modelId, overrides) { return this._modelTunes.set(modelId, overrides); }
+
+
   startServerResolved(modelIdOverride, opts = {}) {
     return new ImageSlotLaunch(this, this._launchDeps).run(modelIdOverride, opts);
   }
@@ -174,6 +179,7 @@ class ImageServerService {
     CivitaiAuth.setToken(this._settings.getCivitaiSettings().token);
     ModelFolderRegistry.register(ImageModelsScanner.FOLDER_KIND, () => this.getModelsDirConfig().effectivePath);
     this._displayNames = new ImageModelDisplayNames(this.settingsDb);
+    this._modelTunes = new ImageModelTuneStore(this.settingsDb);
     this._remoteServers = new RemoteImageServerStore(this.settingsDb);
     this._selection = new ImageServerSelection({
       settingsDb: this.settingsDb,
@@ -186,6 +192,7 @@ class ImageServerService {
       getModelsDir: () => this.getModelsDirConfig().effectivePath,
       getDefaults: () => this.getDefaults(),
       resolveDisplayName: (stem) => this.resolveModelDisplayName(stem),
+      getRenames: () => this.getModelDisplayNames(),
     });
     this._runtimeSettings = this._createRuntimeSettings();
     this._launchDeps = this._createLaunchDeps();
@@ -208,7 +215,7 @@ class ImageServerService {
     const deps = this._deps;
     return {
       ...deps,
-      inputs: new ImageLaunchInputs({ runtimeDetector: deps.runtimeDetector, scanner: deps.scanner }),
+      inputs: new ImageLaunchInputs({ runtimeDetector: deps.runtimeDetector, scanner: deps.scanner, tuneOf: (id) => this.getModelTune(id) }),
       placement: new ImageSlotPlacement({ vramCoordinator: deps.vramCoordinator, capabilities: deps.capabilities }),
     };
   }

@@ -3,7 +3,9 @@
 `core/dashboard/ui/js/DashboardPage.js` (started by `core/dashboard/ui/js/entry.js` on DOMContentLoaded)
 
 The Dashboard tab page: builds the parts, wires the grid, controls and tab
-lifecycle, then restores the saved arrangement.
+lifecycle, then restores the saved arrangement and the open tab
+([DashboardTabs](DashboardTabs.md): the grid, and a tab per page an
+extension contributes).
 
 ## Methods
 
@@ -12,22 +14,30 @@ lifecycle, then restores the saved arrangement.
      ("This page must run inside LumaBrowser's Dashboard tab."), `file:` protocol
      ("...Enable the REST API in Settings..."), no `GridStack` ("Dashboard assets
      failed to load...").
-  2. Builds the catalog, grid, saver, tasks, cards, mounts, dock and mode.
+  2. Builds the catalog, grid, saver, tasks, cards, tabs, mounts (given the
+     tabs, so a widget can open its extension's pages), dock and mode.
   3. Grid events: `dropped` swaps the drag clone for a real card at the drop
-     position; `change` schedules a save; `added` syncs the empty hint;
+     position; `change` refreshes the cards' reading order and schedules a
+     save; `added` syncs the empty hint;
      `removed` disposes mounts, re-marks the dock and saves.
-  4. Controls: the Live/Edit pill, dock Refresh, the hidden-list toggle.
+  4. Controls: the Live/Edit pill, dock Refresh, the hidden-list toggle, and
+     the width query `NARROW_QUERY` (`(max-width: 640px)`, through
+     `win.matchMedia`): narrowing while in Edit goes back to Live, and the
+     empty-grid hint follows the width. The mode reads it through
+     `isNarrow`, so a narrow screen never opens in Edit, an empty grid
+     included.
   5. Lifecycle: hiding the tab or `pagehide` flushes the save; showing it
      remounts stale widgets.
   6. `onPinned` (pin from chat): re-list, then place at the host's position.
   7. Restores the layout (unknown chains become tombstones), sets Live mode, or
-     Edit when the layout is empty, and wires task events and badges.
+     Edit when the layout is empty, wires task events and badges, then starts
+     the tabs (the tab the hash names comes back).
 - `addWidget(rootId, pos)`: one card per entry (live or extension, the card
   kind from the catalog); an extension widget placed without a size takes its
   manifest's `w`/`h`; mounts it, re-renders the dock, syncs the empty hint and
   refreshes badges. An entry the catalog no longer lists (deleted artifact,
   disabled extension) becomes a tombstone.
-- `refreshDock()`: re-lists the catalog and renders the dock.
+- `refreshDock()`: re-lists the catalog, renders the dock and the tab strip.
 
 ## Globals
 

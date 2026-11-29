@@ -52,6 +52,7 @@ Config and lifecycle:
   function, no-op without a web server), `isWebEnabled()`, `isWebRunning()`,
   `getWebPort()`, `getWebConfig()`, `setWebEnabled(enabled)` (pending while the
   host is off; a failed bind reverts the toggle), `setWebPort(port)`,
+  `webClientApp()` (the web backend's app for the TLS listener, null while the web backend is off),
   `getWebPublicUrl()`, `setWebPublicUrl(url)`, `checkPublicUrlReachable({ fetch, timeoutMs })`
   (`{ skipped: true }`, or `{ ok, publicUrl, error? }` via [PublicUrlProbe](PublicUrlProbe.md)).
 - `getWebAllowedTools(credential?)`, `setWebAllowedTools(tools)`, `getSharedTurnTools(credential?)` ([WebToolAllowList](WebToolAllowList.md)); a user with their own tool list gets that list instead of the master one. `getWebConfig()` also carries `webDefaultTools`, what applies while nothing was chosen.
@@ -73,13 +74,22 @@ Tokens, pairing and usage:
   the client's picks, and for a user with an image model list only models on it (their pick, else the slot's
   current model, else the first allowed).
 
+Events and the Dashboard mirror:
+- `events`: the [SharingEventLog](events/SharingEventLog.md); `publishEvent(fields)` adds to it (the alert
+  sources in [HostAlertSources](events/HostAlertSources.md) and finished web chat replies in
+  [ChatCompletionTurn](llm/ChatCompletionTurn.md) call it).
+- `clientInfo(credential)`: the `GET /sharing/client` body `{ name, user, notifications, dashboard }`
+  (`dashboard` also needs a backend).
+- `setDashboardBackend(backend)`, `getDashboardBackend()`: the [RemoteDashboard](dashboard/RemoteDashboard.md)
+  set by `app/services/SharingServices.js`, or null.
+
 Users ([SharingUsers](SharingUsers.md)):
 - `listUsers()`, `createUser({ name, kind })`, `updateUser(id, fields)`,
   `setUserOverrides(id, overrides)`, `rotateUserKey(id)`, `removeUser(id)`,
   `userLoginLink(id)`.
 - `permissionCatalog()`: what a user's overrides can name, whatever the master
   toggles say: `{ llms: [{ ref, label, kind }], imageModels: [{ id, label,
-  kinds }], shareFlags, toolGroups }`.
+  kinds, grouping? }], shareFlags, toolGroups }`.
 
 Share links ([ShareLinkPublisher](ShareLinkPublisher.md)):
 - `getShareLinkStatus()`, `createShareLink({ kind, targetId, title })`,

@@ -23,8 +23,11 @@ three `END_STATES`: `DONE`, `FAILED`, `CANCELED`. A task starts queued.
 - `delivered`: the model has the result, from the automated message or from reading it
   with `background_task_status`. A task made with `quiet: true` starts out delivered, so
   nothing ever reports it.
-- `artifactsShown`: the artifacts were shown in the thread already (by the status
-  tool's reply), so they are not shown twice.
+- `quiet`: made with `quiet: true` (its chat mode reports it in its own way).
+- `artifactsShown`: the artifacts were shown in the thread already, under the reply
+  that started the task the moment it ended
+  ([BackgroundTaskDisplay](BackgroundTaskDisplay.md)) or in the reply that read it with
+  the status tool, so they are not shown twice.
 
 ## Methods
 

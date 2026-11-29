@@ -9,7 +9,7 @@ export default class GameSetupSchema {
       const list = (r && r.success && r.scan && r.scan.models) || [];
       return list
         .filter((m) => m.kind !== 'edit' && m.kind !== 'video')
-        .map((m) => ({ value: m.id, label: m.displayName || m.id }));
+        .map((m) => ({ value: m.id, label: m.displayName || m.id, grouping: m.grouping }));
     } catch (_) {
       return [];
     }

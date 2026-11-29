@@ -5,8 +5,9 @@
 The tool calls chat models have running in the background. It starts each one, shows it
 in its conversation through [ConversationJobs](../jobs/ConversationJobs.md) (job kind
 `background-task`, so the page's strip draws it like any other job), keeps what it
-returned, and says when every task a reply started has ended, which is when their
-results go back to the model.
+returned, and says when each task ends (what it made is shown then, by
+[BackgroundTaskDisplay](BackgroundTaskDisplay.md)) and when every task a reply started
+has ended, which is when their results go back to the model.
 
 ## Methods
 
@@ -42,11 +43,17 @@ results go back to the model.
   waiting for the rest of its batch, marked as given. A task that made something to show
   and a stopped one are left for the results turn, which shows the artifacts and words
   the stop.
+- `markShown(id)`: what this ended task made is in the thread now, under the reply that
+  started it, before its batch reports back: the results message and the status tool do
+  not show it again (`artifactsShown`).
 - `markDelivered(ids)`: their results were handed to the model. Ended, delivered tasks
   beyond the newest `KEEP_DELIVERED` (30) are dropped, oldest first.
 - `onBatchEnded(listener)` -> unsubscribe. `listener({ conversationId, batchId })` is
   called when the last task of a batch ends.
   [BackgroundTaskWake](BackgroundTaskWake.md) listens.
+- `onTaskEnded(listener)` -> unsubscribe. `listener(taskView)` is called as each task
+  ends, before `onBatchEnded` when it was the batch's last.
+  [BackgroundTaskDisplay](BackgroundTaskDisplay.md) listens.
 
 ## Ending
 

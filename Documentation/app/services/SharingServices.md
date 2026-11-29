@@ -22,3 +22,14 @@ Builds Network Sharing.
   - publishes `__lumaSharingHostService`, `__lumaSharingClientService`.
 
 Resuming a left-enabled host happens after ready ([SharingResume](../sharing/SharingResume.md)).
+
+## Dashboard mirror and alert sources (2026-11-28)
+
+`_buildDashboardMirror()` sets a
+[RemoteDashboard](../../core/network-sharing/host/dashboard/RemoteDashboard.md) on the host: its own
+`DashboardActions` over the same stores the desktop Dashboard uses (`dashboardService`, `artifactTaskStore`,
+`artifactTaskScheduler`, the chat store, the extension manager), `ArtifactActions` over `artifactStore`, the
+`artifactDataStore`, the shared `liveApi` and
+[DashboardWidgetAssets](../../core/network-sharing/webapp/DashboardWidgetAssets.md). It also builds
+`services.sharingAlertSources` ([HostAlertSources](../../core/network-sharing/host/events/HostAlertSources.md))
+publishing into the host's event log; HeavyServices attaches it once extensions are active.

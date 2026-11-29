@@ -59,3 +59,10 @@ The proxy extra also takes what [ClientRequestKnobs](ClientRequestKnobs.md) read
 ## Changes (2026-11-14, the agent default)
 
 `_agentDefault(extra, body)`: when the client marked the turn as its own agent loop (`luma_agent_turn`) and neither the client nor this host's dial produced a thinking position, the agent default applies (`ReasoningEffort.AGENT_DEFAULT`), exactly as on this host's own agent turn. A position from either side wins.
+
+## Changes (2026-11-28, reply events)
+
+A web chat turn (one that names `luma_conversation_id`) that completes publishes a `chat.reply` event
+([HostAlertEvents](../events/HostAlertEvents.md)`.chatReply`) owned by the credential that ran it, so only that
+client's notification stream carries it. Paired desktop clients, the core API key and cancelled or failed turns
+publish nothing.

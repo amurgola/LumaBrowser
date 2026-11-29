@@ -1,5 +1,6 @@
 import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import ToolGroupsView from '../ToolGroupsView.js';
+import ModelTreeOptions from '../../../../core/llm-server/ui/js/models/ModelTreeOptions.js';
 
 export default class SharingUserPermissions {
   static FLAG_LABELS = {
@@ -11,6 +12,8 @@ export default class SharingUserPermissions {
     shareGpus: 'GPUs for distributed inference',
     shareAgents: 'Custom agents',
     shareVoice: 'Voice',
+    shareNotifications: 'Notifications',
+    shareDashboard: 'Dashboard and settings',
   };
   static LISTS = [
     { field: 'llms', label: 'Chat models', empty: 'No chat models to choose from.' },
@@ -96,14 +99,22 @@ export default class SharingUserPermissions {
     const esc = HtmlEscaper.escape;
     const items = this._items(field);
     const chosen = this._state[field];
-    const boxes = items.length
-      ? items.map((item) => `<label class="luma-check"><input type="checkbox" data-perm-item="${field}" value="${esc(item.value)}"${chosen && chosen.has(item.value) ? ' checked' : ''}> ${esc(item.label)}</label>`).join('')
-      : `<div class="gs-list-empty">${esc(empty)}</div>`;
+    const box = (value, text) => `<label class="luma-check"><input type="checkbox" data-perm-item="${field}" value="${esc(value)}"${chosen && chosen.has(value) ? ' checked' : ''}> ${esc(text)}</label>`;
+    let boxes = `<div class="gs-list-empty">${esc(empty)}</div>`;
+    if (items.length) boxes = field === 'imageModels' ? this._imageModelBoxes(box) : items.map((item) => box(item.value, item.label)).join('');
     return `
       <div class="gs-user-perm-list">
         <label class="luma-check"><input type="checkbox" data-perm-inherit="${field}"${chosen ? '' : ' checked'}> ${esc(label)}: inherit the master settings</label>
         <div class="gs-choice-list gs-row--nested" data-perm-list="${field}"${chosen ? '' : ' hidden'}>${boxes}</div>
       </div>`;
+  }
+
+  _imageModelBoxes(box) {
+    const esc = HtmlEscaper.escape;
+    return ModelTreeOptions.groups(this._catalog.imageModels || [], ModelTreeOptions.FULL_NAMES).map((group) => {
+      const rows = group.items.map(({ item, name }) => box(item.id, `${name || item.label || item.id} (${(item.kinds || []).join(', ')})`)).join('');
+      return group.heading === null ? rows : `<div class="gs-perm-group">${esc(group.heading)}</div>${rows}`;
+    }).join('');
   }
 
   _toolsHtml() {

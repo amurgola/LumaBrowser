@@ -1,0 +1,141 @@
+# Android app
+
+`mobile/android/` (Kotlin, Gradle 9.6.0 wrapper, Android Gradle Plugin 9.5.1 with its built-in Kotlin, compileSdk and
+targetSdk 36, minSdk 29, JVM 17 bytecode)
+
+A thin client for a LumaBrowser host's Network Sharing: the host's own web client in a web view (chat, and the
+Dashboard when the host shares it), and the host's alerts as Android notifications through a foreground service
+that holds `GET /sharing/events` open. No runtime library beyond the Kotlin standard library: no Firebase, no Google
+Play services, no analytics; the app talks to the user's host only. Setup from the user's side is in
+[features/android-app](../../features/android-app.md).
+
+## Packages (`com.lumabyte.luma.mobile`)
+
+| Package | Classes |
+|---|---|
+| `connect` | `ConnectActivity`: address plus access key or PIN, `/sharing/info` and `/sharing/pair`, the plain-HTTP warning and consent, the self-signed certificate fingerprint check; `NearbyHosts`: the "On this network" list above the address field |
+| `discovery` | `HostDiscovery` (the interface the screen sees), `NsdHostDiscovery` (NsdManager), `ServiceRecord`, `DiscoveredHosts` (one row per host, pure and unit-tested), `DiscoveredHost`, `LocalSubnets` (the phone's own IPv4 networks, pure) |
+| `host` | `ServerAddress` (origin, default scheme, privacy class), `HostApi` (`/sharing/info` with the advertised TLS port and fingerprint, `/sharing/pair`, `/sharing/client`, whether an address serves the web client), `HostTransport` (encrypted by default: the upgrade to the host's TLS listener), `TlsUpgrade` (the desktop client's upgrade rule as pure decisions), `HostConnections` (HTTP connections with the pinned trust; certificate capture), `HostError` |
+| `store` | `CredentialStore` (AES-GCM key in the Android Keystore, ciphertext in private preferences), `AppSettings`, `Session` |
+| `events` | `EventService` (foreground service, type specialUse), `EventStreamClient`, `SseParser`, `SseFrame`, `HostEvent`, `EventKind` (including `watch`, page watches), `StreamOutcome` (including a rejected certificate), `ReconnectPolicy`, `Backoff`, `NetworkWatcher`, `EventNotifier`, `BootReceiver` |
+| `web` | `MainActivity` (web view, bar with Chat, Dashboard, Settings), `HostWebViewClient`, `HostChromeClient` (file picker, microphone and camera), `WebSignIn`, `WebSignOut`, `DeepLinks`, `DownloadSaver`, `InPageDownloads`, `DownloadTickets`, `AppVisibility` |
+| `settings` | `SettingsActivity`: host and user, notification kinds, battery exemption (offered, never forced), sign out |
+| `tls` | `CertificateFingerprint`, `PinnedTrustManager` |
+
+## How it works
+
+- Sign-in: `/sharing/pair` with `{ apiKey }` (a `lumauser_` key, which is then the token) or `{ pin }` (a new
+  paired-device token, label `Android: <maker> <model>`). `/sharing/client` says whether the host shares
+  notifications and the Dashboard with this credential; it is read again on every start of the main screen.
+- The web view is signed in without a credential in any URL: `WebSignIn` loads the host's `/robots.txt` (same
+  origin, no sign-in needed), writes `luma.web.token` and `luma.web.host` to its localStorage, sets the
+  `luma_share_token` cookie through the cookie manager, then opens the asked page. This works for PIN tokens too,
+  which the web client's `?apiKey=` link would not.
+- Notifications: `EventService` reads frames with `SseParser`, posts each `HostEvent` on its kind's channel through
+  `EventNotifier` (grouped per kind with a summary; "Reply ready" is skipped while the chat is on screen) and keeps
+  the last event id, which it sends as `Last-Event-ID` on reconnect. `ReconnectPolicy` and `Backoff`: 2 s doubling to
+  5 minutes with 20 percent jitter, reset after a minute connected or on any event; reconnect at once when the
+  default network changes; stop on 403 (not shared) and on 401 (signed out, the credential is wiped). Read timeout
+  70 s against the host's 25 s heartbeat. `BootReceiver` starts it after boot and after an update when signed in and
+  shared.
+- Taps: `DeepLinks` maps the event path to the host URL (anything not a plain host path opens the chat). A chat
+  link on an open chat page switches in place through the `luma-open-conversation` event.
+- Downloads: http(s) through DownloadManager (bearer and cookie added on the host's own files); blob: and data:
+  links (how the chat saves artifacts) are read by the page and saved by `InPageDownloads` into Downloads via
+  MediaStore, capped at 64 MB. The bridge is visible to every frame, so it acts only on a call carrying a one-time
+  ticket (`DownloadTickets`: 32 random bytes per download, embedded only in the script the app injects for that
+  download, consumed once, five minutes to live); any other call, from an artifact frame for example, is ignored.
+- Look: one dark theme from the app's design tokens (`core/llm-server/ui/css/tokens.css`, copied into
+  `res/values/colors.xml`: `--bg-root` behind every screen, the bar and the system bars, `--text-primary` and
+  `--text-secondary` for text, `--accent` for switches and dialog actions), sentence-case buttons, no light
+  variant, so the native bar, Connect, Settings and dialogs sit seamlessly around the dark web app.
+- Links to other sites open in the phone's browser; only the host's origin stays in the app.
+
+## Hosts on this network
+
+The connect screen lists LumaBrowser hosts found over mDNS above the manual address field, which is unchanged for
+remote hosts. The host advertises `_lumabrowser._tcp` (`core/network-sharing/NetworkDiscovery.js`) on its sharing
+API port with TXT `id`, `requiresPin`, `api`, `proto` and `tlsPort` (`host/HostAdvertiser.js`).
+
+- `NsdHostDiscovery` browses that type with `NsdManager` and resolves each service (an info callback per service
+  on Android 14 and later, which also reports address changes and loss; one resolve at a time before that).
+  Callbacks are handed to the main thread.
+- `DiscoveredHosts` turns services into rows: services with the same TXT `id` are one host, however many interfaces
+  it advertises on and whatever "(2)" suffix Android adds; a host leaves when its last service is lost. Addresses
+  are ordered with the one on the phone's own network first (`LocalSubnets`, built by `NearbyHosts` from the
+  active network's link addresses): a computer advertises every adapter it has, Hyper-V and WSL ones included,
+  and without this a real phone was offered `172.23.144.1` for a host at `192.168.4.56`. After that: home LAN
+  IPv4 (10/8, 172.16/12, 192.168/16), then other IPv4 such as a Tailscale 100.64/10 address, then IPv6 with
+  link-local last.
+- In `NsdHostDiscovery` the outer handler for a found service is named `track`, not `onServiceFound`: inside
+  the browse listener that name is the listener's own method, and calling it there re-posted itself for ever, so
+  no host was ever listed (found on a real phone 2026-11-29; the emulator's network carries no mDNS).
+- Tapping a row fills `http://<address>:<advert port>`; `HostTransport` then moves to the advertised TLS port and
+  pins its certificate, exactly as for a typed address, and only the key or PIN is left to type.
+- `NearbyHosts` shows a quiet line instead of rows: looking (while searching), none found (after six seconds),
+  not on Wi-Fi or Ethernet, or discovery unavailable (a network that blocks it). Discovery starts when the screen
+  shows and stops when it leaves.
+- Permissions: none beyond INTERNET at target SDK 36. The platform does the multicast for NsdManager, and local
+  network access is implicitly granted with INTERNET until an app targets Android 17 (API 37), which will need
+  ACCESS_LOCAL_NETWORK or the NsdManager picker (developer.android.com "Local network permission", read
+  2026-11-29). The docs say not to declare or request it before targeting 37.
+- A host with no TLS listener: the advert's port is the sharing API port, which does not serve the web client, so
+  the connect screen says the address does not serve the web app. A TXT `webPort` from the host would remove that
+  case (not built: host change).
+
+## Launcher and notification icons
+
+- Launcher: an adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) with the app's `--bg-root` as background, the
+  LumaBrowser mark from `icon/icon.png` (the same file as the web client's `icon.png`, resampled into a 50 dp box of the 108 dp layer, inside the 66 dp safe zone, so circle and
+  squircle masks never clip it) as foreground, and its white silhouette as the monochrome layer for themed icons.
+  The old full-bleed PNG (a pale mark on transparent, which a launcher put on a white tile) is gone.
+- Notification small icon (`drawable/ic_notification.xml`): the same mark (frame, L and corner triangle on the
+  1024 grid of `icon/icon.png`) as a white silhouette on transparent, which the status bar tints.
+
+## Foreground service type
+
+specialUse, with a `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` explaining it. dataSync is capped at six hours a day for apps
+targeting Android 15 and may not start from BOOT_COMPLETED; remoteMessaging is defined as moving text messages
+between the user's devices; connectedDevice needs Bluetooth, USB or similar prerequisites. specialUse has no time
+limit and may start at boot. Sources: developer.android.com "Foreground service types" and "Behavior changes:
+Apps targeting Android 15" (read 2026-11-28).
+
+## Transport security
+
+Encrypted by default, with the same trust model as a LumaBrowser client pairing with a host
+(`core/network-sharing/client/PeerTlsUpgrade.js` with `tls/ServerCertificateProbe.js` and `tls/PinnedTls.js`):
+
+1. A typed address that is plain HTTP (a LAN address such as `192.168.1.20` defaults to it) is asked for
+   `/sharing/info`, which advertises the host's TLS listener: `tls: { port, fingerprint256 }`.
+2. `HostTransport` reads the certificate on that port without trusting it, checks it against the advertised
+   fingerprint (`TlsUpgrade.matches`) and pins it, with no question to the user, as the desktop client does. A
+   mismatch, or an advertised port that cannot be reached, fails closed with a clear message and no plain fallback.
+3. Pairing and everything after it (web view, event stream, downloads) use `https://<host>:<tls port>`; the
+   [TlsSharingServer](../../core/network-sharing/host/TlsSharingServer.md) serves the web client and the Dashboard
+   mirror there while the web backend is on. `PinnedTrustManager` (native calls) and `onReceivedSslError` (web view)
+   accept that one certificate and nothing else on that address.
+4. Plain HTTP stays only for a host with no TLS listener (or too old to serve the web client on it): the connect
+   screen then says the link is not private and needs a tick to go on.
+
+Other cases: HTTPS with a certificate the phone trusts (system or user-installed CAs, a public URL behind a tunnel)
+works as before; an HTTPS address the user typed whose certificate is self-signed shows its subject and fingerprint
+and is pinned only after the user ticks "Trust this certificate".
+
+A pinned certificate is enforced: when the host presents another one, the notification service stops with "The
+host's certificate changed", the main screen shows a dialog (checked natively on every resume, and on a main-frame
+TLS failure in the web view), and nothing is loaded from the other certificate. Settings shows the pinned SHA-256,
+and the host shows its own under Settings, Sharing, Encrypted listener, so a user can compare them.
+
+What TLS fixes: a pinned https origin is a secure context, so the web client's microphone and camera work (checked
+on the emulator: `isSecureContext` true, `getUserMedia` granted). Over plain HTTP the page has no
+`navigator.mediaDevices` at all, so voice input never worked over a LAN address.
+
+First contact: the fingerprint is learned over plain HTTP, as on the desktop, so someone already in the middle on
+that network at the first connection could advertise and present their own certificate and be pinned. The app
+cannot detect that alone. After pairing the pin protects every later connection, a changed certificate is refused,
+and the fingerprint is shown in the app's Settings to compare with the host's Settings (a manual check against
+first-contact interception).
+
+## Build
+
+From `mobile/android`, with a JDK 17 or newer in `JAVA_HOME` (Android Studio's `jbr` works) and the SDK in `local.properties` (`sdk.dir=...`, git-ignored): `./gradlew testDebugUnitTest assembleDebug`. Output: `app/build/outputs/apk/debug/app-debug.apk` (application id `com.lumabyte.luma.mobile.debug`). Debug builds only; there is no release signing setup.

@@ -7,7 +7,7 @@ lives in the services under [ipc/](ipc/) and in [ImageRouter](ImageRouter.md).
 
 ## Methods
 
-- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient? })` registers the 57 channels below
+- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient? })` registers the 59 channels below
   on `ipcMain`, wires [ImageServerBroadcast](ipc/ImageServerBroadcast.md) to
   `service.runtimeServer`, and returns `{ router }` (the ImageRouter the chat agent
   bridge shares, one queue and one abort). `service` is the ImageServerService;
@@ -28,6 +28,7 @@ check throws) and `getServerStatus`.
 | `getModelsView`, `setModelsDir`, `setModelKind`, `modelCatalog` | [ImageModelsView](ipc/ImageModelsView.md) |
 | `pickModelsDir`, `pickLibraryDir` | `PathPicker.pick` -> `{ canceled }` or `{ canceled: false, dir }` |
 | `getModelDisplayNames`, `setModelDisplayName` | `{ names }` from the service |
+| `getModelTune`, `setModelTune` | [ImageModelTuneView](ipc/ImageModelTuneView.md) `view`, `save` (`{ view }`) |
 | `getRuntimesView`, `checkRuntimeUpdates`, `locateRuntime`, `registerRuntimeBinary`, `installRuntime`, `uninstallRuntime` | [ImageRuntimeSetup](ipc/ImageRuntimeSetup.md); install progress on `core.imageServer.runtimeEvent` `{ id, type, payload }` |
 | `getAutoUnloadMs`, `setAutoUnloadMs` | `{ ms }` from the service |
 | `setDefaults` | [ImageDefaultsUpdater](ipc/ImageDefaultsUpdater.md) |

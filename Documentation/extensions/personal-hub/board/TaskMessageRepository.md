@@ -14,6 +14,9 @@ written here (`direction = 'local'`) that are pushed back to it.
 - `markSynced(id, remoteId)`, `markSyncError(id, error)`.
 - `unsyncedForSource(sourceId)`: local messages of the source's tasks that
   have not reached the tracker, oldest first (the sync's retry list).
+- `listBetween({ from, to, limit = 500 })`: messages written in `[from,
+  to)`, newest first, each with its task's `taskTitle`, `sourceId` and
+  `taskUrl` (for the timeline, [TimelineService](../timeline/TimelineService.md)).
 
 Rows hydrate to `{ id, taskId, remoteId, author, body, at, direction, synced,
 syncError }`.

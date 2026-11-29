@@ -1,5 +1,6 @@
 import DashboardGrid from './DashboardGrid.js';
 import DashboardMode from './DashboardMode.js';
+import DashboardTabs from './DashboardTabs.js';
 import FatalNotice from './FatalNotice.js';
 import LayoutSaver from './LayoutSaver.js';
 import WidgetCards from './WidgetCards.js';
@@ -12,6 +13,7 @@ export default class DashboardPage {
   static NO_API = 'This page must run inside LumaBrowser\'s Dashboard tab.';
   static FILE_PROTOCOL = 'The Dashboard needs the local API server to load widget assets. Enable the REST API in Settings, then reopen the Dashboard.';
   static NO_ASSETS = 'Dashboard assets failed to load. Restart the app if you just updated.';
+  static NARROW_QUERY = '(max-width: 640px)';
 
   constructor(win, doc) {
     this._win = win;
@@ -34,6 +36,7 @@ export default class DashboardPage {
     const meta = this._catalog.get(rootId);
     const card = meta ? this._cards.card(rootId, meta.title, { kind: meta.kind }) : this._cards.tombstone();
     this._grid.add(rootId, card, DashboardPage._sizedPos(pos, meta));
+    this._grid.readingOrder();
     if (meta) this._mounts.mount(rootId, card);
     this._dock.render();
     this._mode.syncEmpty();
@@ -43,6 +46,7 @@ export default class DashboardPage {
   async refreshDock() {
     await this._catalog.refresh();
     this._dock.render();
+    this._tabs.render();
   }
 
   _checkEnvironment() {
@@ -66,9 +70,11 @@ export default class DashboardPage {
     this._saver = new LayoutSaver(api, this._grid);
     this._tasks = new DashboardTasks(api, doc, { onRunFinished: () => this._mounts.remountStale() });
     this._cards = new WidgetCards(doc, this._cardHandlers());
-    this._mounts = new WidgetMounts({ api, doc, catalog: this._catalog, cards: this._cards, refreshDock });
+    this._tabs = new DashboardTabs({ doc, win: this._win, api, catalog: this._catalog });
+    this._mounts = new WidgetMounts({ api, doc, catalog: this._catalog, cards: this._cards, refreshDock, tabs: this._tabs });
     this._dock = new WidgetDock({ doc, catalog: this._catalog, grid: this._grid, onAdd: (rootId) => this._addAndSave(rootId) });
-    this._mode = new DashboardMode({ doc, grid: this._grid, refreshDock });
+    this._narrow = typeof this._win.matchMedia === 'function' ? this._win.matchMedia(DashboardPage.NARROW_QUERY) : null;
+    this._mode = new DashboardMode({ doc, grid: this._grid, refreshDock, isNarrow: () => !!(this._narrow && this._narrow.matches) });
   }
 
   _cardHandlers() {
@@ -90,7 +96,7 @@ export default class DashboardPage {
 
   _wireGrid() {
     this._grid.on('dropped', (_ev, _prev, node) => this._onDropped(node));
-    this._grid.on('change', () => this._saver.schedule());
+    this._grid.on('change', () => { this._grid.readingOrder(); this._saver.schedule(); });
     this._grid.on('added', () => this._mode.syncEmpty());
     this._grid.on('removed', (_ev, nodes) => this._onRemoved(nodes));
   }
@@ -118,6 +124,15 @@ export default class DashboardPage {
     });
     this._doc.getElementById('dbDockRefresh').addEventListener('click', () => this.refreshDock());
     this._doc.getElementById('dbHiddenToggle').addEventListener('click', () => this._dock.toggleShowHidden());
+    this._wireNarrow();
+  }
+
+  _wireNarrow() {
+    if (!this._narrow || typeof this._narrow.addEventListener !== 'function') return;
+    this._narrow.addEventListener('change', () => {
+      if (this._narrow.matches && this._mode.isEdit()) this._mode.set(false);
+      else this._mode.syncEmpty();
+    });
   }
 
   _wireLifecycle() {
@@ -146,6 +161,7 @@ export default class DashboardPage {
     this._mode.set(layout.length === 0);
     this._tasks.wireEvents();
     this._tasks.refreshBadges();
+    await this._tabs.start();
   }
 
   static _sizedPos(pos, meta) {

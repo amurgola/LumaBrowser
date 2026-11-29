@@ -42,6 +42,7 @@ class DashboardActions {
       success: true,
       widgets: hasStore ? deps.artifactStore.listLiveRoots() : [],
       extensionWidgets: this._extensionWidgets.list(),
+      extensionPages: this._extensionWidgets.pages(),
       hidden: hasStore ? this._dashboard.getHiddenWidgets() : [],
     };
   }

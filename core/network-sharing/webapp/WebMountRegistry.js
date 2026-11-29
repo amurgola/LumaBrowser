@@ -1,7 +1,7 @@
 const express = require('express');
 
 class WebMountRegistry {
-  static RESERVED_PREFIXES = new Set(['/sharing', '/share', '/hooks', '/llm-ui']);
+  static RESERVED_PREFIXES = new Set(['/sharing', '/share', '/hooks', '/llm-ui', '/dashboard-ui']);
 
   static normalizePrefix(prefix) {
     const trimmed = String(prefix == null ? '' : prefix).trim().replace(/\/+$/, '');

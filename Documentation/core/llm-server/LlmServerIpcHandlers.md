@@ -117,4 +117,8 @@ over the router, given to [BackgroundTasks](chat/tasks/BackgroundTasks.md)`.shar
 `useChatIdle` (a render waits for the reply in flight to end), and a
 [BackgroundTaskWake](chat/tasks/BackgroundTaskWake.md) watching it, which starts a
 [BackgroundTaskTurn](chat/tasks/BackgroundTaskTurn.md) announced through
-`LlmServerBroadcast.hostTurnStarting`.
+`LlmServerBroadcast.hostTurnStarting`. Since 2026-11-28 a
+[BackgroundTaskDisplay](chat/tasks/BackgroundTaskDisplay.md) watches it first (over the
+router's chat store), storing what each task made on its reply as the task ends and
+telling the pages through `LlmServerBroadcast.backgroundTaskShown`. No channel was added:
+the `shown` event rides the existing conversation-jobs channel.

@@ -1,5 +1,8 @@
 import LiteActionCard from './LiteActionCard.js';
+import LiteArtifactCards from './LiteArtifactCards.js';
 import LiteMarkdown from './LiteMarkdown.js';
+import SelectorText from '../../../../core/llm-server/ui/js/chat/common/SelectorText.js';
+import TaskNoticeView from '../../../../core/llm-server/ui/js/chat/turns/TaskNoticeView.js';
 
 export default class LiteThreadView {
   constructor({ messagesEl, api }) {
@@ -13,19 +16,42 @@ export default class LiteThreadView {
     if (!this._messagesEl) return;
     this._messagesEl.textContent = '';
     this._turn = null;
-    for (const m of messages) this.appendMessage(m.role, m.content);
+    for (const m of messages) {
+      if (m.notice) this.appendNotice(m);
+      else this.appendMessage(m.role, m.content, m);
+    }
   }
 
-  appendMessage(role, content) {
+  appendMessage(role, content, { id = null, artifacts = null } = {}) {
     if (!this._messagesEl) return;
     const div = LiteThreadView._el('div', `ai-msg ai-msg-${role}`);
+    if (id) div.dataset.msgId = id;
     const body = LiteThreadView._el('span', 'ai-msg-content');
-    if (role === 'assistant') body.innerHTML = LiteMarkdown.render(content);
+    if (role === 'assistant') body.innerHTML = LiteMarkdown.render(content || '');
     else body.textContent = ' ' + content;
     div.appendChild(LiteThreadView._el('span', 'ai-msg-label', role === 'user' ? 'You:' : 'AI:'));
     div.appendChild(body);
     this._messagesEl.appendChild(div);
+    LiteArtifactCards.addAfter(div, artifacts, this._api);
     this.scrollToBottom();
+  }
+
+  appendNotice(m) {
+    if (!this._messagesEl) return;
+    const tasks = TaskNoticeView.tasks(m);
+    const line = LiteThreadView._el('div', 'ai-msg-step ai-lite-task-notice', [TaskNoticeView.headline(tasks), TaskNoticeView.detail(tasks)].filter(Boolean).join(' · '));
+    if (m.id) line.dataset.msgId = m.id;
+    this._messagesEl.appendChild(line);
+    LiteArtifactCards.addAfter(line, m.toolCalls && m.toolCalls.artifacts, this._api);
+    this.scrollToBottom();
+  }
+
+  addArtifacts(messageId, artifacts) {
+    const anchor = messageId && this._messagesEl
+      ? this._messagesEl.querySelector(`[data-msg-id="${SelectorText.attrValue(messageId)}"]`) : null;
+    if (!anchor) return false;
+    LiteArtifactCards.addAfter(anchor, artifacts, this._api);
+    return true;
   }
 
   startTurn() {
@@ -52,6 +78,7 @@ export default class LiteThreadView {
       turn.toolsKey = toolsKey;
       this._renderRun(turn, state);
     }
+    if (state.assistantMessageId && turn.msgEl.dataset.msgId !== state.assistantMessageId) turn.msgEl.dataset.msgId = state.assistantMessageId;
     if (state.content !== turn.renderedContent) {
       turn.renderedContent = state.content;
       turn.msgContent.innerHTML = LiteMarkdown.render(state.content);
@@ -90,6 +117,7 @@ export default class LiteThreadView {
         onAnswer: () => this._answered.add(idx),
       });
     }
+    if (tool.artifactId) return LiteArtifactCards.line({ id: tool.artifactId, title: tool.summary, type: tool.artifactType }, this._api);
     const status = tool.status === 'done' ? 'success' : (tool.status === 'error' ? 'error' : 'running');
     const name = tool.tool || 'preparing…';
     return LiteThreadView._el('div', `ai-msg-step ${status}`, tool.summary ? `${name}: ${tool.summary}` : name);

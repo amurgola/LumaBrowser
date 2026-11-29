@@ -15,7 +15,8 @@ versa.
   [ChatPanelApi](../ChatPanelApi.md)`.build(window.ipcBridge)` and throws
   "LitePanel: a chat api (window.ipcBridge) is required" without one. Installs
   [LitePanelStyles](LitePanelStyles.md), binds the panel ids, subscribes to
-  `onChatEvent` and `onState`, and lists conversations (`conv.list({ limit: 50 })`).
+  `onChatEvent`, `onState` and `onConvJobsEvent`, and lists conversations
+  (`conv.list({ limit: 50 })`).
 - `checkLlmAvailability()`: `listModels`, keeps a still-listed model ref,
   else the last used (`getLastModelRef`, string or `{ ref | modelRef }`), the
   `defaultRef` or the first (`_pickModelRef`). A ref left on a local model that is not
@@ -49,10 +50,38 @@ thrown `chat2` becomes an error event. Stop calls `chatAbort()`. While a turn ru
   popover, else the confirm modal, else the panel.
 - Picking a model stores it with `setLastModelRef`.
 - Opening a conversation (not while running) shows its user and assistant
-  messages and its `disabledTools`; New resets; Delete confirms through
+  messages (a reply with its artifacts as cards), the app's background-task results
+  messages as slim lines (not as "You:" messages; their text still goes to the model as
+  history) and its `disabledTools`, and reads its running jobs; New resets; Delete confirms through
   [LiteConfirm](LiteConfirm.md), then `conv.delete`.
 - Tool checklist toggles persist with `conv.setDisabledTools` once a
   conversation exists ([LiteToolsPopover](LiteToolsPopover.md)).
+
+## Background tasks
+
+What the chat model starts with `run_in_background` in a panel conversation shows in
+the panel, from the same host events the LLM tab uses (no second delivery path):
+
+- `changed` and `finished` job events move [LiteTaskLine](LiteTaskLine.md), one line
+  above the input ("2 tasks running · Fox · queued"), read with `convJobs.list` when a
+  conversation opens.
+- `shown` ([BackgroundTaskDisplay](../../../../core/llm-server/chat/tasks/BackgroundTaskDisplay.md)):
+  the task's artifacts join the reply on screen as cards
+  ([LiteArtifactCards](LiteArtifactCards.md)), found by the reply's stored id, and its
+  thread entry. Another conversation's are left to its stored row, which shows them when
+  it opens.
+- `turn`: the host is about to answer the finished tasks.
+  [HostTurns](../../../../core/llm-server/ui/js/chat/stream/HostTurns.md) follows it
+  over `convJobs.followTurn`, with the panel's own surface: its `streaming` is the
+  panel's `state.running`, the turn's conversation is on screen when it is the panel's,
+  and `showHostTurn` pushes the opening message as a notice entry, draws its line and
+  makes the host's request id the panel's turn in flight. Later events of that turn then
+  run through the reducer like the panel's own; one for a conversation not on screen,
+  or arriving while the panel's own reply streams, is let go.
+
+The LLM tab and the panel are separate pages with one broadcast each, so a conversation
+open in both shows each picture once in each; within the panel a card joins a message
+once by artifact id, and the results message carries only what was not shown earlier.
 
 ## Globals
 

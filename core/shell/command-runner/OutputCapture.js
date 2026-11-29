@@ -64,6 +64,14 @@ class OutputCapture {
     while (this._held > this._maxBytes && this._chunks.length > 1) {
       this._held -= this._chunks.shift().length;
     }
+    this._trimLoneChunk();
+  }
+
+  _trimLoneChunk() {
+    if (this._held <= this._maxBytes || this._chunks.length !== 1) return;
+    const lone = this._chunks[0];
+    this._chunks[0] = lone.subarray(lone.length - this._maxBytes);
+    this._held = this._chunks[0].length;
   }
 
   _tailText() {

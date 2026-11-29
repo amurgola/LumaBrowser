@@ -27,10 +27,16 @@ class HostModelInventory {
     if (!this._image || typeof this._image.listInstalledModels !== 'function') return null;
     try {
       const list = await this._image.listInstalledModels(kind);
-      return (list || []).map((model) => ({ id: model.id, label: model.label, current: !!model.current }));
+      return (list || []).map((model) => HostModelInventory._imageRow(model));
     } catch (_) {
       return null;
     }
+  }
+
+  static _imageRow(model) {
+    const row = { id: model.id, label: model.label, current: !!model.current };
+    if (model.grouping && typeof model.grouping === 'object') row.grouping = model.grouping;
+    return row;
   }
 
   static kindOf(role) {

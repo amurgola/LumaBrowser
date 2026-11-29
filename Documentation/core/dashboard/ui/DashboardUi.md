@@ -3,7 +3,45 @@
 `core/dashboard/ui/` (page: `dashboard.html`, served at `/dashboard-ui/dashboard.html`)
 
 The Dashboard tab: a GridStack 12-column grid of live-artifact widgets plus a
-dock listing every live module. Start with [DashboardPage](js/DashboardPage.md).
+dock listing every live module, and beside the grid one tab per full-area
+page an extension contributes (`#dbTabs` in the head, the pages in
+`#dbPages`; with none the strip stays hidden). Start with
+[DashboardPage](js/DashboardPage.md).
+
+For anything that shows the Dashboard elsewhere (a web mirror): pages arrive
+in the `widgets.listLive` reply as `extensionPages: [{ pageId, extensionId,
+id, title, url }]`, are loaded like extension widgets (`mount(root, host)`),
+and use no IPC channel of their own; only `dashboardAPI.ext.call` and
+`ext.onEvent`. The page's host adds `showPage` and `onShown`
+([ExtensionWidgetHost](js/ExtensionWidgetHost.md)).
+
+`css/dashboard-page.css` styles the strip like the Live/Edit control (a
+neutral track, the selected tab raised), hides the grid, the dock, the
+Live/Edit control and the helper line while a page shows (`#dbRoot.db-on-page`),
+and cuts the root by the body's top padding from `base.css` in that state so
+a page reaches the window's bottom edge. The grid keeps its old height: the
+24 px it runs past the window is a pre-existing quirk left as it was.
+
+At 640 px wide or less (a phone through the Network Sharing mirror, or a
+narrow window; width only, no user-agent check, and nothing changes above
+that width) the page is Live only and one column: the body loses
+`base.css`'s padding, the head tightens, the Live/Edit control, the dock
+and the helper line are hidden, GridStack's absolute positions are
+overridden so the cards stack in reading order
+([DashboardGrid](js/DashboardGrid.md) `readingOrder`), and resize handles
+are hidden. Each card is as tall as what it shows and is not a scroll area
+of its own (its content box is no longer absolutely placed, its body no
+longer scrolls), so a swipe always moves the page and never gets stuck in a
+card; a widget's own sideways scrolling (the task board's lanes) still works.
+No cap was needed for the Hub widgets: each shows a bounded page (the
+activity feed pages by 100). The layout is never saved from there (nothing
+moves). An empty grid shows [DashboardMode](js/DashboardMode.md)'s narrow hint
+instead of opening Edit. Checked live on 2026-11-29 at 390 by 844 with touch
+emulation on an isolated copy with the real Hub widgets
+(`tmp/hub-people-phone.js`, screenshots `p1` to `p6`): cards 717, 154 and 816 px
+tall with no inner vertical scroller, a touch swipe that started inside the
+Agenda scrolled the page, and a sideways swipe on the board scrolled its
+lanes and not the page.
 
 ## Loading
 
@@ -34,6 +72,7 @@ import through the map against the gateway mounts.
 | [ExtensionWidgetMount](js/ExtensionWidgetMount.md), [ExtensionWidgetHost](js/ExtensionWidgetHost.md) | importing an extension's widget module and the host it receives |
 | [LayoutSaver](js/LayoutSaver.md) | debounced layout persistence |
 | [DashboardMode](js/DashboardMode.md) | Live and Edit modes |
+| [DashboardTabs](js/DashboardTabs.md) | the grid tab and the extension pages |
 | [FatalNotice](js/FatalNotice.md) | the "Dashboard unavailable" page |
 | [DashboardTasks](js/tasks/DashboardTasks.md) | scheduled-task facade |
 | [TaskPanel](js/tasks/TaskPanel.md), [TaskForm](js/tasks/TaskForm.md), [TaskHistory](js/tasks/TaskHistory.md), [TaskBadges](js/tasks/TaskBadges.md), [DashboardModal](js/tasks/DashboardModal.md) | the schedule UI |

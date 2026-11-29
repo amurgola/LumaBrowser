@@ -22,6 +22,18 @@ origin. Extends [SharingListener](SharingListener.md).
   certificate, null while not serving.
 - The app parses JSON up to `TlsSharingServer.BODY_LIMIT` (`50mb`, the REST
   gateway's limit, because images ride as base64 JSON).
+- After `/sharing`, while the web backend is on (`hostService.webClientApp()` is not null), every other request goes
+  to the web backend's own app ([WebAppServer](../webapp/WebAppServer.md)`.sharedApp()`): the web client, the
+  Dashboard mirror and both event streams, share links. Trigger webhooks (`/hooks`) are not served here: this app's
+  JSON parser has already read the body their signature check needs. With the web backend off the listener serves
+  `/sharing` only, as before.
+
+## Encrypted by default for phones
+
+The Android app reaches a host the way a paired LumaBrowser does (`PeerTlsUpgrade`): it reads `/sharing/info` on
+the plain address, moves to the advertised TLS port, checks the presented certificate against the advertised
+fingerprint and pins it. Serving the web client here is what lets it use that pinned origin for the chat, the
+Dashboard and notifications, and a pinned https origin is a secure context, so the web client's microphone works.
 
 ## Why
 

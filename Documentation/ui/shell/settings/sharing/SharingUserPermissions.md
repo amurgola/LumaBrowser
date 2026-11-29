@@ -7,11 +7,19 @@ The permission editor of one sharing user, folded out under the user's row in
 
 - Each share flag is a select: **Inherit (on/off)** (naming what the master
   setting gives today), **Allow** or **Block**.
+  `FLAG_LABELS` names them, including **Notifications** (`shareNotifications`) and **Dashboard and settings**
+  (`shareDashboard`): set them to Allow for the owner's own user to give their phone notifications and the
+  Dashboard while the master switches stay off.
 - Chat models, image and video models and chat tools each have an "inherit the
   master settings" checkbox. Unticking it starts from what inheriting gave
   (every listed model, or the master tool list) and shows the checklist; tools
   render through [ToolGroupsView](../ToolGroupsView.md), without tools switched
   off globally.
+- The image and video model list is drawn in the shared model tree's groups and order
+  ([ModelTreeOptions](../../../../core/llm-server/ui/js/models/ModelTreeOptions.md)`.groups(models, FULL_NAMES)`:
+  a family and line heading, `.gs-perm-group`, then each model's full one-line name and its kinds); a host that
+  sends no grouping keeps its flat order. `groups` rather than `html`: these are checkboxes, and `html` emits
+  `<optgroup>`, which belongs inside a select.
 - **Save permissions** sends the whole set (`core.sharing.host.setUserOverrides`).
 
 ## Methods

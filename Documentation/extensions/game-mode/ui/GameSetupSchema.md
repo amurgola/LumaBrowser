@@ -8,7 +8,9 @@ and image-model options come from what is installed.
 ## Methods
 
 - `GameSetupSchema.fetchImageModels(api)`: `api.image.getModelsView()`
-  models except `edit` and `video` kinds, as `{ value: id, label: displayName || id }`;
+  models except `edit` and `video` kinds, as `{ value: id, label: displayName || id, grouping }` (the form groups them
+  per family and line, [SelectField](../../../core/llm-server/ui/js/chat-ext/fields/SelectField.md); the add-on went
+  from 0.1.0 to 0.1.1 with this change, 2026-11-28);
   `[]` on any failure.
 - `GameSetupSchema.build(imageModels, llmOptions)`: `{ title: 'New game', subtitle,
   submitLabel: 'Start building', fields }`. Fields: `kind` (web / ai),

@@ -1,4 +1,5 @@
 import ChatPanelApi from '../ChatPanelApi.js';
+import HostTurns from '../../../../core/llm-server/ui/js/chat/stream/HostTurns.js';
 import LiteChatReducer from './LiteChatReducer.js';
 import LiteConfirm from './LiteConfirm.js';
 import LiteHistoryList from './LiteHistoryList.js';
@@ -6,6 +7,7 @@ import LiteModelPicker from './LiteModelPicker.js';
 import LiteNoModelNotice from './LiteNoModelNotice.js';
 import LitePanelStyles from './LitePanelStyles.js';
 import LiteServerBadge from './LiteServerBadge.js';
+import LiteTaskLine from './LiteTaskLine.js';
 import LiteThreadView from './LiteThreadView.js';
 import LiteToolsPopover from './LiteToolsPopover.js';
 import RunZoom from './RunZoom.js';
@@ -40,7 +42,7 @@ export default class LitePanel {
   }
 
   destroy() {
-    for (const key of ['_unsubChat', '_unsubState']) {
+    for (const key of ['_unsubChat', '_unsubState', '_unsubJobs']) {
       if (!this[key]) continue;
       try { this[key](); } catch (_) {}
       this[key] = null;
@@ -76,6 +78,7 @@ export default class LitePanel {
     this.statusEl = q('aiChatStatus');
     this.newBtn = q('aiChatNewConversation');
     this.deleteBtn = q('aiChatClear');
+    this.jobsEl = q('aiChatJobs');
   }
 
   _buildParts(opts) {
@@ -102,6 +105,17 @@ export default class LitePanel {
       tabAPI: opts.tabAPI || window.tabAPI || null,
       getActiveTabId: opts.getActiveTabId || LitePanel._shellActiveTabId,
     });
+    this._taskLine = new LiteTaskLine({ el: this.jobsEl, api: this.api });
+    this._hostTurns = new HostTurns(this._hostTurnSurface(), { isOnScreen: (conversationId) => conversationId === this.state.conversationId });
+  }
+
+  _hostTurnSurface() {
+    const panel = this;
+    return {
+      api: this.api,
+      state: { get streaming() { return panel.state.running; } },
+      sender: { showHostTurn: (opening, requestId) => this._showHostTurn(opening, requestId), trackHostTurn: () => {} },
+    };
   }
 
   _bindEvents() {
@@ -125,6 +139,38 @@ export default class LitePanel {
   _subscribe() {
     this._unsubChat = this.api.onChatEvent((evt) => this._onChatEvent(evt));
     if (typeof this.api.onState === 'function') this._unsubState = this.api.onState((st) => this._applyServerState(st));
+    if (typeof this.api.onConvJobsEvent === 'function') this._unsubJobs = this.api.onConvJobsEvent((ev) => this._onJobEvent(ev));
+  }
+
+  _onJobEvent(ev) {
+    const type = ev && ev.type;
+    if (type === 'turn') { this._hostTurns.follow(ev.payload).catch(() => {}); return; }
+    if (type === 'shown') { this._showTaskArtifacts(ev.payload || {}); return; }
+    this._taskLine.onEvent(ev, this.state.conversationId);
+  }
+
+  _showTaskArtifacts({ conversationId, messageId, artifacts }) {
+    if (!conversationId || conversationId !== this.state.conversationId || !Array.isArray(artifacts)) return;
+    const entry = this.thread.find((m) => m.id && m.id === messageId);
+    if (entry) entry.artifacts = LitePanel._joined(entry.artifacts, artifacts);
+    this._thread.addArtifacts(messageId, artifacts);
+  }
+
+  static _joined(held, artifacts) {
+    const list = Array.isArray(held) ? held.slice() : [];
+    for (const artifact of artifacts) if (artifact && artifact.id && !list.some((known) => known.id === artifact.id)) list.push(artifact);
+    return list;
+  }
+
+  _showHostTurn(opening, requestId) {
+    const notice = { ...opening, notice: true };
+    this.thread.push(notice);
+    this._thread.appendNotice(notice);
+    this._newConversationThisTurn = false;
+    this.state = LiteChatReducer.startTurn(this.state);
+    this.reqId = requestId;
+    this._thread.startTurn();
+    this._setRunning(true);
   }
 
   _onEscape(e) {
@@ -228,10 +274,9 @@ export default class LitePanel {
     try {
       const res = await this.api.conv.messages(conversationId);
       const messages = (res && res.messages) || (Array.isArray(res) ? res : []);
-      this.thread = messages
-        .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content)
-        .map((m) => ({ role: m.role, content: m.content }));
+      this.thread = messages.map(LitePanel._threadEntry).filter(Boolean);
       this.state = { ...LiteChatReducer.createInitialState(), conversationId };
+      this._taskLine.refresh(conversationId);
       const conv = this._conversations.find((c) => c.id === conversationId);
       this.disabledTools = (conv && Array.isArray(conv.disabledTools)) ? conv.disabledTools.slice() : [];
       this._showConversation();
@@ -240,9 +285,19 @@ export default class LitePanel {
     }
   }
 
+  static _threadEntry(m) {
+    if (!m) return null;
+    if (m.role === 'user' && m.provider === HostTurns.PROVIDER) return { role: 'user', content: m.content || '', id: m.id || null, notice: true, toolCalls: m.toolCalls || null };
+    if (m.role === 'user') return m.content ? { role: 'user', content: m.content, id: m.id || null } : null;
+    if (m.role !== 'assistant') return null;
+    const artifacts = (m.toolCalls && Array.isArray(m.toolCalls.artifacts)) ? m.toolCalls.artifacts : [];
+    return (m.content || artifacts.length) ? { role: 'assistant', content: m.content || '', id: m.id || null, artifacts } : null;
+  }
+
   _startNewConversation() {
     if (this.state.running) return;
     this.thread = [];
+    this._taskLine.refresh(null);
     this.state = LiteChatReducer.createInitialState();
     this.disabledTools = [];
     this._showConversation();
@@ -291,7 +346,7 @@ export default class LitePanel {
     this.thread.push({ role: 'user', content: text });
     this._thread.appendMessage('user', text);
     if (this.inputEl) this.inputEl.value = '';
-    return this.thread.map((m) => ({ role: m.role, content: m.content }));
+    return this.thread.filter((m) => m.content).map((m) => ({ role: m.role, content: m.content }));
   }
 
   _beginTurn() {
@@ -330,7 +385,9 @@ export default class LitePanel {
   }
 
   _onChatEvent(evt) {
-    if (!evt || evt.requestId !== this.reqId) return;
+    if (!evt) return;
+    if (evt.requestId !== this.reqId) this._hostTurns.begin(evt.requestId);
+    if (evt.requestId !== this.reqId) return;
     this.state = LiteChatReducer.reduce(this.state, evt);
     this._scheduleRender();
     if (evt.type === 'done' || evt.type === 'error') this._finishTurn();
@@ -339,7 +396,7 @@ export default class LitePanel {
   _finishTurn() {
     this._setRunning(false);
     this._renderStreaming();
-    if (this.state.content) this.thread.push({ role: 'assistant', content: this.state.content });
+    if (this.state.content) this.thread.push({ role: 'assistant', content: this.state.content, id: this.state.assistantMessageId || null });
     this._refreshHistoryAfterTurn();
   }
 

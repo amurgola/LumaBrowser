@@ -3,6 +3,7 @@ const JsonColumn = require('../../../core/database/JsonColumn');
 class ThreadRepository {
   static STATES = ['open', 'reviewed', 'snoozed', 'done'];
   static PRIORITIES = ['low', 'normal', 'high', 'urgent'];
+  static CHUNK = 400;
 
   constructor(db) {
     this._db = db;
@@ -11,6 +12,16 @@ class ThreadRepository {
   get(id) {
     const row = this._db.query('SELECT * FROM hub_threads WHERE id = ?', id)[0];
     return row ? ThreadRepository.hydrate(row) : null;
+  }
+
+  getMany(ids) {
+    const wanted = [...new Set((ids || []).filter(Boolean).map(String))];
+    const found = new Map();
+    for (let i = 0; i < wanted.length; i += ThreadRepository.CHUNK) {
+      const chunk = wanted.slice(i, i + ThreadRepository.CHUNK);
+      for (const row of this._db.query(`SELECT * FROM hub_threads WHERE id IN (${chunk.map(() => '?').join(', ')})`, ...chunk)) found.set(row.id, ThreadRepository.hydrate(row));
+    }
+    return found;
   }
 
   findByKey(app, threadKey) {

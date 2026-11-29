@@ -26,6 +26,19 @@ class ContactRepository {
     return this.getContact(id);
   }
 
+  confirm(id, at = new Date().toISOString()) {
+    this._db.run('UPDATE hub_contacts SET confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ?', at, id);
+    return this.getContact(id);
+  }
+
+  restoreContact(row) {
+    this._db.run(
+      'INSERT INTO hub_contacts (id, name, kind, profile, context_id, confirmed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      row.id, row.name, row.kind || 'general', JSON.stringify(row.profile || {}), row.contextId || '', row.confirmedAt || null, row.createdAt, row.updatedAt || row.createdAt,
+    );
+    return this.getContact(row.id);
+  }
+
   setContext(id, contextId) {
     this._db.run('UPDATE hub_contacts SET context_id = ?, updated_at = ? WHERE id = ?', contextId || '', new Date().toISOString(), id);
     return this.getContact(id);
@@ -108,7 +121,7 @@ class ContactRepository {
   static hydrateContact(row) {
     return {
       id: row.id, name: row.name, kind: row.kind || 'general', profile: JsonColumn.parse(row.profile || '{}', {}),
-      contextId: row.context_id || null, createdAt: row.created_at, updatedAt: row.updated_at,
+      contextId: row.context_id || null, confirmedAt: row.confirmed_at || null, createdAt: row.created_at, updatedAt: row.updated_at,
     };
   }
 

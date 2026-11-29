@@ -11,8 +11,9 @@ read degrades to null when a service cannot enumerate.
 - `new HostModelInventory({ llmServerService, imageServerService })`.
 - `localLlmModels()`: `listInstalledChatModels()` or null.
 - `localContextWindow()`: `getEffectiveContext().ctxPerSlot` floored, or null.
-- `imageModels(kind)`: `[{ id, label, current }]` for `'generate'`, `'edit'`
-  or `'video'`, or null.
+- `imageModels(kind)`: `[{ id, label, current, grouping? }]` for `'generate'`, `'edit'`
+  or `'video'`, or null. `grouping` is the row's place in the shared model tree (family, line, label) when the
+  image service gives one, so a client's lists group like the host's; nothing else of the row (paths) crosses.
 - `HostModelInventory.kindOf(role)`: `image-edit` -> `edit`, `image-video` ->
   `video`, anything else `generate`.
 - `currentImageModel(role)`: the id of the model the role runs when none is

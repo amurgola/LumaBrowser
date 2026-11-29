@@ -17,6 +17,8 @@ Express middleware guarding `/sharing`.
   also come from the `luma_share_token` cookie or `?token=`
   ([SharingCredentialReader](../SharingCredentialReader.md)); `as: 'text'`
   sends the same messages as plain text for document routes.
+- `requireShareFlag(flag, message, { as = 'json' })`: after a credential check, 403 `message` unless the
+  credential's effective share flags (master plus its user's overrides) include `flag`.
 
 ## Why
 

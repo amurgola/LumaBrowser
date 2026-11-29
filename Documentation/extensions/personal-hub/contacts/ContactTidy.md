@@ -48,11 +48,14 @@ recorded about either. It works on what
 - `_joinSameApp()` -> how many contacts were folded in: contacts that share
   an identity's app and handle become one, with or without anything
   misread.
-- `_join(ids)`: joins contacts through `ContactService.merge` into the one
-  the user described (a profile that is not empty, or a context), else the
-  one seen most.
-- `_dropEmpty()`: a contact left with no identity, an empty profile and no
-  context is deleted. One the user described stays, though
+- `_join(ids)`: joins contacts through `ContactService.join` (logged like a
+  merge, so it can be undone, and not counted as the user confirming
+  anyone) into the one the user described (a profile that is not empty, a
+  context, or confirmed), else the one seen most. A contact the user said
+  is a different person from that one (a rejected suggestion, a split;
+  `ContactService.keptApart`) is left out.
+- `_dropEmpty()`: a contact left with no identity, an empty profile, no
+  context and not confirmed is deleted. One the user described stays, though
   `ContactService.list` does not show a contact without identities.
 
 ## Wiring

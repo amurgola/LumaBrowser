@@ -46,4 +46,6 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
   with a `turn` event; the turn's chat events then arrive on `onChatEvent` under that
   request id. See [HostTurnFollowers](../ipc/HostTurnFollowers.md).
 - `onConvJobsEvent(cb)`: `core.llmServer.convJobs.event`,
-  `{ type: 'changed' | 'finished' | 'posted' | 'turn', payload: { conversationId, job?, messageId?, requestId? } }`.
+  `{ type: 'changed' | 'finished' | 'posted' | 'turn' | 'shown', payload: { conversationId, job?, messageId?,
+  requestId?, taskId?, artifacts? } }`. `shown`: a background task's artifacts were stored on the reply
+  `messageId` ([BackgroundTaskDisplay](../chat/tasks/BackgroundTaskDisplay.md)).

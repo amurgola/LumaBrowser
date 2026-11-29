@@ -9,7 +9,9 @@ either inherits or is overridden: a select's first choice and a number field's
 placeholder read "Inherit (<value>)", naming what a blank field resolves to
 (for a profile, "model: <value>" when its base model sets one), and an overridden
 row carries an accent dot. Settings layer Defaults, then model, then profile;
-see [ModelSettings](../../../../service/ModelSettings.md).
+see [ModelSettings](../../../../service/ModelSettings.md). The rows, the modal shell, its keys,
+the outline and reading the form back are [TuneDialog](TuneDialog.md)'s, which the image Tune
+dialog ([ImageTunePanel](../../image-setup/ImageTunePanel.md)) shares.
 
 - Every model and profile: Thinking, Temperature, Reply limit (tokens),
   Parallel tools (1 to 8 calls at once in Tools-on turns; "Inherit (one at a

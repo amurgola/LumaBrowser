@@ -18,6 +18,7 @@ no-op while it is absent.
 - `shutdown()`: stops all three, swallowing every error.
 - `startTls(port)`, `isTlsRunning()`, `tlsFingerprint()`, `tlsInfo()` (`{ port,
   fingerprint256 }` or null while not serving).
+- `webApp()`: the web backend's `sharedApp()` (what the plain listener serves), or null without a web backend.
 - `startWeb(port)`, `stopWeb()`, `isWebRunning()`, `registerWebMount(prefix, handlers)`
   (a no-op unregister function without a web server).
 - `gpuLendSupported()`, `gpuLendStatus()` (`{ active: false }` without a lender),

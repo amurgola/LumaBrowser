@@ -10,6 +10,10 @@ both feeds ([LlmModelsView](../ipc/LlmModelsView.md) `decorate` and [LocalModelO
 and the renderer's [ModelTree](../ui/js/models/ModelTree.md) builds and orders the tree from it, so the lists stay in
 parity.
 
+The image models' twin is [ImageModelGrouping](../../image-server/models/ImageModelGrouping.md): same fields, placed
+from the catalogue family and the model's label, so the same ModelTree renders both. It reuses `quantOfStem`,
+`quantBits`, `sizeBillions`, `SIZE` and `FORMAT` from here.
+
 ## Methods
 
 All static.

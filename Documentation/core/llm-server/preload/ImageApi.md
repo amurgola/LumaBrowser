@@ -26,6 +26,8 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `image.getModelDisplayNames()` | invoke `core.imageServer.getModelDisplayNames` |
 | `image.setModelDisplayName(key, name)` | invoke `core.imageServer.setModelDisplayName` |
 | `image.setModelKind(modelId, kind)` | invoke `core.imageServer.setModelKind` |
+| `image.getModelTune(modelId)` | invoke `core.imageServer.getModelTune` (the image Tune dialog's view) |
+| `image.setModelTune(modelId, overrides)` | invoke `core.imageServer.setModelTune` |
 | `image.modelCatalog()` | invoke `core.imageServer.modelCatalog` |
 | `image.downloadModel(args)` | invoke `core.imageServer.downloadModel` |
 | `image.cancelModelDownload()` | invoke `core.imageServer.cancelModelDownload` |

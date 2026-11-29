@@ -1,4 +1,5 @@
 const CudaDeviceProbe = require('../../shared/runtime/CudaDeviceProbe');
+const ImageTuneLayer = require('../router/ImageTuneLayer');
 
 class SageAttentionPolicy {
   static FLAG = '--sage-attn';
@@ -9,7 +10,9 @@ class SageAttentionPolicy {
   static async decide({ model, runtime, cudaDevice, diagnostics, supportsFlag, int8Weights = false, env = process.env }) {
     const forced = SageAttentionPolicy._envOverride(env);
     if (forced === false) return SageAttentionPolicy._off(`${SageAttentionPolicy.ENV}=0`);
-    const asked = (model && model.sageAttention === true) || int8Weights === true;
+    const tuned = ImageTuneLayer.launchChoice(model, 'sageAttention');
+    if (tuned === 'off' && forced !== true) return SageAttentionPolicy._off('turned off in Tune');
+    const asked = tuned === 'on' || (model && model.sageAttention === true) || int8Weights === true;
     if (forced !== true && !asked) return { sageAttention: false, note: null };
     const refusal = SageAttentionPolicy._refusal({ runtime, cudaDevice, diagnostics });
     if (refusal) return SageAttentionPolicy._off(refusal);

@@ -50,6 +50,7 @@ export default class AiChatMarkup {
           <div class="ai-chat-messages" id="aiChatMessages"></div>
         </section>
       </div>
+      <div class="ai-lite-jobs" id="aiChatJobs" role="status" hidden></div>
       <div class="ai-chat-input-area">
         <input type="text" class="ai-chat-input" id="aiChatInput" placeholder="Ask the AI to do something... (e.g., 'find the cheapest price for Calculus on this page')">
         <button class="ai-chat-send" id="aiChatSend">Send</button>

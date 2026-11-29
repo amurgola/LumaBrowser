@@ -50,6 +50,10 @@ class HostListeners {
     return !!this._tls;
   }
 
+  webApp() {
+    return this._web && typeof this._web.sharedApp === 'function' ? this._web.sharedApp() : null;
+  }
+
   isTlsRunning() {
     return !!(this._tls && this._tls.isRunning());
   }

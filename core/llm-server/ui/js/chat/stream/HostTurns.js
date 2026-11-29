@@ -2,9 +2,10 @@ export default class HostTurns {
   static PROVIDER = 'background-task';
   static KEEP = 8;
 
-  constructor(ctx) {
+  constructor(ctx, { isOnScreen = null } = {}) {
     this._ctx = ctx;
     this._awaited = new Map();
+    this._isOnScreen = typeof isOnScreen === 'function' ? isOnScreen : (conversationId) => this._onScreen(conversationId);
   }
 
   async follow(payload) {
@@ -22,7 +23,7 @@ export default class HostTurns {
     if (!turn) return false;
     this._awaited.delete(requestId);
     if (this._ctx.state.streaming) return false;
-    if (this._onScreen(turn.conversationId)) this._ctx.sender.showHostTurn(turn.opening, requestId);
+    if (this._isOnScreen(turn.conversationId)) this._ctx.sender.showHostTurn(turn.opening, requestId);
     else this._ctx.sender.trackHostTurn(turn.conversationId, requestId);
     return true;
   }

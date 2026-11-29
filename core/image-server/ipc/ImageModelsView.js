@@ -1,5 +1,6 @@
 const ImageModelsScanner = require('../ImageModelsScanner');
 const ImageModelCatalog = require('../models/ImageModelCatalog');
+const ImageModelGrouping = require('../models/ImageModelGrouping');
 const ImageTrainingRegistry = require('../models/ImageTrainingRegistry');
 const ImageModelManifest = require('./ImageModelManifest');
 const Int8WeightsBuilder = require('./Int8WeightsBuilder');
@@ -39,7 +40,7 @@ class ImageModelsView {
   }
 
   catalogView() {
-    const models = this._catalog.list().map((m) => this._withTraining(m));
+    const models = ImageModelGrouping.attach(this._catalog.list().map((m) => ({ ...this._withTraining(m) })), {}, { withQuant: false });
     return { models, descriptors: models.map((m) => ModelDescriptor.toImageCatalogDescriptor(m)) };
   }
 
@@ -47,7 +48,12 @@ class ImageModelsView {
     const scan = await this._scanner.scan(config.effectivePath);
     for (const model of (scan.models || [])) model.displayName = this._svc.resolveModelDisplayName(model.id);
     scan.models = (scan.models || []).map((m) => ({ ...this._withTraining(m), int8Weights: this._int8Weights.describe(m) }));
+    ImageModelGrouping.attach(scan.models, this._renames());
     return { config, scan, descriptors: ImageModelsView.descriptors(scan) };
+  }
+
+  _renames() {
+    return typeof this._svc.getModelDisplayNames === 'function' ? this._svc.getModelDisplayNames() || {} : {};
   }
 
   _withTraining(model) {

@@ -1,4 +1,5 @@
 import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ModelTreeOptions from '../../../../core/llm-server/ui/js/models/ModelTreeOptions.js';
 
 export default class ImageDefaultRows {
   static html(imageCfg, roleKey, label, selectId) {
@@ -33,9 +34,7 @@ export default class ImageDefaultRows {
     if (!remote && !server.modelField) return '';
     const esc = HtmlEscaper.escape;
     const target = remote ? `data-image-model-server="${esc(server.id)}"` : `data-image-local-model="${esc(server.modelField)}"`;
-    const modelOpts = [ImageDefaultRows._firstOption(server, remote)]
-      .concat(server.models.map((m) => `<option value="${esc(m.id)}"${m.id === server.selectedModel ? ' selected' : ''}>${esc(m.label || m.id)}</option>`))
-      .join('');
+    const modelOpts = ImageDefaultRows._firstOption(server, remote) + ImageDefaultRows._modelOptions(server);
     return `
       <div class="provider-default-row gs-row gs-row--nested">
         <div class="gs-row-text">
@@ -43,6 +42,12 @@ export default class ImageDefaultRows {
         </div>
         <select class="form-select gs-input-select" ${target} aria-label="${esc(label)} model">${modelOpts}</select>
       </div>`;
+  }
+
+  static _modelOptions(server) {
+    const esc = HtmlEscaper.escape;
+    const option = (m, name) => `<option value="${esc(m.id)}"${m.id === server.selectedModel ? ' selected' : ''}>${esc(name)}</option>`;
+    return ModelTreeOptions.html(server.models, option, ModelTreeOptions.FULL_NAMES);
   }
 
   static _firstOption(server, remote) {

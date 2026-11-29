@@ -18,7 +18,11 @@ webContents, so the panel gets its own stream keyed by its request ids.
     `getLastModelRef`, `setLastModelRef`, `openDashboard` (`core.dashboard.open`),
     `pinToDashboard` (`core.dashboard.pin`);
   - subscriptions `onState` (`core.llmServer.state`), `onChatEvent`,
-    `onOpenConversation`, `artifactData.onChanged`;
+    `onOpenConversation`, `artifactData.onChanged`, `onConvJobsEvent`
+    (`core.llmServer.convJobs.event`: the background jobs of a conversation, a task's
+    pictures `shown`, a host `turn`);
+  - `convJobs.list`, `convJobs.cancel`, `convJobs.followTurn` (the stream of a turn the
+    host starts by itself, sent to the panel's own page);
   - `conv.*` (`CONVERSATION_METHODS` plus `conv.meta.get/set`), `chat.*`
     (`CHAT_METHODS`, including `approvalRespond`/`takeoverRespond`),
     `artifact.*` (`ARTIFACT_METHODS`), `artifactData.all/mutate`.

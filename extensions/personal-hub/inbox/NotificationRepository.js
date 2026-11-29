@@ -57,6 +57,21 @@ class NotificationRepository {
     return this._db.query(sql, ...params, limit, offset).map(NotificationRepository.hydrate);
   }
 
+  listBetween({ from = null, to = null, senders = null, limit = 2000 } = {}) {
+    const where = [];
+    const params = [];
+    if (from) { where.push('received_at >= ?'); params.push(from); }
+    if (to) { where.push('received_at < ?'); params.push(to); }
+    if (Array.isArray(senders)) {
+      if (!senders.length) return [];
+      where.push(`(${senders.map(() => 'lower(sender) LIKE ?').join(' OR ')})`);
+      params.push(...senders.map((s) => `%${String(s).replace(/[%_]/g, '')}%`));
+    }
+    const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
+    return this._db.query(`SELECT * FROM hub_notifications${filter} ORDER BY received_at DESC LIMIT ?`, ...params, limit)
+      .map(NotificationRepository.hydrate);
+  }
+
   setSender(id, sender) {
     this._db.run('UPDATE hub_notifications SET sender = ? WHERE id = ?', sender || '', id);
   }

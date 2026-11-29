@@ -5,7 +5,13 @@
 Follows the chat turns the host starts by itself (a background task's results handed
 back to the model, [BackgroundTaskTurn](../../../../chat/tasks/BackgroundTaskTurn.md)):
 asks for an announced turn's stream, and when its first event arrives makes it the turn
-in flight. Component `hostTurns` of [ChatMode](../ChatMode.md).
+in flight. Component `hostTurns` of [ChatMode](../ChatMode.md), and used by the AI Chat
+side panel ([LitePanel](../../../../../../extensions/ai-chat/ui/lite-panel/LitePanel.md)).
+
+`new HostTurns(ctx, { isOnScreen })`: `isOnScreen(conversationId)` says whether that
+conversation is the one the surface shows; by default the chat's own check (active,
+with a thread). The side panel passes its own, with a ctx of its api, its running state
+and its `showHostTurn`.
 
 ## Methods
 

@@ -106,7 +106,11 @@ minute (`TICK_MS` = 60000).
   else `What is known about this contact`) followed by its role in
   parentheses (`.hub-person-role`) when it has one; two spellings of one
   contact show once; an unknown participant stays plain text. A click
-  opens the settings panel on that person
+  (`_openPerson`) opens the Dashboard's People tab on that person
+  (`host.showPage('people', { contactId })`,
+  [HubPeoplePage](../pages/HubPeoplePage.md)); where the Dashboard has no
+  such tab (`showPage` missing or answering false) it opens the settings
+  panel on that person instead
   ([HubSettingsPanel](HubSettingsPanel.md)`.openPerson(host, { contactId,
   name }, doc)`) with the About form open.
 - Actions are quiet text buttons (`.hub-row-action`) that show with the row

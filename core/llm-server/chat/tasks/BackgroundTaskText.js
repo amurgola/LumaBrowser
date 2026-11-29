@@ -22,7 +22,7 @@ class BackgroundTaskText {
     + 'check on it, and never state its result before you are given it.';
 
   static AUTOMATED_HEAD = '[Automated message from LumaBrowser, not written by the user. Background tasks you started have ended. '
-    + 'The user has not seen these results.]';
+    + 'The user has not been told these results yet.]';
 
   static AUTOMATED_FOOT = 'Tell the user the outcome now, in your own words, from what is written above only. '
     + 'If a task failed or was stopped, say so plainly.';
@@ -79,7 +79,8 @@ class BackgroundTaskText {
     if (task.state === BackgroundTask.CANCELED) return task.result ? `${head}\nOutput before it stopped:\n${task.result}` : head;
     const label = task.state === BackgroundTask.FAILED ? 'Error' : 'Result';
     const made = task.artifacts && task.artifacts.length
-      ? `\nIt made: ${task.artifacts.map((artifact) => `${artifact.title || artifact.type} (artifact ${artifact.id})`).join(', ')}. The user can see ${task.artifacts.length === 1 ? 'it' : 'them'} in the conversation.`
+      ? `\nIt made: ${task.artifacts.map((artifact) => `${artifact.title || artifact.type} (artifact ${artifact.id})`).join(', ')}. `
+        + `The user can ${task.artifactsShown ? 'already ' : ''}see ${task.artifacts.length === 1 ? 'it' : 'them'} in the conversation.`
       : '';
     return `${head}\n${label}:\n${task.result || '(nothing was returned)'}${made}`;
   }
@@ -95,9 +96,18 @@ class BackgroundTaskText {
     }
     if (waiting.length) {
       parts.push(`ended, with the result not given to you yet: ${waiting.map((task) => `${task.id} "${task.title}"`).join('; ')}. `
-        + 'What it made is shown to the user, and reported to you, in an automated message once this reply and the other tasks started with it have ended; or call background_task_status with its task_id to read it now');
+        + `${BackgroundTaskText._alreadyShown(waiting)}The results are reported to you in an automated message once this reply and the other `
+        + 'tasks started with it have ended, and anything else they made is shown to the user then; or call background_task_status with a task_id to read one now');
     }
     return `[Background tasks in this conversation, ${parts.join('. Also ')}.]`;
+  }
+
+  static _alreadyShown(tasks) {
+    const shown = tasks.filter((task) => task.artifactsShown && task.artifacts && task.artifacts.length);
+    if (!shown.length) return '';
+    const ids = shown.map((task) => task.id);
+    const named = ids.length === 1 ? ids[0] : `${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`;
+    return `What ${named} made is already shown to the user. `;
   }
 
   static duration(ms) {

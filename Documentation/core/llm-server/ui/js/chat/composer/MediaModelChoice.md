@@ -5,7 +5,12 @@
 This chat's own image, image editor and video model: the "Media models" rows of
 the gear panel ([GearPanel](GearPanel.md)). Each row is a `.cm-gear-field`
 label with a select: "Default (name)" first, naming what Setup would use, then
-every installed model for that job. A pick is `state.mediaModels[job]`
+every installed model for that job in one optgroup per family and line of the
+shared model tree ([ModelTreeOptions](../../models/ModelTreeOptions.md) `FULL_NAMES`, each option the
+model's full name), and a sliders button (`.cm-tune-btn`) that opens the image Tune
+dialog ([ImageTunePanel](../../image-setup/ImageTunePanel.md)) for the model the select
+shows (the Setup default while it reads Default). A job served by a paired computer
+has no Tune button: that host's settings decide. A pick is `state.mediaModels[job]`
 (`image`, `edit`, `video`); choosing Default removes it.
 
 ## When the rows show

@@ -5,6 +5,7 @@ import ModelFrameHead from './ModelFrameHead.js';
 import ModelFrames from './ModelFrames.js';
 import ModelFrameworkPin from './ModelFrameworkPin.js';
 import ModelTree from '../../models/ModelTree.js';
+import ModelTreeOptions from '../../models/ModelTreeOptions.js';
 
 export default class LlmModelRow {
   static ROLE_LABELS = Object.freeze({
@@ -39,7 +40,7 @@ export default class LlmModelRow {
       mlKey: nameKey,
       expanded: false,
       caretEmpty: false,
-      groupHtml: pos ? LlmModelRow.groupHeadHtml(pos) : '',
+      groupHtml: pos ? ModelTreeOptions.headHtml(pos) : '',
       name: pos ? ModelTree.rowName(m) : dispName,
       renameHtml: LlmModelRow._renameHtml(nameKey, dispName),
       tagsHtml: LlmModelRow._headerTags(m, !pos || ModelTree.showsQuant(m)),
@@ -54,20 +55,6 @@ export default class LlmModelRow {
       blurbHtml: '',
       shardsHtml: LlmModelRow._shardsHtml(m),
     };
-  }
-
-  static groupHeadHtml(pos) {
-    if (!pos.firstOfLine) return '';
-    const esc = HtmlEscaper.escape;
-    return `<div class="model-group-family${pos.firstOfFamily ? ' is-family-start' : ''}">`
-      + `<span class="model-group-name">${esc(pos.family)}</span>`
-      + (pos.line ? `<span class="model-size-badge">${esc(pos.line)}</span>` : '')
-      + `<span class="model-group-count">${pos.lineCount} ${pos.lineCount === 1 ? 'model' : 'models'}</span></div>`;
-  }
-
-  static quantChip(m) {
-    const quant = ModelTree.groupingOf(m).quant;
-    return quant ? `<span class="model-quant" title="Quantization">${HtmlEscaper.escape(quant)}</span>` : '';
   }
 
   static factsHtml(m) {
@@ -123,7 +110,7 @@ export default class LlmModelRow {
 
   static _headerTags(m, withQuant = true) {
     const arch = (m.gguf && m.gguf.parsed && m.gguf.architecture) ? `<span class="model-arch">${HtmlEscaper.escape(m.gguf.architecture)}</span>` : '';
-    return [withQuant ? LlmModelRow.quantChip(m) : '', arch, LlmModelRow.roleBadge(m), LlmModelRow.mtpBadge(m)].filter(Boolean).join(' ');
+    return [withQuant ? ModelTreeOptions.quantChip(m) : '', arch, LlmModelRow.roleBadge(m), LlmModelRow.mtpBadge(m)].filter(Boolean).join(' ');
   }
 
   static speculationOf(m) {

@@ -15,6 +15,7 @@ export default class ContextsSection extends HubSection {
     super(tab);
     this._contexts = [];
     this._choices = { tabs: [], calendars: [], trackers: [] };
+    this._only = null;
   }
 
   html() {
@@ -35,6 +36,10 @@ export default class ContextsSection extends HubSection {
     this.$('ctxList').addEventListener('click', (e) => this._onAction(e));
   }
 
+  focus({ contextId = null } = {}) {
+    this._only = contextId || null;
+  }
+
   async load() {
     if (!this._root) return;
     const [contexts, choices] = await Promise.all([this.call('listContexts'), this.call('listContextChoices').catch(() => ({}))]);
@@ -47,6 +52,7 @@ export default class ContextsSection extends HubSection {
     const list = this.$('ctxList');
     list.innerHTML = this._contexts.map((c, i) => this._contextHtml(c, i)).join('')
       || '<div class="luma-empty luma-empty--plain">No contexts yet. Add one for each company or area you work across.</div>';
+    this.$('ctxAddBtn').style.display = this._only ? 'none' : '';
   }
 
   _contextHtml(context, index) {
@@ -57,13 +63,13 @@ export default class ContextsSection extends HubSection {
         <label class="luma-field-label" style="margin:0;min-width:96px" title="${esc(t.help)}">${esc(t.label)}</label>
         <input type="text" class="luma-field-input" data-typed="${kind}" value="${esc(values(kind).join(', '))}" placeholder="${esc(t.placeholder)}" title="${esc(t.help)}" aria-label="${esc(t.label)}">`);
     return `
-      <div class="ext-hub-context ext-mb-8" data-index="${index}" style="border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:10px 12px">
+      <div class="ext-hub-context ext-mb-8" data-index="${index}"${this._only && context.id !== this._only ? ' hidden' : ''} style="border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:10px 12px">
         <div class="ext-form-row-inline">
           <input type="color" data-field="color" value="${esc(color)}" aria-label="Colour" style="width:34px;height:28px;padding:0;border:0;background:transparent">
           <input type="text" class="luma-field-input" data-field="name" value="${esc(context.name || '')}" placeholder="Company or area, for example Acme" aria-label="Context name">
-          <button class="luma-btn luma-btn--sm" data-action="up" title="Move up"${index === 0 ? ' disabled' : ''}>Up</button>
+          ${this._only ? '' : `<button class="luma-btn luma-btn--sm" data-action="up" title="Move up"${index === 0 ? ' disabled' : ''}>Up</button>
           <button class="luma-btn luma-btn--sm" data-action="down" title="Move down"${index === this._contexts.length - 1 ? ' disabled' : ''}>Down</button>
-          <button class="luma-btn luma-btn--sm" data-action="remove" title="Remove this context">Remove</button>
+          <button class="luma-btn luma-btn--sm" data-action="remove" title="Remove this context">Remove</button>`}
         </div>
         ${this._ticks('Tabs', 'partition', this._choices.tabs, values('partition'), 'No signed-in tabs found yet.')}
         ${this._ticks('Calendars', 'calendar', this._choices.calendars, values('calendar'), 'No calendars connected yet.')}

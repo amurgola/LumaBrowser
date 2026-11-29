@@ -14,6 +14,9 @@ Markup of the default image server rows (generation, editor, video) and, under e
   set to its `modelField`, the image default it edits; a disabled "Choose a model"
   option only while the saved model is none of them). No row without models, or
   for a local slot without `modelField`.
+- The model options are grouped per family and line of the shared model tree when the models carry a placement (this
+  computer's, [ModelTreeOptions](../../../../core/llm-server/ui/js/models/ModelTreeOptions.md) `FULL_NAMES`); a paired
+  computer's list, which carries none, keeps its own order.
 - `ImageDefaultRows.kindOf(roleKey)`: `edit`, `video`, else `generate`.
 
 ## Globals

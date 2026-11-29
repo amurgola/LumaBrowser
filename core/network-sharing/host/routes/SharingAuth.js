@@ -20,6 +20,14 @@ class SharingAuth {
     };
   }
 
+  requireShareFlag(flag, message, { as = 'json' } = {}) {
+    return (req, res, next) => {
+      const flags = this._service.getShareFlags(req.sharingToken);
+      if (flags[flag] !== true) return as === 'text' ? res.status(403).send(message) : res.status(403).json({ error: message });
+      return next();
+    };
+  }
+
   _originPolicy(req, res, next) {
     if (!OriginPolicy.originAllowed(this._service.getBindMode(), req)) {
       return res.status(403).json({ error: 'Origin not allowed by sharing policy' });

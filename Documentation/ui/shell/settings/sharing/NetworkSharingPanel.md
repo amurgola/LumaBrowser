@@ -7,7 +7,8 @@ Network Sharing host settings (enable, name, PIN, bind mode, share flags, web ba
 ## Methods
 
 - `install()`, `loadHost()`, `applyHostConfig(cfg)`.
-- `SHARE_FLAGS` (flag name -> checkbox id, including `shareVideoGen` -> `gsShareVideoGen`), `summary(cfg)`, `webHint(cfg)` (static).
+- `SHARE_FLAGS` (flag name -> checkbox id, including `shareVideoGen` -> `gsShareVideoGen`, `shareNotifications` -> `gsShareNotifications` and `shareDashboard` -> `gsShareDashboard`, both off by default and meant to be allowed per user), `summary(cfg)`, `webHint(cfg)`, `tlsHint(cfg)` (static; the "Encrypted listener" row: its port and certificate
+  SHA-256, which a phone or another LumaBrowser pinned, so a user can compare them).
 
 ## Globals
 

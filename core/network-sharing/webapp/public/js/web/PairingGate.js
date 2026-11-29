@@ -15,6 +15,7 @@ export default class PairingGate {
     this._doc = doc;
     this._win = win;
     this._mounted = false;
+    this._mounting = null;
   }
 
   async start() {
@@ -99,10 +100,14 @@ export default class PairingGate {
     if (this._mounted) return this._chatMode.show();
     if (!this._chatMode || typeof this._chatMode.mount !== 'function') return this._showGate(PairingGate.LOAD_FAILED);
     this._doc.body.classList.add('chat-mode');
-    this._chatMode.mount(this._byId('chatRoot'), this._chatApi);
+    this._mounting = Promise.resolve(this._chatMode.mount(this._byId('chatRoot'), this._chatApi)).catch(() => {});
     this._chatMode.show();
     this._mounted = true;
     return undefined;
+  }
+
+  whenMounted() {
+    return this._mounting || Promise.resolve();
   }
 
   _showGate(message) {

@@ -3,6 +3,7 @@ import HtmlEscaper from '../format/HtmlEscaper.js';
 import Dom from '../dom/Dom.js';
 import ChatIcons from '../chat/ChatIcons.js';
 import FoldMemory from '../setup/FoldMemory.js';
+import ModelTree from '../models/ModelTree.js';
 import CatalogModelRow from './CatalogModelRow.js';
 import DownloadDetail from './DownloadDetail.js';
 import InstalledModelRow from './InstalledModelRow.js';
@@ -254,9 +255,16 @@ export default class ImageModelsCard {
   _setRows(installed) {
     const store = this._panel.store;
     if (this._installedCtl) {
-      this._installedCtl.set(installed.map((m) => InstalledModelRow.view(m, store.defaults, !!store.activeDl, store.int8Builds[m.id] || null)));
+      this._installedCtl.set(ImageModelsCard.treeOrder(installed).map((pos) =>
+        InstalledModelRow.view(pos.item, store.defaults, !!store.activeDl, store.int8Builds[pos.item.id] || null, pos)));
     }
     const catalog = (store.catalog || []).filter((m) => !installed.some((x) => x.id === m.id));
-    if (this._catalogCtl) this._catalogCtl.set(catalog.map((m) => CatalogModelRow.view(m, installed, store.activeDl, store.vramBytes)));
+    if (this._catalogCtl) {
+      this._catalogCtl.set(ImageModelsCard.treeOrder(catalog).map((pos) => CatalogModelRow.view(pos.item, installed, store.activeDl, store.vramBytes, pos)));
+    }
+  }
+
+  static treeOrder(models) {
+    return ModelTree.flatten(ModelTree.build(models));
   }
 }

@@ -1,4 +1,5 @@
 const ImagePromptProfiles = require('../prompt/ImagePromptProfiles');
+const ImageTuneLayer = require('./ImageTuneLayer');
 
 class ImageFamilyScaffold {
   static QWEN_RAPID_AIO = /qwen[-_\s]*image[-_\s]*rapid|qwen[-_\s]*rapid[-_\s]*aio|rapid[-_\s]*aio/i;
@@ -67,7 +68,7 @@ class ImageFamilyScaffold {
     if (ImageFamilyScaffold.isQwenRapidAio(model)) Object.assign(out, ImageFamilyScaffold.RAPID_AIO_RECIPE);
     if (ImageFamilyScaffold.isAnimaDistilled(model)) Object.assign(out, ImageFamilyScaffold.ANIMA_DISTILLED_RECIPE);
     if (ImageFamilyScaffold.isQwen21Turbo(model) && !own.distilledPreset) Object.assign(out, ImageFamilyScaffold.QWEN_21_TURBO_RECIPE);
-    return out;
+    return Object.assign(out, ImageTuneLayer.recipeOverrides(model));
   }
 
   static isQwenRapidAio(model) {

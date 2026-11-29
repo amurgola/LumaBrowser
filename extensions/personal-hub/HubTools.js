@@ -35,8 +35,29 @@ class HubTools {
     },
     {
       name: 'hub_list_contacts',
-      description: 'The people and organisations the Hub has seen in the user\'s activity: each contact with every way they appear (app, name or address, context) and what the user recorded about them (kind person or general, relation, birth date, further details, notes; `about` is all of it in one line; `homeContextName` is the context, such as a company, they belong to), plus pairs that may be the same person. Use it to learn who someone is to the user before writing to or about them, and to recognise that a Slack name and a mail sender are one person. Often little is recorded: then read what they wrote with hub_get_thread on the items they appear in.',
+      description: 'The people and organisations the Hub has seen in the user\'s activity: each contact with every way they appear (app, name or address, context) and what the user recorded about them (kind person or general, relation, birth date, further details, notes; `about` is all of it in one line; `homeContextName` is their primary context, such as a company; `affiliations` every context they are tied to with their role there), plus pairs that may be the same person; hub_get_contact gives one contact in full. Use it to learn who someone is to the user before writing to or about them, and to recognise that a Slack name and a mail sender are one person. Often little is recorded: then read what they wrote with hub_get_thread on the items they appear in.',
       inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Part of a name, address, app or of what is recorded (a relation, a note)' }, limit: { type: 'number' } } },
+    },
+    {
+      name: 'hub_get_contact',
+      description: 'Everything recorded about one person or organisation: the contexts (companies, areas) they are tied to with their role there and which tie is primary, how they relate to the user and to other people ("boss", "friend"), and every identity they reach the user through (each address or workspace name, its app, the context the user gave it, whether it is a shared mailbox, when it was last seen). Answers "who is Casey". Give an id from hub_list_contacts, or a name; a name several contacts share returns the candidates.',
+      inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Contact id (con_...)' }, name: { type: 'string', description: 'A name or part of one, when there is no id' } } },
+    },
+    {
+      name: 'hub_contact_timeline',
+      description: 'What passed between the user and one person (through all their addresses and workspaces), or within one context, by day, newest first: the messages and mail that reached the user (each conversation once per day, with who sent it through which identity and the contexts it touches), meetings, and task comments. Answers "what did Casey and I talk about on Tuesday" (pass that day) or "what happened with Artella this week" (from/to). No model reads anything here; use hub_get_thread on a threadId for every message of a conversation.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          contactId: { type: 'string', description: 'A person (con_...)' },
+          name: { type: 'string', description: 'A person by name, when there is no id' },
+          contextId: { type: 'string', description: 'A context id or name instead of a person' },
+          day: { type: 'string', description: 'One day, YYYY-MM-DD' },
+          from: { type: 'string', description: 'First day, YYYY-MM-DD (default 14 days back)' },
+          to: { type: 'string', description: 'Last day, YYYY-MM-DD (default today)' },
+          app: { type: 'string', description: 'Only one channel: an app (slack, gmail, proton, ...), calendar or tasks' },
+        },
+      },
     },
     {
       name: 'hub_update_contact',
@@ -326,6 +347,8 @@ class HubTools {
     hub_list_summaries: (api) => ({ success: true, ...HubTools._summaries(api.listSummaries()) }),
     hub_list_contexts: (api) => ({ success: true, contexts: api.listContexts() }),
     hub_list_contacts: (api, args) => ({ success: true, ...api.listContacts({ query: args.query || '', limit: args.limit || 50 }) }),
+    hub_get_contact: (api, args) => HubTools._contact(api, args),
+    hub_contact_timeline: (api, args) => HubTools._timeline(api, args),
     hub_update_contact: (api, args) => ({ success: true, contact: api.saveContactProfile(args.id, HubTools._without(args, 'id')) }),
     hub_suggest_contact_details: async (api, args) => (Array.isArray(args.suggestions)
       ? { success: true, contact: api.suggestContactDetails(args.id, args.suggestions) }
@@ -405,6 +428,67 @@ class HubTools {
       latest: items.slice(0, HubTools.OVERVIEW_NOTABLE).map(brief),
       highPriority: items.filter(notable).slice(0, HubTools.OVERVIEW_NOTABLE).map(brief),
     };
+  }
+
+  static _contact(api, args) {
+    const found = HubTools._contactId(api, args.id, args.name);
+    if (found.error) return found.error;
+    const detail = api.personDetail(found.id);
+    const c = detail.contact;
+    return {
+      success: true,
+      contact: {
+        id: c.id, name: c.name, kind: c.kind, about: c.about, relation: c.role, profile: c.profile, confirmed: c.confirmed,
+        affiliations: detail.affiliations.map((a) => ({ context: a.contextName, contextId: a.contextId, role: a.role, primary: a.primary, startsOn: a.startsOn, endsOn: a.endsOn, current: a.current })),
+        relations: detail.relations.map((r) => ({ is: r.is, of: r.otherName, otherId: r.otherId })),
+        identities: detail.identities.map((i) => ({ app: i.app, apps: i.apps, address: i.handle, name: i.display, context: i.contextName, seenIn: i.seenInNames, shared: i.shared, count: i.count, lastAt: i.lastAt })),
+      },
+    };
+  }
+
+  static _timeline(api, args) {
+    const query = { day: args.day || null, from: args.from || null, to: args.to || null, app: args.app || null };
+    if (args.contextId) {
+      query.contextId = HubTools._contextOf(api, args.contextId);
+      if (!query.contextId) return { success: false, error: `There is no context "${args.contextId}".` };
+    } else {
+      const found = HubTools._contactId(api, args.contactId, args.name);
+      if (found.error) return found.error;
+      query.contactId = found.id;
+    }
+    const result = api.contactTimeline(query);
+    const names = new Map((api.listContexts() || []).map((c) => [c.id, c.name]));
+    return {
+      success: true, subject: result.subject, from: result.from, to: result.to, olderDay: result.olderDay,
+      days: result.days.map((d) => ({ day: d.day, entries: d.entries.map((e) => HubTools._timelineEntry(e, names)) })),
+    };
+  }
+
+  static _timelineEntry(e, names) {
+    const entry = { type: e.type, at: e.at, channel: e.app, title: e.title, contexts: e.contexts.map((id) => names.get(id)).filter(Boolean) };
+    if (e.threadId) entry.threadId = e.threadId;
+    if (e.senders) entry.from = e.senders.map((s) => s.label);
+    if (e.people) entry.people = e.people;
+    if (e.messages) entry.messages = e.messages.map((m) => ({ at: m.at, from: m.sender, text: m.text }));
+    return entry;
+  }
+
+  static _contactId(api, id, name) {
+    if (id) return { id };
+    const wanted = String(name || '').trim();
+    if (!wanted) return { error: { success: false, error: 'Give a contact id or a name.' } };
+    const contacts = (api.listContacts({ query: wanted, limit: 10 }) || {}).contacts || [];
+    const exact = contacts.filter((c) => c.name.toLowerCase() === wanted.toLowerCase());
+    const pick = exact.length === 1 ? exact : contacts;
+    if (pick.length === 1) return { id: pick[0].id };
+    if (!pick.length) return { error: { success: false, error: `Nobody called "${wanted}" is known.` } };
+    return { error: { success: false, error: `Several contacts match "${wanted}"; pass one id.`, candidates: pick.map((c) => ({ id: c.id, name: c.name, about: c.about, homeContextName: c.homeContextName })) } };
+  }
+
+  static _contextOf(api, value) {
+    const wanted = String(value).trim().toLowerCase();
+    const context = (api.listContexts() || []).find((c) => c.id.toLowerCase() === wanted || c.name.toLowerCase() === wanted);
+    return context ? context.id : null;
   }
 
   static _summaries(listed) {

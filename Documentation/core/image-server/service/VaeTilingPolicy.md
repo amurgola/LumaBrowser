@@ -16,7 +16,9 @@ Decides whether an image launch decodes with `--vae-tiling`.
      overlap that doubled a 1 MP reference encode from 23 s to 45 s.
   2. Dropped when resident (`!offloadToCpu`) on a single named card whose total
      VRAM is at least `ROOMY_CARD_BYTES` (40 GB).
-  3. `SD_EDIT_VAE_TILING` (image slots) or `SD_VIDEO_VAE_TILING` (video-class)
+  3. The user's tune on the model (`model.tune.vaeTiling` `on` or `off`, set in the image Tune dialog) replaces
+     steps 1 and 2, except that a `vaeTiling: false` model is never tiled.
+  4. `SD_EDIT_VAE_TILING` (image slots) or `SD_VIDEO_VAE_TILING` (video-class)
      set to `0` or `1` forces the result.
 - `VaeTilingPolicy.TILE_SIZE` (1024): the pixel tile edge
   [ImageSlotLaunch](ImageSlotLaunch.md) passes with `--vae-tiling` when the

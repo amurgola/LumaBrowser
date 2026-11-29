@@ -1,11 +1,10 @@
 import WidgetDom from '../widgets/WidgetDom.js';
-import ContactProfileForm from './ContactProfileForm.js';
+import ContactAbout from './ContactAbout.js';
 import HubSection from './HubSection.js';
 
 export default class PeopleSection extends HubSection {
   static SEARCH_DEBOUNCE_MS = 250;
   static SHOWN = 60;
-  static READING = 'Reading what they sent you...';
 
   constructor(tab) {
     super(tab);
@@ -15,13 +14,13 @@ export default class PeopleSection extends HubSection {
     this._contexts = new Map();
     this._searchTimer = null;
     this._openId = null;
-    this._drawn = '';
+    this._about = new ContactAbout({ call: (...args) => this.call(...args), act: (fn, message) => this.act(fn, message), notify: (message, ok) => this._tab.notify(message, ok) });
   }
 
   html() {
     return `
     <h4 class="luma-section-label">People</h4>
-    <div class="luma-field-help">Everyone who has reached you, however they appear. The same address, the same name on one app, or the same full name within one context is treated as one person. The same name on different apps in two contexts is only suggested, because people share names. Summaries use this to know that a Slack name and a mail sender are the same person, and what you record under About tells the assistant who each one is to you.</div>
+    <div class="luma-field-help">Everyone who has reached you, however they appear. The same address, the same name on one app, or the same full name within one context is treated as one person. The same name on different apps in two contexts is only suggested, because people share names. Summaries use this to know that a Slack name and a mail sender are the same person, and what you record under About tells the assistant who each one is to you. The People tab of the Dashboard also ties each person to their contexts with a role, relates people, and shows what passed with them day by day.</div>
     <div class="ext-mt-8" id="ext-hub-pplSuggestions"></div>
     <div class="ext-form-row-inline ext-mt-8">
       <input type="text" class="luma-field-input" id="ext-hub-pplSearch" placeholder="Find a person, address, app or relation" aria-label="Find a person">
@@ -84,15 +83,12 @@ export default class PeopleSection extends HubSection {
     this.$('pplList').innerHTML = this._contacts.map((c) => this._person(c)).join('')
       || `<div class="luma-empty luma-empty--plain">${this.$('pplSearch').value.trim() ? 'Nobody matches.' : 'Nobody yet. People appear here as notifications arrive.'}</div>`;
     const form = this._openForm();
-    this._drawn = form ? JSON.stringify(ContactProfileForm.read(form)) : '';
-    if (form && typed) ContactProfileForm.restore(form, typed, this._kinds);
+    this._about.drawn(form, typed, this._kinds);
     if (form && typeof form.scrollIntoView === 'function') form.scrollIntoView({ block: 'nearest' });
   }
 
   _unsaved() {
-    const form = this._openForm();
-    if (!form || form.dataset.profile !== this._openId) return null;
-    return JSON.stringify(ContactProfileForm.read(form)) === this._drawn ? null : ContactProfileForm.capture(form);
+    return this._about.unsaved(this._openForm(), this._openId);
   }
 
   _person(c) {
@@ -110,7 +106,7 @@ export default class PeopleSection extends HubSection {
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0 26px">${c.identities.map((i) => `
           <span class="luma-badge muted" data-identity="${esc(i.id)}" title="${esc(i.handle)}">${esc(this._where(i))}: ${esc(i.display || i.handle)}${c.identities.length > 1 ? ` <button class="luma-btn luma-btn--sm" data-action="split" title="This is someone else: make it a person of its own" style="margin-left:6px">Split</button>` : ''}</span>`).join('')}
         </div>
-        ${open ? ContactProfileForm.html(c, this._kinds, [...this._contexts].map(([id, name]) => ({ id, name }))) : ''}
+        ${open ? this._about.html(c, this._kinds, [...this._contexts].map(([id, name]) => ({ id, name }))) : ''}
       </div>`;
   }
 
@@ -138,17 +134,10 @@ export default class PeopleSection extends HubSection {
     const button = e.target.closest('button[data-action]');
     if (!button) return undefined;
     const id = button.closest('[data-contact]').dataset.contact;
-    const form = button.closest('[data-profile]');
+    if (this._about.handles(button.dataset.action)) return this._about.press(button, id, button.closest('[data-profile]'), this._kinds);
     switch (button.dataset.action) {
       case 'split': return this.act(() => this.call('splitContactIdentity', button.closest('[data-identity]').dataset.identity), 'Split into a person of its own.');
       case 'toggle-profile': return this._toggleProfile(id);
-      case 'kind': return ContactProfileForm.setKind(form, button.dataset.kind, this._kinds);
-      case 'add-detail': return ContactProfileForm.addDetail(form);
-      case 'remove-detail': return button.closest('[data-detail]').remove();
-      case 'save-profile': return this.act(() => this._save(id, form), 'Saved.');
-      case 'learn': return this._learn(id, form, button);
-      case 'accept-suggestion': return this._answer(id, form, button, true);
-      case 'dismiss-suggestion': return this._answer(id, form, button, false);
       default: return undefined;
     }
   }
@@ -156,45 +145,6 @@ export default class PeopleSection extends HubSection {
   _toggleProfile(id) {
     this._openId = this._openId === id ? null : id;
     this._render();
-  }
-
-  async _save(id, form) {
-    const typed = ContactProfileForm.read(form);
-    await this.call('saveContactProfile', id, typed);
-    this._drawn = JSON.stringify(typed);
-  }
-
-  async _keepTyped(id, form) {
-    if (JSON.stringify(ContactProfileForm.read(form)) !== this._drawn) await this._save(id, form);
-  }
-
-  async _learn(id, form, button) {
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = PeopleSection.READING;
-    let message = '';
-    await this.act(async () => {
-      await this._keepTyped(id, form);
-      message = PeopleSection._learned(await this.call('learnContact', id));
-    });
-    if (message) this._tab.notify(message, true);
-    if (button.isConnected) {
-      button.disabled = false;
-      button.textContent = label;
-    }
-  }
-
-  static _learned({ read = 0, added = 0 }) {
-    if (!read) return 'Nothing this contact sent is in the log yet.';
-    return added ? `${added} suggestion${added === 1 ? '' : 's'} to look at.` : 'Nothing new to suggest from their messages.';
-  }
-
-  _answer(id, form, button, accept) {
-    const suggestionId = button.closest('[data-suggestion]').dataset.suggestion;
-    return this.act(async () => {
-      await this._keepTyped(id, form);
-      await this.call('resolveContactSuggestion', id, suggestionId, accept);
-    }, accept ? 'Added to what is known.' : 'Dismissed.');
   }
 
   _onSuggestionClick(e) {

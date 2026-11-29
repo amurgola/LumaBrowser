@@ -12,6 +12,7 @@ class BackgroundTask {
     this.batchId = String(batchId || id);
     this.tool = String(tool);
     this.title = String(title);
+    this.quiet = !!quiet;
     this.state = BackgroundTask.QUEUED;
     this.createdAt = now;
     this.startedAt = null;
@@ -58,7 +59,9 @@ class BackgroundTask {
       result: this.result,
       artifacts: this.artifacts.map(BackgroundTask._artifactRow),
       stoppedBy: this.state === BackgroundTask.CANCELED ? this.stopRequestedBy : null,
+      quiet: this.quiet,
       delivered: this.delivered,
+      artifactsShown: this.artifactsShown,
     };
   }
 

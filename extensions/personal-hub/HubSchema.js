@@ -1,3 +1,5 @@
+const PeopleMigration = require('./contacts/PeopleMigration');
+
 class HubSchema {
   static TABLES = [
     `CREATE TABLE IF NOT EXISTS hub_calendar_sources (
@@ -164,6 +166,45 @@ class HubSchema {
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_hub_contact_identities_key ON hub_contact_identities (app, handle, context_id)`,
     `CREATE INDEX IF NOT EXISTS idx_hub_contact_identities_contact ON hub_contact_identities (contact_id)`,
     `CREATE INDEX IF NOT EXISTS idx_hub_contact_identities_handle ON hub_contact_identities (handle)`,
+    `CREATE TABLE IF NOT EXISTS hub_identity_settings (
+      identity_key  TEXT PRIMARY KEY,
+      context_id    TEXT NOT NULL DEFAULT '',
+      shared        INTEGER NOT NULL DEFAULT 0,
+      updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS hub_affiliations (
+      id            TEXT PRIMARY KEY,
+      contact_id    TEXT NOT NULL,
+      context_id    TEXT NOT NULL,
+      role          TEXT NOT NULL DEFAULT '',
+      is_primary    INTEGER NOT NULL DEFAULT 0,
+      starts_on     TEXT,
+      ends_on       TEXT,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_hub_affiliations_pair ON hub_affiliations (contact_id, context_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_hub_affiliations_context ON hub_affiliations (context_id)`,
+    `CREATE TABLE IF NOT EXISTS hub_relations (
+      id            TEXT PRIMARY KEY,
+      from_id       TEXT NOT NULL,
+      to_id         TEXT NOT NULL,
+      label         TEXT NOT NULL,
+      inverse       TEXT NOT NULL DEFAULT '',
+      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_hub_relations_tail ON hub_relations (from_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_hub_relations_head ON hub_relations (to_id)`,
+    `CREATE TABLE IF NOT EXISTS hub_contact_merges (
+      id            TEXT PRIMARY KEY,
+      into_id       TEXT NOT NULL,
+      from_id       TEXT NOT NULL,
+      from_name     TEXT NOT NULL DEFAULT '',
+      record        TEXT NOT NULL DEFAULT '{}',
+      merged_at     TEXT NOT NULL,
+      undone_at     TEXT
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_hub_contact_merges_target ON hub_contact_merges (into_id, merged_at DESC)`,
     `CREATE TABLE IF NOT EXISTS hub_snapshots (
       thread_id     TEXT PRIMARY KEY,
       scope         TEXT NOT NULL DEFAULT '',
@@ -193,6 +234,7 @@ class HubSchema {
     "ALTER TABLE hub_contacts ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'",
     "ALTER TABLE hub_contacts ADD COLUMN context_id TEXT NOT NULL DEFAULT ''",
     'ALTER TABLE hub_threads ADD COLUMN dismissed_at TEXT',
+    'ALTER TABLE hub_contacts ADD COLUMN confirmed_at TEXT',
   ];
 
   static DEFAULT_COLUMNS = [
@@ -209,6 +251,7 @@ class HubSchema {
       try { db.run(sql); } catch (_) {}
     }
     HubSchema._seedColumns(db);
+    PeopleMigration.run(db);
   }
 
   static _seedColumns(db) {

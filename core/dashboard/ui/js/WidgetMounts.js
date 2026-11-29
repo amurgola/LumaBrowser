@@ -8,7 +8,8 @@ import WidgetCards from './WidgetCards.js';
 export default class WidgetMounts {
   static LIVE_ROOT_HTML = '<div class="cm-live-root"></div>';
 
-  constructor({ api, doc, catalog, cards, refreshDock }) {
+  constructor({ api, doc, catalog, cards, refreshDock, tabs = null }) {
+    this._tabs = tabs;
     this._api = api;
     this._doc = doc;
     this._catalog = catalog;
@@ -75,7 +76,7 @@ export default class WidgetMounts {
   async _mountExtension(rootId, root) {
     const meta = this._catalog.get(rootId);
     this.dispose(rootId);
-    const handle = await ExtensionWidgetMount.mount(root, meta, this._api);
+    const handle = await ExtensionWidgetMount.mount(root, meta, this._api, this._tabs ? this._tabs.hostFor(meta.extensionId) : null);
     this._mounted.set(rootId, { kind: 'extension', dispose: handle.dispose });
   }
 

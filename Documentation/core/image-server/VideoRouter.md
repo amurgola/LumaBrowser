@@ -50,7 +50,8 @@ optionally `getApiKeyForLaunch()`.
 4. An I2V request with no size gets its canvas refitted to the frame's aspect
    ([VideoFrameFit](video/VideoFrameFit.md)).
 5. [VideoSlotLauncher](video/VideoSlotLauncher.md) makes the `image-video` slot run the model.
-6. [VideoRequestPlanner](video/VideoRequestPlanner.md) resolves the parameters
+6. [VideoRequestPlanner](video/VideoRequestPlanner.md) resolves the parameters (the model's tuned steps,
+   guidance, sampler, scheduler and flow shift replacing the request's own, [ImageTuneLayer](router/ImageTuneLayer.md))
    and snaps them to the model grid; `meta` reports what actually renders.
 7. [VideoRun](video/VideoRun.md) drives the `sd-cpp-video` adapter from
    [ImageAdapterRegistry](server/image/ImageAdapterRegistry.md) at

@@ -16,6 +16,7 @@ const LanAddress = require('./LanAddress');
 const PublicUrlProbe = require('./PublicUrlProbe');
 const SharingUsers = require('./SharingUsers');
 const AccessPolicy = require('./AccessPolicy');
+const SharingEventLog = require('./events/SharingEventLog');
 const ImageModelPicks = require('../../image-server/router/ImageModelPicks');
 
 class SharingHostService {
@@ -31,6 +32,8 @@ class SharingHostService {
     this.shares = new ShareStore(db);
     this.users = new UserStore(db);
     this.usage = new UsageStore(db);
+    this.events = new SharingEventLog();
+    this._dashboard = null;
     this.enabled = this._settings.readEnabled();
     this.instanceId = this._settings.instanceId();
     this._wireDependencies({ getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, apiSecurity, getAgentManager, getAppVersion });
@@ -228,6 +231,10 @@ class SharingHostService {
     return this._settings.isWebEnabled();
   }
 
+  webClientApp() {
+    return this.isWebEnabled() ? this._listeners.webApp() : null;
+  }
+
   isWebRunning() {
     return this._listeners.isWebRunning();
   }
@@ -360,6 +367,29 @@ class SharingHostService {
   }
 
 
+  publishEvent(fields) {
+    return this.events.publish(fields);
+  }
+
+  clientInfo(credential) {
+    const flags = this.getShareFlags(credential);
+    return {
+      name: this.getInstanceName(),
+      user: (credential && credential.viaUser && credential.label) || null,
+      notifications: flags.shareNotifications === true,
+      dashboard: flags.shareDashboard === true && !!this._dashboard,
+    };
+  }
+
+  setDashboardBackend(backend) {
+    this._dashboard = backend || null;
+  }
+
+  getDashboardBackend() {
+    return this._dashboard;
+  }
+
+
   listUsers() {
     return this._users.list();
   }
@@ -402,7 +432,7 @@ class SharingHostService {
     const byId = new Map();
     for (const [kind, slot] of Object.entries(image || {})) {
       for (const model of (slot && slot.models) || []) {
-        const seen = byId.get(model.id) || { id: model.id, label: model.label, kinds: [] };
+        const seen = byId.get(model.id) || { id: model.id, label: model.label, kinds: [], ...(model.grouping ? { grouping: model.grouping } : {}) };
         seen.kinds.push(kind);
         byId.set(model.id, seen);
       }

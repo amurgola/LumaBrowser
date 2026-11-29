@@ -17,3 +17,9 @@ path. Each one only wires a `tools/build/` class (see [Packaging](../tools/build
 | `scripts/build-local.bat` | `npm run build:win` | `--ci` runs `npm ci` first; prepares the winCodeSign cache; IDE steps `--if-present`; runs `build:docs-rag` |
 | `scripts/build-linux.bat` | WSL + `scripts/build-linux.sh` | `--setup`, `--fast`, `--distro NAME` / `LUMA_WSL_DISTRO`; artifacts copied back to `dist\` |
 | `scripts/build-linux.sh` | `npm run build:linux` | rsyncs to `~/.cache/lumabrowser-linux-build`; strips `/mnt/` from PATH; runs `build:docs-rag`; must stay LF |
+
+## What the desktop package leaves out
+
+`build.files` in `package.json` packs the tree minus its `!` entries. The
+Android app's folder `mobile` is one of them (added 2026-11-29): its Gradle
+build output and APK must never be packed into `app.asar`.

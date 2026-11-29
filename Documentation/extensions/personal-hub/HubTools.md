@@ -30,14 +30,35 @@ and task board. `mcp-tools.js` exports `{ tools: HubTools.TOOLS, handler }`.
   a link, a signed-in tab, a
   domain, an app, a calendar, a task tracker)
   ([ContextService](context/ContextService.md)).
+- `hub_get_contact { id? | name? }`: one person or organisation in full
+  ("who is Casey"): `{ contact: { id, name, kind, about, relation,
+  profile, confirmed, affiliations: [{ context, contextId, role, primary,
+  startsOn, endsOn, current }], relations: [{ is, of, otherId }] ("boss" of
+  "You"), identities: [{ app, apps, address, name, context, seenIn, shared,
+  count, lastAt }] } }` from `personDetail`. A name matches through
+  `listContacts`: an exact name only one contact has, else the only
+  contact the query finds; several answer `{ success: false, error,
+  candidates: [{ id, name, about, homeContextName }] }`, none `Nobody
+  called "<name>" is known.`.
+- `hub_contact_timeline { contactId? | name? | contextId?, day?, from?,
+  to?, app? }`: what passed with a person (through every identity) or in a
+  context, by day, newest first (`contactTimeline`,
+  [TimelineService](timeline/TimelineService.md)); "what did Casey and I
+  talk about on Tuesday" is `{ name: 'Casey', day: '2026-11-24' }`. Each
+  entry is cut to `{ type, at, channel, title, contexts (names), threadId?,
+  from? (the identities it came through), people? (a meeting's), messages?:
+  [{ at, from, text }] }`, plus `subject`, `from`, `to` and `olderDay`. A
+  context is named by id or name; an unknown one answers `There is no
+  context "<value>".`. No model is asked.
 - `hub_list_contacts { query, limit = 50 }`: the people and organisations
   the Hub has seen in the user's activity, `{ contacts, suggestions, kinds
   }`: each contact with every way they appear (app, name or address,
   context) and what the user recorded about them (kind person or general,
   relation, birth date, further details, notes; `about` is all of it in one
-  line; `homeContextName` is the context they belong to and each identity
-  carries its `contextName`), the pairs that may be the same person, and
-  the form of each kind
+  line; `homeContextName` is their primary context, `affiliations` every
+  context they are tied to with their role, and each identity carries its
+  `contextName`), the pairs that may be the same person, and the form of
+  each kind
   ([ContactService](contacts/ContactService.md)). `query` also matches what
   is recorded (a relation, a note). It is how the model learns who someone
   is to the user before writing to or about them, and recognises that a

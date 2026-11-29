@@ -16,7 +16,9 @@ the reply object the renderer receives.
   focuses the tab, and, if the tab was already open and the widget was newly
   added, sends `core.dashboard.pinned { rootId, pos }` so the page adds the card
   live. `{ success, added, tabId }`, or `{ success: false, error: 'rootId required' }`.
-- `listLiveWidgets()` `{ success, widgets, extensionWidgets, hidden }`: every
+- `listLiveWidgets()` `{ success, widgets, extensionWidgets, extensionPages,
+  hidden }` (`extensionPages`: the full-area pages extensions add as
+  Dashboard tabs, `ExtensionWidgetCatalog.pages`): every
   live-module chain at its latest version, the widgets active extensions
   contribute ([ExtensionWidgetCatalog](ExtensionWidgetCatalog.md)), and the
   dock's hidden list. `widgets` and `hidden` are empty when no artifact store

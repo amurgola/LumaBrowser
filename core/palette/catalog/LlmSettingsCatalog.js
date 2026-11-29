@@ -510,6 +510,15 @@ const ENTRIES = [
     target: setup('image', '#cardImageModels'),
   },
   {
+    id: 'image.tune-model',
+    label: 'Tune an image model',
+    description: 'Opens the installed image models, where each model\'s row has a Tune button: steps, guidance, sampler, scheduler, default size, prompt prefix and negative prompt, VAE tiling and SageAttention, for that model only. The chat gear\'s media models have the same dialog on their sliders button.',
+    keywords: ['tune image model', 'image model settings', 'steps', 'cfg', 'guidance', 'sampler', 'scheduler', 'negative prompt', 'vae tiling', 'sage attention'],
+    path: ['Image', 'Image models'],
+    kind: 'button',
+    target: setup('image', '#imageModelsBody [data-ml-fold="installed"] > summary'),
+  },
+  {
     id: 'image.models-dir',
     label: 'Image models folder',
     description: 'Where LumaBrowser keeps and looks for image models. Type or browse to use an existing library; Use default goes back to the built-in folder.',

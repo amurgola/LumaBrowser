@@ -21,7 +21,11 @@ class LiveApi {
   }
 
   fetchPage(params = {}) {
-    return this._queue.run(() => this._fetchPage(params));
+    return this._queue.run(() => this._fetchPage(params, this._tabFetch()));
+  }
+
+  fetchPageHeadless(params = {}) {
+    return this._queue.run(() => this._fetchPage(params, null));
   }
 
   async openTab(params = {}) {
@@ -43,10 +47,10 @@ class LiveApi {
     return ExtensionApiCall.invoke(manager, params.extensionId, params.method, params.args);
   }
 
-  async _fetchPage(params) {
+  async _fetchPage(params, tabFetch) {
     const request = LivePageRequest.from(params);
     if (!request) return { success: false, error: 'fetchPage needs an absolute http(s) URL.' };
-    return new LivePageFetch({ fetcher: this._fetcher, tabFetch: this._tabFetch() }).execute(request);
+    return new LivePageFetch({ fetcher: this._fetcher, tabFetch }).execute(request);
   }
 
   _tabFetch() {

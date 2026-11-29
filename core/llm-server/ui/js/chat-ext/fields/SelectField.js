@@ -1,4 +1,5 @@
 import Dom from '../../dom/Dom.js';
+import ModelTreeOptions from '../../models/ModelTreeOptions.js';
 import SchemaField from './SchemaField.js';
 
 export default class SelectField extends SchemaField {
@@ -8,8 +9,12 @@ export default class SelectField extends SchemaField {
 
   render(wrap, { field, model }) {
     const select = Dom.el('select');
-    for (const opt of (field.options || [])) select.appendChild(SelectField._option(opt, model[field.key]));
-    if (model[field.key] === undefined && field.options && field.options[0]) model[field.key] = field.options[0].value;
+    const options = field.options || [];
+    const current = model[field.key];
+    for (const opt of options.filter((o) => !o.grouping)) select.appendChild(SelectField._option(opt, current));
+    ModelTreeOptions.append(select, options.filter((o) => o.grouping), (opt, name) => SelectField._option({ ...opt, label: name }, current),
+      ModelTreeOptions.FULL_NAMES);
+    if (current === undefined && select.options[0]) model[field.key] = select.options[0].value;
     select.addEventListener('change', () => { model[field.key] = select.value; });
     wrap.appendChild(select);
   }

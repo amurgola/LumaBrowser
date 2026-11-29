@@ -30,6 +30,12 @@ same channel when the app is about to start a chat turn by itself (a background 
 results). Ids only: a page that wants the turn asks for its stream
 ([HostTurnFollowers](HostTurnFollowers.md)), so the conversation's text goes to the pages
 that follow it and no others.
+`backgroundTaskShown({ conversationId, messageId, taskId, artifacts })` sends
+`{ type: 'shown', payload }` on the same channel when a background task's artifacts were
+just stored on the reply that started it
+([BackgroundTaskDisplay](../chat/tasks/BackgroundTaskDisplay.md)). `artifacts` is
+`[{ id, title, type }]`: ids and titles only, never the task's result or image data; the
+page fetches the bytes by id.
 
 ## Defaults changes
 

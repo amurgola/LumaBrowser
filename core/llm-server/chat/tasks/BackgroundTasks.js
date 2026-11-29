@@ -19,6 +19,7 @@ class BackgroundTasks {
     this._runs = new Map();
     this._lanes = new Map();
     this._listeners = new Set();
+    this._endListeners = new Set();
     this._untilChatIdle = () => Promise.resolve();
     this._sequence = 0;
   }
@@ -91,6 +92,11 @@ class BackgroundTasks {
     return ready.map((task) => task.view(this._now()));
   }
 
+  markShown(id) {
+    const task = this._tasks.get(String(id));
+    if (task && task.ended) task.artifactsShown = true;
+  }
+
   markDelivered(ids) {
     for (const id of ids) {
       const task = this._tasks.get(String(id));
@@ -105,6 +111,12 @@ class BackgroundTasks {
     if (typeof listener !== 'function') return () => {};
     this._listeners.add(listener);
     return () => { this._listeners.delete(listener); };
+  }
+
+  onTaskEnded(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this._endListeners.add(listener);
+    return () => { this._endListeners.delete(listener); };
   }
 
   _register(spec) {
@@ -155,13 +167,14 @@ class BackgroundTasks {
     task.end(state, result, this._now());
     this._runs.delete(task.id);
     this._jobs.finish(task.id, { state, message: '' });
+    BackgroundTasks._tell(this._endListeners, task.view(this._now()));
     if (this._of(task.conversationId).filter((other) => other.batchId === task.batchId).every((other) => other.ended)) {
-      this._tellBatchEnded({ conversationId: task.conversationId, batchId: task.batchId });
+      BackgroundTasks._tell(this._listeners, { conversationId: task.conversationId, batchId: task.batchId });
     }
   }
 
-  _tellBatchEnded(payload) {
-    for (const listener of this._listeners) {
+  static _tell(listeners, payload) {
+    for (const listener of listeners) {
       try { listener(payload); } catch (_) {}
     }
   }

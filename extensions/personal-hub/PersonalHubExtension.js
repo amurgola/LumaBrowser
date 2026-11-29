@@ -40,6 +40,15 @@ const ContactRepository = require('./contacts/ContactRepository');
 const ContactService = require('./contacts/ContactService');
 const ContactProfiler = require('./contacts/ContactProfiler');
 const ContactTidy = require('./contacts/ContactTidy');
+const AffiliationRepository = require('./contacts/AffiliationRepository');
+const AffiliationService = require('./contacts/AffiliationService');
+const RelationRepository = require('./contacts/RelationRepository');
+const RelationService = require('./contacts/RelationService');
+const MergeLogRepository = require('./contacts/MergeLogRepository');
+const ContactMerge = require('./contacts/ContactMerge');
+const ContactGraph = require('./contacts/ContactGraph');
+const ContactDetail = require('./contacts/ContactDetail');
+const TimelineService = require('./timeline/TimelineService');
 const CalendarEvidence = require('./summary/CalendarEvidence');
 const SnapshotRepository = require('./snapshot/SnapshotRepository');
 const SlackSidebar = require('./snapshot/SlackSidebar');
@@ -161,8 +170,12 @@ class PersonalHubExtension {
     const connections = { monitor: this._monitor, accounts: new AccountCalendars({ monitor: this._monitor, calendar }), tabs };
     const inbound = new InboundToken(db);
     const contactRows = new ContactRepository(db);
-    const contacts = new ContactService({ contacts: contactRows, db, emit, now });
+    const affiliations = new AffiliationService({ repository: new AffiliationRepository(db), contacts: contactRows, emit, now });
+    const relationRows = new RelationRepository(db);
+    const merger = new ContactMerge({ contacts: contactRows, ties: new AffiliationRepository(db), affiliations, relations: relationRows, merges: new MergeLogRepository(db), now });
+    const contacts = new ContactService({ contacts: contactRows, db, emit, now, affiliations, merger });
     const contexts = new ContextService({ contexts: new ContextRepository(db), emit, people: contacts });
+    const people = PersonalHubExtension._peopleParts({ db, contacts, contexts, affiliations, relationRows, calendar, emit, now });
     this._people = (threadId, notificationId) => PersonalHubExtension._observe(threadId, notificationId, { inbox, contexts, contacts });
     PersonalHubExtension._refit({ db, inbox, contexts, contacts, contactRows });
     PersonalHubExtension._seedContacts({ inbox, contexts, contacts });
@@ -184,10 +197,24 @@ class PersonalHubExtension {
     const profiler = new ContactProfiler({ contacts, inbox, snapshots, llm });
     const focus = new FocusService({ board, calendar, summarizer: this._summarizer, db, emit, now });
     const service = new HubService({
-      calendar, inbox, board, sync: this._scheduler, inbound, connections, contexts, summarizer: this._summarizer, focus, contacts, profiler, reader, opener, now,
+      calendar, inbox, board, sync: this._scheduler, inbound, connections, contexts, summarizer: this._summarizer, focus, contacts, profiler, reader, opener, people, now,
       openUrl: (url) => this._openUrl(context, url),
     });
     return { service, inbox, inbound, tabs, secrets };
+  }
+
+  static _peopleParts({ db, contacts, contexts, affiliations, relationRows, calendar, emit, now }) {
+    const relations = new RelationService({ repository: relationRows, contacts: new ContactRepository(db), emit });
+    const threads = new ThreadRepository(db);
+    const graph = new ContactGraph({ contacts, affiliations, relations, threads, contexts });
+    return {
+      affiliations,
+      relations,
+      detail: new ContactDetail({ contacts, affiliations, relations, graph, contexts }),
+      timeline: new TimelineService({
+        notifications: new NotificationRepository(db), threads, taskMessages: new TaskMessageRepository(db), calendar, contacts, contexts, now,
+      }),
+    };
   }
 
   _calendarProviders({ microsoft }) {

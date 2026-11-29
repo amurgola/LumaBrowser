@@ -19,4 +19,8 @@ purpose: widget files are served to the Dashboard page alone
   `09:30 to 10:00`), `formatDate(iso)` (`Oct 8`).
 - `dayKey(iso, now)`: the local `YYYY-MM-DD` of a time (today when `iso` is
   null); `dayLabel(dayKey, now)`: `Today`, `Tomorrow`, `Yesterday`, else
-  `Wed, Oct 8`.
+  `Wed, Oct 8`. Tomorrow and Yesterday are the calendar days next to today
+  (`shiftDay`), not today plus or minus 24 h, which named the wrong day for
+  an hour after a 23-hour daylight-saving day.
+- `shiftDay(dayKey, days)`: the calendar day `days` after (or before) a
+  `YYYY-MM-DD` day; the People timeline steps by it too.

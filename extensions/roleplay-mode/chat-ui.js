@@ -665,7 +665,7 @@
     try {
       const r = api && api.image && api.image.getModelsView ? await api.image.getModelsView() : null;
       const list = (r && r.success && r.scan && r.scan.models) || [];
-      return list.map((m) => ({ value: m.id, label: m.displayName || m.id, kind: m.kind, supportsEdit: !!m.supportsEdit }));
+      return list.map((m) => ({ value: m.id, label: m.displayName || m.id, kind: m.kind, supportsEdit: !!m.supportsEdit, grouping: m.grouping }));
     } catch (_) { return []; }
   }
 

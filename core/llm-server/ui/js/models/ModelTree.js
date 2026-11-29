@@ -14,7 +14,7 @@ export default class ModelTree {
       variant: g.variant || '',
       quant: g.quant || null,
       quantBits: typeof g.quantBits === 'number' ? g.quantBits : 0,
-      label: g.label || (m && (m.displayName || m.name)) || '',
+      label: g.label || (m && (m.displayName || m.name || m.label || m.id)) || '',
     };
   }
 

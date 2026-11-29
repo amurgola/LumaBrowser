@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_root"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:gravity="center_vertical"
+        android:background="@color/bg_root"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <Button
+            android:id="@+id/chatButton"
+            style="@style/Luma.BarButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="@string/bar_chat" />
+
+        <Button
+            android:id="@+id/dashboardButton"
+            style="@style/Luma.BarButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="@string/bar_dashboard"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/settingsButton"
+            style="@style/Luma.BarButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:text="@string/bar_settings" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_soft" />
+
+    <WebView
+        android:id="@+id/webView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/bg_root" />
+</LinearLayout>

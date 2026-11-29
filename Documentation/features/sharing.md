@@ -26,6 +26,17 @@ An optional web app (PWA) for phones and tablets on your network.
 the link like a password: anyone who has it signs in as that user. Press **New
 key** to cut off an old link.
 
+Two more switches under "What to share" are off by default: **Notifications** (this computer's alerts and finished
+web chat replies, sent to signed-in phones and browsers) and **Dashboard and settings** (the Dashboard, with the
+Hub, in the web app and on a phone, including changing Hub settings and running or pausing scheduled updates here). Both carry your
+private mail and chat, so allow them for your own user under Users rather than for everyone. The
+[Android app](android-app.md) uses both.
+
+Sharing also runs an encrypted listener (port 3443 by default) with this computer's own certificate. Paired
+LumaBrowsers and the Android app find it by themselves and remember its certificate; while the web app is on it
+serves the web app too. Settings, Sharing, Encrypted listener shows its port and certificate fingerprint for
+comparing with what a device remembered.
+
 ## Tab Share
 
 Share a live tab by link. Viewers can watch or take control. A window tab is

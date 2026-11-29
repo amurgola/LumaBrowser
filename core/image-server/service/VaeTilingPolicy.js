@@ -1,4 +1,5 @@
 const CudaDeviceProbe = require('../../shared/runtime/CudaDeviceProbe');
+const ImageTuneLayer = require('../router/ImageTuneLayer');
 
 class VaeTilingPolicy {
   static GB = 1024 * 1024 * 1024;
@@ -8,9 +9,16 @@ class VaeTilingPolicy {
   static ENV_VIDEO = 'SD_VIDEO_VAE_TILING';
 
   static decide({ model, profile, offloadToCpu, cudaDevice, diagnostics, env = process.env }) {
-    const decided = VaeTilingPolicy._wanted(model, profile)
-      && !VaeTilingPolicy._onRoomyCard(offloadToCpu, cudaDevice, diagnostics);
+    const tuned = VaeTilingPolicy._tuned(model);
+    const decided = tuned !== null ? tuned
+      : VaeTilingPolicy._wanted(model, profile) && !VaeTilingPolicy._onRoomyCard(offloadToCpu, cudaDevice, diagnostics);
     return VaeTilingPolicy._envOverride(profile, env, decided);
+  }
+
+  static _tuned(model) {
+    if (model && model.vaeTiling === false) return null;
+    const choice = ImageTuneLayer.launchChoice(model, 'vaeTiling');
+    return choice ? choice === 'on' : null;
   }
 
   static _wanted(model, profile) {

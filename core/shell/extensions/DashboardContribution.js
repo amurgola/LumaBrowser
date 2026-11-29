@@ -28,6 +28,12 @@ class DashboardContribution {
     }));
   }
 
+  static pages(manifest) {
+    const list = DashboardContribution.block(manifest).pages;
+    if (!Array.isArray(list)) return [];
+    return list.filter(DashboardContribution._isValidWidget).map((p) => ({ id: p.id, title: String(p.title || p.id), file: p.file }));
+  }
+
   static contextMethod(manifest, widgetId) {
     const widget = DashboardContribution.widgets(manifest).find((w) => w.id === widgetId);
     return widget ? widget.context : null;
@@ -51,7 +57,8 @@ class DashboardContribution {
   static publishedFiles(manifest) {
     const dir = manifest && manifest._dir;
     if (!dir) return [];
-    const files = [...DashboardContribution.widgets(manifest).map((w) => w.file), ...DashboardContribution.assets(manifest)];
+    const modules = [...DashboardContribution.widgets(manifest), ...DashboardContribution.pages(manifest)].map((m) => m.file);
+    const files = [...modules, ...DashboardContribution.assets(manifest)];
     return files.map((file) => path.resolve(dir, file));
   }
 

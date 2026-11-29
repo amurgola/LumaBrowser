@@ -7,6 +7,7 @@ const ImageModelResolver = require('./router/ImageModelResolver');
 const ImageRequestPlanner = require('./router/ImageRequestPlanner');
 const ImageSlotLauncher = require('./router/ImageSlotLauncher');
 const ImageSlotPicker = require('./router/ImageSlotPicker');
+const ImageTuneLayer = require('./router/ImageTuneLayer');
 const LocalImageRun = require('./router/LocalImageRun');
 const RemoteImageRun = require('./router/RemoteImageRun');
 
@@ -120,7 +121,7 @@ class ImageRouter {
 
   _planRequest(request, model, send) {
     const planner = new ImageRequestPlanner({ lorasDir: this._models.lorasDir(), ...(this._presize ? { presize: this._presize } : {}) });
-    return planner.plan({ request, model, send });
+    return planner.plan({ request: ImageTuneLayer.overRequest(request, model), model, send });
   }
 
   _localRun({ send, notify, target, ready, plan, startedAt }) {

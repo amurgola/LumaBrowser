@@ -2,6 +2,7 @@ import ByteFormatter from '../../format/ByteFormatter.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 import CtxLadder from '../models/CtxLadder.js';
 import ModelTree from '../../models/ModelTree.js';
+import ModelTreeOptions from '../../models/ModelTreeOptions.js';
 
 export default class DefaultsOptions {
   static EFFORT = [
@@ -83,10 +84,7 @@ export default class DefaultsOptions {
       const fit = fitSummary(m.path);
       return `<option value="${esc(m.path)}" ${m.path === selectedPath ? 'selected' : ''} title="${esc(ModelTree.label(m))}">${esc(name)} · ${ByteFormatter.bytes(m.totalBytes)} · ${esc(m.relativeDirectory)}${fit ? ' · ' + fit : ''}</option>`;
     };
-    const rowName = (m) => ModelTree.rowName(m) + (ModelTree.showsQuant(m) ? ` · ${ModelTree.groupingOf(m).quant}` : '');
-    const tree = ModelTree.build(list.models, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 });
     return '<option value="">Pick a model</option>'
-      + tree.flatMap((f) => f.lines.map((l) => `<optgroup label="${esc(ModelTree.heading(f.family, l.line))}">`
-        + l.items.map((m) => option(m, rowName(m))).join('') + '</optgroup>')).join('');
+      + ModelTreeOptions.html(list.models, option, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 });
   }
 }

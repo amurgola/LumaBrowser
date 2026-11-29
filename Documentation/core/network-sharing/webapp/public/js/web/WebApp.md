@@ -15,7 +15,9 @@ Builds the web chat client and publishes its page globals.
 - `WebApp.boot(win = window, parts = {})`: `build`, then
   [MobileModelInfo](MobileModelInfo.md) on the document,
   [ServiceWorkerRegistrar](ServiceWorkerRegistrar.md), and `gate.start()`;
-  resolves the built parts once the gate has decided.
+  resolves the built parts once the gate has decided and, when the chat was let in, `gate.whenMounted()`. A
+  `?conversation=<id>` link is taken out of the address first and opened after the mount
+  ([ConversationDeepLink](ConversationDeepLink.md)).
 
 ChatMode is wired the way its doc says: the chat-extension registry instance as
 `chatExt` (agent-manager's "Chat with agent" bundle registers on

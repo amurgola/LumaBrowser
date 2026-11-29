@@ -1,5 +1,7 @@
 import ByteFormatter from '../format/ByteFormatter.js';
 import HtmlEscaper from '../format/HtmlEscaper.js';
+import ModelTree from '../models/ModelTree.js';
+import ModelTreeOptions from '../models/ModelTreeOptions.js';
 import CatalogModelRow from './CatalogModelRow.js';
 import Int8WeightsMarkup from './Int8WeightsMarkup.js';
 
@@ -14,7 +16,7 @@ export default class InstalledModelRow {
     return m.kind === 'edit' ? 'edit' : (m.kind === 'video' ? 'video' : 'generate');
   }
 
-  static view(m, defaults, downloading, int8Build = null) {
+  static view(m, defaults, downloading, int8Build = null, pos = null) {
     const d = defaults || {};
     const kind = InstalledModelRow.kindOf(m);
     const pinnedId = kind === 'edit' ? d.editModelId : (kind === 'video' ? d.videoModelId : d.modelId);
@@ -24,13 +26,14 @@ export default class InstalledModelRow {
       mlKey: m.id,
       expanded: false,
       caretEmpty: false,
-      name: m.label || m.id,
-      tagsHtml: InstalledModelRow._tags(m, flags),
+      name: pos ? ModelTree.rowName(m) : (m.label || m.id),
+      tagsHtml: (pos && ModelTree.showsQuant(m) ? ModelTreeOptions.quantChip(m) + ' ' : '') + InstalledModelRow._tags(m, flags),
       sizeText: InstalledModelRow._sizeText(m),
       actionsHtml: InstalledModelRow._actions(m, flags, downloading),
       metaHtml: InstalledModelRow._meta(m),
       dlHtml: Int8WeightsMarkup.html(m.id, m.int8Weights, int8Build),
-      groupHtml: '', ctxFitHtml: '', fitHtml: '', quantHtml: '', blurbHtml: '', shardsHtml: '',
+      groupHtml: pos ? ModelTreeOptions.headHtml(pos) : '',
+      ctxFitHtml: '', fitHtml: '', quantHtml: '', blurbHtml: '', shardsHtml: '',
     };
   }
 
@@ -70,6 +73,7 @@ export default class InstalledModelRow {
     return [
       f.pinned ? '' : `<button class="luma-btn primary luma-btn--sm" data-ml-act="pin" data-id="${id}" data-kind="${f.kind}">Pin as ${short} default</button>`,
       (f.unified && !f.editPinned) ? `<button class="luma-btn primary luma-btn--sm" data-ml-act="pin" data-id="${id}" data-kind="edit">Pin as edit default</button>` : '',
+      `<button class="luma-btn luma-btn--sm" data-ml-act="tune" data-id="${id}" title="Steps, guidance, sampler and more for this model">Tune</button>`,
       InstalledModelRow._updateButtons(m, downloading),
       InstalledModelRow._moveButtons(id, f),
       `<button class="luma-btn luma-btn--sm" data-ml-act="loras" data-id="${id}">LoRAs / speed</button>`,
@@ -97,6 +101,7 @@ export default class InstalledModelRow {
     const files = InstalledModelRow._files(m);
     return `
       <div class="img-mrow-meta">
+        <div class="img-mrow-meta-row"><span class="img-mrow-meta-label">Name</span><span class="img-mrow-meta-value">${esc(m.displayName || m.label || m.id)}</span></div>
         <div class="img-mrow-meta-row"><span class="img-mrow-meta-label">Files</span><span class="img-mrow-meta-value dim">${esc(files.length ? files.join(', ') : 'n/a')}</span></div>
         ${m.dir ? `<div class="img-mrow-meta-row"><span class="img-mrow-meta-label">Path</span><span class="img-mrow-meta-value dim">${esc(m.dir)}</span></div>` : ''}
       </div>`;

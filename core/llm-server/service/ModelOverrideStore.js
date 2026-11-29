@@ -5,18 +5,18 @@ const ChatModelRef = require('../chat/router/ChatModelRef');
 class ModelOverrideStore extends SettingsMapStore {
   static STORAGE_KEY = 'core.llmServer.modelOverrides';
 
-  constructor(settingsDb) {
-    super(settingsDb, ModelOverrideStore.STORAGE_KEY);
+  constructor(settingsDb, storageKey = ModelOverrideStore.STORAGE_KEY) {
+    super(settingsDb, storageKey);
   }
 
   get(modelRef) {
     if (!modelRef) return {};
-    return ModelOverrideStore._clean(modelRef, this._read()[modelRef]);
+    return this._clean(modelRef, this._read()[modelRef]);
   }
 
   set(modelRef, overrides) {
-    if (!modelRef || ChatModelRef.isProfile(modelRef)) return {};
-    const clean = ModelOverrideStore._clean(modelRef, overrides);
+    if (!modelRef || !this._accepts(modelRef)) return {};
+    const clean = this._clean(modelRef, overrides);
     const entries = this.all();
     if (ModelOverrides.isEmpty(clean)) delete entries[modelRef];
     else entries[modelRef] = clean;
@@ -24,7 +24,11 @@ class ModelOverrideStore extends SettingsMapStore {
     return clean;
   }
 
-  static _clean(modelRef, overrides) {
+  _accepts(modelRef) {
+    return !ChatModelRef.isProfile(modelRef);
+  }
+
+  _clean(modelRef, overrides) {
     return ModelOverrides.clean(overrides, { launch: ChatModelRef.isLocal(modelRef) });
   }
 }

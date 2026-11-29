@@ -74,6 +74,10 @@ Server selection ([ImageServerSelection](service/ImageServerSelection.md),
 Display names ([ImageModelDisplayNames](service/ImageModelDisplayNames.md)):
 `getModelDisplayNames()`, `setModelDisplayName(key, name)`, `resolveModelDisplayName(stem)`.
 
+Per-model tune ([ImageModelTuneStore](service/ImageModelTuneStore.md)): `getModelTune(modelId)`,
+`setModelTune(modelId, overrides)`. The launch inputs read it (`tuneOf`), and the installed-model list gets the
+renames for its tree placement (`getRenames`).
+
 Launch:
 - `startServerResolved(modelIdOverride?, { role? })` runs one
   [ImageSlotLaunch](service/ImageSlotLaunch.md); resolves `{ success, status?, plan?, error? }`.

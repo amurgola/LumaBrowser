@@ -33,10 +33,12 @@ class BackgroundTaskTurn {
 
   static rowData(tasks) {
     const replies = [...new Set(tasks.map((task) => task.batchId))];
+    const madeBy = (shown) => tasks.filter((task) => !!task.artifactsShown === shown).flatMap((task) => task.artifacts || []);
     return {
       startedBy: replies.length === 1 ? replies[0] : null,
       backgroundTasks: tasks.map((task) => ({ id: task.id, title: task.title, tool: task.tool, state: task.state, durationMs: task.durationMs, stoppedBy: task.stoppedBy || null })),
-      artifacts: tasks.flatMap((task) => task.artifacts || []),
+      artifacts: madeBy(false),
+      artifactsShown: madeBy(true).map((artifact) => ({ id: artifact.id, type: artifact.type })),
     };
   }
 }

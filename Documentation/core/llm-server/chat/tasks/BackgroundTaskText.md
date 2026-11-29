@@ -44,17 +44,21 @@ and the line at the prompt's tail.
   working on this reply, the user has not seen its result), one `outcome` per task, and
   `IN_REPLY_FOOT` (use it in the reply you are writing).
 - `notice(tasks, stillRunning)`: the user-role message of the results turn.
-  `AUTOMATED_HEAD` (from LumaBrowser, not written by the user, the user has not seen
-  these results), one `outcome` per task, a "Still going, and reported to you later"
+  `AUTOMATED_HEAD` (from LumaBrowser, not written by the user, the user has not been
+  told these results yet), one `outcome` per task, a "Still going, and reported to you later"
   line for the conversation's other running tasks, and `AUTOMATED_FOOT` (tell the user
   the outcome in your own words, from what is written above only; say plainly when a
   task failed or was stopped).
 - `outcome(task)`: the task's line, then `Result:` or `Error:` and its text
-  (`(nothing was returned)` when empty), and what it made by artifact id, which the user
-  can already see. A stopped task gives the output it had before it stopped, if any.
+  (`(nothing was returned)` when empty), and what it made by artifact id: "The user can
+  see it in the conversation", or "can already see it" when it was shown before this
+  message (`artifactsShown`: under the reply as the task ended, or by the status tool).
+  A stopped task gives the output it had before it stopped, if any.
 - `tail(tasks, progressOf)`: one bracketed line for the prompt's tail: the tasks still
   going (their results come by themselves: do not wait, poll or guess them), and the
-  ended ones not handed over yet (a task that made something to show: it is shown and
-  reported in an automated message after the reply, or can be read now with
-  `background_task_status`). Null when there is neither.
+  ended ones not handed over yet: which of them already showed what they made to the
+  user ("What bg-1 and bg-2 made is already shown to the user."), that the results come
+  in an automated message once the reply and the rest of the batch have ended, with
+  anything else they made shown then, or can be read now with `background_task_status`.
+  Null when there is neither.
 - `duration(ms)`: `8 s`, `12 min`, `1 h 05 min`.

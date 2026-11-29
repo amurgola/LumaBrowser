@@ -7,10 +7,13 @@ const TerminalService = require('../../core/terminal/TerminalService');
 const TerminalSettings = require('../../core/terminal/TerminalSettings');
 const TerminalViewerSessions = require('../../core/terminal/TerminalViewerSessions');
 const TerminalTabContext = require('../../core/terminal/TerminalTabContext');
+const TerminalWorkspace = require('../../core/terminal/workspace/TerminalWorkspace');
+const McpServerEntry = require('../../core/shell/settings/McpServerEntry');
 const AppGlobals = require('../AppGlobals');
 
 class TerminalServices {
   static INTEGRATION_DIR = ['terminal', 'shell-integration'];
+  static WORKSPACE_DIR = ['terminal', 'workspaces'];
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -30,8 +33,20 @@ class TerminalServices {
     let service = null;
     const host = new TerminalHostClient({ onEvent: (event) => service.onHostEvent(event) });
     const tabContext = new TerminalTabContext({ getTabViewManager: () => this._ctx.tabViewManager });
-    service = new TerminalService({ host, profiles, launch: this._buildLaunch(), apiPort: () => this._ctx.apiPort, tabContext });
+    const workspace = this._buildWorkspace(tabContext);
+    service = new TerminalService({ host, profiles, launch: this._buildLaunch(), apiPort: () => this._ctx.apiPort, tabContext, workspace });
     return service;
+  }
+
+  _buildWorkspace(tabContext) {
+    return new TerminalWorkspace({
+      rootDir: path.join(this._ctx.app.getPath('userData'), ...TerminalServices.WORKSPACE_DIR),
+      tabContext,
+      getTabViewManager: () => this._ctx.tabViewManager,
+      apiPort: () => this._ctx.apiPort,
+      mcpServer: () => McpServerEntry.build({ db: this._s.db, rootDir: this._ctx.rootDir, isPackaged: this._ctx.app.isPackaged }),
+      tools: () => (this._s.mcpAggregator ? this._s.mcpAggregator.getAllTools() : []),
+    });
   }
 
   _buildLaunch() {

@@ -8,6 +8,12 @@ export default class ChatPanelApi {
       conv: ChatPanelApi._conversationSurface(inv),
       chat: ChatPanelApi._chatSurface(inv),
       artifact: ChatPanelApi._artifactSurface(inv),
+      convJobs: {
+        list: inv('core.llmServer.convJobs.list'),
+        cancel: inv('core.llmServer.convJobs.cancel'),
+        followTurn: inv('core.llmServer.convJobs.followTurn'),
+      },
+      onConvJobsEvent: sub('core.llmServer.convJobs.event'),
       artifactData: {
         all: inv('core.llmServer.artifactData.all'),
         mutate: inv('core.llmServer.artifactData.mutate'),

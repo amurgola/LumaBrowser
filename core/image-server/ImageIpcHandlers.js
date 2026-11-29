@@ -18,6 +18,7 @@ const ImageGenerationRequests = require('./ipc/ImageGenerationRequests');
 const ImageLoraLibrary = require('./ipc/ImageLoraLibrary');
 const ImageModelImporter = require('./ipc/ImageModelImporter');
 const ImageModelsView = require('./ipc/ImageModelsView');
+const ImageModelTuneView = require('./ipc/ImageModelTuneView');
 const ImageRuntimeSetup = require('./ipc/ImageRuntimeSetup');
 const ImageServerBroadcast = require('./ipc/ImageServerBroadcast');
 const ImageServerConfigs = require('./ipc/ImageServerConfigs');
@@ -66,6 +67,7 @@ class ImageIpcHandlers {
     const int8Builder = new Int8WeightsBuilder({ imageServerService: service });
     return {
       models: new ImageModelsView({ imageServerService: service, int8Weights: int8Builder }),
+      tune: new ImageModelTuneView({ imageServerService: service }),
       runtimes: new ImageRuntimeSetup({ imageServerService: service }),
       defaults: new ImageDefaultsUpdater(service),
       configs: new ImageServerConfigs(service),
@@ -85,7 +87,7 @@ class ImageIpcHandlers {
     };
   }
 
-  static _registerSetup(service, { models }) {
+  static _registerSetup(service, { models, tune }) {
     ImageIpcHandlers._handle('getEnabled', IpcEnvelope.raw(() => service.isEnabled()));
     ImageIpcHandlers._handle('setEnabled', IpcEnvelope.enveloped((_e, enabled) => service.setEnabled(enabled)));
     ImageIpcHandlers._handle('getModelsView', IpcEnvelope.enveloped(() => models.view()));
@@ -98,6 +100,8 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('getModelDisplayNames', IpcEnvelope.enveloped(() => ({ names: service.getModelDisplayNames() })));
     ImageIpcHandlers._handle('setModelDisplayName', IpcEnvelope.enveloped((_e, key, name) => ({ names: service.setModelDisplayName(key, name) })));
     ImageIpcHandlers._handle('setModelKind', IpcEnvelope.enveloped((_e, modelId, kind) => models.setKind(modelId, kind)));
+    ImageIpcHandlers._handle('getModelTune', IpcEnvelope.enveloped(async (_e, modelId) => ({ view: await tune.view(modelId) })));
+    ImageIpcHandlers._handle('setModelTune', IpcEnvelope.enveloped(async (_e, modelId, overrides) => ({ view: await tune.save(modelId, overrides) })));
   }
 
   static _registerRuntimes({ runtimes }) {

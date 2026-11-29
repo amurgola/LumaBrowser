@@ -3,7 +3,9 @@
 `extensions/ai-chat/ui/lite-panel/LitePanelStyles.js`
 
 The side panel's own style block (approval and takeover cards, header
-controls, the toolbar state dot), on tokens.css per the
+controls, the toolbar state dot, and for background tasks the running line
+`.ai-lite-jobs`, the artifact cards `.ai-lite-artifacts` / `button.ai-lite-artifact`
+and the results line `.ai-lite-task-notice`), on tokens.css per the
 [design system](../../../../ui/DesignSystem.md): header controls share a 28px
 height, the tools popover is a level 2 surface, and approval/takeover cards
 are a raised neutral fill with one primary button (no accent frame). The rest

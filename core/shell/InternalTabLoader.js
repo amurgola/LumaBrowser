@@ -34,17 +34,22 @@ class InternalTabLoader {
 
   _attach() {
     this._service.tabLoadedOk = false;
-    this._wc.on('did-start-navigation', (_e, _url, _isInPlace, isMainFrame) => this._onStartNavigation(isMainFrame));
+    this._wc.on('did-start-navigation', (details, _url, isInPlace, isMainFrame) => this._onStartNavigation(isMainFrame, InternalTabLoader._sameDocument(details, isInPlace)));
     this._wc.on('did-fail-load', (_e, errorCode, _desc, _validatedURL, isMainFrame) => this._onFailLoad(errorCode, isMainFrame));
     this._wc.on('did-finish-load', () => this._onFinishLoad());
     this._wc.on('did-navigate', () => this._clearStall());
     this._wc.on('destroyed', () => this._clearStall());
   }
 
-  _onStartNavigation(isMainFrame) {
-    if (!isMainFrame) return;
+  _onStartNavigation(isMainFrame, sameDocument = false) {
+    if (!isMainFrame || sameDocument) return;
     this._navFailed = false;
     this._armStall();
+  }
+
+  static _sameDocument(details, isInPlace) {
+    if (details && typeof details.isSameDocument === 'boolean') return details.isSameDocument;
+    return isInPlace === true;
   }
 
   _armStall() {

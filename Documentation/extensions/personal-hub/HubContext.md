@@ -48,13 +48,16 @@ every widget's `context`.
   <reason>.` (the last part only when the card says someone is waiting), so
   the model reads the distilled view before the item list. Then
   `_whoIsWho(items)`: `### Who is who (<n>)`, one line per contact named
-  in the items' `people`, each contact once: `- Name (person; Acme; 48
-  notifications on slack, gmail): about`, where the bits in brackets are
-  `person` for a contact marked as one, the context it belongs to
-  (`homeContextName`) and how often and through which apps it has written,
-  and the text after the colon is what is recorded, or `nothing recorded`.
+  in the items' `people`, each contact once: `- Name (person; your boss,
+  friend; Vendera: CTO (primary), Artella: Advisor; 48 notifications on
+  slack, gmail): about`, where the bits in brackets are `person` for a
+  contact marked as one, what it is to the user (`toYou`, its relations
+  with `me`), every context it is tied to with its role (`(primary)` only
+  when there are several), or without ties the context it belongs to
+  (`homeContextName`), and how often and through which apps it has written;
+  the text after the colon is what is recorded, or `nothing recorded`.
   A contact is listed when anything is known about it (`about`, kind
-  `person`, a context) or when it has sent `FREQUENT_NOTIFICATIONS` = 10
+  `person`, a context, a tie) or when it has sent `FREQUENT_NOTIFICATIONS` = 10
   or more notifications (`_worthNaming`). At most `MAX_PEOPLE` = 40 lines,
   then `- ...and N more`; the block is left out when there is nobody to
   name. Then the active items of the
@@ -71,8 +74,10 @@ every widget's `context`.
   The closing `More:` hint is `ACTIVITY_MORE`: `hub_get_thread` first (every
   message behind an item, to read before saying who someone is or what they
   want, because an item line shows only its last message), then
-  `hub_list_contacts` (what is recorded about a person and everywhere they
-  appear), `hub_list_threads` and `hub_list_notifications`.
+  `hub_get_contact` (who a person is: their companies and roles, how they
+  relate to the user, every address), `hub_contact_timeline` (what passed
+  with a person or context on a day or over a range), `hub_list_threads`
+  and `hub_list_notifications`.
 
 ## Why
 

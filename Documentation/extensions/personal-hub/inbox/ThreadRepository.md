@@ -10,7 +10,8 @@ enriched it with.
 ## Methods
 
 - `STATES` (open, reviewed, snoozed, done), `PRIORITIES` (low, normal, high, urgent).
-- `get(id)`, `findByKey(app, threadKey)`.
+- `get(id)`, `findByKey(app, threadKey)`, `getMany(ids)` -> `Map` id ->
+  thread (one query per `CHUNK` = 400 ids).
 - `insert(row)`, `update(id, columns)` (arrays and objects serialised).
 - `list({ state = 'active', app, limit, offset, since, nowIso })`, newest
   `last_at` first: `active` (the feed) is everything not dismissed (`done`)

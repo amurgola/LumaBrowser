@@ -10,7 +10,9 @@ the shared LoRA library.
 - `new ImageModelResolver({ imageServerService, scanner? })`; `scanner`
   defaults to a new [ImageModelsScanner](../ImageModelsScanner.md).
 - `resolve(id)` scans `getModelsDirConfig().effectivePath` and resolves the
-  record with that id, or `null`.
+  record with that id, or `null`. The record comes with the user's tune laid over it
+  ([ImageTuneLayer](ImageTuneLayer.md) `onto`, from `imageServerService.getModelTune(id)` when the service has it),
+  so the routers, frame sizes, prompt info and the edit tool all see the tuned values.
 - `lorasDir()` returns `<modelsDir>/loras` (what `--lora-model-dir` points at),
   or `null` when the models dir cannot be read.
 - `ImageModelResolver.stripLocal(ref)` drops the chat's `local::` prefix;

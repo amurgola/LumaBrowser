@@ -1,4 +1,5 @@
 import ChatIcons from '../ChatIcons.js';
+import SelectorText from '../common/SelectorText.js';
 
 export default class MainColumn {
   static NEAR_BOTTOM_PX = 80;
@@ -68,6 +69,14 @@ export default class MainColumn {
   pinBottom() {
     const scroll = this._ctx.els.scroll;
     scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  revealMessage(messageId) {
+    const scroll = this._ctx.els.scroll;
+    const turn = messageId && scroll ? scroll.querySelector('.cm-turn[data-msg-id="' + SelectorText.attrValue(messageId) + '"]') : null;
+    if (!turn) return false;
+    if (typeof turn.scrollIntoView === 'function') turn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return true;
   }
 
   maybeScroll() {

@@ -2,8 +2,10 @@ export default class DashboardMode {
   static EDIT_SUB = 'Drag live modules and extension widgets from the dock and arrange them. Layout saves automatically.';
   static EDIT_HINT = 'Drag a live module or an extension widget (such as the Hub\'s board) from the dock onto the grid. Build new modules in the chat with "make me a widget that..."';
   static LIVE_HINT = 'Click Edit to add live modules and extension widgets to your dashboard.';
+  static NARROW_HINT = 'Widgets are arranged on a computer. The ones placed there show here, one under another.';
 
-  constructor({ doc, grid, refreshDock }) {
+  constructor({ doc, grid, refreshDock, isNarrow = () => false }) {
+    this._isNarrow = isNarrow;
     this._doc = doc;
     this._grid = grid;
     this._refreshDock = refreshDock;
@@ -15,7 +17,7 @@ export default class DashboardMode {
   }
 
   set(edit) {
-    this._edit = !!edit;
+    this._edit = !!edit && !this._isNarrow();
     this._doc.getElementById('dbRoot').classList.toggle('db-edit', this._edit);
     this._paintDockAndSlider();
     this._paintSubtitle();
@@ -28,7 +30,12 @@ export default class DashboardMode {
     const empty = this._doc.getElementById('dbEmpty');
     if (empty && this._grid.isReady()) empty.hidden = !this._grid.isEmpty();
     const hint = this._doc.getElementById('dbEmptyHint');
-    if (hint) hint.textContent = this._edit ? DashboardMode.EDIT_HINT : DashboardMode.LIVE_HINT;
+    if (hint) hint.textContent = this._hint();
+  }
+
+  _hint() {
+    if (this._edit) return DashboardMode.EDIT_HINT;
+    return this._isNarrow() ? DashboardMode.NARROW_HINT : DashboardMode.LIVE_HINT;
   }
 
   _paintDockAndSlider() {

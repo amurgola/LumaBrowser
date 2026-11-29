@@ -9,7 +9,9 @@ defaults, plus the quality-tag wrapper applied to the prompt.
 
 - `ImageFamilyScaffold.merge(model)` returns the effective defaults: the
   family's entry, then `model.defaults` on top (the model always wins), then
-  the distilled-checkpoint recipes forced on top. `null` gives `{}`.
+  the distilled-checkpoint recipes forced on top, then what the user tuned on the model
+  ([ImageTuneLayer](ImageTuneLayer.md) `recipeOverrides`: an explicit tuned value wins over a hardcoded recipe).
+  `null` gives `{}`.
 - `ImageFamilyScaffold.isQwenRapidAio(model)`: a `qwen-image-edit` model whose
   id, label, displayName or file names mention Rapid AIO. Forced to
   `RAPID_AIO_RECIPE` (4 steps, cfg 1, euler_a, sgm_uniform).

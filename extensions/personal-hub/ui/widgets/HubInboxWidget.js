@@ -324,9 +324,14 @@ export default class HubInboxWidget extends HubWidgetBase {
   _personLink(person) {
     const link = WidgetDom.el('button', {
       class: 'hub-link hub-person-link', text: person.name, title: person.about || 'What is known about this contact',
-      on: { click: (e) => HubSettingsPanel.openPerson(this.host, { contactId: person.contactId, name: person.name }, e.currentTarget.ownerDocument) },
+      on: { click: (e) => this._openPerson(person, e.currentTarget.ownerDocument) },
     });
     return person.role ? WidgetDom.el('span', {}, [link, WidgetDom.el('span', { class: 'hub-person-role', text: ` (${person.role})` })]) : link;
+  }
+
+  async _openPerson(person, doc) {
+    const shown = typeof this.host.showPage === 'function' ? await this.host.showPage('people', { contactId: person.contactId }) : false;
+    if (!shown) HubSettingsPanel.openPerson(this.host, { contactId: person.contactId, name: person.name }, doc);
   }
 
   _actions(thread, dismissed) {
