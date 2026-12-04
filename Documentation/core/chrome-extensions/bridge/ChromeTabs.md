@@ -33,6 +33,12 @@ One instance, owned by [ShimBridge](ShimBridge.md). It extends `EventEmitter`.
   that session.
 - `tabOf(webContents)`: the full [ChromeTab](ChromeTab.md) for a page the user
   acted on (a context menu click), or `null` when it is not a tab.
+- `tabOfCreated(created)`: the full Tab for what `tabViewManager.createTab`
+  returned, for a tab an extension asked to open
+  ([ChromeWindows](ChromeWindows.md)); `null` when there is no such tab.
+- `close(tabId)`: closes the browser tab with that chrome tab id through the
+  tab manager's `closeTab` (a pinned tab stays). `false` when the id is not a
+  tab.
 - `activeTabs()`: `[{ window, tabId }]`, every browser window with the tab it
   is showing; for [ChromeActionBadges](ChromeActionBadges.md).
 - `ChromeTabs.windowIdOf(hostId)`: Chrome window ids are positive, the app's

@@ -1,9 +1,9 @@
 const CalendarProvider = require('../CalendarProvider');
 const IcsDateTime = require('../ics/IcsDateTime');
+const MicrosoftCalendarApi = require('./MicrosoftCalendarApi');
 
 class MicrosoftCalendarProvider extends CalendarProvider {
   static KIND = 'microsoft';
-  static API = 'https://graph.microsoft.com/v1.0';
   static PAGE_SIZE = 200;
   static MAX_PAGES = 25;
 
@@ -18,10 +18,8 @@ class MicrosoftCalendarProvider extends CalendarProvider {
 
   async fetchEvents(source, { from, to, credentials, fetchImpl } = {}) {
     const calendarId = source.config && source.config.calendarId;
-    const base = calendarId
-      ? `${MicrosoftCalendarProvider.API}/me/calendars/${encodeURIComponent(calendarId)}/calendarView`
-      : `${MicrosoftCalendarProvider.API}/me/calendarView`;
-    const first = new URL(base);
+    const path = calendarId ? `/me/calendars/${encodeURIComponent(calendarId)}/calendarView` : '/me/calendarView';
+    const first = new URL(MicrosoftCalendarApi.url(credentials, path));
     first.searchParams.set('startDateTime', new Date(from).toISOString());
     first.searchParams.set('endDateTime', new Date(to).toISOString());
     first.searchParams.set('$top', String(MicrosoftCalendarProvider.PAGE_SIZE));
@@ -29,7 +27,7 @@ class MicrosoftCalendarProvider extends CalendarProvider {
     const items = [];
     let next = first.href;
     for (let page = 0; next && page < MicrosoftCalendarProvider.MAX_PAGES; page += 1) {
-      const body = await MicrosoftCalendarProvider._get(next, credentials, fetchImpl);
+      const body = await MicrosoftCalendarApi.get(next, credentials, fetchImpl);
       items.push(...(Array.isArray(body.value) ? body.value : []));
       next = body['@odata.nextLink'] || null;
     }
@@ -37,7 +35,7 @@ class MicrosoftCalendarProvider extends CalendarProvider {
   }
 
   async listCalendars(credentials, fetchImpl) {
-    const body = await MicrosoftCalendarProvider._get(`${MicrosoftCalendarProvider.API}/me/calendars`, credentials, fetchImpl);
+    const body = await MicrosoftCalendarApi.get(MicrosoftCalendarApi.url(credentials, '/me/calendars'), credentials, fetchImpl);
     return (Array.isArray(body.value) ? body.value : []).map((c) => ({ id: c.id, name: c.name || c.id, primary: !!c.isDefaultCalendar }));
   }
 
@@ -75,17 +73,6 @@ class MicrosoftCalendarProvider extends CalendarProvider {
     const trimmed = text.replace(/(\.\d{3})\d*$/, '$1');
     const ms = Date.parse(/[Zz]|[+-]\d{2}:\d{2}$/.test(trimmed) ? trimmed : `${trimmed}Z`);
     return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
-  }
-
-  static async _get(url, credentials, fetchImpl) {
-    const doFetch = fetchImpl || globalThis.fetch;
-    const token = credentials && credentials.accessToken;
-    if (!token) throw new Error('Microsoft 365: sign in first');
-    const response = await doFetch(url, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', Prefer: 'outlook.timezone="UTC"' },
-    });
-    if (!response.ok) throw new Error(`Microsoft 365: HTTP ${response.status}`);
-    return response.json();
   }
 }
 

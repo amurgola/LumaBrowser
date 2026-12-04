@@ -47,6 +47,18 @@ class ChromeTabs extends EventEmitter {
     return entry ? this._describe(entry) : null;
   }
 
+  tabOfCreated(created) {
+    const entry = created && this._tabViewManager ? this._tabViewManager.getEntry(created.id) : null;
+    return entry && !ChromeTabs._isGone(entry.webContents) ? this._describe(entry) : null;
+  }
+
+  close(tabId) {
+    const entry = this._entryOf(this._webContentsById(tabId));
+    if (!entry) return false;
+    this._tabViewManager.closeTab(entry.id);
+    return true;
+  }
+
   activeTabs() {
     const tvm = this._tabViewManager;
     if (!tvm) return [];

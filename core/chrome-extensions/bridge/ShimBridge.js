@@ -1,8 +1,10 @@
 const path = require('path');
+const electron = require('electron');
 const ChromeContextMenus = require('./ChromeContextMenus');
 const ChromeWebNavigation = require('./ChromeWebNavigation');
 const ChromeTabs = require('./ChromeTabs');
 const ChromeActionBadges = require('./ChromeActionBadges');
+const ChromeWindows = require('./ChromeWindows');
 
 class ShimBridge {
   static PRELOAD = path.join(__dirname, '..', 'shim', 'shim-worker-preload.js');
@@ -11,9 +13,14 @@ class ShimBridge {
   static EXTENSION_SCHEME = 'chrome-extension:';
   static EMPTY = new Set();
   static CONSOLE_LEVELS = ['verbose', 'info', 'warning', 'error'];
+  static NO_SANDBOX_SWITCH = 'no-sandbox';
+  static NO_SANDBOX_WARNING = '[chrome-ext] started with --no-sandbox: Electron runs no preload in extension service workers '
+    + 'then, so extensions cannot follow tabs, set badges or open their windows. Start LumaBrowser without --no-sandbox.';
 
-  constructor({ log = console } = {}) {
+  constructor({ log = console, sandboxOff = ShimBridge._startedWithoutSandbox } = {}) {
     this._log = log;
+    this._sandboxOff = sandboxOff;
+    this._warnedNoSandbox = false;
     this._sessions = new Set();
     this._handled = new WeakSet();
     this._workers = new WeakMap();
@@ -24,6 +31,7 @@ class ShimBridge {
     this.tabs.on('activated', () => this.badges.publish());
     this.tabs.on('navigated', (tabId) => this.badges.clearTab(tabId));
     this.tabs.on('removed', (tabId) => this.badges.clearTab(tabId));
+    this.windows = new ChromeWindows({ broadcast: (sess, ns, name, argsFor) => this.broadcastAll(sess, ns, name, argsFor), tabs: this.tabs });
     this.contextMenus = new ChromeContextMenus({
       onClick: (sess, extId, info, tab) => this.sendAwake(sess, extId, 'contextMenus', 'onClicked', [info, tab]),
       tabOf: (wc) => this.tabs.tabOf(wc),
@@ -34,6 +42,7 @@ class ShimBridge {
   attach(sess) {
     if (!sess || this._sessions.has(sess) || !sess.serviceWorkers || typeof sess.registerPreloadScript !== 'function') return;
     this._sessions.add(sess);
+    this._warnWithoutSandbox();
     try {
       sess.registerPreloadScript({ type: 'service-worker', filePath: ShimBridge.PRELOAD });
     } catch (err) {
@@ -50,6 +59,10 @@ class ShimBridge {
 
   attachTabs(tabViewManager) {
     this.tabs.watch(tabViewManager);
+  }
+
+  usePageWindows(pageWindows) {
+    this.windows.usePages(pageWindows);
   }
 
   attachPage(wc) {
@@ -161,8 +174,13 @@ class ShimBridge {
       case 'contextMenus.removeAll': return this.contextMenus.removeAll(sess, extId);
       case 'webNavigation.getFrame': return this.webNavigation.getFrame(args[0]);
       case 'webNavigation.getAllFrames': return this.webNavigation.getAllFrames(args[0]);
-      case 'tabs.query': return this.tabs.query(sess, extId, args[0]);
+      case 'tabs.query': return [...this.tabs.query(sess, extId, args[0]), ...this.windows.tabsMatching(extId, args[0])];
       case 'tabs.get': return this.tabs.get(sess, extId, args[0]);
+      case 'tabs.create': return this.windows.createTab(sess, extId, args[0]);
+      case 'tabs.remove': return this.windows.removeTabs(extId, args[0]);
+      case 'windows.create': return this.windows.create(sess, extId, args[0]);
+      case 'windows.update': return this.windows.update(extId, args[0], args[1]);
+      case 'windows.remove': return this.windows.remove(extId, args[0]);
       case 'action.setBadgeText': return this.badges.setText(extId, args[0]);
       case 'action.setBadgeBackgroundColor': return this.badges.setColor(extId, args[0]);
       default: throw new Error(`Unknown shim call ${ns}.${op}`);
@@ -171,6 +189,20 @@ class ShimBridge {
 
   static _send(target, ns, name, args) {
     try { target.send(ShimBridge.EVENT, { ns, name, args }); } catch (_) {}
+  }
+
+  _warnWithoutSandbox() {
+    if (this._warnedNoSandbox || !this._sandboxOff()) return;
+    this._warnedNoSandbox = true;
+    this._log.warn(ShimBridge.NO_SANDBOX_WARNING);
+  }
+
+  static _startedWithoutSandbox() {
+    try {
+      return electron.app.commandLine.hasSwitch(ShimBridge.NO_SANDBOX_SWITCH);
+    } catch (_) {
+      return false;
+    }
   }
 
   _onConsole(message) {

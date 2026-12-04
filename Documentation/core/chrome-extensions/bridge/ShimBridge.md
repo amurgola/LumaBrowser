@@ -5,7 +5,8 @@
 The main-process end of the chrome.* shim. It owns the
 [ChromeContextMenus](ChromeContextMenus.md) registry, the
 [ChromeWebNavigation](ChromeWebNavigation.md) source, the
-[ChromeTabs](ChromeTabs.md) source (`tabs`) and the
+[ChromeTabs](ChromeTabs.md) source (`tabs`), the
+[ChromeWindows](ChromeWindows.md) opener (`windows`) and the
 [ChromeActionBadges](ChromeActionBadges.md) store (`badges`), registers
 [shim-worker-preload.js](../shim/shim-worker-preload.md) in every session that
 holds extensions, pairs each extension worker and each extension page window
@@ -17,7 +18,9 @@ loads a new document or closes loses its own values.
 
 ## Methods
 
-- `new ShimBridge({ log })`.
+- `new ShimBridge({ log, sandboxOff })`: `sandboxOff()` tells whether the app
+  runs without the Chromium sandbox (a seam for tests; by default the
+  `no-sandbox` switch on the app's command line).
 - `attach(session)`: once per session. Registers the preload
   (`registerPreloadScript({ type: 'service-worker' })`), then listens to
   `session.serviceWorkers`: on `running-status-changed` with `starting` or
@@ -35,6 +38,9 @@ loads a new document or closes loses its own values.
   `web-contents-created`.
 - `attachTabs(tabViewManager)`: hands the tab manager to ChromeTabs; called
   by `TabSurfaces` as the manager is built.
+- `usePageWindows(pageWindows)`: hands the
+  [ChromeExtensionPageWindows](../ChromeExtensionPageWindows.md) to
+  ChromeWindows, which opens pop-outs and tabs through it.
 - `attachPage(webContents)`: an extension page window (popup, options, a
   window one of them pops out) whose preload is shim-worker-preload.js. Its
   `luma-shim:call` is answered for the extension the calling frame belongs to
@@ -73,7 +79,30 @@ out. An extension that listens to nothing is never woken.
 | `bridge.listen` | the listener record (the event key, such as `tabs.onActivated`) |
 | `contextMenus.create / update / remove / removeAll` | the registry |
 | `webNavigation.getFrame / getAllFrames` | the frame tree |
-| `tabs.query / get` | ChromeTabs |
+| `tabs.query` | ChromeTabs, plus the extension's pop-outs the query names (`ChromeWindows.tabsMatching`) |
+| `tabs.get` | ChromeTabs |
+| `tabs.create / remove` | ChromeWindows (`createTab`, `removeTabs`) |
+| `windows.create / update / remove` | ChromeWindows |
 | `action.setBadgeText / setBadgeBackgroundColor` | ChromeActionBadges |
 
 Anything else rejects with `Unknown shim call`.
+
+## The sandbox is required
+
+Electron runs a service worker's preload only in a sandboxed renderer. Started
+with `--no-sandbox`, the worker never gets `lumaShim`, the shim falls back to
+its inert stubs, and an extension loads but cannot follow tabs, count logins
+on its badge, offer its inline menu or open its windows. Measured on
+2026-12-04 with Bitwarden on Linux (Electron 45.3.2): with `--no-sandbox` the
+worker had one context and no `lumaShim`; without the flag it had the preload
+context and the bridged `chrome.tabs`. Forcing Electron's sandboxed mode with
+`--enable-sandbox` beside `--no-sandbox` brings the worker preload back but
+breaks the app's own unsandboxed preloads (the overlay, the On Demand widget,
+the LLM tab), so it is not used.
+
+The AppImage's desktop entry used to pass `--no-sandbox` on every start (see
+[Packaging](../../../tools/build/Packaging.md)), which is how this reached
+every Linux install. `attach` logs `NO_SANDBOX_WARNING` once when the app runs
+that way, since nothing else shows why the extensions are inert. A system
+without unprivileged user namespaces still starts without the sandbox (the
+AppImage's `AppRun` adds the flag there), and extensions stay inert on it.

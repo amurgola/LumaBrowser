@@ -99,7 +99,7 @@ class ConnectionMonitor {
     const probed = new Set();
     for (const tab of tabs) {
       const app = ConnectionMonitor.appFor(tab.host);
-      if (!app) continue;
+      if (!app || rows.some((row) => row.key === ConnectionMonitor._keyOf(tab))) continue;
       rows.push(await this._tabRow(tab, app, calendars, probed));
     }
     rows.push(...this._missingRows(calendars, tabs));
@@ -109,7 +109,7 @@ class ConnectionMonitor {
 
   async _tabRow(tab, app, calendars, probed) {
     const row = {
-      key: `tab:${tab.partition}|${tab.host}`, kind: 'tab', app, appLabel: ConnectionMonitor.APP_LABELS[app],
+      key: ConnectionMonitor._keyOf(tab), kind: 'tab', app, appLabel: ConnectionMonitor.APP_LABELS[app],
       title: tab.title, partition: tab.partition, tabId: tab.tabId, url: tab.url, hidden: tab.hidden,
       provider: null, accounts: [], status: 'ok', detail: '', areas: app === 'google-calendar' ? [] : ['queue'],
       calendarsInUse: calendars.filter((s) => s.config && s.config.partition === tab.partition).length,
@@ -223,7 +223,9 @@ class ConnectionMonitor {
     const row = this._rows.find((r) => r.tabId === tabId);
     const signedOut = SignInPages.isSignIn(url);
     if (!row) {
-      if (!signedOut && this._tabs.persisted().some((t) => t.tabId === tabId && ConnectionMonitor.appFor(t.host))) this._scheduleRecheck();
+      const tab = this._tabs.persisted().find((t) => t.tabId === tabId);
+      const unseen = tab && ConnectionMonitor.appFor(tab.host) && !this._rows.some((r) => r.key === ConnectionMonitor._keyOf(tab));
+      if (!signedOut && unseen) this._scheduleRecheck();
       return;
     }
     if (signedOut && row.status !== 'signed_out') {
@@ -271,6 +273,10 @@ class ConnectionMonitor {
     const app = String(appLabel).toLowerCase();
     const named = [...parts].reverse().find((p) => !app || !p.toLowerCase().includes(app));
     return (named || parts[0] || '').slice(0, 40);
+  }
+
+  static _keyOf(tab) {
+    return `tab:${tab.partition}|${tab.host}`;
   }
 
   static _fingerprint(row) {

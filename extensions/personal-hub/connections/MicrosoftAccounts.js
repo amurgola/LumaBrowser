@@ -1,11 +1,11 @@
 const SignInPages = require('./SignInPages');
+const MicrosoftCalendarApi = require('../calendar/providers/MicrosoftCalendarApi');
 
 class MicrosoftAccounts {
   static HOSTS = [
     'teams.microsoft.com', 'teams.cloud.microsoft', 'teams.live.com',
     'outlook.office.com', 'outlook.office365.com', 'outlook.cloud.microsoft', 'outlook.live.com',
   ];
-  static API = 'https://graph.microsoft.com/v1.0';
   static WAKE_WAIT_MS = 15000;
   static RELOAD_SETTLE_MS = 20000;
   static MIN_LIFETIME_S = 120;
@@ -15,18 +15,23 @@ class MicrosoftAccounts {
 
   static READ_TOKEN_JS = `(() => {
   var now = Date.now() / 1000, best = null;
+  function apiOf(target) {
+    if (target.indexOf('Calendars.Read') === -1) return null;
+    if (target.indexOf('https://') === -1 || target.indexOf('graph.microsoft.com/') !== -1) return '${MicrosoftCalendarApi.GRAPH}';
+    return target.indexOf('https://outlook.office.com/Calendars.Read') !== -1 ? '${MicrosoftCalendarApi.OUTLOOK}' : null;
+  }
   [window.localStorage, window.sessionStorage].forEach(function (store) {
     if (!store) return;
     for (var i = 0; i < store.length; i++) {
       var j;
       try { j = JSON.parse(store.getItem(store.key(i))); } catch (_) { continue; }
       if (!j || j.credentialType !== 'AccessToken' || !j.secret) continue;
-      var target = String(j.target || '');
-      if (target.indexOf('Calendars.Read') === -1) continue;
-      if (target.indexOf('https://') !== -1 && target.indexOf('graph.microsoft.com/') === -1) continue;
+      var api = apiOf(String(j.target || ''));
+      if (!api) continue;
       var exp = Number(j.expiresOn) || 0;
       if (exp - now < ${MicrosoftAccounts.MIN_LIFETIME_S}) continue;
-      if (!best || exp > best.expiresOn) best = { secret: j.secret, expiresOn: exp };
+      var better = !best || (api === best.api ? exp > best.expiresOn : api === '${MicrosoftCalendarApi.GRAPH}');
+      if (better) best = { secret: j.secret, expiresOn: exp, api: api };
     }
   });
   return best;
@@ -59,12 +64,12 @@ class MicrosoftAccounts {
       return { status: err.reason === 'signed_out' ? 'signed_out' : 'error', account: null, error: err.message, reason: err.reason };
     }
     try {
-      const me = await this._get('/me?$select=mail,userPrincipalName', token);
+      const me = await this._get('/me', token);
       const calendars = await this._get('/me/calendars?$select=id,name,isDefaultCalendar,hexColor', token);
       return {
         status: 'ok',
         account: {
-          email: me.mail || me.userPrincipalName || '',
+          email: me.mail || me.userPrincipalName || me.emailAddress || '',
           calendars: (calendars.value || []).map((c) => ({ id: c.id, name: c.name || c.id, primary: !!c.isDefaultCalendar, color: c.hexColor || '' })),
         },
       };
@@ -101,21 +106,14 @@ class MicrosoftAccounts {
   async _read(tabId) {
     try {
       const found = await this._tabs.run(tabId, MicrosoftAccounts.READ_TOKEN_JS);
-      return found && found.secret ? String(found.secret) : null;
+      return found && found.secret ? { accessToken: String(found.secret), api: found.api || MicrosoftCalendarApi.GRAPH } : null;
     } catch (_) {
       return null;
     }
   }
 
-  async _get(path, token) {
-    const doFetch = this._fetch || globalThis.fetch;
-    const response = await doFetch(`${MicrosoftAccounts.API}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
-    if (!response.ok) {
-      const err = new Error(`Microsoft 365: HTTP ${response.status}`);
-      err.status = response.status;
-      throw err;
-    }
-    return response.json();
+  _get(path, token) {
+    return MicrosoftCalendarApi.get(MicrosoftCalendarApi.url(token, path), token, this._fetch);
   }
 
   static _error(message, reason) {

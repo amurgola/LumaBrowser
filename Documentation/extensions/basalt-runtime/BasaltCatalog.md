@@ -9,7 +9,7 @@ row with its pinned release and the cards it runs on.
 
 | Row id | Name | Release | Cards |
 |---|---|---|---|
-| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.5.7-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
+| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.6.2-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
 | `basalt` | Basalt upstream (RTX 50 only) | `jesdga95/basalt` `v0.5.5` | RTX 50 series only, main card and second card |
 
 Each row carries its card series in its name (a collapsed row in the Setup tab
@@ -34,9 +34,13 @@ host without an RTX 50 card.
   and a pattern on product names.
 - `BUILDS`: one object per build: `runtimeId`, `name`, `repo`, `mainCards`
   (the generations the build runs a model on, the preferred one first),
-  `description`, `requirementNote` and `release` (`tag` and, per host key, the
-  asset `name`, `bytes` and `sha256` GitHub publishes). The LumaByte build is
-  first.
+  `description`, `requirementNote`, `python` (`{ minMinor, maxMinor }`: the
+  Python 3 minors the release's server takes, read by
+  [BasaltPythonFinder](BasaltPythonFinder.md)) and `release` (`tag` and, per
+  host key, the asset `name`, `bytes` and `sha256` GitHub publishes; an asset
+  may name its own `tag` and `prerelease` when a host's archive comes from
+  another release, which no build does at present). The LumaByte build is
+  first, with archives for `win32-x64`, `linux-x64` and `linux-arm64`.
 - `mainCardsText(build)`: those generations as words (`RTX 50 series`,
   `RTX 50, RTX 40 or RTX 30 series`).
 - `RUNTIME_IDS`: the builds' row ids in that order; the pack rows use it as
@@ -74,11 +78,21 @@ first build that is installed, and setting a pack up installs the first build
 when none is. The LumaByte build is first because it takes every card the
 upstream one does.
 
-The LumaByte build is `amurgola/basalt` `main`: upstream 0.5.7, the Ada port of
-`Ex3c4Def/basalt_ada` and the fork's commits, built by that repo's release
-workflow for three architectures (`-DPEER_ADA=ON -DPEER_AMPERE=ON`: sm_120,
-sm_89, sm_86). Measured with it on an RTX 5090 and an RTX 3090 (2026-11-25, 32K
-context): Qwen3.8 27B on the RTX 3090 alone decodes at 69 to 95 tok/s with its
+The LumaByte build is `amurgola/basalt` `main`: upstream's `main` of 2026-12-04
+(500 commits past 0.6.2), the Ada port of `Ex3c4Def/basalt_ada` and the fork's
+commits, built by that repo's release workflow for three architectures on x64
+(`-DPEER_ADA=ON -DPEER_AMPERE=ON`: sm_120, sm_89, sm_86) and for compute
+capability 12.1 on Linux arm64. Its server needs Python 3.12 or newer, which is
+why each build carries its own `python` range: 3.12 to 3.14 here (3.14 built
+the environment and served models on Linux x64, 2026-12-04; the pinned
+requirements have wheels for 3.12 to 3.14 on Windows x64 and Linux arm64, not
+installed there), 3.10 to 3.13 for upstream's 0.5.5. Run with `v0.6.2-luma.1`
+on 2026-12-04: on an RTX 3090 alone at 8,192 context, Qwen4-35B-A3B (18.9 GiB
+on the card, 238 tok/s) and Qwen3.8 27B (88 to 148 tok/s); on an RTX 5090, chat
+sessions only. Its Linux arm64 archive was built and never run on an N1X; the
+arm64 figures in the row's description are an earlier build's. Measured with
+the 0.5.7 build on an RTX 5090 and an RTX 3090 (2026-11-25, 32K context):
+Qwen3.8 27B on the RTX 3090 alone decodes at 69 to 95 tok/s with its
 drafter and reads prompts at about 1,050 tok/s, against 200 to 281 and about
 14,000 on the RTX 5090; Inkling 2 Mini on the RTX 3090 decodes at 150 to 168
 tok/s. Measured on 2026-11-22 with the earlier build: the second card holding

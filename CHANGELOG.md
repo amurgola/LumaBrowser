@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.3.4
+
+### New features
+- **Chrome extensions can open their own windows and tabs.** An extension that asked for a window or a tab of its own used to get nothing. With Bitwarden, a site asking for a passkey waited on a prompt that never appeared, and its links to the web vault did nothing.
+  - One of the extension's own pages now opens as a small window of its own, at the size the extension asks for: Bitwarden's passkey prompt, its unlock prompt and its "pop out" view.
+  - A web address the extension opens goes to a browser tab.
+  - The extension can resize, focus and close the windows it opened, and close tabs.
+- **Basalt Runtime (add-on 1.4.3): a newer engine, and Linux arm64.**
+  - The LumaByte build is updated to `v0.6.2-luma.1`, built from Basalt's current code after 0.6.2. Measured on an RTX 3090 alone at an 8,192 context: Qwen4-35B-A3B writes at about 238 tokens per second and Qwen3.8 27B at 88 to 148.
+  - Installing this build now needs Python 3.12 to 3.14 (it was 3.10 to 3.13). The upstream build still takes 3.10 to 3.13. Each build picks a Python it can use, so a PC with both an older and a newer Python serves both.
+  - On Linux arm64 the LumaByte build is offered for the integrated GPU of an RTX Spark N1X. It runs the Qwen3.8 27B pack only, and without the sleep option, because that GPU shares the system's memory and a sleep would free none. It needs a CUDA 13 toolkit. This build has not been tried on an N1X yet.
+  - On Linux the install uses the CUDA 13 libraries of a toolkit already on the PC before downloading them.
+
+### Changes
+- **Linux: Chrome extensions work when LumaBrowser is started from the app menu.** The AppImage's menu entry started LumaBrowser without Chromium's sandbox, and an extension then loaded but did nothing: it could not follow tabs, count logins on its badge, offer its inline menu or open its windows. The entry no longer does that.
+  - A launcher made from an older build by a tool such as Gear Lever or AppImageLauncher keeps the old setting until it is made again.
+  - On a system that does not allow unprivileged user namespaces, LumaBrowser still has to start without the sandbox, and extensions stay inactive there.
+- **Linux: an extension's toolbar popup opens under its button.** On a Wayland desktop (KDE Plasma, GNOME) the popup opened away from the button, usually in the middle of the screen. It is now part of the browser window, so it opens under the button on every system and stays inside the window.
+- **Linux: signing in with a passkey or security key no longer hangs.** Microsoft's sign-in stayed on "Your device will open a security window" after you picked "Face, fingerprint, PIN or security key", and Bitwarden's "use your device or hardware key" did nothing. Both now go through. Windows and macOS are unchanged.
+- **Installed add-ons show their settings again.** In an installed copy of LumaBrowser, add-ons that share its interface kit (Hub, Timed Tasks, Page Change Detector, Site APIs, the CDP and Selenium drivers) could run without their settings tab ever appearing.
+- **Hub (add-on 1.1.2): calendars from a signed-in Outlook tab.** With Outlook on the web in a persisted tab, the Hub said the tab needed attention and listed no calendars although you were signed in. It now reads the calendar through that tab's sign-in.
+- **Hub: Outlook's mail and calendar tabs count as one connection.** Two tabs of one app in the same session are one sign-in and now make one row under the Hub's connections.
+
 ## 2.3.3
 
 ### New features

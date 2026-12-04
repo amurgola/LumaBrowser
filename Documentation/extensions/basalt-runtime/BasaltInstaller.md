@@ -13,7 +13,8 @@ The `install` hook: installs the Basalt build a row names, end to end.
   1. core `CudaProbe.probe` (with the nvidia-smi path diagnostics settled on)
      and [BasaltCard](BasaltCard.md)`.pick` for the build; a host with no
      card the build takes is `NO_SUPPORTED_GPU`, before anything is fetched;
-  2. [BasaltPythonFinder](BasaltPythonFinder.md)`.find`, also before the download;
+  2. [BasaltPythonFinder](BasaltPythonFinder.md)`.find` with the build's
+     `python` range, also before the download;
   3. [BasaltReleaseArchive](BasaltReleaseArchive.md)`.install` of that build;
   4. [BasaltCudaRuntime](BasaltCudaRuntime.md)`.install` into the archive's
      `bin`, with [BasaltCudaCompanion](BasaltCudaCompanion.md) as the fetch;
@@ -25,7 +26,7 @@ The `install` hook: installs the Basalt build a row names, end to end.
      libraries came from), `gpu` (the picked card); then `finalize`.
   A cancel is checked between steps (`CANCELED`).
 - The constructor's second argument replaces step functions (`probeCuda`,
-  `findPython`, `archive`, `cudaRuntime`, `venv`) for tests.
+  `findPython(build)`, `archive`, `cudaRuntime`, `venv`) for tests.
 
 ## Why
 

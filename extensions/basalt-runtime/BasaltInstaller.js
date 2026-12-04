@@ -36,7 +36,7 @@ class BasaltInstaller {
 
   async execute() {
     const card = await this._requireMainCard();
-    const python = await this._parts.findPython();
+    const python = await this._parts.findPython(this._build);
     const { binaryPath, asset } = await this._unpackRelease();
     const layout = new BasaltLayout(binaryPath);
     const cudaRuntime = await this._installCudaRuntime(layout);
@@ -47,7 +47,7 @@ class BasaltInstaller {
   static _defaultParts() {
     return {
       probeCuda: () => CudaProbe.probe({ savedNvidiaSmiPath: NvidiaSmi.hasExplicitPath() ? NvidiaSmi.smiPath() : null }),
-      findPython: () => new BasaltPythonFinder().find(),
+      findPython: (build) => new BasaltPythonFinder({ range: build.python }).find(),
       archive: (job) => new BasaltReleaseArchive(job).install(),
       cudaRuntime: (options) => new BasaltCudaRuntime(options).install(),
       venv: (options) => new BasaltVenv(options).create(),

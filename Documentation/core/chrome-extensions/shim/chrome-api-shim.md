@@ -31,14 +31,19 @@ options), where [shim-worker-preload.js](shim-worker-preload.md) has exposed
 - `chrome.tabs.query` and `chrome.tabs.get`, and the events `onCreated`,
   `onUpdated`, `onActivated` and `onRemoved`
   ([ChromeTabs](../bridge/ChromeTabs.md)).
+- `chrome.tabs.create` and `chrome.tabs.remove`, and `chrome.windows.create`,
+  `update`, `remove` and the event `onRemoved`
+  ([ChromeWindows](../bridge/ChromeWindows.md)): one of the extension's own
+  pages opens as a pop-out window, a web address opens in a browser tab.
 - `chrome.windows.onFocusChanged`.
 - `chrome.action.setBadgeText` and `setBadgeBackgroundColor`, also on
   `chrome.browserAction` ([ChromeActionBadges](../bridge/ChromeActionBadges.md)).
 
-The last three replace members Electron already has (`replaceWithBridged`),
+The last four replace members Electron already has (`replaceWithBridged`),
 the one place the shim overwrites instead of filling in: Electron's
 `tabs.query` calls a tab active only while its page holds keyboard focus, its
-tab events never fire, and its badge calls are dropped. The rest of
+tab events never fire, it opens no tab or window, and its badge calls are
+dropped. The rest of
 `chrome.tabs` and `chrome.action` stays Electron's (`sendMessage`, `reload`,
 `update`, `setIcon`, ...).
 
@@ -65,7 +70,7 @@ Every stub is inert:
 - `chrome.contextMenus.create` returns the id synchronously, as Chrome does.
 
 Namespaces covered: webNavigation, windows, tabs (the functions Electron lacks,
-such as `create`, `remove`, `captureVisibleTab`), runtime, storage,
+such as `duplicate`, `captureVisibleTab`), runtime, storage,
 notifications, contextMenus, privacy, permissions, commands, sidePanel,
 cookies, declarativeNetRequest, userScripts, scripting, extension,
 browserAction, downloads.
@@ -76,8 +81,9 @@ Bitwarden's MV3 background script throws on
 `chrome.webNavigation.onCommitted` at startup, and its popup then waits forever
 for a background that never answered. With the shim the background boots,
 autofill-on-load and the right-click autofill menu work through the bridge,
-and the features behind the stubbed APIs (window popouts, native messaging,
-notifications) simply do nothing.
+and the features behind the stubbed APIs (native messaging, notifications)
+simply do nothing. Without the bridge (the app started with `--no-sandbox`,
+see [ShimBridge](../bridge/ShimBridge.md)) everything above is a stub too.
 
 Bitwarden also follows the active tab: it lists the logins for the page in its
 popup, counts them on its toolbar badge, names them in the right-click menu

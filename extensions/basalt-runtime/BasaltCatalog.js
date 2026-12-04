@@ -63,35 +63,34 @@ class BasaltCatalog {
         'Cards: an NVIDIA RTX 50, RTX 40 or RTX 30 series card, as the only card, the main card or a second '
         + 'card (measured on an RTX 5090 and an RTX 3090; the RTX 40 path was not run here). An older card reads '
         + 'prompts much slower than an RTX 50: about 1,050 tokens a second on an RTX 3090 against 14,000 on an '
-        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.5.7 with code for all '
-        + 'three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
+        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream\'s main after 0.6.2 with code '
+        + 'for all three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
         + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer. Loads the same .basalt '
         + 'model packs. On Linux arm64 it runs on the integrated Blackwell GPU of an RTX Spark N1X (compute '
         + 'capability 12.1), the dense Qwen3.8 27B pack only and without the sleep: about 2,900 tokens a second '
-        + 'of prompt reading and 28 to 44 of drafted decode, measured on one N1X laptop.',
+        + 'of prompt reading and 28 to 44 of drafted decode, measured on one N1X laptop with an earlier build.',
       requirementNote:
-        'An NVIDIA RTX 50, RTX 40 or RTX 30 series card, a driver of the R580 branch or newer, and Python 3.10 '
-        + 'to 3.13 for the install. Linux arm64: an RTX Spark N1X, a CUDA 13 toolkit and Python 3.10 to 3.14.',
+        'An NVIDIA RTX 50, RTX 40 or RTX 30 series card, a driver of the R580 branch or newer, and Python 3.12 '
+        + 'to 3.14 for the install. Linux arm64: an RTX Spark N1X and a CUDA 13 toolkit.',
       options: [...BasaltCatalog.BASE_OPTIONS, ...BasaltCatalog.SLEEP_OPTIONS],
+      python: { minMinor: 12, maxMinor: 14 },
       release: {
-        tag: 'v0.5.7-luma.1',
+        tag: 'v0.6.2-luma.1',
         assets: {
           'win32-x64': {
-            name: 'basalt-v0.5.7-luma.1-windows-x64.zip',
-            bytes: 198772150,
-            sha256: '0775a2ebe88103eaedc2949326b6076af5cfb3202607e74d6a22f3bd63181d09',
+            name: 'basalt-v0.6.2-luma.1-windows-x64.zip',
+            bytes: 282556431,
+            sha256: '19da5b786120834465577cd0d96560a4a841331d15b34278ecf592d10a18746b',
           },
           'linux-x64': {
-            name: 'basalt-v0.5.7-luma.1-linux-x64.tar.gz',
-            bytes: 198330039,
-            sha256: '45fea3ba65c7f934de0f2cd1fe34e11168da153ff9f3bdb1b5f71aa4ae5533f0',
+            name: 'basalt-v0.6.2-luma.1-linux-x64.tar.gz',
+            bytes: 281860237,
+            sha256: 'dcbf989705dc51b10dd12a6609396d320fcd7122c219a7249c33645008b3f18c',
           },
           'linux-arm64': {
-            tag: 'ARM64_TAG',
-            prerelease: true,
-            name: 'basalt-ARM64_TAG-linux-arm64.tar.gz',
-            bytes: 0,
-            sha256: 'ARM64_SHA',
+            name: 'basalt-v0.6.2-luma.1-linux-arm64.tar.gz',
+            bytes: 108492326,
+            sha256: 'dd79a534edcb19d6db698885f24f5730e7499dbdbe48b69a46ddf9463d8e618a',
           },
         },
       },
@@ -108,6 +107,7 @@ class BasaltCatalog {
         + 'add-on models in the Models card. Windows output quality is not measured upstream.',
       requirementNote: 'An NVIDIA RTX 50 series card, a driver of the R580 branch or newer, and Python 3.10 to 3.13 for the install.',
       options: BasaltCatalog.BASE_OPTIONS,
+      python: { minMinor: 10, maxMinor: 13 },
       release: {
         tag: 'v0.5.5',
         assets: {

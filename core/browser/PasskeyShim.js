@@ -1,5 +1,11 @@
 class PasskeyShim {
-  static SOURCE = `(function() {
+  static NO_OS_DIALOG_PLATFORM = 'linux';
+
+  static SOURCE = PasskeyShim.sourceFor(process.platform);
+
+  static sourceFor(platform) {
+    const holdWithoutGesture = platform !== PasskeyShim.NO_OS_DIALOG_PLATFORM;
+    return `(function() {
   try {
     if (window.__lumaPasskeyShim) return;
     Object.defineProperty(window, '__lumaPasskeyShim', { value: true });
@@ -36,7 +42,7 @@ class PasskeyShim {
       var o = options || {};
       var passkey = !!o.publicKey;
       var gesture = !!(navigator.userActivation && navigator.userActivation.isActive);
-      if (passkey && (o.mediation === 'conditional' || !gesture)) {
+      if (passkey && (o.mediation === 'conditional' || (${holdWithoutGesture} && !gesture))) {
         return new Promise(function(_resolve, reject) {
           var sig = o.signal;
           if (sig) {
@@ -52,6 +58,7 @@ class PasskeyShim {
     creds.get = asNative(patched, 'get');
   } catch (_) { /* never break the page */ }
 })();`;
+  }
 }
 
 module.exports = PasskeyShim;

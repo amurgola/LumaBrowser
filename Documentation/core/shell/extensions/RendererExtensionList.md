@@ -11,7 +11,8 @@ The serialisable list of every discovered extension the renderer builds its UI f
   dir, userInstalled, debugOnly, distributable, ui, renderer, navigationBar, settings,
   rendererModule` (the renderer has import or export statements, [EsModuleSource](EsModuleSource.md)),
   for an installed add-on's module renderer also `rendererUrl` and `rendererImports`
-  ([AddonRendererModule](AddonRendererModule.md); `bundledDir` is the app's extensions dir), `
+  ([AddonRendererModule](AddonRendererModule.md); `bundledDir` is the app's extensions dir, whose folders the
+  import map covers except those an installed add-on also has), `
   setupTab ({ label } or null), dependencies, loadOrder (index or -1), enabled, loadable, unmetDependency`.
   Each dependency is `{ key, name, isCore, isRequired, installed, reason, hasSlots }`
   (core names labelled `Browser`, `Database`, `LLM Service`; an `ext:` dep is

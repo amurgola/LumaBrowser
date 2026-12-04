@@ -17,9 +17,9 @@ class MicrosoftSessionCalendarProvider extends CalendarProvider {
 
   async fetchEvents(source, { from, to, fetchImpl } = {}) {
     const config = (source && source.config) || {};
-    const accessToken = await this._getToken(config.partition);
+    const credentials = await this._getToken(config.partition);
     try {
-      return await this._graph.fetchEvents(source, { from, to, credentials: { accessToken }, fetchImpl });
+      return await this._graph.fetchEvents(source, { from, to, credentials, fetchImpl });
     } catch (err) {
       if (/HTTP 401/.test(err && err.message)) throw new Error('Microsoft 365: the signed-in tab\'s session was refused; sign in again in the Teams or Outlook tab.');
       throw err;

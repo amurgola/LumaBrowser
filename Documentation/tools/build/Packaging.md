@@ -38,6 +38,17 @@ Identical to legacy except where the rebuild's layout needs it:
   `latest-linux-arm64.yml` by itself), mac dmg + zip
   (hardened runtime, notarize, `build/entitlements.mac.plist`); NSIS includes
   `build/installer.nsh` and shows `LICENSE`.
+- `appImage.executableArgs` is `[]`. electron-builder's default for the
+  AppImage desktop entry is `Exec=AppRun --no-sandbox %U`, and desktop
+  integration tools (Gear Lever, AppImageLauncher) copy that line into the
+  launcher they write, so every start from the app menu ran without the
+  Chromium sandbox. Electron runs no preload in a service worker then, which
+  left every Chrome extension inert
+  ([ShimBridge](../../core/chrome-extensions/bridge/ShimBridge.md)). With an
+  empty list the entry is `Exec=AppRun %U`; `AppRun` still adds
+  `--no-sandbox` by itself on a system without unprivileged user namespaces.
+  A launcher written from an older build keeps the flag until it is written
+  again.
 
 ## Plain source
 

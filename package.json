@@ -1,6 +1,6 @@
 {
   "name": "lumabrowser",
-  "version": "2.3.3",
+  "version": "2.3.4",
   "private": true,
   "description": "Your local AI stack in one app",
   "homepage": "https://lumabyte.com",
@@ -255,6 +255,9 @@
       "category": "Network",
       "maintainer": "LumaByte <admin@murgo.la>",
       "vendor": "Lumabyte, LLC"
+    },
+    "appImage": {
+      "executableArgs": []
     },
     "deb": {
       "depends": [

@@ -14,7 +14,7 @@ x64; no WSL. `distributable`.
 
 | Row | What it is | Cards |
 |---|---|---|
-| Basalt LumaByte (RTX 50, RTX 40, RTX 30), `basalt-luma` | [amurgola/basalt](https://github.com/amurgola/basalt) `v0.5.7-luma.1`: upstream 0.5.7, the Ada port and the fork's commits, built for three card generations | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
+| Basalt LumaByte (RTX 50, RTX 40, RTX 30), `basalt-luma` | [amurgola/basalt](https://github.com/amurgola/basalt) `v0.6.2-luma.1`: upstream's main after 0.6.2, the Ada port and the fork's commits, built for three card generations | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
 | Basalt upstream (RTX 50 only), `basalt` | [jesdga95/basalt](https://github.com/jesdga95/basalt) `v0.5.5`, unmodified | RTX 50 series only |
 
 Both load the same packs. Each row's name carries its card series and its
@@ -36,8 +36,9 @@ an install. See
    [BasaltModelEntries](BasaltModelEntries.md) rows.
 2. The runtimes view calls `detect` ([BasaltDetector](BasaltDetector.md)).
 3. Install ([BasaltInstaller](BasaltInstaller.md)) refuses a host without a
-   card the row's build takes ([BasaltCard](BasaltCard.md)) or a Python 3.10 to 3.13
-   ([BasaltPythonFinder](BasaltPythonFinder.md)), then unpacks the row's
+   card the row's build takes ([BasaltCard](BasaltCard.md)) or a Python in the
+   build's range, 3.12 to 3.14 for the LumaByte build and 3.10 to 3.13 for
+   upstream's ([BasaltPythonFinder](BasaltPythonFinder.md)), then unpacks the row's
    pinned release ([BasaltReleaseArchive](BasaltReleaseArchive.md)), puts the CUDA 13
    libraries beside the binary ([BasaltCudaRuntime](BasaltCudaRuntime.md),
    [BasaltCudaCompanion](BasaltCudaCompanion.md)), builds the server venv

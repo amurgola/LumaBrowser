@@ -115,13 +115,13 @@
       removeAll: remote(bridge, 'contextMenus', 'removeAll'),
     };
     const tabs = Object.fromEntries(TAB_EVENTS.map((name) => [name, liveEvent(`tabs.${name}`)]));
-    tabs.query = remote(bridge, 'tabs', 'query');
-    tabs.get = remote(bridge, 'tabs', 'get');
+    for (const op of ['query', 'get', 'create', 'remove']) tabs[op] = remote(bridge, 'tabs', op);
     const action = {
       setBadgeText: remote(bridge, 'action', 'setBadgeText'),
       setBadgeBackgroundColor: remote(bridge, 'action', 'setBadgeBackgroundColor'),
     };
-    const windows = { onFocusChanged: liveEvent('windows.onFocusChanged') };
+    const windows = { onFocusChanged: liveEvent('windows.onFocusChanged'), onRemoved: liveEvent('windows.onRemoved') };
+    for (const op of ['create', 'update', 'remove']) windows[op] = remote(bridge, 'windows', op);
     return { webNavigation, contextMenus, tabs, action, windows };
   }
 

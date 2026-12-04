@@ -14,6 +14,9 @@ Watches the sign-ins the Hub depends on and raises an alert when one is lost.
   and Teams/Outlook with [MicrosoftAccounts](MicrosoftAccounts.md), once per
   partition; their `accounts` carry the calendars. A tab on a
   [sign-in page](SignInPages.md) is `signed_out` (unless still loading).
+  Two tabs of one app in one session (Outlook's mail and its calendar) are
+  the same sign-in and make one row, the first tab's (`key` is
+  `tab:<partition>|<host>`); a navigation in the other tab starts no check.
 - calendar read through a session whose tab is no longer persisted
   (`kind: 'missing'`, status `missing`).
 - ClickUp task source whose last error is a refused token (`kind: 'tracker'`).

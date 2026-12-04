@@ -12,10 +12,14 @@ class RendererExtensionList {
 
   static build(ledger, disabled, { bundledDir = null } = {}) {
     const loaded = new Set(ledger.loadOrder);
-    const bundledFolders = [...ledger.manifests.values()].filter((m) => !m._userInstalled && m._dir).map((m) => path.basename(m._dir));
+    const bundledFolders = bundledDir ? AddonRendererModule.bundledFolders(bundledDir, RendererExtensionList._installedFolders(ledger)) : [];
     const context = { ledger, disabled, loaded, bundledDir, bundledFolders };
     const rows = [...ledger.manifests].map(([id, manifest]) => RendererExtensionList._row(id, manifest, context));
     return rows.sort(RendererExtensionList._compare);
+  }
+
+  static _installedFolders(ledger) {
+    return [...ledger.manifests.values()].filter((m) => m._userInstalled && m._dir).map((m) => path.basename(m._dir));
   }
 
   static _row(id, manifest, { ledger, disabled, loaded, bundledDir, bundledFolders }) {
