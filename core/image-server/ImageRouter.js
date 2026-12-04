@@ -37,7 +37,7 @@ class ImageRouter {
     const remote = await this._remoteServerFor(request);
     if (sequence !== this._abortSequence) return ImageRouter._fail(send, ImageRouter.ABORTED, { aborted: true });
     if (remote) return this._run(new RemoteImageRun({ role: ImageSlotPicker.remoteRole(request.slot), send, notify: this._notify, server: remote, request }));
-    return this._generateLocal(request, send);
+    return this._generateLocal(request, send, sequence);
   }
 
   abort() {
@@ -83,22 +83,23 @@ class ImageRouter {
     }
   }
 
-  async _generateLocal(request, send) {
+  async _generateLocal(request, send, sequence) {
     const held = new HeldRunEvents(send, this._notify);
     const startedAt = Date.now();
-    const first = await this._generateLocalOnce(request, held.send, held.notify);
+    const first = await this._generateLocalOnce(request, held.send, held.notify, sequence);
     if (ImageRouter._delivered(first.result) || first.result.aborted || !first.server) return held.release(first.result);
     if (!(await this._rescue.prepare(first.server, first.modelId, startedAt))) return held.release(first.result);
     held.discard();
-    return (await this._generateLocalOnce(request, send, this._notify)).result;
+    return (await this._generateLocalOnce(request, send, this._notify, sequence)).result;
   }
 
-  async _generateLocalOnce(request, send, notify) {
+  async _generateLocalOnce(request, send, notify, sequence = this._abortSequence) {
     const startedAt = Date.now();
     const target = await this._resolveTarget(request);
     if (target.error) return { result: { success: false, error: target.error } };
     const ready = await this._launcher.ensureReady({ wantId: target.wantId, slotRole: target.slotRole, send });
     if (ready.error) return { result: ImageRouter._fail(send, ready.error) };
+    if (sequence !== this._abortSequence) return { result: ImageRouter._fail(send, ImageRouter.ABORTED, { aborted: true }) };
     ready.server.markActive();
     if (!target.model) return { result: ImageRouter._fail(send, `Image model "${target.wantId}" not found in the models directory.`) };
     const plan = this._planRequest(request, target.model, send);

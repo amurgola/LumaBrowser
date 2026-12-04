@@ -6,8 +6,10 @@ After a navigation, decides whether the site has signed the hidden tab out, and 
 
 ## Methods
 
-- `new LoginCheck({ browser, onSiteStatus, showSiteTab, notice, logger })`: `notice` is a
-  [SignedOutNotice](SignedOutNotice.md).
+- `new LoginCheck({ browser, onSiteStatus, showSiteTab, notice, tabFlag, logger })`: `notice` is a
+  [SignedOutNotice](SignedOutNotice.md); `tabFlag` is a [SignedOutTabFlag](SignedOutTabFlag.md) (or null),
+  told `signedOut(site, reason)` on every signed-out finding (not de-duplicated like the notice) and
+  `signedIn(site)` on every `markOk`.
 - `check(site, tabId)`: resolves the current URL (`executeJs('location.href')`) or throws `needs_login`
   (`detail.url`) when, in order:
   - the URL matches one of `site.login.signInUrlPatterns` (a substring, or a regular expression written as

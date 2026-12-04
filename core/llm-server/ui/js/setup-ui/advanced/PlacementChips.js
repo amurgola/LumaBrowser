@@ -3,6 +3,7 @@ import HtmlEscaper from '../../format/HtmlEscaper.js';
 import PlacementItems from './PlacementItems.js';
 import PlacementText from './PlacementText.js';
 import DropTargets from './DropTargets.js';
+import PlacementButtons from './PlacementButtons.js';
 import RemoteRefs from './RemoteRefs.js';
 
 export default class PlacementChips {
@@ -22,16 +23,21 @@ export default class PlacementChips {
 
   chip(it) {
     const srv = (this._view.model.snapshot.servers && this._view.model.snapshot.servers[it.key]) || {};
-    const dotCls = srv.offloadToCpu ? 'offload' : (srv.state === 'ready' ? 'ready' : '');
     const bytes = this._view.fit.itemBytes(it.key);
     const chip = Dom.el('span', 'adv-chip ' + it.cls,
-      '<span class="dot ' + dotCls + '"></span>'
-      + '<span>' + HtmlEscaper.escape(it.label) + '</span>'
+      '<span>' + HtmlEscaper.escape(it.label) + '</span>'
+      + PlacementChips.stateHtml(srv)
       + '<span class="sz">' + HtmlEscaper.escape(srv.modelId || 'unset') + '</span>'
       + (bytes != null ? '<span class="sz">' + PlacementText.gb(bytes) + '</span>' : '<span class="need">needs test</span>'));
     DropTargets.makeDraggable(chip, it.key);
     if (it.key === 'llm' && this._splittable(bytes)) chip.appendChild(this._cutButton());
     return chip;
+  }
+
+  static stateHtml(srv) {
+    if (srv.offloadToCpu) return '<span class="adv-chip-state offload">loaded, partly in RAM</span>';
+    if (srv.state === 'ready') return '<span class="adv-chip-state">loaded</span>';
+    return '';
   }
 
   contextChip() {
@@ -52,7 +58,8 @@ export default class PlacementChips {
   _cutButton() {
     const entry = this._view.model.layout.items.llm;
     const split = entry && (entry.split || entry.vramCapBytes);
-    const cut = Dom.el('button', 'adv-cut', split ? '✂ edit split' : '✂ split');
+    const cut = PlacementButtons.small(split ? 'Edit split' : 'Split', 'ghost');
+    cut.classList.add('adv-cut');
     cut.draggable = false;
     cut.addEventListener('mousedown', (ev) => ev.stopPropagation());
     cut.addEventListener('dragstart', (ev) => { ev.preventDefault(); ev.stopPropagation(); });

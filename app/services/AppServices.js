@@ -31,7 +31,7 @@ class AppServices {
     new FoundationServices(this._ctx).build();
     new TerminalServices(this._ctx).build();
     new ModelServers(this._ctx).build();
-    new ModelStatusNotifier((message, type) => this._ctx.notifyModelStatus(message, type)).watchAll(this._ctx.services);
+    new ModelStatusNotifier((message, type, key) => this._ctx.notifyModelStatus(message, type, key)).watchAll(this._ctx.services);
     new GatewayServices(this._ctx).build();
     new ChatTaskServices(this._ctx).build();
     new TriggerServices(this._ctx).build();

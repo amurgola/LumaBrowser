@@ -15,7 +15,7 @@ const RunLog = require('./RunLog');
 class EndpointRunner {
   static KINDS = Object.freeze(['call', 'test']);
 
-  constructor({ store, browser = null, chat = null, llm = null, logger = console, onSiteStatus = () => {}, showSiteTab = () => {}, fallbackService = undefined, loginCheck = null, retry = null, sleep = RetryPolicy.sleep }) {
+  constructor({ store, browser = null, chat = null, llm = null, logger = console, onSiteStatus = () => {}, showSiteTab = () => {}, tabFlag = null, fallbackService = undefined, loginCheck = null, retry = null, sleep = RetryPolicy.sleep }) {
     this._store = store;
     this._browser = browser;
     this._chat = chat;
@@ -23,7 +23,7 @@ class EndpointRunner {
     this._logger = logger;
     this._sleep = sleep;
     this._fallback = fallbackService;
-    this._loginCheck = loginCheck || new LoginCheck({ browser, onSiteStatus, showSiteTab, logger });
+    this._loginCheck = loginCheck || new LoginCheck({ browser, onSiteStatus, showSiteTab, tabFlag, logger });
     this._llmTransform = new LlmTransform({ chat, logger });
     this._retry = retry || new RetryPolicy({ sleep });
     this._tabs = new Map();

@@ -3,6 +3,7 @@ const RecordId = require('../database/RecordId');
 const JsonColumn = require('../database/JsonColumn');
 const ReasoningEffort = require('../shared/llm/ReasoningEffort');
 const MessageTree = require('./chat/MessageTree');
+const ChatChangeNotifier = require('./chat/ChatChangeNotifier');
 
 class ChatStore {
   static DEFAULT_TITLE = 'New chat';
@@ -65,12 +66,13 @@ class ChatStore {
       WHERE id = @id`,
     getMessage: 'SELECT * FROM llm_messages WHERE id = ?',
     listMessages: 'SELECT * FROM llm_messages WHERE conversation_id = ? ORDER BY created_at ASC, rowid ASC',
+    listMessageLinks: 'SELECT rowid AS row, id, parent_id, variant_active, created_at FROM llm_messages WHERE conversation_id = ?',
     listVariants: 'SELECT * FROM llm_messages WHERE variant_group = ? ORDER BY created_at ASC, rowid ASC',
     deactivateGroup: 'UPDATE llm_messages SET variant_active = 0 WHERE variant_group = ?',
     setVariantActive: 'UPDATE llm_messages SET variant_active = ? WHERE id = ?',
     setVariantGroup: 'UPDATE llm_messages SET variant_group = ? WHERE id = ?',
     deleteMessage: 'DELETE FROM llm_messages WHERE id = ?',
-    reparentChildren: 'UPDATE llm_messages SET parent_id = ? WHERE parent_id = ?',
+    reparentChildren: 'UPDATE llm_messages SET parent_id = ? WHERE conversation_id = ? AND parent_id = ?',
     deleteConversationMessages: 'DELETE FROM llm_messages WHERE conversation_id = ?',
   };
 
@@ -78,6 +80,11 @@ class ChatStore {
     this.db = StoreHandle.requireOpen(settingsDb, 'ChatStore');
     this._statements = {};
     for (const [name, sql] of Object.entries(ChatStore.SQL)) this._statements[name] = this.db.prepare(sql);
+    this._changes = new ChatChangeNotifier({ isInTransaction: () => !!this.db.inTransaction });
+  }
+
+  onChange(listener) {
+    return this._changes.subscribe(listener);
   }
 
 
@@ -101,6 +108,7 @@ class ChatStore {
       updated_at: now,
     };
     this._statements.insertConversation.run(row);
+    this._changes.notify('conversation', 'created', [row.id]);
     return this.getConversation(row.id);
   }
 
@@ -140,57 +148,65 @@ class ChatStore {
   }
 
   renameConversation(id, title) {
-    return this._changed(this._statements.rename.run(ChatStore._cleanTitle(title), ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.rename.run(ChatStore._cleanTitle(title), ChatStore._now(), id));
   }
 
   setConversationModel(id, modelRef, provider) {
-    return this._changed(this._statements.setModel.run(modelRef || null, provider || null, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.setModel.run(modelRef || null, provider || null, ChatStore._now(), id));
   }
 
   setConversationTools(id, enabled) {
-    return this._changed(this._statements.setTools.run(enabled ? 1 : 0, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.setTools.run(enabled ? 1 : 0, ChatStore._now(), id));
   }
 
   setConversationDisabledTools(id, names) {
     const value = ChatStore._serializeDisabledTools(names);
-    return this._changed(this._statements.setDisabledTools.run(value, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.setDisabledTools.run(value, ChatStore._now(), id));
   }
 
   setConversationChoices(id, enabled) {
-    return this._changed(this._statements.setChoices.run(enabled ? 1 : 0, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.setChoices.run(enabled ? 1 : 0, ChatStore._now(), id));
   }
 
   setConversationReasoningEffort(id, position) {
     const value = ChatStore._isBlank(position) ? null : ReasoningEffort.normalizeDial(position);
-    return this._changed(this._statements.setReasoning.run(value, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.setReasoning.run(value, ChatStore._now(), id));
   }
 
   setConversationMode(id, mode) {
-    return this._changed(this._statements.setMode.run(ChatStore._cleanMode(mode), ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.setMode.run(ChatStore._cleanMode(mode), ChatStore._now(), id));
   }
 
   touchConversation(id) {
-    return this._changed(this._statements.touch.run(ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.touch.run(ChatStore._now(), id));
   }
 
   pinConversation(id, pinned) {
-    return this._changed(this._statements.pin.run(pinned ? 1 : 0, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.pin.run(pinned ? 1 : 0, ChatStore._now(), id));
   }
 
   archiveConversation(id, archived) {
-    return this._changed(this._statements.archive.run(archived ? 1 : 0, ChatStore._now(), id));
+    return this._conversationUpdated(id, this._statements.archive.run(archived ? 1 : 0, ChatStore._now(), id));
   }
 
   restoreConversationTimestamps(id, createdAt, updatedAt) {
-    return this._changed(this._statements.restoreTimestamps.run(createdAt, updatedAt, id));
+    return this._conversationUpdated(id, this._statements.restoreTimestamps.run(createdAt, updatedAt, id));
   }
 
   deleteConversation(id) {
-    return this.db.transaction(() => {
+    return this.deleteConversations([id]).length > 0;
+  }
+
+  deleteConversations(ids) {
+    const unique = [...new Set((ids || []).filter(Boolean))];
+    if (!unique.length) return [];
+    const deleted = this.db.transaction(() => unique.filter((id) => {
       this._statements.deleteConversationMessages.run(id);
       this._statements.deleteMeta.run(id);
       return this._changed(this._statements.deleteConversation.run(id));
-    })();
+    }))();
+    if (deleted.length) this._changes.notify('conversation', 'deleted', deleted);
+    return deleted;
   }
 
 
@@ -213,6 +229,7 @@ class ChatStore {
       });
       this._statements.setMode.run(nextMode, now, conversationId);
     })();
+    this._changes.notify('conversation', 'updated', [conversationId]);
     return { conversationId, mode: nextMode, data: nextData, updatedAt: now };
   }
 
@@ -245,10 +262,11 @@ class ChatStore {
     this.db.transaction(() => {
       row.parent_id = parentId !== undefined
         ? (parentId || null)
-        : MessageTree.leafId(this._statements.listMessages.all(conversationId));
+        : MessageTree.leafId(ChatStore._inThreadOrder(this._statements.listMessageLinks.all(conversationId)));
       this._statements.insertMessage.run(row);
       this._statements.touch.run(now, conversationId);
     })();
+    this._changes.notify('message', 'created', [conversationId]);
     return this.getMessage(row.id);
   }
 
@@ -256,6 +274,7 @@ class ChatStore {
     const existing = this._statements.getMessage.get(id);
     if (!existing) return false;
     this._statements.updateMessage.run(ChatStore._patchedMessageRow(existing, patch));
+    this._changes.notify('message', 'updated', [existing.conversation_id]);
     return true;
   }
 
@@ -291,6 +310,7 @@ class ChatStore {
       this._statements.deactivateGroup.run(row.variant_group);
       this._statements.setVariantActive.run(1, messageId);
     })();
+    this._changes.notify('message', 'updated', [row.conversation_id]);
     return true;
   }
 
@@ -302,6 +322,7 @@ class ChatStore {
       if (!row.variant_group) this._statements.setVariantGroup.run(group, row.id);
       this._statements.deactivateGroup.run(group);
     })();
+    this._changes.notify('message', 'updated', [row.conversation_id]);
     const root = this._statements.getMessage.get(group);
     return { group, parentId: row.parent_id || null, createdAt: (root && root.created_at) || row.created_at };
   }
@@ -309,18 +330,25 @@ class ChatStore {
   deleteMessage(id) {
     const row = this._statements.getMessage.get(id);
     if (!row) return false;
-    return this.db.transaction(() => {
-      this._statements.reparentChildren.run(row.parent_id || null, id);
+    const deleted = this.db.transaction(() => {
+      this._statements.reparentChildren.run(row.parent_id || null, row.conversation_id, id);
       return this._changed(this._statements.deleteMessage.run(id));
     })();
+    if (deleted) this._changes.notify('message', 'deleted', [row.conversation_id]);
+    return deleted;
   }
 
   clearMessages(conversationId) {
     if (!conversationId) return false;
-    this._statements.deleteConversationMessages.run(conversationId);
+    const result = this._statements.deleteConversationMessages.run(conversationId);
+    if (result.changes > 0) this._changes.notify('message', 'deleted', [conversationId]);
     return true;
   }
 
+
+  static _inThreadOrder(rows) {
+    return rows.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.row - b.row));
+  }
 
   static _hydrateActiveMessage(row, siblingIds) {
     const message = ChatStore._hydrateMessage(row);
@@ -335,6 +363,12 @@ class ChatStore {
 
   _changed(result) {
     return result.changes > 0;
+  }
+
+  _conversationUpdated(id, result) {
+    const changed = this._changed(result);
+    if (changed) this._changes.notify('conversation', 'updated', [id]);
+    return changed;
   }
 
   static _hydrateConversation(row) {

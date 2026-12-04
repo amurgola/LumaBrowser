@@ -9,9 +9,10 @@ One timed tools-on chat turn of the placement test. One instance per turn.
 - `new PlacementTestTurn({ router, modelRef, artifactStore?, emit, clock? })`.
 - `run(label, userMessage, conversationId)` emits `status { phase: 'run', label }`,
   dispatches `router.chat({ conversationId, modelRef, messages: [{ role: 'user',
-  content }], userMessage, agent: true, tools: true, background: true, send })`
+  content }], userMessage, agent: true, tools: true, background: true, autoTitle: false, send })`
   (the test's conversation is a background one, out of the sidebar's default
-  list) and resolves once
+  list; `autoTitle: false` keeps the AI title call from running beside the
+  timed turns) and resolves once
   with `{ step, convId, imageId, error }` on the first of:
   - `done` (`'aborted'` when `payload.aborted`), `error` (`payload.message` or
     `turn failed`), a dispatch reply with `success: false` (`error` or

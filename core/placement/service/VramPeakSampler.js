@@ -18,15 +18,16 @@ class VramPeakSampler {
     this._reset();
     this._tick(true);
     this._timer = setInterval(() => BestEffort.read(() => this._tick(false)), VramPeakSampler.VRAM_INTERVAL_MS);
-    this._ramTimer = setInterval(() => BestEffort.read(() => this._sampleRam()), VramPeakSampler.RAM_INTERVAL_MS);
+    this._ramTimer = setInterval(() => this._sampleRamUnlessBusy(), VramPeakSampler.RAM_INTERVAL_MS);
     return this;
   }
 
-  stop() {
+  async stop() {
     clearInterval(this._timer);
     clearInterval(this._ramTimer);
     BestEffort.read(() => this._tick(false));
-    BestEffort.read(() => this._sampleRam());
+    await this._ramInFlight;
+    await this._sampleRam();
     return this._summary();
   }
 
@@ -37,6 +38,7 @@ class VramPeakSampler {
     this._devicePeak = {};
     this._soleOccupantPeak = Object.fromEntries(PlacementLayout.ITEM_KEYS.map((item) => [item, 0]));
     this._perProcessSeen = false;
+    this._ramInFlight = null;
   }
 
   _tick(isFirst) {
@@ -98,10 +100,23 @@ class VramPeakSampler {
     return VramPeakSampler.LIVE_STATES.includes(state);
   }
 
-  _sampleRam() {
-    for (const pid of Object.keys(this._pidItem)) {
-      const bytes = this._rss.rssBytesSync(Number(pid));
+  _sampleRamUnlessBusy() {
+    if (this._ramInFlight) return;
+    this._ramInFlight = this._sampleRam().finally(() => { this._ramInFlight = null; });
+  }
+
+  async _sampleRam() {
+    await Promise.all(Object.keys(this._pidItem).map(async (pid) => {
+      const bytes = await this._readRss(Number(pid));
       if (bytes != null && bytes > 0) this._pidRamPeak[pid] = Math.max(this._pidRamPeak[pid] || 0, bytes);
+    }));
+  }
+
+  _readRss(pid) {
+    try {
+      return Promise.resolve(this._rss.rssBytes(pid)).catch(() => null);
+    } catch (_) {
+      return Promise.resolve(null);
     }
   }
 

@@ -19,11 +19,12 @@ class LoginCheck {
   static STATUS_OK = 'ok';
   static STATUS_SIGNED_OUT = 'signed_out';
 
-  constructor({ browser, onSiteStatus = () => {}, showSiteTab = () => {}, notice = new SignedOutNotice(), logger = console }) {
+  constructor({ browser, onSiteStatus = () => {}, showSiteTab = () => {}, notice = new SignedOutNotice(), tabFlag = null, logger = console }) {
     this._browser = browser;
     this._onSiteStatus = onSiteStatus;
     this._showSiteTab = showSiteTab;
     this._notice = notice;
+    this._tabFlag = tabFlag;
     this._logger = logger;
     this._reported = new Map();
   }
@@ -32,11 +33,13 @@ class LoginCheck {
     const url = await this._url(tabId);
     const reason = (await this._signedOutReason(site, tabId, url));
     if (!reason) return url;
+    if (this._tabFlag) this._tabFlag.signedOut(site, reason);
     this._signedOut(site, reason);
     throw RunFault.make(Faults.NEEDS_LOGIN, `${site.name || site.id} needs a sign-in: ${reason}`, { detail: { url } });
   }
 
   markOk(site) {
+    if (this._tabFlag) this._tabFlag.signedIn(site);
     const last = this._reported.get(site.id);
     if (site.status === LoginCheck.STATUS_OK && last !== LoginCheck.STATUS_SIGNED_OUT) return;
     if (last === LoginCheck.STATUS_OK) return;

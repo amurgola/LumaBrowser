@@ -11,3 +11,8 @@ The LLM split editor panel: boundary slider, overflow target and Apply / Cancel.
 ## Globals
 
 None.
+
+## Shared look (2026-11-29)
+
+The editor is a `.card` with a `.card-title` ("Split LLM: N GB total"); the overflow targets are a `.luma-segmented`
+control (selected `.active`), and Apply / Cancel are `.luma-btn` (Apply primary).

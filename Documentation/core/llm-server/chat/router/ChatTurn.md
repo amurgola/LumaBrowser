@@ -22,3 +22,13 @@ A mode's `buildTurn` can take a while (a roleplay turn waits, up to a minute and
 The plain path dispatches through [EmptyReplyRetry](EmptyReplyRetry.md): a reply that comes back with no visible text (a model that answered inside its reasoning and stopped) is asked for again, up to twice, as the agentic path already does. The agentic dispatch also gets `userText`, the user's own words, so the bridge's tool-group heuristics do not read what a mode wrote around them.
 
 The supersede keeps the warm server and its KV cache: a healthy llama-server frees its slot on disconnect, and a wedged slot is the explicit Stop's job. Per-turn state lives on a per-turn object, since a second turn can start while the first awaits compaction.
+
+## Title after the first exchange
+
+Deps also take `titles` ([ConversationAutoTitle](ConversationAutoTitle.md) or
+null). The turn reads the conversation's title right after opening it
+(`titleAtStart`) and hands `{ conversationId, titleAtStart }` to
+`titles.afterTurn` from its [TurnStream](TurnStream.md)'s `onCompleted`, so the
+AI title is decided in the main process for every turn that completes,
+whoever sent it. `args.autoTitle === false` skips it (the placement test,
+whose turns are timed).

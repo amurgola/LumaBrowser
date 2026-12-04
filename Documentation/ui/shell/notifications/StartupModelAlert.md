@@ -6,14 +6,15 @@ Shortly after the window starts, asks main which saved model choices can no
 longer be used (the [Preflight](../../../core/llm-server/Preflight.md) issues
 marked `selection`: a default chat, helper, image, editor, video or music model
 that is gone, or an extension slot bound to a model nothing offers any more) and
-puts each in the [NotificationLog](NotificationLog.md) with a "Choose a model"
+puts each in the [NotificationDock](NotificationDock.md) (never opening it: the
+dock's count goes up and its button says the entry needs attention) with a "Choose a model"
 button that takes the user to the control where that choice is made, by the
 search palette's reveal (`core.palette.reveal`: the page opens, any fold around
 the control opens, and the control is highlighted).
 
 ## Methods
 
-- `new StartupModelAlert({ log, reveal, ipc })`: `log` is the NotificationLog,
+- `new StartupModelAlert({ log, reveal, ipc })`: `log` is the NotificationDock,
   `reveal` the [SettingsReveal](../settings/SettingsReveal.md), `ipc` is `window.ipcBridge`.
 - `install()`: runs `check()` after `DELAY_MS` (5 s, long enough for the
   extensions to register their slots); does nothing without `ipc.invoke`.

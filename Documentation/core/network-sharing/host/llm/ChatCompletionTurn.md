@@ -48,6 +48,10 @@ usage chunk, the finish chunk (`summary.finishReason` or `stop`) and `[DONE]`,
 or the `chat.completion` JSON; cancel and mid-stream error finish with `stop`
 and `[DONE]`; a cancelled non-stream turn answers the partial content.
 
+## Seams for subclasses
+
+`_agentExtras()` returns more `proxyAgent` options ({} here). [HostConversationTurn](../conversations/HostConversationTurn.md) adds `hostConversation` through it.
+
 ## Changes (2026-11-09, response_format)
 
 A client's `response_format` object rides the proxy extra as `responseFormat` (`_withResponseFormat`), so a shared clerk decodes a mode's schema under the grammar as a local side call does.

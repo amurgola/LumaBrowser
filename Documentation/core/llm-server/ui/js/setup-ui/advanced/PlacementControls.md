@@ -14,3 +14,8 @@ The control row: save the layout with auto-start and auto-stop, start or stop ev
 ## Globals
 
 None.
+
+## Shared look (2026-11-29)
+
+The row is `.luma-btn` buttons (Save layout is the view's one primary), `.luma-check` labels and a `.luma-field-input`
+for the auto-stop minutes.

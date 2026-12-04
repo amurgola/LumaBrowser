@@ -13,12 +13,12 @@ export default class PlacementControls {
   render(body) {
     const model = this._view.model;
     const autoMin = Math.round((model.config.autoStopMs || 0) / PlacementControls.MS_PER_MINUTE);
-    const row = Dom.el('div', 'adv-controls',
-      '<button class="adv-btn primary" id="advSave">Save layout</button>'
-      + '<button class="adv-btn" id="advStart"' + (model.canApply ? '' : ' disabled title="Run a test render first"') + '>Start all</button>'
-      + '<button class="adv-btn" id="advStop">Stop all</button>'
-      + '<label class="adv-field"><input type="checkbox" id="advAutoStart"' + (model.config.autoStart ? ' checked' : '') + '> Auto-start on launch</label>'
-      + '<label class="adv-field">Auto-stop after <input type="number" id="advAutoStop" min="0" value="' + autoMin + '"> min idle (0 = never)</label>'
+    const row = Dom.el('div', 'adv-row adv-controls',
+      '<button type="button" class="luma-btn primary" id="advSave">Save layout</button>'
+      + '<button type="button" class="luma-btn" id="advStart"' + (model.canApply ? '' : ' disabled title="Run a test render first"') + '>Start all</button>'
+      + '<button type="button" class="luma-btn" id="advStop">Stop all</button>'
+      + '<label class="luma-check"><input type="checkbox" id="advAutoStart"' + (model.config.autoStart ? ' checked' : '') + '> Auto-start on launch</label>'
+      + '<label class="luma-check">Auto-stop after <input type="number" class="luma-field-input" id="advAutoStop" min="0" value="' + autoMin + '"> min idle (0 = never)</label>'
       + '<span class="adv-status" id="advStatus"></span>');
     body.appendChild(row);
     row.querySelector('#advSave').addEventListener('click', () => this.save(row));

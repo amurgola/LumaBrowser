@@ -13,7 +13,9 @@ The tab layer's line to the chrome renderers: each tab's events go to the window
 - `broadcast(entry)`: sends `tab:state` with the serialized tab to its window.
 - `serialize(entry)`: `{ id, openerTabId, url, title, loading, silent, kind, pinned,
   keepAlive, hidden, canGoBack, canGoForward, zoomLevel, active, windowId, createdAt,
-  lastNavigatedAt, lastActivatedAt, historyLength, favicon, index, errorPage }`. `favicon` is the
+  lastNavigatedAt, lastActivatedAt, historyLength, favicon, index, errorPage, blockedPopups, signIn }`.
+  `signIn` is [SignInFlags](SignInFlags.md) `summary`: null, or `{ reason, reporters }` while a detector
+  reports the persisted tab signed out. `favicon` is the
   [FaviconCache](../FaviconCache.md) data URL for the host when cached, else the
   icon URL the page reported. `index` is the position in the full strip order.
 `active` is per window; `windowId` is the window the tab is drawn in.

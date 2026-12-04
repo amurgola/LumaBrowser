@@ -25,7 +25,7 @@ class AttachmentPdfText {
   static _documentOptions(filePath) {
     const raw = fs.readFileSync(filePath);
     const data = new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-    return { data, disableFontFace: true, useSystemFonts: true, verbosity: 0 };
+    return { data, disableFontFace: true, useSystemFonts: true, isEvalSupported: false, verbosity: 0 };
   }
 
   static async _pageTexts(doc) {

@@ -24,7 +24,8 @@ The retry policy every transfer step shares.
 ## Where it runs
 
 - [ResumableDownload](ResumableDownload.md): the probe.
-- [ParallelDownload](ParallelDownload.md): each chunk (`CHUNK_ATTEMPTS`, 4).
+- [ParallelDownload](ParallelDownload.md): each chunk (`CHUNK_ATTEMPTS`, 16:
+  about five minutes of backoff, so a dropped line is ridden out).
 - [SequentialDownload](SequentialDownload.md): the whole request-and-stream
   cycle, so a dropped connection resumes from the new offset after a backoff.
 - [HfHubClient](../../llm-server/models/HfHubClient.md)`.get` when asked

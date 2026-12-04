@@ -48,13 +48,17 @@ class ScheduledTaskActions {
     this._store.delete(task.id);
   }
 
-  deleteOwnedBy(conversationId) {
-    try {
-      if (!this._store) return;
-      const owned = this._store.listByConversation(conversationId);
-      for (const task of owned) this.deleteTask(task);
-      if (owned.length) this._changed({});
-    } catch (_) {}
+  deleteOwnedBy(conversationIds) {
+    if (!this._store) return;
+    let removed = 0;
+    for (const conversationId of conversationIds || []) {
+      try {
+        const owned = this._store.listByConversation(conversationId);
+        for (const task of owned) this.deleteTask(task);
+        removed += owned.length;
+      } catch (_) {}
+    }
+    if (removed) this._changed({});
   }
 
   _requireStore() {

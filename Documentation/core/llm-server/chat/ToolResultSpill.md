@@ -28,8 +28,9 @@ so the delete cascade is one `rmSync`.
 - `ToolResultSpill.createWriter({ conversationId, turnId, workspaceRoot })`
   returns a [SpillWriter](spill/SpillWriter.md) for one agent run.
 - `ToolResultSpill.deleteFor(conversationId, { workspaceRoot })` removes that
-  conversation's app-owned dir and, when given, its workspace dir. Does nothing
-  for an empty id.
+  conversation's app-owned dir and, when given, its workspace dir, through async
+  fs (a batch conversation delete never blocks on it); resolves once both are
+  gone and never rejects. Does nothing for an empty id.
 - `ToolResultSpill.wipeAll()` removes the whole app-owned tree.
 - `ToolResultSpill.appOwnedBase()`: the override, else
   `<appBaseDir>/tool-results` via [AppOwnedDir](AppOwnedDir.md) (`null` under jest).

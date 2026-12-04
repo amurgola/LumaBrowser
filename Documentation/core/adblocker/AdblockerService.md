@@ -40,4 +40,4 @@ unless those channels are removed first; `applyToSession` clears them each time.
 
 ## Per-site off switch
 
-`allowedSites()`, `isAllowedSite(host)` (a parent domain counts), `setSiteAllowed(host, allowed)` (`core.adblocker.allowedSites`). An allowed site gets two exception filters in the engine, `@@*$domain=<host>` (requests made by its pages) and `@@||<host>^$elemhide` (element hiding), added again after every engine build. `AdblockerService.exceptionsFor(host)`, `normalizeHost(host)`.
+`allowedSites()`, `isAllowedSite(host)` (a parent domain counts), `setSiteAllowed(host, allowed)` (`core.adblocker.allowedSites`). An allowed site gets three exception filters in the engine, `@@*$domain=<host>` (requests made by its pages), `@@||<host>^$elemhide` (element hiding) and `<host>#@#+js()` (the scriptlets injected into its pages, which the element hiding exception leaves running), added again after every engine build. Every engine built is passed through [ScriptletScope](ScriptletScope.md)`.install`, so scriptlets reach pages each in its own scope. `AdblockerService.exceptionsFor(host)`, `normalizeHost(host)`.

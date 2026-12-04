@@ -1,7 +1,7 @@
 const express = require('express');
 
 class HealthRoutes {
-  static CORE_ROUTES = ['/api/health', '/api/browser'];
+  static CORE_ROUTES = ['/api/health', '/api/browser', '/api/image'];
   static MCP_ROUTES = ['/api/mcp/tools', '/api/mcp/call'];
 
   static create(readState) {

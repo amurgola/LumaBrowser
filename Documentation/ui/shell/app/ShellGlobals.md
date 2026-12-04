@@ -10,4 +10,4 @@ Publishes the window globals other surfaces read by name (extension renderers, t
 
 ## Globals
 
-Writes `window.createNewTab`, `closeTab`, `addLogEntry`, `hideNotificationLog`, `updateWebhookStatus`, `handleNotification`, `registerTabMenuContributor`, `openSettings`, `closeSettings`, `gsMarkSaved`, `settingsToast`, `__rerunSetupWizard`, `__loadExtensionRenderers`, `browserRenderer`, `uiSlotManager`.
+Writes `window.createNewTab`, `closeTab`, `addLogEntry(message, type, opts)` (opts passed through to the [NotificationDock](../notifications/NotificationDock.md), so `{ action: { label, run } }` puts a button on the entry), `hideNotificationLog` (minimises the dock's list), `hideNotificationLog`, `updateWebhookStatus`, `handleNotification`, `registerTabMenuContributor`, `openSettings`, `closeSettings`, `gsMarkSaved`, `settingsToast`, `__rerunSetupWizard`, `__loadExtensionRenderers`, `browserRenderer`, `uiSlotManager`.

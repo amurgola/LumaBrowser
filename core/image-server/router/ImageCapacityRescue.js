@@ -5,7 +5,7 @@ class ImageCapacityRescue {
   static MARGIN_BYTES = ImageCapacityRescue.GIB;
   static LOG_LINES = 40;
   static SIGNATURE = /failed during (weight preparation|workspace preparation|workspace allocation|workspace capacity check|allocated capacity check|output cache allocation)|out of memory|cudaMalloc failed/i;
-  static BUDGET_ENTRY = /cuda\d+=([\d.]+)/gi;
+  static BUDGET_ENTRY = /[a-z]+\d+=([\d.]+)/gi;
 
   constructor({ getSettingsDb, log = () => {} }) {
     this._getSettingsDb = getSettingsDb;

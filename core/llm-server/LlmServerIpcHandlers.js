@@ -101,7 +101,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._registerWizard(llmServerService, s);
     LlmServerIpcHandlers._registerDownloads(s);
     LlmServerIpcHandlers._registerUiState(llmServerService);
-    return { router };
+    return { router, conversationDeletion: s.deletion };
   }
 
   static _services(svc, deps, router) {
@@ -306,6 +306,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('conv.create', (_e, data) => c.create(data));
     LlmServerIpcHandlers._handle('conv.rename', (_e, id, title) => c.rename(id, title));
     LlmServerIpcHandlers._handle('conv.delete', (_e, id) => deletion.delete(id));
+    LlmServerIpcHandlers._handle('conv.deleteMany', (_e, ids) => deletion.deleteMany(ids));
     LlmServerIpcHandlers._handle('chat.wipeAll', () => reset.wipe());
     LlmServerIpcHandlers._handle('conv.archive', (_e, id, archived) => c.archive(id, archived));
     LlmServerIpcHandlers._handle('conv.pin', (_e, id, pinned) => c.pin(id, pinned));
@@ -319,6 +320,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('conv.clearMessages', (_e, id) => c.clearMessages(id));
     LlmServerIpcHandlers._handle('conv.search', (_e, q, opts) => c.search(q, opts));
     LlmServerIpcHandlers._handle('conv.autotitle', (_e, id) => router.generateTitle(id));
+    LlmServerBroadcast.relayConversationChanges(router && router.chatStore);
     LlmServerIpcHandlers._handle('conv.setTools', (_e, id, enabled) => c.setTools(id, enabled));
     LlmServerIpcHandlers._handle('conv.setDisabledTools', (_e, id, names) => c.setDisabledTools(id, names));
     LlmServerIpcHandlers._handle('conv.setChoices', (_e, id, enabled) => c.setChoices(id, enabled));

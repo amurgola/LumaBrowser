@@ -1,7 +1,6 @@
 .watcher-list,
 .settings-content,
-.ai-chat-messages,
-.notification-log {
+.ai-chat-messages {
     scrollbar-color: var(--border-strong) transparent;
 }
 
@@ -71,7 +70,7 @@
 }
 #extensionBottomBar {
     position: fixed;
-    bottom: 0;
+    bottom: var(--notif-dock-height, 0px);
     left: 0;
     right: 0;
     z-index: 50;

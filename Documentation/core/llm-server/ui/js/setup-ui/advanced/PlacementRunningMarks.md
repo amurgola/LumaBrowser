@@ -24,3 +24,8 @@ do not follow a model that loads while the canvas is left open. Marks are hidden
 ## Globals
 
 None.
+
+## No dot (2026-11-29)
+
+A mark is its label and the words "running here" / "loading here" (", partly in RAM" when offloaded) in a dashed
+outline; the colored dot in front of them was dropped, since the words already carry the state.

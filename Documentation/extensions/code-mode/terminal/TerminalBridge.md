@@ -9,7 +9,9 @@ CLI is the fourth consumer of the chat router's event stream.
 ## Methods
 
 - `new TerminalBridge({ getRouter, getAgentManager, getHandshake, getLlmServer, fsOps, WebSocketServer, runGit })`:
-  a `noServer` WebSocket server with `maxPayload` 4 MB (images ride base64);
+  a `noServer` WebSocket server with `maxPayload` 32 MiB (`MAX_FRAME_BYTES`;
+  images ride base64, so that is a file of about 24 MB, and a larger frame
+  closes the connection);
   `fsOps` defaults to a container-routed fs, `runGit` to [GitLog](GitLog.md)`.run`.
 - `available` (getter): whether `ws` loaded.
 - `stats()` -> `{ sessions }`.

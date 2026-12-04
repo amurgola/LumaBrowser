@@ -28,7 +28,7 @@ class ProxyTurns {
 
   agent({ modelRef, messages, temperature, hooks, images = [], priorArtifacts = [], allowedTools = null, extra = null,
     modeSystemPrompt = null, kbScope = null, clientConversationId = null, plan = null, mediaModels = null, choicesOn = false,
-    voiceOn = false }) {
+    voiceOn = false, hostConversation = null }) {
     const ref = this.resolveRef(modelRef);
     return this.wrapHandle(ref, this._guest.run({
       modelRef: ref,
@@ -48,6 +48,7 @@ class ProxyTurns {
       choicesOn,
       voiceOn,
       modelBudget: this._modelBudget(ref),
+      hostConversation,
     }));
   }
 

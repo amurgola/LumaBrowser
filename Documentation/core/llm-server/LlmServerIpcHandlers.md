@@ -14,7 +14,8 @@ IPC controller for the LLM server and the chat (`core.llmServer.*`, plus
   `global.__lumaChatRouter`), wires [LlmServerBroadcast](ipc/LlmServerBroadcast.md)
   and [LlmAvailability](ipc/LlmAvailability.md) to the supervisor, registers the
   185 channels below on `ipcMain` (183 without `deps.artifactDataStore`) and
-  returns `{ router }`.
+  returns `{ router, conversationDeletion }` (the cascading [ConversationDeletion](ipc/ConversationDeletion.md),
+  which CoreIpcRegistrar hands to Network Sharing's conversation mirror).
 - `deps` is what main.js passes, wrapped in [LlmIpcDeps](ipc/LlmIpcDeps.md):
   `db`, `getAgentDeps`, `artifactDataStore`, `artifactTaskStore`,
   `scheduledTaskStore`, `scheduledTaskScheduler`, `emitSchedTasksEvent`,
@@ -65,13 +66,15 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `chat`, `chatAbort` | [QuickChat](ipc/QuickChat.md) (`chatAbort` also aborts the router) |
 | `chat2` | [ChatTurnRequest](ipc/ChatTurnRequest.md) |
 | `chat.complete`, `chat.completeStream`, `chat.completeAbort` | [SideCompletions](ipc/SideCompletions.md) |
-| `chat.takeoverRespond`, `chat.approvalRespond`, `listModels`, `chat.previewSystemPrompt`, `conv.autotitle`, `chat.agentTools`, `chat.setGlobalToolEnabled` | the router (`listModels` first awaits the service's `freshInstalledChatModels()`; a failed scan lists the last known) |
+| `chat.takeoverRespond`, `chat.approvalRespond`, `listModels`, `chat.previewSystemPrompt`, `conv.autotitle`, `chat.agentTools`, `chat.setGlobalToolEnabled` | the router (`listModels` first awaits the service's `freshInstalledChatModels()`; a failed scan lists the last known; `conv.autotitle` joins the title job the finished turn already started) |
+
+`_registerConversations` also wires `LlmServerBroadcast.relayConversationChanges(router.chatStore)`: every ChatStore write is pushed, gathered, on `core.llmServer.conv.changed` (a push channel, not an invoke).
 | `modelSettings.get(ref)`, `modelSettings.setModel(ref, payload)`, `modelSettings.saveProfile(input)`, `modelSettings.deleteProfile(id)` | the service's [ModelSettings](service/ModelSettings.md): `{ view }`, `{ view }`, `{ profile }`, `{ deleted }` (the Tune panel) |
 | `core.debug.getLogs` | [DebugLogsView](ipc/DebugLogsView.md) |
 | `schedTasks.*` | [ScheduledTaskActions](ipc/ScheduledTaskActions.md) |
 | `triggers.*` | [TriggerActions](ipc/TriggerActions.md) ([TriggerDetails](ipc/TriggerDetails.md) for `get`) |
-| `conv.*` except delete, export, autotitle and artifacts | [ConversationActions](ipc/ConversationActions.md) |
-| `conv.delete` | [ConversationDeletion](ipc/ConversationDeletion.md) |
+| `conv.*` except delete, deleteMany, export, autotitle and artifacts | [ConversationActions](ipc/ConversationActions.md) |
+| `conv.delete`, `conv.deleteMany(ids)` (`{ deleted, failed }`, the sidebar's "Delete group" in one call) | [ConversationDeletion](ipc/ConversationDeletion.md) |
 | `conv.export` | [ConversationExporter](ipc/ConversationExporter.md) |
 | `chat.wipeAll` | [ChatDataReset](ipc/ChatDataReset.md) |
 | `chat.listModes` | `ChatModeRegistry.shared.list()`; registering it also wires `LlmServerBroadcast.relayModes`, so a mode added or removed later reaches every page as a `modes-changed` server event |

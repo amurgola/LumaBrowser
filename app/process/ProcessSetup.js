@@ -1,5 +1,7 @@
+const path = require('path');
 const CrashTracer = require('../../core/diagnostics/CrashTracer');
 const DebugLog = require('../../core/DebugLog');
+const MainThreadStallGuard = require('../../core/diagnostics/MainThreadStallGuard');
 const ChromeIdentity = require('../../core/browser/ChromeIdentity');
 const UnhandledRejectionTap = require('./UnhandledRejectionTap');
 const ExtensionLoadWarnings = require('../../core/chrome-extensions/ExtensionLoadWarnings');
@@ -10,10 +12,11 @@ class ProcessSetup {
   static SWITCHES = [['enable-features', 'UseSkiaRenderer,SpareRendererForSitePerProcess'], ['force-color-profile', 'srgb'], ['disable-features', 'CalculateNativeWinOcclusion']];
   static LINUX_SWITCHES = [['enable-transparent-visuals']];
 
-  constructor(ctx, { crashTracer = CrashTracer, debugLog = DebugLog, log = console } = {}) {
+  constructor(ctx, { crashTracer = CrashTracer, debugLog = DebugLog, createStallGuard = ProcessSetup._createStallGuard, log = console } = {}) {
     this._ctx = ctx;
     this._crashTracer = crashTracer;
     this._debugLog = debugLog;
+    this._createStallGuard = createStallGuard;
     this._log = log;
   }
 
@@ -22,6 +25,7 @@ class ProcessSetup {
     this._crashTracer.install();
     if (!this._takeInstanceLock()) return false;
     if (this._ctx.isDev) this._installDevConsoleBuffer();
+    if (this._ctx.isDev) this._installStallGuard();
     UnhandledRejectionTap.install(this._ctx.proc, this._log);
     ExtensionLoadWarnings.install(this._ctx.proc);
     this._ctx.app.userAgentFallback = ChromeIdentity.USER_AGENT;
@@ -31,7 +35,8 @@ class ProcessSetup {
   }
 
   _isolateDataDir() {
-    const override = this._ctx.env.LUMA_DATA_DIR;
+    const given = this._ctx.env.LUMA_DATA_DIR;
+    const override = given && !path.isAbsolute(given) ? path.resolve(given) : given;
     if (override) this._ctx.app.setPath('userData', override);
     this._ctx.dataDir = override || this._ctx.app.getPath('userData');
   }
@@ -77,6 +82,14 @@ class ProcessSetup {
 
   _installDevConsoleBuffer() {
     try { this._debugLog.install(); } catch (_) {}
+  }
+
+  _installStallGuard() {
+    try { this._ctx.stallGuard = this._createStallGuard(this._ctx, this._log).start(); } catch (err) { this._log.warn('[main] stall guard failed:', err.message); }
+  }
+
+  static _createStallGuard(ctx, log) {
+    return new MainThreadStallGuard({ ipcMain: ctx.electron && ctx.electron.ipcMain, log });
   }
 
   _appendSwitches() {

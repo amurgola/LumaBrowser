@@ -9,9 +9,11 @@ The one `onBeforeSendHeaders` listener each session gets.
 - `new InternalBearerInjector({ apiSecurity, port })`; `port` is the gateway port
   at boot.
 - `attach(session)` installs the listener once per session (false when already
-  hooked or no session).
-- `headersFor(details)`: [ClientHintHeaders](../../core/browser/identity/ClientHintHeaders.md)`.rewrite`
-  on every request. A request to `http://127.0.0.1:<port>/` with API keys
+  hooked or no session), plus an `onResponseStarted` listener that feeds every
+  response to [AcceptChStore](../../core/browser/identity/AcceptChStore.md)`.recordResponse`
+  (the adblocker owns `onHeadersReceived`).
+- `headersFor(details)`: [ClientHintHeaders](../../core/browser/identity/ClientHintHeaders.md)`.rewrite(headers, details)`
+  on every request, so the hints a site asked for with Accept-CH go out. A request to `http://127.0.0.1:<port>/` with API keys
   required and no `Authorization` header gets `Authorization: Bearer
   <apiSecurity.internalToken()>` when it is one of ours:
   - a tab opening a gateway page (`resourceType` `mainFrame`), or

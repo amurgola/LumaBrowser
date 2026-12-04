@@ -7,26 +7,40 @@ class TitleGenerator {
   static TEMPERATURE = 0.3;
   static EXCERPT_CHARS = 600;
 
-  constructor({ chatStore, models, dispatch }) {
+  constructor({ chatStore, chooseModel, dispatch }) {
     this._store = chatStore;
-    this._models = models;
+    this._chooseModel = chooseModel;
     this._collected = new CollectedCompletion(dispatch);
   }
 
   async generate(conversationId) {
     const conv = this._store.getConversation(conversationId);
     if (!conv || TitleGenerator._modeNamedItself(conv)) return { success: false };
-    const exchange = this._firstExchange(conversationId);
+    return this.retitle(conv);
+  }
+
+  async retitle(conv) {
+    const exchange = this._firstExchange(conv.id);
     if (!exchange) return { success: false };
-    const modelRef = conv.modelRef || this._models.list().defaultRef || null;
+    const modelRef = this._chooseModel(conv);
     if (!modelRef) return { success: false };
     try {
-      const title = ConversationTitle.clean(await this._ask(modelRef, conversationId, exchange));
-      if (!title) return { success: false };
-      this._store.renameConversation(conversationId, title);
+      const subject = ConversationTitle.clean(await this._ask(modelRef, conv.id, exchange));
+      if (!subject) return { success: false };
+      const title = ConversationTitle.forAgent(subject, this._agentName(conv.id));
+      this._store.renameConversation(conv.id, title);
       return { success: true, title };
     } catch (_) {
       return { success: false };
+    }
+  }
+
+  _agentName(conversationId) {
+    try {
+      const data = (this._store.getMeta(conversationId) || {}).data || {};
+      return typeof data.agentName === 'string' ? data.agentName.trim() : '';
+    } catch (_) {
+      return '';
     }
   }
 

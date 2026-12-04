@@ -20,6 +20,12 @@ export default class LandingView {
     if (!this._override()) this._fillStarts(wrap);
   }
 
+  refreshStarts() {
+    const wrap = this._ctx.els.scroll.querySelector('.cm-landing');
+    if (wrap && !this._override()) return this._fillStarts(wrap);
+    return Promise.resolve();
+  }
+
   async _fillStarts(wrap) {
     const ctx = this._ctx;
     const [tabs, persona] = await Promise.all([

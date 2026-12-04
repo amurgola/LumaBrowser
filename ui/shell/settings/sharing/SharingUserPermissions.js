@@ -14,6 +14,7 @@ export default class SharingUserPermissions {
     shareVoice: 'Voice',
     shareNotifications: 'Notifications',
     shareDashboard: 'Dashboard and settings',
+    shareConversations: 'Conversations',
   };
   static LISTS = [
     { field: 'llms', label: 'Chat models', empty: 'No chat models to choose from.' },

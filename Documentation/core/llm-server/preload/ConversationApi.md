@@ -16,6 +16,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `conv.create(data)` | invoke `core.llmServer.conv.create` |
 | `conv.rename(id, title)` | invoke `core.llmServer.conv.rename` |
 | `conv.delete(id)` | invoke `core.llmServer.conv.delete` |
+| `conv.deleteMany(ids)` | invoke `core.llmServer.conv.deleteMany`; `{ success, deleted, failed }` |
 | `conv.archive(id, archived)` | invoke `core.llmServer.conv.archive` |
 | `conv.pin(id, pinned)` | invoke `core.llmServer.conv.pin` |
 | `conv.messages(conversationId)` | invoke `core.llmServer.conv.messages` |
@@ -27,6 +28,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `conv.search(q, opts)` | invoke `core.llmServer.conv.search` |
 | `conv.wipeAll()` | invoke `core.llmServer.chat.wipeAll` |
 | `conv.autotitle(id)` | invoke `core.llmServer.conv.autotitle` |
+| `conv.onChanged(cb)` | subscribe `core.llmServer.conv.changed`: `{ conversationIds, listChanged }` whenever anyone wrote conversations ([ConversationChangeRelay](../ipc/ConversationChangeRelay.md)) |
 | `conv.setTools(id, enabled)` | invoke `core.llmServer.conv.setTools` |
 | `conv.setDisabledTools(id, names)` | invoke `core.llmServer.conv.setDisabledTools` |
 | `conv.setChoices(id, enabled)` | invoke `core.llmServer.conv.setChoices` |

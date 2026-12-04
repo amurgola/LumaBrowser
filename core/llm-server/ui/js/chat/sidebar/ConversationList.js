@@ -6,11 +6,16 @@ import ConversationGroups from './ConversationGroups.js';
 
 export default class ConversationList {
   static SHOW_BACKGROUND_KEY = 'luma.chat.showBackgroundConversations';
+  static LOCAL_ONLY_TAG = 'This device';
 
   constructor(ctx) {
     this._ctx = ctx;
     this._source = [];
     this._shownGroups = new Map();
+    this._searchTerm = '';
+    this._remoteReload = false;
+    this._remoteAgain = false;
+    this._pendingDeletes = new Set();
     ctx.state.showBackground = ConversationList._storedShowBackground();
   }
 
@@ -30,7 +35,7 @@ export default class ConversationList {
   }
 
   render(list) {
-    this._source = list || [];
+    this._source = (list || []).filter((c) => !this._pendingDeletes.has(c.id));
     this._ctx.artsSidebar.applyMode();
     this.rebuild();
   }
@@ -60,6 +65,7 @@ export default class ConversationList {
 
   async search(q) {
     const term = (q || '').trim();
+    this._searchTerm = term;
     if (!term) { this.render(this._ctx.state.conversations); return; }
     try {
       const r = await this._ctx.api.conv.search(term, { includeBackground: this._ctx.state.showBackground });
@@ -67,6 +73,29 @@ export default class ConversationList {
     } catch (_) {
       this.render([]);
     }
+  }
+
+  async applyRemoteChange(change) {
+    if (change && change.listChanged === false) return;
+    if (this._remoteReload) { this._remoteAgain = true; return; }
+    this._remoteReload = true;
+    try {
+      do {
+        this._remoteAgain = false;
+        await this._reloadInPlace();
+      } while (this._remoteAgain);
+    } finally {
+      this._remoteReload = false;
+    }
+  }
+
+  async _reloadInPlace() {
+    const { state } = this._ctx;
+    await this._loadConversations();
+    if (state.sideMode === 'artifacts' || state.sideMode === 'all-artifacts') { this._applyBackgroundToggle(); return; }
+    if (state.searchOn && this._searchTerm) await this.search(this._searchTerm);
+    else this.render(state.conversations);
+    this._ctx.main.syncActiveTitle();
   }
 
   async toggleBackground() {
@@ -83,20 +112,60 @@ export default class ConversationList {
   }
 
   async deleteGroup(label) {
-    if (!label) return;
+    const ids = this._groupIds(label);
+    if (!ids.length || !(await this._confirmGroupDelete(label, ids.length))) return;
+    ids.forEach((id) => this._pendingDeletes.add(id));
+    this._dropRows(ids);
+    let failed = [];
+    try {
+      failed = await this._deleteOnHost(ids);
+    } finally {
+      ids.forEach((id) => this._pendingDeletes.delete(id));
+    }
+    await this.refresh();
+    await this._ctx.landing.refreshStarts();
+    if (failed.length) await this._reportFailures(failed.length);
+  }
+
+  _groupIds(label) {
+    if (!label) return [];
     const shown = this._shownGroups.get(label) || [];
-    const items = this._source.filter((c) => shown.includes(c.id));
-    if (!items.length) return;
-    const n = items.length;
-    const ok = await ChatModals.confirm(this._ctx.root,
+    return this._source.filter((c) => shown.includes(c.id)).map((c) => c.id);
+  }
+
+  _confirmGroupDelete(label, n) {
+    return ChatModals.confirm(this._ctx.root,
       'Delete ' + n + ' conversation' + (n === 1 ? '' : 's') + ' in "' + label + '"? This cannot be undone.',
       { danger: true, confirmLabel: 'Delete' });
-    if (!ok) return;
-    const ids = items.map((c) => c.id);
-    const wasActive = ids.includes(this._ctx.state.activeId);
-    await Promise.all(ids.map((id) => this._ctx.api.conv.delete(id).catch(() => null)));
-    if (wasActive) { this._ctx.state.activeId = null; this._ctx.landing.render(); }
-    await this.refresh();
+  }
+
+  _dropRows(ids) {
+    const gone = new Set(ids);
+    const { state } = this._ctx;
+    state.conversations = (state.conversations || []).filter((c) => !gone.has(c.id));
+    if (gone.has(state.activeId)) { state.activeId = null; this._ctx.landing.render(); }
+    this.render(this._source);
+  }
+
+  async _deleteOnHost(ids) {
+    const conv = this._ctx.api.conv;
+    if (typeof conv.deleteMany !== 'function') return ConversationList._deleteEach(conv, ids);
+    try {
+      const reply = await conv.deleteMany(ids);
+      return reply && reply.success ? (reply.failed || []) : ids;
+    } catch (_) {
+      return ids;
+    }
+  }
+
+  static async _deleteEach(conv, ids) {
+    const done = await Promise.all(ids.map((id) => conv.delete(id).then((r) => !!(r && r.success), () => false)));
+    return ids.filter((_, i) => !done[i]);
+  }
+
+  _reportFailures(n) {
+    return ChatModals.alert(this._ctx.root,
+      n + ' conversation' + (n === 1 ? '' : 's') + ' could not be deleted and ' + (n === 1 ? 'is' : 'are') + ' still in the list.');
   }
 
   modeTag(mode) {
@@ -202,7 +271,7 @@ export default class ConversationList {
 
   _row(c, extra) {
     return {
-      id: c.id, title: c.title, pinned: !!c.pinned, badge: '', tag: this.modeTag(c.mode),
+      id: c.id, title: c.title, pinned: !!c.pinned, badge: '', tag: c.localOnly ? ConversationList.LOCAL_ONLY_TAG : this.modeTag(c.mode),
       active: c.id === this._ctx.state.activeId,
       ...extra,
     };

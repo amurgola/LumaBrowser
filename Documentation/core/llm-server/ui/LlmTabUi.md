@@ -42,7 +42,7 @@ by these paths (the Dashboard links `base.css`, `luma-components.css` and
 |---|---|
 | `base.css` | design tokens, page shell, scrollbars |
 | `luma-components.css` | the `.luma-*` component library (every surface) |
-| `setup.css` | Setup cards, runtimes, models, wizard, model search, Advanced |
+| `setup.css` | Setup cards, runtimes, models, wizard, model search, Advanced (all of the Advanced view's rules, which `AdvancedStyles.js` used to inject) |
 | `chat.css` | the chat surface (`cm-` prefix) |
 | `code-editor.css` | the Code surface |
 | `live-module.css` | the live-module card, shared with the Dashboard and PWA |

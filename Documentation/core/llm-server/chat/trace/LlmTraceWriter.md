@@ -17,8 +17,9 @@ without ever blocking a turn.
 - `append(conversationId, record)`: serialise with
   [LlmTraceRecord](LlmTraceRecord.md), then async mkdir, stat, rotate if past
   `ROTATE_BYTES` (50 MB), append. Never throws.
-- `deleteFor(conversationId)`: remove `<id>.jsonl` and `<id>.1.jsonl`; does
-  nothing for an empty id, so the side file survives.
+- `deleteFor(conversationId)`: remove `<id>.jsonl` and `<id>.1.jsonl` through
+  async fs; resolves once both are gone, never rejects. Does nothing for an
+  empty id, so the side file survives.
 - `wipeAll()`: remove the directory.
 - `POINTER_FILE`: `~/.lumabrowser/traces.json`, `{ dir }`, written once per
   process on first append so `luma trace` can find the files.

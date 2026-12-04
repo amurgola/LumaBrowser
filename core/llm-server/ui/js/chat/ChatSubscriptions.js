@@ -24,6 +24,7 @@ export default class ChatSubscriptions {
     if (api.onSchedTasksEvent) api.onSchedTasksEvent((ev) => this._onTaskEvent(ev));
     if (api.onTriggersEvent) api.onTriggersEvent((ev) => this._onTriggerEvent(ev));
     if (api.onConvJobsEvent) api.onConvJobsEvent((ev) => this._onJobEvent(ev));
+    if (api.conv && api.conv.onChanged) api.conv.onChanged((change) => this._ctx.convList.applyRemoteChange(change).catch(() => {}));
     if (api.onServerEvent) this._unsubServer = api.onServerEvent((ev) => this._onServerEvent(ev));
     if (api.onServerState) {
       try { api.onServerState((st) => this._ctx.availability.applyServerState(st)); } catch (_) {}

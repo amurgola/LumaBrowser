@@ -55,6 +55,24 @@ Turbo, Z-Image Turbo, Chroma, SDXL and SD 1.5.
   model did not visibly alter are restored from the source, so repeated edits
   do not drift.
 
+## Images for outside agents
+
+Agents and scripts outside LumaBrowser can make and edit pictures with the
+same models and the same edit logic as the chat:
+
+- **MCP:** `image_generate`, `image_edit` and `image_models`. The picture
+  comes back in the reply with the model, size, seed and settings it was made
+  with.
+- **REST:** `POST /api/image/generate`, `POST /api/image/edit` and
+  `GET /api/image/models` on the API port (3000 by default), with the
+  picture as base64.
+- A picture to edit, a mask and reference pictures can be sent as base64 or
+  as the path of a PNG or JPEG file on this computer. Your settings for a
+  call (steps, guidance, sampler) beat the model's saved tune for that call.
+- One picture renders at a time, so a call waits for one in progress, and a
+  chat or Image Setup render started meanwhile stops it (the call says so).
+  Nothing is saved to disk: the caller keeps the picture.
+
 ## Media viewer
 
 Images and videos open in a viewer with zoom and pan, a filmstrip of the

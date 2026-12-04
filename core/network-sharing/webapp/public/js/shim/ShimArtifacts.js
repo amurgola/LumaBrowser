@@ -1,8 +1,9 @@
 export default class ShimArtifacts {
-  constructor({ api, store, win }) {
+  constructor({ api, store, win, ownership = null }) {
     this._api = api;
     this._store = store;
     this._win = win;
+    this._ownership = ownership;
   }
 
   surface() {
@@ -26,7 +27,10 @@ export default class ShimArtifacts {
   }
 
   async delete(id) {
+    const rec = await this._store.artifacts.get(id);
     await this._store.artifacts.delete(id);
+    if (rec && rec.conversationId) return { success: true };
+    if (this._ownership && await this._ownership.hostEnabled()) return this._api.conversations.invoke('artifact.delete', id);
     return { success: true };
   }
 

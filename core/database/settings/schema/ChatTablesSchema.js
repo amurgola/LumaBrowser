@@ -80,6 +80,9 @@ class ChatTablesSchema {
   static POST_MIGRATION_SQL = `
     CREATE INDEX IF NOT EXISTS idx_llm_artifacts_root
       ON llm_artifacts (root_id, version ASC);
+
+    CREATE INDEX IF NOT EXISTS idx_llm_messages_tree
+      ON llm_messages (conversation_id, parent_id, variant_active, created_at, id);
   `;
 }
 

@@ -66,6 +66,13 @@ class ArtifactDataStore extends EventEmitter {
     return removed;
   }
 
+  deleteForRoots(rootIds) {
+    const roots = (rootIds || []).filter(Boolean).map(String);
+    const removed = this._db.transaction(() => roots.filter((rootId) => this._deleteData.run(rootId).changes > 0))();
+    removed.forEach((rootId) => this.emit('change', { rootId, rev: 0, keys: [], data: {} }));
+    return removed;
+  }
+
   static _planMutation(ops) {
     const plan = { setObj: {}, removeKeys: [], touched: [] };
     const setError = ArtifactDataStore._planSets(ops.set, plan);

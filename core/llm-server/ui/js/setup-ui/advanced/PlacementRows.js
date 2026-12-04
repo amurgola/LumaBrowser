@@ -1,24 +1,33 @@
+import ChatIcons from '../../chat/ChatIcons.js';
 import Dom from '../../dom/Dom.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import Notice from '../../notice/Notice.js';
+import PlacementButtons from './PlacementButtons.js';
 import PlacementText from './PlacementText.js';
 
 export default class PlacementRows {
+  static GATE_OK = 'Measured footprints on file. This layout can be allocated.';
+  static GATE_TITLE = 'Run a test render before allocating';
+  static GATE_TEXT = 'Placed models need a measured VRAM and RAM footprint first. Test render is below the lanes.';
+
   constructor(view) {
     this._view = view;
   }
 
   gate() {
-    if (this._view.model.canApply) {
-      return Dom.el('div', 'adv-gate ok', 'Measured footprints on file. This layout can be allocated.');
-    }
-    return Dom.el('div', 'adv-gate warn',
-      'Run a test render before allocating. Placed models need a measured VRAM/RAM footprint first (see “Test render” below).');
+    const open = this._view.model.canApply;
+    const notice = open
+      ? Notice.render({ kind: 'ok', text: PlacementRows.GATE_OK })
+      : Notice.render({ kind: 'warn', title: PlacementRows.GATE_TITLE, text: PlacementRows.GATE_TEXT });
+    notice.classList.add('adv-gate');
+    notice.dataset.gate = open ? 'open' : 'closed';
+    return notice;
   }
 
   contextRow() {
     const ctx = this._view.model.context() || { enabled: false, location: 'vram' };
-    const row = Dom.el('div', 'adv-ctxrow',
-      '<label class="adv-field"><input type="checkbox" id="advCtxSplit"' + (ctx.enabled ? ' checked' : '')
+    const row = Dom.el('div', 'adv-row adv-ctxrow',
+      '<label class="luma-check"><input type="checkbox" id="advCtxSplit"' + (ctx.enabled ? ' checked' : '')
       + '> Split LLM context into its own item</label>'
       + '<span class="adv-lane-meta">Makes the LLM size context-agnostic (useful in singularities). Drop the context chip on System RAM to keep the KV cache off the GPU (--no-kv-offload), or on the LLM’s card to keep it in VRAM.</span>');
     row.querySelector('#advCtxSplit').addEventListener('change', (e) => this._view.setContextSplit(!!e.target.checked));
@@ -34,8 +43,8 @@ export default class PlacementRows {
   }
 
   _combineButton(freeCount) {
-    const row = Dom.el('div', 'adv-combine');
-    const btn = Dom.el('button', 'adv-mini', '＋ Combine GPUs into an ordered group');
+    const row = Dom.el('div', 'adv-row adv-combine');
+    const btn = PlacementButtons.small('Combine GPUs into an ordered group', '', ChatIcons.plus);
     btn.disabled = freeCount < 2;
     btn.title = freeCount < 2 ? 'Need 2 or more ungrouped GPUs' : 'Create an overflow group';
     btn.onclick = () => { this._view.model.combineOpen = true; this._view.render(); };
@@ -46,15 +55,14 @@ export default class PlacementRows {
 
   _combinePicker(free, freeRemote) {
     const esc = HtmlEscaper.escape;
-    const row = Dom.el('div', 'adv-combine', '<span class="adv-lane-meta">Pick 2+ GPUs (order = fill order; local cards fill before remote):</span>');
+    const row = Dom.el('div', 'adv-row adv-combine', '<span class="adv-lane-meta">Pick 2+ GPUs (order = fill order; local cards fill before remote):</span>');
     for (const d of free) {
-      row.appendChild(Dom.el('label', null, '<input type="checkbox" data-dev="' + d.index + '"> GPU ' + d.index + ' · ' + esc(PlacementText.shortName(d.name))));
+      row.appendChild(Dom.el('label', 'luma-check', '<input type="checkbox" data-dev="' + d.index + '"> GPU ' + d.index + ' · ' + esc(PlacementText.shortName(d.name))));
     }
     for (const d of freeRemote) {
-      row.appendChild(Dom.el('label', null, '<input type="checkbox" data-ref="' + esc(d.ref) + '"> '
+      row.appendChild(Dom.el('label', 'luma-check', '<input type="checkbox" data-ref="' + esc(d.ref) + '"> '
         + esc(d.peerName || 'Peer') + ' GPU ' + d.index + ' · ' + esc(PlacementText.shortName(d.name || ''))
-        + ' <span class="adv-remote-badge' + (d.online === false ? ' off' : '') + '">'
-        + (d.online === false ? 'offline' : 'remote') + '</span>'));
+        + ' ' + PlacementText.remoteTag(d)));
     }
     row.appendChild(this._createButton(row));
     row.appendChild(this._cancelButton());
@@ -62,7 +70,7 @@ export default class PlacementRows {
   }
 
   _createButton(row) {
-    const create = Dom.el('button', 'adv-mini', 'Create group');
+    const create = PlacementButtons.small('Create group');
     create.onclick = () => {
       const picked = Array.from(row.querySelectorAll('input[data-dev]:checked')).map((c) => Number(c.dataset.dev));
       const pickedRemote = Array.from(row.querySelectorAll('input[data-ref]:checked')).map((c) => c.dataset.ref);
@@ -73,7 +81,7 @@ export default class PlacementRows {
   }
 
   _cancelButton() {
-    const cancel = Dom.el('button', 'adv-mini', 'Cancel');
+    const cancel = PlacementButtons.small('Cancel', 'ghost');
     cancel.onclick = () => { this._view.model.combineOpen = false; this._view.render(); };
     return cancel;
   }

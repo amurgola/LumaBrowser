@@ -11,3 +11,8 @@ Text helpers of the placement canvas.
 ## Globals
 
 None.
+
+## Tags (2026-11-29)
+
+- `tag(text, problem?)`: an escaped `.luma-tag`, or `.luma-badge.bad` for a problem the user acts on.
+- `remoteTag(device)`: "remote", or the problem tag "offline" when `device.online === false`.

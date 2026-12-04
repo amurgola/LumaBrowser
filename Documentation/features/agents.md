@@ -39,6 +39,16 @@ Named sub-agents with their own prompt, tools, model and knowledge, callable
 from chat, the API or MCP. Chat can hand a task to Code, Game or any of your
 agents as a nested sub-conversation.
 
+- Every conversation gets a short AI title after its first answer, wherever it
+  started: Chat with agent, a terminal or IDE session, a sub-conversation, a
+  prompt sent from another app. An agent's conversations keep its name in
+  front ("Researcher: Mortgage rate comparison"). The title is written by the
+  helper model when it is on, else by the conversation's model only while it
+  is already loaded; nothing is started just for a title.
+- The chat sidebar and the side panel's history follow conversations created,
+  renamed or deleted anywhere (a terminal session, an agent, another window),
+  including the "Show N background conversations" count, without reloading.
+
 ## Code mode
 
 A coding agent that also powers the `luma` CLI (see
@@ -99,7 +109,8 @@ from **Settings > Editors & agents**, or add the line by hand. Until then the
 client reports that LumaBrowser needs a key.
 
 The server starts LumaBrowser if it is not running. Tools cover browsing, tabs,
-page reading and extraction, agents, timed tasks, page monitors, and any MCP
+page reading and extraction, image generation and editing (`image_generate`,
+`image_edit`, `image_models`), agents, timed tasks, page monitors, and any MCP
 servers you have connected to LumaBrowser.
 
 ### Agent Client Protocol

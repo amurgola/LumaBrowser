@@ -20,7 +20,7 @@ existing site. A conversation started from the sidebar has no data: the turn is 
 - `new SiteApiBuilderMode({ service, browser, getChatStore, logger, workTabs? })`: `service` is the
   SiteApiService; `browser` is `context.browser` or null; `getChatStore` is late-bound (the router boots after
   the extension).
-- `descriptor()`: `{ id, label, icon, description, requirements: ['llm'], launcher: 'sidebar', agent: true, buildTurn, onConversationDeleted }`.
+- `descriptor()`: `{ id, label, icon, description, requirements: ['llm'], launcher: 'sidebar', agent: true, keepsTitle: true, buildTurn, onConversationDeleted }`. `keepsTitle` keeps the site name the launcher and `BuilderTools` give the chat from being replaced by the AI title after the first exchange (an unbound chat still on "New chat" gets one).
 - `buildTurn({ meta, conversationId })`: resolves the site through [SiteBinding](SiteBinding.md) (creating the
   record once per partition + origin, then reusing it and pointing its `conversationId` here), ensures the work
   tab through [WorkTabs](WorkTabs.md), persists `siteId` and `workTabId` in the meta, and answers

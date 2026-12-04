@@ -11,3 +11,10 @@ Builds the drop lanes: local GPUs, ordered groups, remote peer GPUs (including u
 ## Globals
 
 None.
+
+## Shared look (2026-11-29)
+
+Buttons come from [PlacementButtons](PlacementButtons.md): "Add singularity" (plus icon), ghost "Ungroup" and
+"Remove", and icon-only "Fill earlier" / "Fill later" (chevrons, named by `aria-label`) in a group's order row
+instead of typed arrows. Remote, offline, unpaired and missing marks are [PlacementText](PlacementText.md) tags
+(`.luma-tag`, or `.luma-badge.bad` for a problem). A singularity head reads "One at a time, max N GB".

@@ -11,3 +11,7 @@ Builds the model chips (and the split-out context chip) and drops each where the
 ## Globals
 
 None.
+
+## State in words (2026-11-29)
+
+A chip no longer opens with a colored dot. `PlacementChips.stateHtml(server)` returns "loaded" (or "loaded, partly in RAM" in the warning color) for a live model and nothing for an idle one. The split button is a ghost [PlacementButtons](PlacementButtons.md) button reading "Split" / "Edit split" (still `.adv-cut`), not a scissors glyph.

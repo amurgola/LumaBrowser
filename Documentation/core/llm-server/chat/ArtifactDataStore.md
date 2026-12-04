@@ -24,6 +24,9 @@ Extends `EventEmitter`.
 - `deleteForRoot(id)`: drops the chain's data (its delete path); resolves
   leniently because the artifact rows may already be gone. True when a row
   was removed.
+- `deleteForRoots(rootIds)`: the conversation purge's batch form, by exact root
+  id in one transaction (resolving would read each chain's artifact row, image
+  blob included). Returns the roots that had data; one delete event each.
 - Event `'change'` with `{ rootId, rev, keys, data }` after every successful
   write, and `{ rootId, rev: 0, keys: [], data: {} }` after a delete, so
   `main.js` can broadcast to the LLM and Dashboard tabs.

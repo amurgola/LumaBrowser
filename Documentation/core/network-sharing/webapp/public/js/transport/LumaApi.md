@@ -28,3 +28,7 @@ of the desktop preload, on `fetch` against the host's same-origin, PIN-gated
 
 Reads `window.fetch`, `localStorage`, `document.cookie`, `navigator.userAgent`,
 `crypto` (through `win`). Published as `window.LumaAPI` by [WebApp](../web/WebApp.md).
+
+## Host conversations
+
+`conversations` is a [HostConversationCalls](HostConversationCalls.md); `readChat(res, opts)` reads a followed chat stream like `chat()`.

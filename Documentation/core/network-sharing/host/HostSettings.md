@@ -18,8 +18,8 @@ back to safe defaults; setters validate.
 - `getBindMode()` / `setBindMode(mode)`: `'any'` or `'lan'` (anything else).
 - `getShareFlags()`: `{ shareLocalLlm, shareRemoteLlms, shareImageGen,
   shareImageEdit, shareVideoGen, shareGpus, shareAgents, shareVoice,
-  shareNotifications, shareDashboard }`; all default true except `shareGpus`,
-  `shareNotifications` and `shareDashboard`; a stored null or undefined reads as the
+  shareNotifications, shareDashboard, shareConversations }`; all default true except `shareGpus`,
+  `shareNotifications`, `shareDashboard` and `shareConversations`; a stored null or undefined reads as the
   default. `shareVideoGen` (key `core.sharing.shareVideoGen`) gates
   `/sharing/video/generate` and the manifest's `image.video` slot.
   `setShareFlag(flag, value)` returns false for an unknown (or inherited) name.
@@ -42,4 +42,6 @@ unauthenticated. Agents default on but can be withheld, since they carry a
 persona, tool grants and a private knowledge base. Notifications
 (`core.sharing.shareNotifications`, the `/sharing/events` stream) and the Dashboard (`core.sharing.shareDashboard`,
 the Dashboard mirror, which also writes Hub settings and runs, pauses or deletes scheduled updates on the host) default off: they carry
-the host owner's own mail, chat and alerts, so they are meant to be allowed per user.
+the host owner's own mail, chat and alerts, so they are meant to be allowed per user. Conversations
+(`core.sharing.shareConversations`, the conversation mirror) defaults off for the same reason: it hands a device the
+host's own chat history to read, continue and change.

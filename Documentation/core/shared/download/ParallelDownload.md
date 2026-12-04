@@ -13,7 +13,7 @@ offsets into a preallocated `.partial`.
   total, chunkSize, parallel, headers, sleep`). Resolves `{ bytes: total, resumed }`
   or `{ canceled: true }`; throws `Download interrupted... (resume on retry)`
   (a retryable [DownloadError](DownloadError.md)) after a chunk fails
-  `CHUNK_ATTEMPTS` (4) times, the terminal error itself (`HF_ACCESS_DENIED`,
+  `CHUNK_ATTEMPTS` (16) times, the terminal error itself (`HF_ACCESS_DENIED`,
   `DOWNLOAD_NOT_FOUND`) after one try, a `DOWNLOAD_INTEGRITY` error from the
   verifier, or `Download failed...: cannot preallocate` when the sparse file
   cannot be sized.
@@ -30,7 +30,8 @@ offsets into a preallocated `.partial`.
 5. Run `min(parallel, pending)` workers; each pulls the next pending chunk with
    the job's headers, writes it positionally, and persists the meta after every
    completed chunk. A failed chunk backs off through [DownloadRetry](DownloadRetry.md)
-   before its retry; a terminal failure stops every worker.
+   before its retry and logs why (`console.warn`, with the attempt number and
+   the wait); a terminal failure stops every worker.
 6. Canceled -> `{ canceled: true }` (completed chunks stay in the meta);
    failure -> throw; otherwise verify (a mismatch deletes the partial and the
    chunk map), clear meta, fsync and rename ([DownloadPublish](DownloadPublish.md)),
@@ -44,3 +45,10 @@ is simply refetched on resume; only whole chunks are recorded. A short read is
 an error so a truncated chunk is never marked done. The sha256 of the finished
 file is streamed once by the verifier after the workers close the handle; it is
 never read back synchronously.
+
+`CHUNK_ATTEMPTS` is 16 because the backoff doubles from 0.5 s to the 30 s cap:
+sixteen attempts keep one chunk trying through about five minutes without a
+connection. With four attempts a chunk gave up after 3.5 s, so any outage longer
+than that ended a 100 GB transfer with "Download interrupted" and the user had
+to start it again by hand (2026-12-02; an 8 s outage against a local server
+failed at 4 s before the change, and a 60 s one completes after it).

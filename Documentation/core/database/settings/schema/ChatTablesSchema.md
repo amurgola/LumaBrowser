@@ -7,8 +7,12 @@ feature); ChatStore and the artifact stores provide typed CRUD over the same
 handle.
 
 - `ChatTablesSchema.SQL` creates the tables and their indexes.
-- `ChatTablesSchema.POST_MIGRATION_SQL` creates `idx_llm_artifacts_root`,
-  which [SettingsSchema](../SettingsSchema.md) runs after the migrations.
+- `ChatTablesSchema.POST_MIGRATION_SQL` creates `idx_llm_artifacts_root` and
+  `idx_llm_messages_tree` (`conversation_id, parent_id, variant_active,
+  created_at, id`: the message tree links, so ChatStore finds a thread's leaf
+  and a turn's children without reading message bodies), which
+  [SettingsSchema](../SettingsSchema.md) runs after the migrations (the tree
+  columns are migration-added on old databases).
 
 ## Columns that need explaining
 

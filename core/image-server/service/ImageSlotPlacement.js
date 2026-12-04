@@ -1,5 +1,6 @@
 const ImageSlotRoles = require('./ImageSlotRoles');
 const UserGpuPin = require('./UserGpuPin');
+const SdBackendDevices = require('./SdBackendDevices');
 const CudaDevicePicker = require('../../shared/runtime/CudaDevicePicker');
 const CudaDeviceProbe = require('../../shared/runtime/CudaDeviceProbe');
 
@@ -11,9 +12,13 @@ class ImageSlotPlacement {
   static AUTO_FIT_FLAG = '--auto-fit';
   static MAX_VRAM_FLAG = '--max-vram';
 
-  constructor({ vramCoordinator, capabilities, gpuReady = () => CudaDeviceProbe.whenReady(ImageSlotPlacement.GPU_READY_MS) }) {
+  constructor({
+    vramCoordinator, capabilities, backendDevices = new SdBackendDevices(),
+    gpuReady = () => CudaDeviceProbe.whenReady(ImageSlotPlacement.GPU_READY_MS),
+  }) {
     this._vram = vramCoordinator;
     this._capabilities = capabilities;
+    this._backendDevices = backendDevices;
     this._gpuReady = gpuReady;
   }
 
@@ -29,10 +34,10 @@ class ImageSlotPlacement {
     return id === 'sd-cpp-cpu' || /(^|-)cpu$/i.test(id);
   }
 
-  static budgetString(devices, debitedCards) {
+  static budgetString(devices, debitedCards, names = devices.map((_, position) => `cuda${position}`)) {
     const roomOf = new Map(debitedCards.map((d) => [d.index, CudaDevicePicker.cardRoomBytes(d)]));
     return devices
-      .map((phys, i) => `cuda${i}=${Math.max(1, (roomOf.get(phys) || 0) / ImageSlotPlacement.GB).toFixed(1)}`)
+      .map((phys, i) => `${names[i]}=${Math.max(1, (roomOf.get(phys) || 0) / ImageSlotPlacement.GB).toFixed(1)}`)
       .join(',');
   }
 
@@ -41,10 +46,27 @@ class ImageSlotPlacement {
     await this._gpuReady();
     const request = { serverId: role, role: 'image', requiredBytes, settingsDb, diagnostics };
     const single = this._reserveOneCard(request);
-    if (!single.offloadToCpu) {
-      return (await this._preferStrongestCard(single, request, runtime)) || (await this._withCardBudget(single, request, runtime)) || single;
+    const placed = single.offloadToCpu
+      ? (await this._autoFitRescue(request, runtime)) || single
+      : (await this._preferStrongestCard(single, request, runtime)) || (await this._withCardBudget(single, request, runtime)) || single;
+    return this._withBackendDevice(placed, request, runtime);
+  }
+
+  async _withBackendDevice(placed, request, runtime) {
+    try {
+      const card = placed.cudaDevice;
+      if (card == null || String(card).includes(',') || !SdBackendDevices.isVulkanRuntime(runtime)) return placed;
+      const cards = this._vram.debitedDevices(request.diagnostics, { excludeServerId: request.serverId });
+      const names = await this._backendDevices.names(runtime, [Number(card)], cards);
+      return names ? { ...placed, backendDevice: names[0] } : placed;
+    } catch (_) {
+      return placed;
     }
-    return (await this._autoFitRescue(request, runtime)) || single;
+  }
+
+  async _budget(devices, cards, runtime) {
+    const names = await this._backendDevices.names(runtime, devices, cards);
+    return names ? ImageSlotPlacement.budgetString(devices, cards, names) : null;
   }
 
   async _preferStrongestCard(single, request, runtime) {
@@ -56,8 +78,10 @@ class ImageSlotPlacement {
       const room = CudaDevicePicker.cardRoomBytes(strongest);
       if (!(room >= Number(request.requiredBytes))) return null;
       if (!(await this._capabilities.supportsFlag(runtime.binaryPath, ImageSlotPlacement.MAX_VRAM_FLAG))) return null;
+      const autoFit = await this._budget([strongest.index], cards, runtime);
+      if (!autoFit) return null;
       this._vram.hold(request.serverId, { devices: [strongest.index], bytes: room, role: 'image' });
-      return { cudaDevice: String(strongest.index), offloadToCpu: false, autoFit: ImageSlotPlacement.budgetString([strongest.index], cards) };
+      return { cudaDevice: String(strongest.index), offloadToCpu: false, autoFit };
     } catch (_) {
       return null;
     }
@@ -69,7 +93,8 @@ class ImageSlotPlacement {
       const cards = this._vram.debitedDevices(request.diagnostics, { excludeServerId: request.serverId });
       const card = cards.find((d) => String(d.index) === String(single.cudaDevice));
       if (!card || !(await this._capabilities.supportsFlag(runtime.binaryPath, ImageSlotPlacement.MAX_VRAM_FLAG))) return null;
-      return { ...single, autoFit: ImageSlotPlacement.budgetString([card.index], cards) };
+      const autoFit = await this._budget([card.index], cards, runtime);
+      return autoFit ? { ...single, autoFit } : null;
     } catch (_) {
       return null;
     }
@@ -94,11 +119,9 @@ class ImageSlotPlacement {
       if (cards.length < 2 || !(await this._capabilities.supportsFlag(runtime.binaryPath, ImageSlotPlacement.AUTO_FIT_FLAG))) return null;
       const split = this._vram.reserve({ ...request, allowSplit: true });
       if (split.offloadToCpu || !Array.isArray(split.devices) || split.devices.length < 1) return null;
-      return {
-        cudaDevice: split.devices.join(','),
-        offloadToCpu: false,
-        autoFit: split.devices.length >= 2 ? ImageSlotPlacement.budgetString(split.devices, cards) : null,
-      };
+      const autoFit = split.devices.length >= 2 ? await this._budget(split.devices, cards, runtime) : null;
+      if (split.devices.length >= 2 && !autoFit) return null;
+      return { cudaDevice: split.devices.join(','), offloadToCpu: false, autoFit };
     } catch (_) {
       return null;
     }

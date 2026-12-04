@@ -1,4 +1,5 @@
 const ClientHintHeaders = require('../../core/browser/identity/ClientHintHeaders');
+const AcceptChStore = require('../../core/browser/identity/AcceptChStore');
 
 class InternalBearerInjector {
   static NAVIGATION = 'mainFrame';
@@ -13,11 +14,12 @@ class InternalBearerInjector {
     if (!session || this._hooked.has(session)) return false;
     this._hooked.add(session);
     session.webRequest.onBeforeSendHeaders((details, callback) => callback({ requestHeaders: this.headersFor(details) }));
+    session.webRequest.onResponseStarted((details) => AcceptChStore.recordResponse(details));
     return true;
   }
 
   headersFor(details) {
-    const headers = ClientHintHeaders.rewrite((details && details.requestHeaders) || {});
+    const headers = ClientHintHeaders.rewrite((details && details.requestHeaders) || {}, details);
     try {
       if (this._isLocalApi(details.url) && this._isOurs(details)) this._addBearer(headers);
     } catch (_) {}

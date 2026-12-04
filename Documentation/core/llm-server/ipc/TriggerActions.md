@@ -22,5 +22,5 @@ The triggers sidebar and runs view.
   `{ canceled: false, path }`; `not a file trigger` otherwise.
 - Runner calls, `triggers unavailable` without a runner: `test(id)` (`runInline(id, { kind: 'test' })`),
   `approve(runId, decision)`, `simulate(id, body)`, `replay(runId)`.
-- `deleteTrigger(trigger)`, `deleteOwnedBy(conversationId)` as in
+- `deleteTrigger(trigger)`, `deleteOwnedBy(conversationIds)` as in
   [ScheduledTaskActions](ScheduledTaskActions.md), emitting `triggers-changed`.

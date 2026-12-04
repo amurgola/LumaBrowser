@@ -43,9 +43,9 @@ class AppContext {
     return this.path('icon', 'icon.png');
   }
 
-  notifyModelStatus(message, type) {
+  notifyModelStatus(message, type, key) {
     const win = this.liveWindow();
-    if (win) win.webContents.send('model-status', { message, type });
+    if (win) win.webContents.send('model-status', key ? { message, type, key } : { message, type });
   }
 
   _resetWindowState() {

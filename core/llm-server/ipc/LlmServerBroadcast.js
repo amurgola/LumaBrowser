@@ -1,9 +1,11 @@
 const electron = require('electron');
+const ConversationChangeRelay = require('./ConversationChangeRelay');
 
 class LlmServerBroadcast {
   static SERVER_EVENT_CHANNEL = 'core.llmServer.serverEvent';
   static ARTIFACT_DATA_CHANNEL = 'core.llmServer.artifactData.changed';
   static CONVERSATION_JOBS_CHANNEL = 'core.llmServer.convJobs.event';
+  static CONVERSATIONS_CHANGED_CHANNEL = 'core.llmServer.conv.changed';
 
   static wire(runtimeServer) {
     runtimeServer.on('state-change', (e) => LlmServerBroadcast.toAll(LlmServerBroadcast.SERVER_EVENT_CHANNEL, { type: 'state-change', payload: e }));
@@ -28,6 +30,11 @@ class LlmServerBroadcast {
 
   static relayConversationJobs(jobs) {
     jobs.onEvent((type, payload) => LlmServerBroadcast.toAll(LlmServerBroadcast.CONVERSATION_JOBS_CHANNEL, { type, payload }));
+  }
+
+  static relayConversationChanges(chatStore) {
+    const relay = new ConversationChangeRelay({ send: (payload) => LlmServerBroadcast.toAll(LlmServerBroadcast.CONVERSATIONS_CHANGED_CHANNEL, payload) });
+    return relay.watch(chatStore);
   }
 
   static conversationJobPosted(payload) {

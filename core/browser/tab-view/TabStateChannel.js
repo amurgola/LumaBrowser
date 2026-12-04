@@ -1,4 +1,5 @@
 const TabHosts = require('./TabHosts');
+const SignInFlags = require('./SignInFlags');
 
 class TabStateChannel {
   constructor(hosts, registry, faviconCache = null) {
@@ -49,6 +50,7 @@ class TabStateChannel {
       index: this._registry.indexOf(entry.id),
       errorPage: !!entry._errorPageFor,
       blockedPopups: (entry.blockedPopups || []).map((b) => b.url),
+      signIn: SignInFlags.summary(entry),
     };
   }
 

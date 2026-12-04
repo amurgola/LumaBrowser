@@ -31,6 +31,10 @@ calls it.
   (`modeSystemPrompt`) speaks in its own role and does not plan, as the
   agent-chat mode does on the host; a turn with no `clientConversationId` does
   not plan either. Throws the not-ready error without the browser.
+  `hostConversation` (`{ conversationId, assistantMessageId, meta }`, a web turn on one of the host's own
+  conversations, see [HostConversationTurn](../../../network-sharing/host/conversations/HostConversationTurn.md))
+  replaces the run id with that conversation and its reply, and the in-memory GuestConversationMeta with the
+  ChatStore, so the plan and media picks live with the conversation. The guest limits do not change.
 - `GuestTurnDispatch.conversationId(raw)`: a client's conversation id trimmed
   and capped at 120 characters, or null.
 

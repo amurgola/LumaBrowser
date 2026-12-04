@@ -1,5 +1,6 @@
 import Dom from '../../dom/Dom.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import Notice from '../../notice/Notice.js';
 import PlacementFit from './PlacementFit.js';
 import PlacementLayoutModel from './PlacementLayoutModel.js';
 
@@ -30,20 +31,26 @@ export default class PlacementPreviewMode {
 
   picker() {
     if (!this._rigs.length) return null;
-    const row = Dom.el('div', 'adv-preview-rigs', '<span class="adv-lane-meta">Preview the automatic plan on</span>');
-    row.appendChild(this._rigButton('', PlacementPreviewMode.THIS_PC));
-    for (const rig of this._rigs) row.appendChild(this._rigButton(rig.id, rig.label));
+    const row = Dom.el('div', 'adv-row adv-preview-rigs', '<span class="adv-lane-meta">Preview the automatic plan on</span>');
+    const segments = Dom.el('div', 'luma-segmented');
+    segments.setAttribute('role', 'group');
+    segments.setAttribute('aria-label', 'Preview the automatic plan on');
+    segments.appendChild(this._rigButton('', PlacementPreviewMode.THIS_PC));
+    for (const rig of this._rigs) segments.appendChild(this._rigButton(rig.id, rig.label));
+    row.appendChild(segments);
     return row;
   }
 
   describe() {
-    const esc = HtmlEscaper.escape;
-    const box = Dom.el('div', 'adv-preview-banner',
-      '<b>' + esc(PlacementPreviewMode.BANNER) + '</b> <span>' + esc(this._preview.rig.label) + '</span>'
-      + '<div class="adv-preview-note">' + esc(PlacementPreviewMode.NOTE) + '</div>');
+    const box = Notice.render({
+      kind: 'warn',
+      title: PlacementPreviewMode.BANNER + ' (' + this._preview.rig.label + ')',
+      text: PlacementPreviewMode.NOTE,
+    });
+    box.classList.add('adv-preview-banner');
     const lines = Dom.el('ul', 'adv-preview-summary');
-    for (const line of this._preview.summary || []) lines.appendChild(Dom.el('li', null, esc(line)));
-    box.appendChild(lines);
+    for (const line of this._preview.summary || []) lines.appendChild(Dom.el('li', null, HtmlEscaper.escape(line)));
+    box.querySelector('.luma-notice-body').appendChild(lines);
     return box;
   }
 
@@ -84,7 +91,9 @@ export default class PlacementPreviewMode {
 
   _rigButton(rigId, label) {
     const current = this._preview ? this._preview.rig.id : '';
-    const button = Dom.el('button', 'adv-mini' + (rigId === current ? ' sel' : ''), HtmlEscaper.escape(label));
+    const button = Dom.el('button', rigId === current ? 'active' : '', HtmlEscaper.escape(label));
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(rigId === current));
     button.dataset.rig = rigId;
     button.onclick = () => this.show(rigId);
     return button;

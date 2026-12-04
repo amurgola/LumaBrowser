@@ -27,6 +27,13 @@ Subscribes the chat to the host's pushes. Every push is optional on the API.
     state to [Availability](composer/Availability.md) and re-lists models;
   - `onServerState` to Availability.
 
+## Conversation changes
+
+`api.conv.onChanged` (optional; the web client has none) goes to
+[ConversationList](sidebar/ConversationList.md)`.applyRemoteChange`: conversations
+written anywhere (a terminal session, an agent run, a title the host gave, another
+window) reach the sidebar and its background count without a reload.
+
 ## Background-job events
 
 `api.onConvJobsEvent` goes to [ConversationJobsStrip](jobs/ConversationJobsStrip.md)

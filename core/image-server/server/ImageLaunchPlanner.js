@@ -22,6 +22,7 @@ class ImageLaunchPlanner extends MediaLaunchPlanner {
   static SAGE_ATTENTION_FLAG = '--sage-attn';
 
   static EAGER_LOAD_FLAG = '--eager-load';
+  static BACKEND_FLAG = '--backend';
 
   static VAE_TILE_SIZE_FLAG = '--vae-tile-size';
 
@@ -64,6 +65,7 @@ class ImageLaunchPlanner extends MediaLaunchPlanner {
       ...this._sageAttentionArgs(),
       ...this._vaeTilingArgs(),
       ...this._loraDirArgs(),
+      ...this._backendArgs(),
       ...this._autoFitArgs(),
       ...this._offloadArgs(),
       ...this._modelLaunchArgs(),
@@ -85,6 +87,7 @@ class ImageLaunchPlanner extends MediaLaunchPlanner {
       offloadToCpu: args.includes('--offload-to-cpu'),
       autoFit: args.includes('--auto-fit'),
       maxVram: ImageLaunchPlanner._valueAfter(args, '--max-vram'),
+      backendDevice: ImageLaunchPlanner._valueAfter(args, ImageLaunchPlanner.BACKEND_FLAG),
       vaeTiling: args.includes('--vae-tiling'),
       flashAttention: args.includes('--diffusion-fa'),
       sageAttention: args.includes(ImageLaunchPlanner.SAGE_ATTENTION_FLAG),
@@ -144,6 +147,11 @@ class ImageLaunchPlanner extends MediaLaunchPlanner {
   _loraDirArgs() {
     const loraDir = this._overrides.loraDir;
     return loraDir && !this._unsupported.has('--lora-model-dir') ? ['--lora-model-dir', loraDir] : [];
+  }
+
+  _backendArgs() {
+    const device = this._overrides.backendDevice;
+    return typeof device === 'string' && device.length ? [ImageLaunchPlanner.BACKEND_FLAG, device] : [];
   }
 
   _autoFitArgs() {

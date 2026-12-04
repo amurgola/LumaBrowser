@@ -1250,6 +1250,16 @@ const ENTRIES = [
     target: at('sharing', '#gsShareDashboard'),
   },
   {
+    id: 'sharing.share-conversations',
+    label: 'Conversations (read and write)',
+    description: 'Shows this computer\'s own chat conversations on signed-in phones and browsers, live both ways: they read, continue, rename and delete them, and their new chats are kept here. Your private chat history; off by default.',
+    keywords: ['share conversations', 'sync chats', 'phone chat history', 'android', 'chat sync', 'remote conversations'],
+    path: ['Network Sharing', 'What to share'],
+    kind: 'toggle',
+    key: 'core.sharing.shareConversations',
+    target: at('sharing', '#gsShareConversations'),
+  },
+  {
     id: 'sharing.paired-clients',
     label: 'Paired clients',
     description: 'The devices paired with this computer as a host. Revoke one to cut it off, or Revoke all.',

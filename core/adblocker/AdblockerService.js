@@ -1,6 +1,7 @@
 const path = require('path');
 const { session, webContents, ipcMain } = require('electron');
 const FilterWorkerLauncher = require('./FilterWorkerLauncher');
+const ScriptletScope = require('./ScriptletScope');
 
 class AdblockerService {
   static SETTING_KEY = 'core.adblocker.enabled';
@@ -65,7 +66,7 @@ class AdblockerService {
 
   static exceptionsFor(host) {
     const h = AdblockerService.normalizeHost(host);
-    return h ? [`@@*$domain=${h}`, `@@||${h}^$elemhide`] : [];
+    return h ? [`@@*$domain=${h}`, `@@||${h}^$elemhide`, `${h}#@#+js()`] : [];
   }
 
   allowedSites() {
@@ -103,7 +104,7 @@ class AdblockerService {
     try {
       const bytes = await FilterWorkerLauncher.build(this._cachePath);
       const { ElectronBlocker } = require('@ghostery/adblocker-electron');
-      this._blocker = ElectronBlocker.deserialize(bytes);
+      this._blocker = ScriptletScope.install(ElectronBlocker.deserialize(bytes));
       const allowed = this.allowedSites().flatMap((host) => AdblockerService.exceptionsFor(host));
       if (allowed.length) this._blocker.updateFromDiff({ added: allowed });
       for (const sess of this._liveSessions()) this.applyToSession(sess);

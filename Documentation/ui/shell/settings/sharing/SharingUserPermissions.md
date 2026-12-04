@@ -8,8 +8,8 @@ The permission editor of one sharing user, folded out under the user's row in
 - Each share flag is a select: **Inherit (on/off)** (naming what the master
   setting gives today), **Allow** or **Block**.
   `FLAG_LABELS` names them, including **Notifications** (`shareNotifications`) and **Dashboard and settings**
-  (`shareDashboard`): set them to Allow for the owner's own user to give their phone notifications and the
-  Dashboard while the master switches stay off.
+  (`shareDashboard`) and **Conversations** (`shareConversations`): set them to Allow for the owner's own user to
+  give their phone notifications, the Dashboard and the host's own chat history while the master switches stay off.
 - Chat models, image and video models and chat tools each have an "inherit the
   master settings" checkbox. Unticking it starts from what inheriting gave
   (every listed model, or the master tool list) and shows the checklist; tools

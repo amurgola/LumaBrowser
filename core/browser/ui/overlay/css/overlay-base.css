@@ -10,7 +10,7 @@ body {
   cursor: default;
   user-select: none;
 }
-.url-suggestions, .bd-folder-menu, .bd-context-menu, .notification-log { width: 100%; box-sizing: border-box; }
+.url-suggestions, .bd-folder-menu, .bd-context-menu, .notif-drawer { width: 100%; box-sizing: border-box; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }

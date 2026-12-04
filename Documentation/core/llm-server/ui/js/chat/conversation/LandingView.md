@@ -20,6 +20,9 @@ reported unavailable.
 ## Methods
 
 - `render()`.
+- `refreshStarts()`: repaints the start cards of a landing already on screen (so
+  its "last conversation" card drops a conversation a group delete removed),
+  leaving the composer and its draft alone; resolves at once when no landing shows.
 - `isShowing()`.
 
 ## Globals

@@ -3,6 +3,7 @@ import LumaStore from '../store/LumaStore.js';
 import LlmApiShim from '../shim/LlmApiShim.js';
 import PairingGate from './PairingGate.js';
 import MobileModelInfo from './MobileModelInfo.js';
+import MobileDrawer from './MobileDrawer.js';
 import ServiceWorkerRegistrar from './ServiceWorkerRegistrar.js';
 import ConversationDeepLink from './ConversationDeepLink.js';
 import ChatMode from '../../../../../llm-server/ui/js/chat/ChatMode.js';
@@ -20,8 +21,9 @@ export default class WebApp {
     ResonantTemplates.registerAll(ResonantRuntime.shared());
     const chatMode = parts.chatMode || new ChatMode({ chatExt, voiceFactory: VoiceController });
     WebApp._publish(win, { api, chatApi, chatMode });
-    const gate = new PairingGate({ api, chatApi, chatMode, doc: win.document, win });
-    return { api, store, chatApi, chatExt, chatMode, gate };
+    const drawer = new MobileDrawer({ chatApi, win });
+    const gate = new PairingGate({ api, chatApi, chatMode, doc: win.document, win, onMounted: (root) => drawer.attach(root) });
+    return { api, store, chatApi, chatExt, chatMode, drawer, gate };
   }
 
   static async boot(win = window, parts = {}) {
@@ -29,6 +31,7 @@ export default class WebApp {
     const app = WebApp.build(win, parts);
     new MobileModelInfo({ api: app.api, win }).install(win.document);
     ServiceWorkerRegistrar.register(win);
+    app.drawer.prepare();
     await app.gate.start();
     await app.gate.whenMounted();
     await ConversationDeepLink.open(app.chatMode, linkedConversation);

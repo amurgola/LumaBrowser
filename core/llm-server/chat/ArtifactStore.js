@@ -9,16 +9,25 @@ class ArtifactStore {
   static ID_PREFIX = 'art';
   static DEFAULT_TITLE = 'Artifact';
 
+  static headsCte(stampWhere = '') {
+    return `
+      chain AS MATERIALIZED (SELECT rowid AS row, root_id, version FROM llm_artifacts),
+      stamp AS MATERIALIZED (SELECT rowid AS row, created_at FROM llm_artifacts ${stampWhere}),
+      heads AS MATERIALIZED (
+        SELECT a.rowid AS row, a.id, a.conversation_id, a.message_id, a.title, a.type, a.language,
+               octet_length(a.content) AS bytes, COALESCE(c.root_id, a.id) AS root_id, c.version, s.created_at
+        FROM llm_artifacts a JOIN chain c ON c.row = a.rowid JOIN stamp s ON s.row = a.rowid),
+      g AS (
+        SELECT root_id AS rid, MAX(version) AS maxv, COUNT(*) AS cnt, SUM(bytes) AS bytes,
+               MIN(created_at) AS firstc, MIN(row) AS firstrow
+        FROM heads GROUP BY root_id)`;
+  }
+
   static LIST_SQL = `
-    SELECT a.id, a.conversation_id, a.message_id, a.title, a.type, a.language,
-           COALESCE(a.root_id, a.id) AS root_id, a.version, a.created_at, g.cnt AS version_count
-    FROM llm_artifacts a
-    JOIN (
-      SELECT COALESCE(root_id, id) AS rid, MAX(version) AS maxv, COUNT(*) AS cnt,
-             MIN(created_at) AS firstc, MIN(rowid) AS firstrow
-      FROM llm_artifacts WHERE conversation_id = ? GROUP BY COALESCE(root_id, id)
-    ) g ON COALESCE(a.root_id, a.id) = g.rid AND a.version = g.maxv
-    WHERE a.conversation_id = ?
+    WITH ${ArtifactStore.headsCte('WHERE conversation_id = @conversation_id')}
+    SELECT h.id, h.conversation_id, h.message_id, h.title, h.type, h.language,
+           h.root_id, h.version, h.created_at, g.cnt AS version_count
+    FROM heads h JOIN g ON h.root_id = g.rid AND h.version = g.maxv
     ORDER BY g.firstc ASC, g.firstrow ASC`;
 
   static LIVE_ROOTS_SQL = `
@@ -35,18 +44,16 @@ class ArtifactStore {
     LIMIT ?`;
 
   static ALL_ROOTS_SQL = `
-    SELECT a.id, a.conversation_id, a.message_id, a.title, a.type, a.language,
-           COALESCE(a.root_id, a.id) AS root_id, a.version, a.created_at,
+    WITH ${ArtifactStore.headsCte()}
+    SELECT h.id, h.conversation_id, h.message_id, h.title, h.type, h.language,
+           h.root_id, h.version, h.created_at,
            g.cnt AS version_count, g.bytes AS chain_bytes, c.title AS conversation_title
-    FROM llm_artifacts a
-    JOIN (
-      SELECT COALESCE(root_id, id) AS rid, MAX(version) AS maxv, COUNT(*) AS cnt, SUM(LENGTH(content)) AS bytes,
-             MIN(created_at) AS firstc, MIN(rowid) AS firstrow
-      FROM llm_artifacts GROUP BY COALESCE(root_id, id)
-    ) g ON COALESCE(a.root_id, a.id) = g.rid AND a.version = g.maxv
-    LEFT JOIN llm_conversations c ON c.id = a.conversation_id
+    FROM heads h JOIN g ON h.root_id = g.rid AND h.version = g.maxv
+    LEFT JOIN llm_conversations c ON c.id = h.conversation_id
     ORDER BY g.firstc DESC, g.firstrow DESC
     LIMIT ?`;
+
+  static CHAIN_MATCH = '(root_id = @root_id OR (root_id IS NULL AND id = @root_id))';
 
   constructor({ settingsDb, artifactsDir, getWebBase } = {}) {
     this._db = StoreHandle.requireOpen(settingsDb, 'ArtifactStore');
@@ -95,7 +102,7 @@ class ArtifactStore {
       language: storedLanguage,
       content: storedContent,
       root_id: rootId,
-      version: (this._maxVersion.get(rootId).m || source.version || 1) + 1,
+      version: (this._maxVersion.get({ root_id: rootId }).m || source.version || 1) + 1,
       created_at: new Date().toISOString(),
     });
   }
@@ -112,7 +119,7 @@ class ArtifactStore {
 
   list(conversationId) {
     if (!conversationId) return [];
-    return this._list.all(conversationId, conversationId).map((r) => ({
+    return this._list.all({ conversation_id: conversationId }).map((r) => ({
       ...this._chainSummary(r),
       messageId: r.message_id,
       language: r.language,
@@ -138,14 +145,20 @@ class ArtifactStore {
 
   rootIdFor(idOrRootId) {
     if (!idOrRootId) return null;
-    const row = this._get.get(idOrRootId);
+    const row = this._rootOf.get(idOrRootId);
     return row ? (row.root_id || row.id) : idOrRootId;
+  }
+
+  listChainRootIds(conversationIds) {
+    const ids = (conversationIds || []).filter(Boolean).map(String);
+    if (!ids.length) return [];
+    return this._chainRootsOf.all(JSON.stringify(ids)).map((r) => r.root_id);
   }
 
   versions(idOrRootId) {
     const rootId = this.rootIdFor(idOrRootId);
     if (!rootId) return [];
-    return this._versionsByRoot.all(rootId).map((r) => ({
+    return this._versionsByRoot.all({ root_id: rootId }).map((r) => ({
       id: r.id,
       conversationId: r.conversation_id,
       messageId: r.message_id,
@@ -167,9 +180,28 @@ class ArtifactStore {
   deleteRoot(idOrRootId) {
     const rootId = this.rootIdFor(idOrRootId);
     if (!rootId) return 0;
-    const ids = this._idsByRoot.all(rootId).map((r) => r.id);
+    const ids = this._idsByRoot.all({ root_id: rootId }).map((r) => r.id);
     ids.forEach((id) => this._removeVersion(id));
     return ids.length;
+  }
+
+  deleteRoots(rootIds) {
+    const roots = (rootIds || []).filter(Boolean).map(String);
+    if (!roots.length) return [];
+    return this._db.transaction(() => {
+      const removed = [];
+      for (const rootId of roots) {
+        for (const { id } of this._idsByRoot.all({ root_id: rootId })) {
+          this._delete.run(id);
+          removed.push(id);
+        }
+      }
+      return removed;
+    })();
+  }
+
+  async removeFiles(ids) {
+    await Promise.all((ids || []).map((id) => fs.promises.unlink(this._filePath(id)).catch(() => {})));
   }
 
   reparent(idOrRootId, { conversationId = null, messageId = null } = {}) {
@@ -263,14 +295,20 @@ class ArtifactStore {
     this._listAllRoots = this._db.prepare(ArtifactStore.ALL_ROOTS_SQL);
     this._versionsByRoot = this._db.prepare(`
       SELECT id, conversation_id, message_id, title, type, language, version, created_at
-      FROM llm_artifacts WHERE COALESCE(root_id, id) = ? ORDER BY version ASC, rowid ASC
+      FROM llm_artifacts WHERE ${ArtifactStore.CHAIN_MATCH} ORDER BY version ASC, rowid ASC
     `);
-    this._maxVersion = this._db.prepare('SELECT MAX(version) AS m FROM llm_artifacts WHERE COALESCE(root_id, id) = ?');
-    this._idsByRoot = this._db.prepare('SELECT id FROM llm_artifacts WHERE COALESCE(root_id, id) = ?');
+    this._maxVersion = this._db.prepare(`SELECT MAX(version) AS m FROM llm_artifacts WHERE ${ArtifactStore.CHAIN_MATCH}`);
+    this._idsByRoot = this._db.prepare(`SELECT id FROM llm_artifacts WHERE ${ArtifactStore.CHAIN_MATCH}`);
+    this._rootOf = this._db.prepare('SELECT id, root_id FROM llm_artifacts WHERE id = ?');
+    this._chainRootsOf = this._db.prepare(`
+      WITH chain AS MATERIALIZED (SELECT rowid AS row, root_id FROM llm_artifacts)
+      SELECT DISTINCT COALESCE(c.root_id, a.id) AS root_id
+      FROM llm_artifacts a JOIN chain c ON c.row = a.rowid
+      WHERE a.conversation_id IN (SELECT value FROM json_each(?))`);
     this._delete = this._db.prepare('DELETE FROM llm_artifacts WHERE id = ?');
     this._reparent = this._db.prepare(`
       UPDATE llm_artifacts SET conversation_id = @conversation_id, message_id = @message_id
-      WHERE COALESCE(root_id, id) = @root_id
+      WHERE ${ArtifactStore.CHAIN_MATCH}
     `);
   }
 }

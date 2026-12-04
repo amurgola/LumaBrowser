@@ -85,9 +85,17 @@ class BrowserService {
     }
   }
 
+  reportSignInNeeded(tabId, report) { return this._tabViews().reportSignInNeeded(tabId, report); }
+
+  clearSignInNeeded(tabId, reporter) { return this._tabViews().clearSignInNeeded(tabId, reporter); }
+
   getTabManager() { return this._tabManager; }
   getNetworkInterceptor() { return this._networkInterceptor; }
   getMainWindow() { return this._mainWindow; }
+
+  _tabViews() {
+    return this._tabManager.tabViewManager;
+  }
 
   _subscribe(event, callback) {
     const listeners = this._eventListeners[event];

@@ -16,7 +16,8 @@ class GuestTurnDispatch {
   run(turn) {
     const deps = AgentTurnDispatch.requireDeps(this._getAgentDeps);
     const persona = turn.modeSystemPrompt ? { systemPrompt: turn.modeSystemPrompt } : null;
-    const meta = new GuestConversationMeta({ plan: turn.plan, mediaModels: turn.mediaModels });
+    const host = turn.hostConversation || null;
+    const meta = host ? host.meta : new GuestConversationMeta({ plan: turn.plan, mediaModels: turn.mediaModels });
     const planTool = this._planTool(turn, persona, meta);
     if (planTool) planTool.beginTurn(turn.hooks);
     const sessionTools = planTool ? [planTool.extraTool] : [];
@@ -25,8 +26,8 @@ class GuestTurnDispatch {
       modelRef: turn.modelRef,
       messages: turn.messages,
       temperature: turn.temperature,
-      conversationId: turn.runId,
-      assistantMessageId: turn.runId,
+      conversationId: host ? host.conversationId : turn.runId,
+      assistantMessageId: host ? host.assistantMessageId : turn.runId,
       deps,
       hooks: planTool ? planTool.watching(turn.hooks) : turn.hooks,
       priorMessages: turn.priorMessages || [],

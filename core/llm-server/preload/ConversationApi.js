@@ -13,6 +13,7 @@ class ConversationApi extends PreloadSection {
         artifacts: (conversationId) => ipcRenderer.invoke('core.llmServer.conv.artifacts', conversationId),
         variants: (group) => ipcRenderer.invoke('core.llmServer.conv.variants', group),
         setVariant: (messageId) => ipcRenderer.invoke('core.llmServer.conv.setVariant', messageId),
+        onChanged: PreloadSection.subscribe(ipcRenderer, 'core.llmServer.conv.changed'),
       },
       convJobs: {
         list: (conversationId) => ipcRenderer.invoke('core.llmServer.convJobs.list', conversationId),
@@ -30,6 +31,7 @@ class ConversationApi extends PreloadSection {
       create: (data) => ipcRenderer.invoke('core.llmServer.conv.create', data),
       rename: (id, title) => ipcRenderer.invoke('core.llmServer.conv.rename', id, title),
       delete: (id) => ipcRenderer.invoke('core.llmServer.conv.delete', id),
+      deleteMany: (ids) => ipcRenderer.invoke('core.llmServer.conv.deleteMany', ids),
       archive: (id, archived) => ipcRenderer.invoke('core.llmServer.conv.archive', id, archived),
       pin: (id, pinned) => ipcRenderer.invoke('core.llmServer.conv.pin', id, pinned),
       messages: (conversationId) => ipcRenderer.invoke('core.llmServer.conv.messages', conversationId),

@@ -15,5 +15,8 @@ The chat-store side of a terminal session's Code-mode conversation.
   `<agent name or Code> · <folder>`, `toolsEnabled`, mode `code`,
   `background: true` (it was started outside the chat tab, so the sidebar lists
   it only while background conversations are shown), meta
-  `{ kind: 'project', projectPath, agentId, origin, task: '', client? }`.
+  `{ kind: 'project', projectPath, agentId, agentName, origin, task: '', client? }`.
+  The title is a default: the first completed exchange replaces it with an AI
+  title in the main process, with `agentName` in front when there is an agent
+  ([ConversationAutoTitle](../../../core/llm-server/chat/router/ConversationAutoTitle.md)).
 - `dropIfEmpty(store, id)` deletes a conversation with no messages (best effort).

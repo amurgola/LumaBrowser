@@ -34,6 +34,7 @@ class TabEntry {
     this.dialogHandler = null;
     this.lastUserInputAt = 0;
     this.blockedPopups = [];
+    this.signInReports = new Map();
     this._crashedAt = 0;
     this._errorPageFor = null;
     this._renderedSourceUrl = null;

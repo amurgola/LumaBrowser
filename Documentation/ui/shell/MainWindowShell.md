@@ -33,8 +33,9 @@ Main loads it with `MainWindow` (`loadFile('index.html')`, preload `preload.js`)
   The old `polish` override sheet was merged into `chrome-layout` and `base`
   and removed. The Settings and setup files (`settings-modal`,
   `settings-content`, `general-settings`, `forms-base`, `network-watcher`,
-  `notification-log`, `setup-wizard`, `browser-data-modals`) were rewritten
-  the same way; `settings-base`, `settings-dark` and `dark-overrides` were
+  `setup-wizard`, `browser-data-modals`) were rewritten
+  the same way (the old `notification-log` sheet was later replaced by
+  `notification-dock`, the window's bottom rail); `settings-base`, `settings-dark` and `dark-overrides` were
   merged into them and removed, and the settings files carry no `!important`.
 - The page is loaded from `file://`, where module imports into `core/` and
   `extensions/ui-kit/ui/` resolve as file paths.
@@ -52,7 +53,7 @@ Main loads it with `MainWindow` (`loadFile('index.html')`, preload `preload.js`)
 | `keyboard/`, `debug/` | [AcceleratorTable](keyboard/AcceleratorTable.md), [AcceleratorActions](keyboard/AcceleratorActions.md), [ChromeKeyboard](keyboard/ChromeKeyboard.md), [DebugTools](debug/DebugTools.md) |
 | `nav/`, `omnibox/` | [NavButtons](nav/NavButtons.md), [SessionHistoryMenu](nav/SessionHistoryMenu.md), [UrlSecurityBadge](nav/UrlSecurityBadge.md), [ChromeKind](nav/ChromeKind.md), [SearchEngineChoice](omnibox/SearchEngineChoice.md), [OmniboxResolver](omnibox/OmniboxResolver.md), [AddressBar](omnibox/AddressBar.md), [UrlAutocomplete](omnibox/UrlAutocomplete.md), [SuggestionsHtml](omnibox/SuggestionsHtml.md) |
 | `overlay/` | [ChromeOverlayHost](overlay/ChromeOverlayHost.md), [MenuHtml](overlay/MenuHtml.md), [PopupMenu](overlay/PopupMenu.md), [OverlayActionRouter](overlay/OverlayActionRouter.md) |
-| `favicons/`, `notifications/`, `permissions/` | [FaviconCache](favicons/FaviconCache.md), [NotificationLog](notifications/NotificationLog.md), [NotificationLogHtml](notifications/NotificationLogHtml.md), [WebhookNotifier](notifications/WebhookNotifier.md), [PermissionPrompts](permissions/PermissionPrompts.md) |
+| `favicons/`, `notifications/`, `permissions/` | [FaviconCache](favicons/FaviconCache.md), [NotificationDock](notifications/NotificationDock.md), [NotificationDockState](notifications/NotificationDockState.md), [NotificationDockHtml](notifications/NotificationDockHtml.md), [NotificationDockRail](notifications/NotificationDockRail.md), [WebhookNotifier](notifications/WebhookNotifier.md), [PermissionPrompts](permissions/PermissionPrompts.md) |
 | `bookmarks/`, `history/`, `find/`, `downloads/` | [BookmarkTree](bookmarks/BookmarkTree.md), [BookmarkNodeActions](bookmarks/BookmarkNodeActions.md), [BookmarkFolderMenu](bookmarks/BookmarkFolderMenu.md), [BookmarkContextMenu](bookmarks/BookmarkContextMenu.md), [BookmarkDragDrop](bookmarks/BookmarkDragDrop.md), [BookmarksBar](bookmarks/BookmarksBar.md), [BookmarkStar](bookmarks/BookmarkStar.md), [BookmarkEditBar](bookmarks/BookmarkEditBar.md), [BookmarkManager](bookmarks/BookmarkManager.md), [HistoryModal](history/HistoryModal.md), [HistoryDayLabel](history/HistoryDayLabel.md), [FindBar](find/FindBar.md), [Downloads](downloads/Downloads.md), [DownloadText](../downloads/DownloadText.md), [DownloadsMenuHtml](downloads/DownloadsMenuHtml.md) |
 | `activity/` | [AiActivityPanel](activity/AiActivityPanel.md), [AiActivityState](activity/AiActivityState.md), [AiActivityHtml](activity/AiActivityHtml.md) |
 | `settings/` | [SettingsModal](settings/SettingsModal.md), [SettingsJumpButton](settings/SettingsJumpButton.md), [SettingsMenu](settings/SettingsMenu.md), [SettingsFeedback](settings/SettingsFeedback.md), [ToolGroupsView](settings/ToolGroupsView.md), [CopyButton](settings/CopyButton.md), [BrowsingDataCleaner](settings/BrowsingDataCleaner.md), [BrowserDataSettings](settings/BrowserDataSettings.md) |

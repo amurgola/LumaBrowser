@@ -6,7 +6,7 @@ The live side of one chat turn: accumulates the stream into the assistant placeh
 
 ## Methods
 
-- `new TurnStream({ chatStore, send, conversationId, assistantMessageId, contextWindow, onSettled, react, coalescer? })`.
+- `new TurnStream({ chatStore, send, conversationId, assistantMessageId, contextWindow, onSettled, react, coalescer?, speculation?, onCompleted? })`. `onCompleted()` runs once, after the first `onDone` has been persisted, `done` sent and `react` run; never after an error or an abort, and a throw inside it is swallowed so it never reaches the adapter. [ChatTurn](ChatTurn.md) asks for the conversation's AI title there.
 - `hooks`: `onDelta` (`delta`), `onReasoningDelta` (`reasoning-delta`), both gathered per frame by a
   [DeltaCoalescer](DeltaCoalescer.md) and flushed ahead of any other event (so a `tool`, `rollback`, `status` or the
   terminal never reaches the renderer before the text it followed), `onUsage`, `onStatus` (`status`), `onDone`, `onError` (`error` with `LaunchErrorHints`: `code`, runtime fields and the `setting` pointer), `onToolEvent` (`tool`), `onArtifact` (`artifact`), `onArtifactStream` (`artifact-stream`), `onAgentEvent` (a typed payload under its own type, else `agent`), `onContentRollback` (`rollback { chars }`, trimming the persisted text), `onToolTrace` (persisted as `toolCalls { tools, artifacts }`; artifacts already on the row that the run's own list does not hold stay after it: a background task of this reply that ended while it was still being written showed its picture there, see [BackgroundTaskDisplay](../tasks/BackgroundTaskDisplay.md)). Nothing streams after the terminal.

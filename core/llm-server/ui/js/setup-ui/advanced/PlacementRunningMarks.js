@@ -24,8 +24,7 @@ export default class PlacementRunningMarks {
     const slot = this._slot(item.key);
     const loading = PlacementRunningMarks.LOADING_STATES.includes(slot.state);
     const mark = Dom.el('span', 'adv-running ' + item.cls,
-      '<span class="dot ' + (slot.offloadToCpu ? 'offload' : 'ready') + '"></span>'
-      + '<span>' + HtmlEscaper.escape(item.label) + '</span>'
+      '<span>' + HtmlEscaper.escape(item.label) + '</span>'
       + '<span class="sz">' + (loading ? 'loading here' : 'running here') + (slot.offloadToCpu ? ', partly in RAM' : '') + '</span>');
     mark.dataset.running = item.key;
     mark.title = PlacementRunningMarks.TITLE;

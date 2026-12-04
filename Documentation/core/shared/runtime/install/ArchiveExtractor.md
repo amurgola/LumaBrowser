@@ -7,9 +7,9 @@ Extracts a zip or tar archive into a directory with fallbacks.
 ## Methods
 
 - `ArchiveExtractor.extract(archivePath, destDir, { globs })` resolves
-  `{ method: 'tar' | 'extract-zip' | 'powershell-expand-archive' }`:
+  `{ method: 'tar' | 'unzip' | 'powershell-expand-archive' }`:
   1. `tar -xf <archive> -C <dest>` (with `--wildcards <globs>` on Linux)
-  2. a `.zip` that tar refused: the bundled `extract-zip`
+  2. a `.zip` that tar refused: [SafeZipExtractor](../../fs/SafeZipExtractor.md)
   3. Windows only: PowerShell `Expand-Archive`
   Otherwise throws `EXTRACT_FAILED` naming each strategy's reason; a non-zip
   reads `Extraction failed (tar exit: <reason>).`

@@ -12,7 +12,7 @@ worker script, never imported by a page module.
 
 - install: precaches `ServiceWorkerCache.SHELL` (`./`, `index.html`, `pair.css`,
   `web-overrides.css`, `js/web/entry.js`, `manifest.webmanifest`, `icon.png`)
-  into `luma-web-v12`, then `skipWaiting()`. The other modules and the reused
+  into `luma-web-v13`, then `skipWaiting()`. The other modules and the reused
   `/llm-ui/*` assets are cached on first fetch, so a missing optional asset
   cannot fail the install.
 - activate: deletes every other cache, then `clients.claim()`.

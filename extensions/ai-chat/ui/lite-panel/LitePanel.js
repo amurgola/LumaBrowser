@@ -42,7 +42,7 @@ export default class LitePanel {
   }
 
   destroy() {
-    for (const key of ['_unsubChat', '_unsubState', '_unsubJobs']) {
+    for (const key of ['_unsubChat', '_unsubState', '_unsubJobs', '_unsubConversations']) {
       if (!this[key]) continue;
       try { this[key](); } catch (_) {}
       this[key] = null;
@@ -140,6 +140,10 @@ export default class LitePanel {
     this._unsubChat = this.api.onChatEvent((evt) => this._onChatEvent(evt));
     if (typeof this.api.onState === 'function') this._unsubState = this.api.onState((st) => this._applyServerState(st));
     if (typeof this.api.onConvJobsEvent === 'function') this._unsubJobs = this.api.onConvJobsEvent((ev) => this._onJobEvent(ev));
+    const conv = this.api.conv;
+    if (conv && typeof conv.onChanged === 'function') {
+      this._unsubConversations = conv.onChanged((change) => { if (!change || change.listChanged !== false) this._loadConversations(); });
+    }
   }
 
   _onJobEvent(ev) {

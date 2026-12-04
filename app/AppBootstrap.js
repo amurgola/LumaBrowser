@@ -8,6 +8,7 @@ const DesktopNotificationTap = require('../core/shell/DesktopNotificationTap');
 const CoreIpcRegistrar = require('./ipc/CoreIpcRegistrar');
 const DebugIpc = require('./debug/DebugIpc');
 const MainWindow = require('./window/MainWindow');
+const BackgroundWindows = require('./window/BackgroundWindows');
 const WindowServices = require('./browser/WindowServices');
 const DeferredServices = require('./ready/DeferredServices');
 const UpdateCheck = require('./ready/UpdateCheck');
@@ -26,6 +27,7 @@ class AppBootstrap {
 
   start() {
     this._createContext();
+    BackgroundWindows.install(this._electron, this.ctx.env, { proc: this.ctx.proc, log: this._log });
     if (!this._prepareProcess()) return false;
     this._buildServices();
     this._buildWindowControllers();

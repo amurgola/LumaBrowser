@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const SafeZipExtractor = require('../../shared/fs/SafeZipExtractor');
 
 class ExtensionZipInstaller {
   static MANIFEST = 'manifest.js';
@@ -8,7 +9,7 @@ class ExtensionZipInstaller {
   constructor({ extensionManager, rootDir, extractZip = null, tmpDir = os.tmpdir(), log = console }) {
     this._extensions = extensionManager;
     this._rootDir = rootDir;
-    this._extractZip = extractZip || require('extract-zip');
+    this._extractZip = extractZip || SafeZipExtractor.extract;
     this._tmpDir = tmpDir;
     this._log = log;
   }

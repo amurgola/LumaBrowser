@@ -29,5 +29,7 @@ Creates and manages the main window.
   11. [WindowServices](../browser/WindowServices.md)`.wire(win)`.
 - `show()` restores, renews a suspended renderer, shows and focuses; false
   without a window.
+- In background mode ([BackgroundWindows](BackgroundWindows.md)) the window is built hidden and then shown, which
+  there never activates it; `--hidden` still wins.
 - `wasClosed()` true once a window was created and has since closed.
 - `refreshTray()`.

@@ -3,10 +3,11 @@ const TabRegistry = require('./TabRegistry');
 const CrashTracer = require('../../diagnostics/CrashTracer');
 
 class PersistedTabs {
-  constructor({ db, registry, channel, createTab, destroyTab }) {
+  constructor({ db, registry, channel, createTab, destroyTab, signIns = null }) {
     this._list = db ? new PersistedTabList(db) : null;
     this._registry = registry;
     this._channel = channel;
+    this._signIns = signIns;
     this._createTab = createTab;
     this._destroyTab = destroyTab;
     this.reservedPartitions = new Set(this._storedItems().map((item) => item.partition).filter(Boolean));
@@ -67,6 +68,7 @@ class PersistedTabs {
     entry.keepAlive = persist;
     if (persist) this.reservedPartitions.add(entry.partition);
     else this.reservedPartitions.delete(entry.partition);
+    if (!persist && this._signIns) this._signIns.dropAll(entry);
     this.save();
   }
 

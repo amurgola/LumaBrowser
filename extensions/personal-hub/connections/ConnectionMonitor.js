@@ -27,6 +27,7 @@ class ConnectionMonitor {
     this._now = now;
     this._rows = [];
     this._attention = new Set();
+    this._flagged = new Set();
     this._running = null;
     this._timer = null;
     this._first = null;
@@ -66,6 +67,7 @@ class ConnectionMonitor {
     this._recheck = null;
     if (this._unsubscribe) { try { this._unsubscribe(); } catch (_) {} }
     this._unsubscribe = null;
+    this._clearFlags();
   }
 
   list() {
@@ -181,7 +183,22 @@ class ConnectionMonitor {
     }
     this._attention = attention;
     this._rows = rows;
+    this._flagTabs(rows);
     if (JSON.stringify(rows.map(ConnectionMonitor._fingerprint)) !== before) this._emit(ConnectionMonitor.CHANGED_EVENT, { connections: rows });
+  }
+
+  _flagTabs(rows) {
+    const wanted = new Map(rows.filter((r) => r.kind === 'tab' && r.tabId != null && r.needsAttention).map((r) => [r.tabId, r.detail]));
+    for (const tabId of this._flagged) {
+      if (!wanted.has(tabId)) this._tabs.clearSignedOut(tabId);
+    }
+    for (const [tabId, detail] of wanted) this._tabs.flagSignedOut(tabId, detail);
+    this._flagged = new Set(wanted.keys());
+  }
+
+  _clearFlags() {
+    for (const tabId of this._flagged) this._tabs.clearSignedOut(tabId);
+    this._flagged = new Set();
   }
 
   static needsAttention(row) {

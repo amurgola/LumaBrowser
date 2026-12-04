@@ -38,6 +38,11 @@ Registries and events:
   each return an unsubscribe function.
 - `emit(event, ...args)` is called by the shell (main.js forwards TabViewManager
   events). A throwing listener is logged and does not stop the others.
+- `reportSignInNeeded(tabId, { reporter, reason })` and `clearSignInNeeded(tabId, reporter)`: an
+  extension that finds a persisted tab signed out flags it, and withdraws its flag once the session is
+  back. They go to the TabViewManager behind the TabManager ([SignInFlags](tab-view/SignInFlags.md));
+  the strip's persisted-tabs button is red while any flag stands. Used by the Hub's ConnectionMonitor
+  and Site APIs' SignedOutTabFlag.
 - `getTabManager()`, `getNetworkInterceptor()`, `getMainWindow()` are escape hatches
   for legacy callers.
 - `BrowserService.EVENTS` lists the four event names.

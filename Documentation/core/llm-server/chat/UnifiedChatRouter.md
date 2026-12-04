@@ -59,7 +59,7 @@ Chat:
 - `abort()`: stops every agent run on the bridge and the in-flight turn
   (`done { aborted: true }`); a local turn's slot is reclaimed
   ([LocalSlotReclaimer](router/LocalSlotReclaimer.md)). Returns `{ success: true }`.
-- `generateTitle(convId)` -> [TitleGenerator](router/TitleGenerator.md).
+- `generateTitle(convId)` -> [ConversationAutoTitle](router/ConversationAutoTitle.md)`#generate` (the `conv.autotitle` IPC: joins the title job the finished turn started). The same instance rides the turn deps as `titles`, so every `chat()` turn that completes its conversation's first exchange asks for the AI title in the main process; the title is written by [TitleGenerator](router/TitleGenerator.md) on the model [TitleModelChoice](router/TitleModelChoice.md) picks (the ready helper model, else the conversation's model only when nothing has to start).
 - `complete(opts)`, `completeStream(opts, ext)` -> [SideCompletion](router/SideCompletion.md).
 - `_completeOnce(modelRef, messages, temperature, onStatus, onToken,
   onReasoningToken, onUsage, onTimings, images, tools, extra, ctl,

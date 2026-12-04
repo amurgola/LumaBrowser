@@ -1,5 +1,7 @@
 .cm-side-foot .cm-icon-btn { display: none !important; }
 
+.web-drawer-scrim { display: none; }
+
 @media (max-width: 760px) {
   .cm-sidebar.expanded {
     position: fixed; top: 0; left: 0; bottom: 0;
@@ -7,6 +9,12 @@
     background: var(--bg-root);
     z-index: 1000; box-shadow: var(--shadow-pop);
   }
+  .cm-sidebar.expanded + .web-drawer-scrim {
+    display: block; position: fixed; inset: 0; z-index: 999;
+    background: var(--scrim);
+  }
+  .cm-sidebar.expanded .cm-side-foot { padding-bottom: max(var(--space-2), env(safe-area-inset-bottom)); }
+  .cm-sidebar .cm-kbd-hint { display: none; }
 
   .cm-landing { padding: var(--space-8) var(--space-4); }
   .cm-composer-wrap,

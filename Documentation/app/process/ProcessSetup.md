@@ -6,12 +6,14 @@ Process configuration that precedes everything else.
 
 ## Methods
 
-- `new ProcessSetup(ctx, { crashTracer?, debugLog?, log? })`; the first two
+- `new ProcessSetup(ctx, { crashTracer?, debugLog?, createStallGuard?, log? })`; the first two
   default to the [CrashTracer](../../core/diagnostics/CrashTracer.md) and
-  [DebugLog](../../core/DebugLog.md) statics.
+  [DebugLog](../../core/DebugLog.md) statics; `createStallGuard(ctx, log)` builds the
+  [MainThreadStallGuard](../../core/diagnostics/MainThreadStallGuard.md) over `ctx.electron.ipcMain`.
 - `run()` false when another instance holds the lock (`app.exit(0)` was called).
   In order:
-  1. `LUMA_DATA_DIR` sets `userData` (the Chromium profile and the instance lock
+  1. `LUMA_DATA_DIR` (a relative value is resolved against the working directory, since Electron refuses a
+     relative path) sets `userData` (the Chromium profile and the instance lock
      live there too); `ctx.dataDir` is it, else `userData`;
   2. the crash journal, before the lock so even that exit is recorded;
   3. the single-instance lock (per `userData`, so per profile); `second-instance`
@@ -25,7 +27,9 @@ Process configuration that precedes everything else.
      [LaunchUrls](LaunchUrls.md) (`ctx.launchUrls`): this launch's own argv is
      queued for the first load, a second instance's argv is opened when it
      arrives;
-  4. dev only: the console ring buffer behind the chat's "Copy Logs";
+  4. dev only: the console ring buffer behind the chat's "Copy Logs", and the
+     main-thread stall guard (`ctx.stallGuard`), started here so it wraps
+     `ipcMain` before any controller registers; it logs `[main-stall]` lines;
   5. [UnhandledRejectionTap](UnhandledRejectionTap.md);
   6. `app.userAgentFallback = ChromeIdentity.USER_AGENT` (service workers read it);
   7. Chromium switches: `enable-features=UseSkiaRenderer,SpareRendererForSitePerProcess`,

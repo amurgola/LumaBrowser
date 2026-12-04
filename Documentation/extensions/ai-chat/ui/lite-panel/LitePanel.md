@@ -15,8 +15,11 @@ versa.
   [ChatPanelApi](../ChatPanelApi.md)`.build(window.ipcBridge)` and throws
   "LitePanel: a chat api (window.ipcBridge) is required" without one. Installs
   [LitePanelStyles](LitePanelStyles.md), binds the panel ids, subscribes to
-  `onChatEvent`, `onState` and `onConvJobsEvent`, and lists conversations
-  (`conv.list({ limit: 50 })`).
+  `onChatEvent`, `onState`, `onConvJobsEvent` and `conv.onChanged`, and lists
+  conversations (`conv.list({ limit: 50 })`). `conv.onChanged` (conversations
+  written anywhere: a new one, a rename, a title the host gave, a delete)
+  reloads the history; a push with `listChanged: false` (only message bodies
+  rewritten) is ignored.
 - `checkLlmAvailability()`: `listModels`, keeps a still-listed model ref,
   else the last used (`getLastModelRef`, string or `{ ref | modelRef }`), the
   `defaultRef` or the first (`_pickModelRef`). A ref left on a local model that is not

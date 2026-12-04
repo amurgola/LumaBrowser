@@ -32,6 +32,13 @@ renew after the wake-up and reload). A row that newly needs attention emits
 brings the tab forward; it alerts again only after recovering. A changed list
 emits `connection.changed`.
 
+Every check (and every confirmed sign-in page) also mirrors the tab rows onto the
+browser's sign-in flags through [SessionTabs](SessionTabs.md): each `kind: 'tab'`
+row that needs attention is flagged with its `detail`, so the strip's
+persisted-tabs button turns red and the quick view lists the tab under "Signed
+out"; a tab that recovered or is no longer persisted has the flag withdrawn.
+`stop()` withdraws every flag the Hub holds.
+
 ## Timing
 
 - `start()`: a full check `FIRST_CHECK_MS` after boot and every `CHECK_MS`,

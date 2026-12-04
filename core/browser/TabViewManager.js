@@ -9,6 +9,7 @@ const TabLayout = require('./tab-view/TabLayout');
 const TabActivation = require('./tab-view/TabActivation');
 const TabViewFactory = require('./tab-view/TabViewFactory');
 const PersistedTabs = require('./tab-view/PersistedTabs');
+const SignInFlags = require('./tab-view/SignInFlags');
 const SessionTabs = require('./tab-view/SessionTabs');
 const KeepAliveSweep = require('./tab-view/KeepAliveSweep');
 const TabLifecycle = require('./tab-view/TabLifecycle');
@@ -171,6 +172,10 @@ class TabViewManager extends EventEmitter {
 
   activatePersistedTabs() { return this._keepAlive.activateAll(); }
 
+  reportSignInNeeded(tabId, report) { return this._signIns.report(tabId, report); }
+
+  clearSignInNeeded(tabId, reporter) { return this._signIns.clear(tabId, reporter); }
+
 
   getSavedSession() { return this._session.saved(); }
 
@@ -282,8 +287,9 @@ class TabViewManager extends EventEmitter {
     this._activation = new TabActivation({
       hosts: this._hosts, registry: this._registry, channel: this._channel, layout: this._layout, emitter: this,
     });
+    this._signIns = new SignInFlags({ registry: this._registry, channel: this._channel });
     this._persisted = new PersistedTabs({
-      db: this.db, registry: this._registry, channel: this._channel,
+      db: this.db, registry: this._registry, channel: this._channel, signIns: this._signIns,
       createTab: (url, options) => this.createTab(url, options),
       destroyTab: (tabId) => this._lifecycle.destroy(tabId),
     });

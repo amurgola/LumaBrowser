@@ -18,6 +18,7 @@ class HostWebViewClient(
     private val onSignedIn: (WebView) -> Unit,
     private val onPageShown: (String) -> Unit,
     private val onCertificateRejected: () -> Unit,
+    private val onLoadFailed: () -> Unit,
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -44,7 +45,9 @@ class HostWebViewClient(
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame && error.errorCode == ERROR_FAILED_SSL_HANDSHAKE && server.isSameOrigin(request.url.toString())) onCertificateRejected()
+        if (!request.isForMainFrame) return
+        onLoadFailed()
+        if (error.errorCode == ERROR_FAILED_SSL_HANDSHAKE && server.isSameOrigin(request.url.toString())) onCertificateRejected()
     }
 
     private fun openOutside(view: WebView, uri: Uri) {

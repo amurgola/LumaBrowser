@@ -99,7 +99,12 @@ class ChatCompletionTurn extends SharedLlmTurn {
       mediaModels: await this._service.mediaPicksFor(this._req.sharingToken, web.mediaModels),
       choicesOn: web.choicesOn,
       voiceOn: web.voiceOn,
+      ...this._agentExtras(),
     });
+  }
+
+  _agentExtras() {
+    return {};
   }
 
   _allowedTools() {

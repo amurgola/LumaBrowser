@@ -3,7 +3,7 @@ export default class ShellGlobals {
     Object.assign(window, {
       createNewTab: (url, options) => a.tabActions.create(url, options),
       closeTab: (tabId) => a.tabActions.close(tabId),
-      addLogEntry: (message, type) => a.log.add(message, type),
+      addLogEntry: (message, type, opts) => a.log.add(message, type, opts),
       hideNotificationLog: () => a.log.hide(),
       updateWebhookStatus: (url) => a.webhook.updateStatus(url),
       handleNotification: (data, tabId) => a.webhook.handle(data, tabId),

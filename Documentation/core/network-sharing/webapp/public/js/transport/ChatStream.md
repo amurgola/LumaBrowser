@@ -30,6 +30,10 @@ reaches the host, and a runaway model would generate on.
 A `rollback` of 0 characters now keeps the answer. Legacy computed
 `content.slice(0, -0)`, which is `''`, and wiped it (test in LumaApi.test.js).
 
+## Host-backed turns
+
+With `opts.hostConversation` the body also carries `luma_host_conversation: true`, `luma_user_message`, `luma_regenerate_message_id` and `luma_edit_message_id` ([HostConversationTurn](../../../../host/conversations/HostConversationTurn.md)). `read(res, opts)` parses a chat.completions stream fetched another way (a live reply this device attached to).
+
 ## Changes (2026-11-25)
 
 The body also carries the chat's own flags when set, read on the host by

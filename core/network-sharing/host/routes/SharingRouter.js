@@ -8,6 +8,7 @@ const AgentRoutes = require('./AgentRoutes');
 const MediaRoutes = require('./MediaRoutes');
 const EventRoutes = require('./EventRoutes');
 const DashboardRoutes = require('./DashboardRoutes');
+const ConversationRoutes = require('./ConversationRoutes');
 const LiveTurnRegistry = require('../llm/LiveTurnRegistry');
 const SharedAgents = require('../SharedAgents');
 
@@ -25,6 +26,7 @@ class SharingRouter {
     new MediaRoutes(service, auth).mount(router);
     new EventRoutes(service, auth).mount(router);
     new DashboardRoutes(service, auth).mount(router);
+    new ConversationRoutes(service, auth).mount(router);
     return router;
   }
 }

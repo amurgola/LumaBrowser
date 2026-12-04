@@ -104,6 +104,7 @@ A message to the user takes one of four forms. Choose by where the message belon
 | Inline notice | a condition of the page or section in view | `.luma-callout`; [Notice](../core/llm-server/ui/js/notice/Notice.md) when it has a title, an action or a close button |
 | Toast | the result of something the user just did that has no row to sit on | `.luma-toast` ([SettingsFeedback](shell/settings/SettingsFeedback.md) in Settings) |
 | Dialog | a decision that has to be made before going on | `LumaModal` through `Dialogs`, always awaited |
+| Notification dock | background news with no page in view: a web notification from a tab, a model loading or failing, an add-on's alert | `window.addLogEntry(message, type, { action })` ([NotificationDock](shell/notifications/NotificationDock.md)) |
 
 - **Next to its cause first.** A result that has a place is shown in that place. A toast is the fallback for results with no location; it is not where an error with a location goes.
 - **A success that shows itself gets no message.** When the button now reads `Installed`, nothing else announces it.
@@ -119,6 +120,15 @@ A message to the user takes one of four forms. Choose by where the message belon
 - **Dismiss is an icon button**: the stroked close icon with the accessible name "Dismiss" (`Notice.closeButton`).
 - **Roles:** a failure is `role="alert"`; every other notice is `role="status"`.
 - **A toast is a level 2 surface**: `--surface-pop` and `--shadow-pop`, no border (the shadow draws the edge). A failure mixes the tint onto the surface so it stays opaque over content.
+
+### The notification dock
+
+- **It never interrupts.** A new entry opens nothing; the button in the window's bottom rail changes its words ("3 new") and the count steps up once (no motion with reduced motion). Screen readers hear the count through a polite live region.
+- **It is chrome, not a card.** The rail is a 24px strip of level 0 (`--bg-root`, a `--border-soft` hairline on top) laid out under the page, so it never covers page content. Bottom panels (AI activity, an extension's bottom bar) stand on it. It hides in browser full screen; page full screen covers it.
+- **Words, no icon.** At rest the button says "Notifications" in muted text; the tab strip and toolbar already carry bells with counts, so a third bell would read as the same control.
+- **Severity on the button is a tint and words**: neutral `--bg-surface-2` with "3 new"; `--warning-dim` or `--danger-dim` with "1 needs attention" in the status color when an unseen entry carries a button or is a failure. No dot, no badge pill.
+- **The list rises out of the rail** in the overlay's 'notif' layer: a level 2 surface with square bottom corners standing on the rail, the open button taking the same surface. Rows are parted by spacing, a failure row has the `--danger-dim` tint, an entry's action is a quiet `.luma-btn luma-btn--sm`, and entries already seen sit under a quiet "Earlier" divider. Minimising (chevron, Escape, a click elsewhere) marks everything seen; Clear empties it.
+- **Failures still stay**: an entry leaves only by Clear or the 50-entry cap, never on a timer.
 
 Where this differs from the large public systems: Primer, Carbon, Fluent and Atlassian pair each severity with an icon. Here the pairing is the tint with a plain statement, as the chat's failed-turn card does it. The rules they agree on are kept: feedback next to its cause, no timed errors, color never alone, one action, an alert role for failures.
 

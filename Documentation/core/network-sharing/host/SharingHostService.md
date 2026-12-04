@@ -78,10 +78,13 @@ Events and the Dashboard mirror:
 - `events`: the [SharingEventLog](events/SharingEventLog.md); `publishEvent(fields)` adds to it (the alert
   sources in [HostAlertSources](events/HostAlertSources.md) and finished web chat replies in
   [ChatCompletionTurn](llm/ChatCompletionTurn.md) call it).
-- `clientInfo(credential)`: the `GET /sharing/client` body `{ name, user, notifications, dashboard }`
-  (`dashboard` also needs a backend).
+- `clientInfo(credential)`: the `GET /sharing/client` body `{ name, user, notifications, dashboard, conversations }`
+  (`dashboard` and `conversations` also need their backend).
 - `setDashboardBackend(backend)`, `getDashboardBackend()`: the [RemoteDashboard](dashboard/RemoteDashboard.md)
   set by `app/services/SharingServices.js`, or null.
+- `setConversationBackend(backend)`, `getConversationBackend()`: the
+  [RemoteConversations](conversations/RemoteConversations.md) of the conversation mirror, or null.
+- `conversationTurns`: the [LiveConversationTurns](conversations/LiveConversationTurns.md) every mounted router shares.
 
 Users ([SharingUsers](SharingUsers.md)):
 - `listUsers()`, `createUser({ name, kind })`, `updateUser(id, fields)`,

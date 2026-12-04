@@ -5,7 +5,6 @@ export default class ViewBoundsReporter {
     '#settingsModal',
     '#setupWizardModal',
     '#aiActivityPanel',
-    '#notificationLog',
     '#aiChatPanel',
     '#terminalDock',
     '#aiChatConfirmModal',

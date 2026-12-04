@@ -18,7 +18,8 @@ model on a runtime. Pure, no I/O. Extends `MediaLaunchPlanner`.
     `model.files.diffusion.path is required`.
   - `overrides`: `offloadToCpu`, `hotswapPooled` (the slot is in a hotswap
     pool: also emits `--offload-to-cpu`, beside a one-card budget too), `autoFit`
-    (true or a `--max-vram` budget string), `autoFitForm` ('bare' for pre-on|off builds), `vaeTiling`,
+    (true or a `--max-vram` budget string), `autoFitForm` ('bare' for pre-on|off builds),
+    `backendDevice` (a Vulkan build's card under its own name, `vulkan1`; emitted as `--backend`), `vaeTiling`,
     `vaeTileSize` (pixels, emitted only with `vaeTiling`), `eagerLoad`,
     `loraDir`, `clipOnCpu` (false drops the catalog's `--clip-on-cpu`),
     `sageAttention` (decided by [SageAttentionPolicy](../service/SageAttentionPolicy.md)),
@@ -43,7 +44,7 @@ model on a runtime. Pure, no I/O. Extends `MediaLaunchPlanner`.
    then `--sage-attn` (override, same check) followed by the model's
    `sageLaunchArgs` (only when the flag went out).
 4. `--vae-tiling [--vae-tile-size <px>]` (overrides), `--lora-model-dir <dir>` (override).
-5. `--auto-fit on [--max-vram <budget>]`, or `--offload-to-cpu`; both only for a
+5. `--backend <device>` (override), then `--auto-fit on [--max-vram <budget>]`, or `--offload-to-cpu`; both only for a
    hotswap-pooled slot whose budget names one card (`cuda0=28.3`).
 6. The model's `launchArgs`, then the runtime's `extraArgs` (last, so they win).
 
@@ -110,3 +111,9 @@ model on a runtime. Pure, no I/O. Extends `MediaLaunchPlanner`.
 
 The plan also carries `maxVram`, the `--max-vram` budget string or null, which
 [ImageCapacityRescue](../router/ImageCapacityRescue.md) reads after a render runs out of room.
+
+## Changes (2026-12-02)
+
+`overrides.backendDevice` emits `--backend <device>` (`BACKEND_FLAG`) ahead of the auto-fit flags, and the plan carries
+`backendDevice` (the value, or null). The slot launch sets it for a Vulkan build only, see
+[SdBackendDevices](../service/SdBackendDevices.md).

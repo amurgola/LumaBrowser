@@ -1,3 +1,5 @@
+const NvidiaUnifiedMemory = require('../../diagnostics/NvidiaUnifiedMemory');
+
 class GpuInventory {
   static MIB = 1024 * 1024;
 
@@ -35,7 +37,7 @@ class GpuInventory {
     const out = [];
     for (const d of devices) {
       const totalBytes = (Number(d.memoryTotalMB) || 0) * GpuInventory.MIB;
-      if (totalBytes <= 0) continue;
+      if (totalBytes <= 0 && NvidiaUnifiedMemory.sharedBytes(d) <= 0) continue;
       const freeBytes = d.memoryFreeMB != null ? (Number(d.memoryFreeMB) || 0) * GpuInventory.MIB : null;
       const card = { name: d.name || 'NVIDIA GPU', totalBytes, freeBytes };
       if (live && freeBytes != null) card.occupiedBytes = Math.max(0, totalBytes - freeBytes);

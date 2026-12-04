@@ -20,6 +20,7 @@ the classes in [service/](service/).
   `scanner` (new ImageModelsScanner), `vramCoordinator` (`VramCoordinator.shared`),
   `hotswap` (`HotswapCoordinator.shared`), `launchPlanner` (new ImageLaunchPlanner),
   `capabilities` (new [SdServerCapabilities](service/SdServerCapabilities.md)),
+  `backendDevices` (new [SdBackendDevices](service/SdBackendDevices.md), handed to the slot placement),
   `liveMemory` (`CudaDeviceProbe.withLiveMemory`), `findFreePort(role, opts)`
   (`VideoRuntimeServer.findFreePort` for the video slot, else
   `ImageRuntimeServer.findFreePort`), `log` (`console.log`).

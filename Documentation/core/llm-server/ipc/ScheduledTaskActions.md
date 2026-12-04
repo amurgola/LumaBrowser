@@ -17,5 +17,6 @@ The chat sidebar's Scheduled section and runs view.
 - `delete(id)` deletes the task and its run transcripts, emits; same refusals.
 - `runNow(id)` the scheduler's result; `scheduled tasks unavailable` without one.
 - `deleteTask(task)` purges its run transcripts, then deletes it.
-- `deleteOwnedBy(conversationId)` deletes the tasks a setup conversation owns and
-  emits `tasks-changed {}` once; best effort, never throws.
+- `deleteOwnedBy(conversationIds)` deletes the tasks those setup conversations own
+  and emits `tasks-changed {}` once for the batch (none when nothing was owned);
+  best effort per conversation, never throws.

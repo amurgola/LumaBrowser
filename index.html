@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="core/llm-server/ui/css/tokens.css">
     <link rel="stylesheet" href="ui/shell/css/base.css">
     <link rel="stylesheet" href="ui/shell/css/forms-base.css">
-    <link rel="stylesheet" href="ui/shell/css/notification-log.css">
+    <link rel="stylesheet" href="ui/shell/css/notification-dock.css">
     <link rel="stylesheet" href="ui/shell/css/network-watcher.css">
     <link rel="stylesheet" href="ui/shell/css/theme.css">
     <link rel="stylesheet" href="ui/shell/css/chrome-layout.css">
@@ -1241,6 +1241,7 @@
                                         <label class="luma-check" title="Lets web and paired chat clients talk to the model and hear replies using this computer's speech engines (whisper.cpp and sherpa-onnx). Audio is transcribed and synthesized here; set voice up in this chat's microphone menu first."><input type="checkbox" id="gsShareVoice"> Voice (speech to text and read aloud)</label>
                                         <label class="luma-check" title="Sends what this computer alerts you about (web notifications from tabs, Hub alerts and items, approvals an agent waits on, app notices) and finished web chat replies to signed-in phones and browsers. These can hold your private mail and chat, so turn it on for one named user (Users, Allow) rather than here for everyone."><input type="checkbox" id="gsShareNotifications"> Notifications (alerts and finished replies)</label>
                                         <label class="luma-check" title="Shows this computer's Dashboard, with the Hub's mail, chat and tasks, in the web app and the Android app, and lets that device change Hub settings and run, pause or delete scheduled updates here. This is write access to this computer: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareDashboard"> Dashboard and settings (read and write)</label>
+                                        <label class="luma-check" title="Shows this computer's own chat conversations in the web app and the Android app, live in both directions: the device can read them, continue plain and agent chats, rename, pin, archive and delete them, and its new chats are kept here. Chats in other modes (Code, Game, Roleplay) can be read there but continued only here. A device without it keeps its chats on the device as before. This is your private chat history: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareConversations"> Conversations (read and write)</label>
                                     </div>
                                 </div>
                                 <details class="gs-fold gs-row-fold" data-gs-fold="share-clients">
@@ -1337,13 +1338,14 @@
         </div>
     </div>
 
-    <div class="notification-log" id="notificationLog">
-        <div class="log-title">
-            Notification Log
-            <button class="log-close-btn" id="logCloseBtn" title="Dismiss"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
-        </div>
-        <div id="logContent"></div>
-    </div>
+    <footer class="notif-dock" id="notifDock">
+        <button type="button" class="notif-dock-btn" id="notifDockBtn" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
+            <span class="notif-dock-label">Notifications</span>
+            <span class="notif-dock-count" id="notifDockCount"></span>
+            <span class="notif-dock-note" id="notifDockNote"></span>
+        </button>
+        <span class="notif-dock-live" id="notifDockLive" role="status" aria-live="polite"></span>
+    </footer>
 
     <div class="ai-activity-panel" id="aiActivityPanel">
         <div class="resize-handle resize-handle--row" data-resize="ai-activity" aria-hidden="true"></div>

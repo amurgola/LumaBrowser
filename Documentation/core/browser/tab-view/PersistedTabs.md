@@ -7,8 +7,9 @@ settings db, recreated hidden in their own partition at boot.
 
 ## Methods
 
-- `new PersistedTabs({ db, registry, channel, createTab, destroyTab })`; without a
-  db nothing is saved or restored.
+- `new PersistedTabs({ db, registry, channel, createTab, destroyTab, signIns })`; without a
+  db nothing is saved or restored. `signIns` is the [SignInFlags](SignInFlags.md): a tab
+  that stops being persisted drops its sign-in flags.
 - `reservedPartitions` (Set): partitions owned by persisted tabs, loaded from the
   stored list at construction. `reserve(partition)`.
 - `save()` rewrites the stored list from the live persisted entries (warns on failure).

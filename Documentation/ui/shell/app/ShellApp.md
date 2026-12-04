@@ -8,10 +8,10 @@ Composition root of a browser window: builds every shell part with its collabora
 
 - `new ShellApp({ SetupWizard, UISlotManager, BrowserRenderer })`; any may be omitted and that part is skipped.
 - `start()` runs the whole boot (was `initializeApp`).
-- Public fields after start: `detached`, `store`, `log`, `bounds`, `host`, `popupMenu`, `tabActions`, `settings`, `feedback`, `providers`, `slotManager`, `browserRenderer`, `wizard`, `extensionLoader`, `palette` and the other parts.
+- Public fields after start: `detached`, `store`, `log` (the [NotificationDock](../notifications/NotificationDock.md)), `bounds`, `host`, `popupMenu`, `tabActions`, `settings`, `feedback`, `providers`, `slotManager`, `browserRenderer`, `wizard`, `extensionLoader`, `palette` and the other parts.
 - The search palette's chrome side, [ShellPalette](../palette/ShellPalette.md) (with a [SettingsReveal](../settings/SettingsReveal.md) over the Settings modal and slot manager), is built and installed just before ChromeKeyboard, which receives it as `palette`.
 - Right after it, a [StartupModelAlert](../notifications/StartupModelAlert.md) (over the log, that SettingsReveal and `window.ipcBridge`) is installed.
 
 ## Globals
 
-Reads `window.browserDataAPI`, `window.modelStatusAPI`, `window.bookmarksAPI`, `window.electronAPI.openDashboard`. Writes the globals listed in [ShellGlobals](ShellGlobals.md).
+Reads `window.browserDataAPI`, `window.modelStatusAPI` (each `{ message, type, key? }` goes to the dock with its key, so a model's status lines replace each other), `window.bookmarksAPI`, `window.electronAPI.openDashboard`. Writes the globals listed in [ShellGlobals](ShellGlobals.md).

@@ -1,6 +1,7 @@
 const LlmModelGate = require('../llm/LlmModelGate');
 const ChatCompletionTurn = require('../llm/ChatCompletionTurn');
 const ResponsesTurn = require('../llm/ResponsesTurn');
+const HostConversationTurn = require('../conversations/HostConversationTurn');
 
 class LlmRoutes {
   constructor(service, auth, { turns, agents }) {
@@ -13,9 +14,14 @@ class LlmRoutes {
   mount(router) {
     const requireToken = this._auth.requireToken;
     router.get('/llm/v1/models', requireToken, async (req, res) => res.json(await LlmModelGate.modelList(this._service, req.sharingToken)));
-    router.post('/llm/v1/chat/completions', requireToken, (req, res) => new ChatCompletionTurn(this._service, this._turns, this._agents).run(req, res));
+    router.post('/llm/v1/chat/completions', requireToken, (req, res) => this._chatTurn(req).run(req, res));
     router.post('/llm/v1/chat/abort', requireToken, (req, res) => this._abort(req, res));
     router.post('/llm/v1/responses', requireToken, (req, res) => new ResponsesTurn(this._service, this._turns).run(req, res));
+  }
+
+  _chatTurn(req) {
+    const Turn = HostConversationTurn.wanted(req.body) ? HostConversationTurn : ChatCompletionTurn;
+    return new Turn(this._service, this._turns, this._agents);
   }
 
   _abort(req, res) {

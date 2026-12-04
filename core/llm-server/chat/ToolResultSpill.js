@@ -18,14 +18,14 @@ class ToolResultSpill {
     return new SpillWriter({ location, turnId, maxBytes: ToolResultSpill.MAX_SPILL_BYTES });
   }
 
-  static deleteFor(conversationId, { workspaceRoot = null } = {}) {
+  static async deleteFor(conversationId, { workspaceRoot = null } = {}) {
     const convSegment = ToolResultSpill._conversationSegment(conversationId || '');
     if (convSegment === '_') return;
     const base = ToolResultSpill.appOwnedBase();
     const targets = [];
     if (base) targets.push(path.join(base, convSegment));
     if (workspaceRoot) targets.push(ToolResultSpill._workspaceDir(path.resolve(workspaceRoot), convSegment));
-    targets.forEach((target) => ToolResultSpill._removeTree(target));
+    await Promise.all(targets.map((target) => fs.promises.rm(target, { recursive: true, force: true }).catch(() => {})));
   }
 
   static wipeAll() {

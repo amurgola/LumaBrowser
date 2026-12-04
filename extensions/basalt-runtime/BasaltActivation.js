@@ -10,11 +10,12 @@ class BasaltActivation {
       if (context && context.logger) context.logger.warn(BasaltActivation.UNAVAILABLE_WARNING);
       return {};
     }
-    const hostKeys = [platform, `${platform}-${arch}`];
-    if (!BasaltCatalog.PLATFORMS.some((key) => hostKeys.includes(key))) return {};
+    const hostKey = BasaltCatalog.hostKey(platform, arch);
+    if (!BasaltCatalog.offeredOn(hostKey)) return {};
+    const models = BasaltModelEntries.forHost(hostKey);
     BasaltActivation._registerRuntimes(api);
-    BasaltActivation._registerModels(api);
-    BasaltActivation._logRegistered(context);
+    for (const entry of models) api.registerModel(entry);
+    BasaltActivation._logRegistered(context, models);
     return {};
   }
 
@@ -23,13 +24,9 @@ class BasaltActivation {
     for (const entry of BasaltCatalog.RUNTIME_ENTRIES) api.registerRuntime(entry, BasaltRuntimeHooks.hooks());
   }
 
-  static _registerModels(api) {
-    for (const entry of BasaltModelEntries.ENTRIES) api.registerModel(entry);
-  }
-
-  static _logRegistered(context) {
+  static _logRegistered(context, models) {
     if (!context.logger) return;
-    context.logger.info(`registered runtimes ${BasaltCatalog.RUNTIME_IDS.join(', ')} and ${BasaltModelEntries.ENTRIES.length} add-on models`);
+    context.logger.info(`registered runtimes ${BasaltCatalog.RUNTIME_IDS.join(', ')} and ${models.length} add-on models`);
   }
 }
 

@@ -91,6 +91,9 @@ Persisted tabs ([PersistedTabs](tab-view/PersistedTabs.md), [KeepAliveSweep](tab
 - `setTabPersistence(tabId, persist)`, `getPersistedTabs()`, `restorePersistedTabs()`,
   `startKeepAliveSweep({ initialDelayMs, intervalMs })`, `stopKeepAliveSweep()`,
   `activatePersistedTabs()`.
+- `reportSignInNeeded(tabId, { reporter, reason })`, `clearSignInNeeded(tabId, reporter)`: a detector's
+  sign-in flag on a persisted tab ([SignInFlags](tab-view/SignInFlags.md)); the strip's persisted-tabs
+  button turns red while any is held.
 
 Restore tabs on restart ([SessionTabs](tab-view/SessionTabs.md)):
 

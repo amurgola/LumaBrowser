@@ -19,7 +19,8 @@ Registers every core IPC controller once, at boot. Wiring only.
      stores, runners and emitters, getHookBaseUrls, image, music, dashboard,
      liveApi) plus `docsKnowledgeBase` (the shipped documentation index) and
      `llmService` (the slot router, for the preflight's slot checks); its
-     router is `global.__lumaChatRouter`;
+     router is `global.__lumaChatRouter`, and its `conversationDeletion` is kept as `services.conversationDeletion`
+     (Network Sharing's conversation mirror deletes through it);
   4. DashboardIpcHandlers (with `getExtensionManager` for extension widgets), RagIpcHandlers, BrowserDataIpcHandlers, [VaultIpcHandlers](../../core/vault/VaultIpcHandlers.md);
   5. `ImageIpcHandlers.register`, `VideoIpcHandlers.register`,
      `MusicIpcHandlers.register` (routers published `__lumaImageRouter`,

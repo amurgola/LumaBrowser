@@ -9,7 +9,7 @@ const DownloadRetry = require('./DownloadRetry');
 const DownloadPublish = require('./DownloadPublish');
 
 class ParallelDownload {
-  static CHUNK_ATTEMPTS = 4;
+  static CHUNK_ATTEMPTS = 16;
   static WRITE_QUEUE_HIGH_WATER = 4 * 1024 * 1024;
 
   constructor(job) {
@@ -110,12 +110,17 @@ class ParallelDownload {
         attempts: ParallelDownload.CHUNK_ATTEMPTS,
         isStopped: () => this._isStopped() || !!this._failure,
         sleep: this._job.sleep,
+        onRetry: (retry) => this._logRetry(index, retry),
       });
       return 'ok';
     } catch (err) {
       this._inflight.delete(index);
       return this._isStopped() ? 'stopped' : err;
     }
+  }
+
+  _logRetry(index, { attempt, delayMs, error }) {
+    console.warn(`Download${this._job.forLabel}: chunk ${index} failed (${error.message}), attempt ${attempt + 1} of ${ParallelDownload.CHUNK_ATTEMPTS} in ${Math.round(delayMs / 1000)} s`);
   }
 
   _markChunkDone(index) {

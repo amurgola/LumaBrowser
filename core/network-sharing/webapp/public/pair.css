@@ -6,6 +6,19 @@
   color: var(--text-primary);
   font-family: var(--font-sans);
 }
+.boot-view {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4);
+  background: var(--bg-root);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+.boot-view .pair-logo { margin: 0; }
+.boot-status {
+  display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm);
+  opacity: 0; animation: boot-status-in var(--dur) var(--ease) 600ms forwards;
+}
+@keyframes boot-status-in { to { opacity: 1; } }
 .pair-card {
   width: 100%; max-width: 360px; text-align: center;
   background: var(--bg-surface); border: 1px solid var(--border-soft);

@@ -6,6 +6,16 @@
 A [ChatToolHandler](ChatToolHandler.md). A region the user painted confines
 the edit ([EditRegion](../media/EditRegion.md)).
 
+Since 2026-11-29 the planning, the router request and the finish step live in
+[ImageEditPlanner](../media/ImageEditPlanner.md), shared with the `image_edit`
+MCP tool and `/api/image/edit`. This handler resolves what is the chat's own:
+the source artifact, the painted region (`EditRegion.resolve`, before the
+plan), the reference artifacts (`EditReferences.resolve`, called by the
+planner with the family cap), the conversation's models
+(`ChatToolHandler.mediaModels`), the title, the saved version and the message.
+What the sections below describe is the planner's behaviour as this tool sees
+it.
+
 ## Methods
 
 - `execute(_, params, ctx)`: validates the image router, `prompt`, artifact id
@@ -61,4 +71,5 @@ the edit ([EditRegion](../media/EditRegion.md)).
   unless `keepUnchanged: false` is passed: the source is restored wherever the
   render did not visibly change, and the message says how much changed, or
   that the change was whole-picture and the render was kept.
-- `NO_SERVER`, `NO_ARTIFACT`, `DEFAULT_STRENGTH`, `REGION_EDIT_STRENGTH`.
+- `NO_SERVER`, `NO_ARTIFACT`. `DEFAULT_STRENGTH` and `REGION_EDIT_STRENGTH`
+  moved to the planner; the kept-pixels wording is `ImageEditPlanner.keptNote`.

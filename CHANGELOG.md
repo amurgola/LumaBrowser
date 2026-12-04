@@ -1,5 +1,55 @@
 # Changelog
 
+## 2.3.3
+
+### New features
+- **Network Sharing: your computer's chats on your phone and in other browsers.** A new switch, **Conversations (read and write)**, under Settings, Sharing, What to share. With it, the web app and the Android app show this computer's own chats and keep them in step both ways without a reload.
+  - Chats you started at the computer appear on the phone. Chats started on the phone are kept on the computer and appear in its chat sidebar with their messages. Renaming, pinning, archiving and deleting on either side follow on the other.
+  - A reply asked for on the phone is written on the computer. If the phone loses its connection the reply keeps going, and it is in the chat when the phone comes back.
+  - The phone can continue plain chats and agent chats. Chats in other modes (Code, Game, Roleplay) can be read on the phone but continued only at the computer, because those modes use tools a phone does not get.
+  - A reply that is being written at the computer, or on another device, shows on the phone once it is finished, not word by word.
+  - Chats kept on the phone from before stay there and keep working; the chat list marks them "This device". Nothing is moved or deleted.
+  - The switch is off by default, because it gives a device your chat history to read, continue and change. Leave it off under What to share and set it to Allow for your own user under Users. A user without it (a PIN guest, a friend with an access key) keeps its chats on its own device and never sees yours.
+- **Make and edit pictures from outside LumaBrowser.** Agents and scripts can now use your image models, with the same edit logic as the chat.
+  - **MCP tools:** `image_generate`, `image_edit` and `image_models`. The picture comes back in the reply with the model, size, seed and settings it was made with.
+  - **REST:** `POST /api/image/generate`, `POST /api/image/edit` and `GET /api/image/models` on the API port (3000 by default), with the picture as base64.
+  - A picture to edit, a mask and reference pictures can be sent as base64 or as the path of a PNG or JPEG file on this computer. A size can be given as width and height or as a shape: square, portrait, landscape, tall or wide. Up to four pictures per call.
+  - Steps, guidance, sampler and scheduler given in a call beat the model's saved tune for that call. Left out, the tune applies.
+  - One picture renders at a time, so a call waits for one in progress, and a render you start in the chat or in Image Setup takes over (the call says so). A caller that disconnects stops its render. Nothing is saved to disk: the caller keeps the picture.
+- **Notifications have a bar at the bottom of the window.** The floating log that opened over the page is gone. A slim bar under the page has a **Notifications** button, and a new entry never opens anything: the button reads "3 new", and "1 needs attention" when an entry is a failure or has a button to press.
+  - Clicking the button opens the list. Closing it (its chevron, Escape, or a click elsewhere) marks everything seen; older entries stay under "Earlier" until you press Clear.
+  - A failure never disappears on a timer. The list keeps the last 50 entries.
+  - A model's "Loading", "ready" and "unloaded" lines replace each other, so one model is one line.
+  - With the list open, the arrow keys move over the entries and Enter presses an entry's button.
+  - The bar sits under the page and never covers it. It hides in full screen.
+- **The persisted-tabs bell shows when a tab is signed out (Hub add-on 1.1.1, Site APIs add-on 1.0.1).** When the Hub or a Site API finds one of your persisted tabs signed out, the bell in the tab strip turns red and rings a few times, then once every half minute. The tab is listed first, under "Signed out", with the reason on hover. Open it and sign in, and the bell goes back to normal.
+- **Every conversation gets a short title.** A conversation is titled after its first answer wherever it started: Chat with agent, a terminal or IDE session, a sub-conversation, or a prompt sent from another app. These used to stay "New chat" or keep a default name.
+  - An agent's conversations keep its name in front, such as "Researcher: Mortgage rate comparison".
+  - The title is written by the helper model when it is on, else by the conversation's model only while it is already loaded. No model is started just for a title.
+- **The chat list follows changes made anywhere.** The chat sidebar and the AI Chat side panel's history now show conversations created, renamed or deleted elsewhere (a terminal session, an agent, another window, your phone) without a reload, including the "Show N background conversations" count.
+- **Android app and phone browsers: straight to your chat, and the chat list as a drawer.**
+  - The app opens on the LumaBrowser mark and goes to your chat once it is ready. The sign-in card shows only when the key no longer works. In a browser, a "Connecting…" view takes its place.
+  - On a phone the chat list opens over the chat from the button at the top left. It starts closed every time. Tapping outside it, opening a chat, starting a new one or pressing Back closes it.
+  - The drawer and the "Connecting…" view come with this update of the computer. The opening mark and Back closing the drawer need a new build of the Android app.
+
+### Changes
+- **Deleting many conversations no longer freezes LumaBrowser.** "Delete group" in the chat sidebar removes the conversations at once and does the work in one pass. Deleting 200 conversations with pictures took about a minute, with the window frozen; it now takes under a second. Conversations that could not be deleted come back with a message saying how many.
+- **Chats with many pictures stay quick.** Listing artifacts no longer reads the stored pictures. With 2.5 GB of saved pictures, the artifact list and the search palette took 14 to 17 seconds to answer and now take a fraction of a second; saving a new version of an artifact went from almost 2 seconds to about a millisecond. Sending a message in a very long chat is faster too.
+- **The ad blocker no longer breaks sign-in on pages with many rules.** On Facebook, signing in kept answering "The login information you entered is incorrect", even after the login was approved on another device, because the blocker's page scripts got in each other's way. Each now runs on its own. A site you allow in the ad blocker also gets none of these scripts.
+- **Sites see LumaBrowser as the Chrome it is built on.** The Chrome version LumaBrowser reports now always matches its engine (156; it reported 154 before). It also sends the detailed browser details a site asks for, in the order Chrome sends them, and answers a page's saved-password check the way Chrome with no saved passwords does. Sites that compare these, Facebook among them, no longer see a browser that does not add up.
+- **Model downloads ride out a dropped connection.** A download now keeps trying for about five minutes when the connection drops. It used to give up after a few seconds with "Download interrupted", and a large download had to be started again by hand.
+- **Stop cancels a picture whose model is still loading.** A picture stopped while its model loaded used to render anyway once the load ended.
+- **The Vulkan image runtime starts on NVIDIA cards, on the card you chose.** It failed to start with "unknown --max-vram backend 'cuda0'". It now starts, and on a PC with several GPUs it renders on the card the image slot is assigned to, not on the first one the driver lists.
+- **Linux: LumaByte's CUDA image runtime is listed on x64.** On a Linux x64 PC with an NVIDIA card, Image Setup now offers LumaByte's patched stable-diffusion.cpp build ahead of Vulkan. Its download is not published yet: until it is, Install finds no build, and a build you made yourself can be registered with Locate.
+- **Model placement uses the whole page.** The Advanced tab in Setup spans the page like the LLM and Image tabs and uses the same cards, buttons and notices. A loaded model says "loaded" in words instead of a colored dot, and the test render and prompt preview sit side by side.
+- **Zip files are unpacked more safely.** Chrome extensions from the Web Store, add-ons installed from a zip and runtime downloads are unpacked by a new extractor that refuses an archive trying to write outside its own folder.
+- **`luma` starts the installed app first.** With no LumaBrowser running, the `luma` command line tool (and an IDE that starts it) used to launch an old portable copy it had downloaded earlier, which then asked to update on every start. It now starts the installed LumaBrowser and falls back to that copy only when none is installed.
+- **Terminal sessions take larger pictures.** A picture of up to about 24 MB can be sent to a terminal session. Anything over about 3 MB used to close the connection.
+- **Fewer short freezes.** Importing a large LoRA and running a placement test no longer hold up the window while they work.
+- **Attached PDFs are read with an updated PDF reader.**
+- **A relative `LUMA_DATA_DIR` works.** A data folder given as a relative path is resolved against the folder LumaBrowser was started from, instead of stopping the start with an error.
+- **Search finds the new setting.** "Conversations (read and write)" is in the search palette.
+
 ## 2.3.2
 
 ### New features

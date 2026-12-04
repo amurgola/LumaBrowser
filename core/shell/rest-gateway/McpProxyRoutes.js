@@ -1,5 +1,6 @@
 const express = require('express');
 const McpResult = require('../McpResult');
+const ClientAbortSignal = require('./ClientAbortSignal');
 
 class McpProxyRoutes {
   static create(mcpAggregator) {
@@ -24,7 +25,7 @@ class McpProxyRoutes {
       return;
     }
     try {
-      res.json(await mcpAggregator.handleToolCall(name, args || {}));
+      res.json(await mcpAggregator.handleToolCall(name, args || {}, { signal: ClientAbortSignal.for(res) }));
     } catch (error) {
       const status = error.message.includes('disabled') ? 503 : 400;
       res.status(status).json({ content: McpResult.error(error.message).content });

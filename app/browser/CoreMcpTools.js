@@ -8,10 +8,14 @@ const GameSessionStore = require('../../core/games/GameSessionStore');
 const GameService = require('../../core/games/GameService');
 const DelegationTools = require('../../core/llm-server/chat/delegation/DelegationTools');
 const ChatModeRegistry = require('../../core/llm-server/chat/ChatModeRegistry');
+const ImageApiService = require('../../core/image-server/api/ImageApiService');
+const ImageApiRoutes = require('../../core/image-server/api/ImageApiRoutes');
+const ImageMcpTools = require('../../core/image-server/api/ImageMcpTools');
 const AppGlobals = require('../AppGlobals');
 
 class CoreMcpTools {
-  static SOURCES = ['core.browser', 'core.desktop', 'core.games', 'core.terminal', 'core.delegation'];
+  static SOURCES = ['core.browser', 'core.desktop', 'core.games', 'core.terminal', 'core.delegation', 'core.image'];
+  static IMAGE_API_PREFIX = '/api/image';
   static GAMES_DIR = 'games';
 
   constructor(ctx) {
@@ -30,8 +34,15 @@ class CoreMcpTools {
     mcp.registerCore(TerminalMcpTools.SOURCE, { tools: TerminalMcpTools.TOOLS, handler: this._buildTerminalTools().handler() });
     const delegation = new DelegationTools({ getRouter: () => global.__lumaChatRouter || null, registry: ChatModeRegistry.shared });
     mcp.registerCore(DelegationTools.SOURCE, { tools: DelegationTools.TOOLS, handler: delegation.handler() });
+    this._registerImageApi(mcp);
     this._s.restGateway.mountMcpProxy(mcp);
     this._applyDisabledApiGroups();
+  }
+
+  _registerImageApi(mcp) {
+    const service = new ImageApiService({ getRouter: () => global.__lumaImageRouter || null, getImageService: () => global.__lumaImageServerService || null });
+    mcp.registerCore(ImageMcpTools.SOURCE, { tools: ImageMcpTools.TOOLS, handler: new ImageMcpTools({ service }).handler() });
+    this._s.restGateway.mountCore(CoreMcpTools.IMAGE_API_PREFIX, ImageApiRoutes.create(service));
   }
 
   _buildTerminalTools() {

@@ -15,21 +15,23 @@ export default class OverlayActionRouter {
     d.host.cancelBlurHide();
     if (payload.layer === 'perm') { d.prompts.handleAction(payload); return; }
     if (payload.layer === 'vault') { if (d.vaultPrompt) d.vaultPrompt.handleAction(payload); return; }
-    if ((payload.layer || payload.id) === 'notif') {
-      if (payload.action === 'close-log') d.log.hide();
-      else if (payload.action === 'log-action') d.log.runAction(payload.id);
-      return;
-    }
+    if (payload.layer === 'notif') { this._dockAction(payload); return; }
     this._popupAction(payload);
   }
 
   handleHover(payload) {
     const d = this._d;
-    if (payload && (payload.layer || payload.id) === 'notif') { d.log.setHovered(payload.hovering); return; }
     if (payload && payload.id && payload.id !== 'popup') return;
     if (!payload || payload.index == null) return;
     if (d.host.mode === 'suggestions') d.autocomplete.setActive(payload.index);
     else if (d.host.isMenuOpen()) d.popupMenu.setActive(payload.index);
+  }
+
+  _dockAction(payload) {
+    const log = this._d.log;
+    if (payload.action === 'notif-minimise') log.hide();
+    else if (payload.action === 'notif-clear') log.clear();
+    else if (payload.action === 'notif-run') log.runAction(payload.id);
   }
 
   _popupAction(payload) {

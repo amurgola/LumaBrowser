@@ -45,12 +45,10 @@ class LlmTraceWriter {
     this._appendLine(file, line);
   }
 
-  deleteFor(conversationId) {
+  async deleteFor(conversationId) {
     const file = this.fileFor(conversationId);
     if (!file || !FileNameSegment.from(conversationId)) return;
-    for (const target of [file, LlmTraceWriter._rotatedPath(file)]) {
-      try { fs.rmSync(target, { force: true }); } catch (_) {}
-    }
+    await Promise.all([file, LlmTraceWriter._rotatedPath(file)].map((target) => fs.promises.rm(target, { force: true }).catch(() => {})));
   }
 
   wipeAll() {

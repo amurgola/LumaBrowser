@@ -23,6 +23,10 @@ Builds Network Sharing.
 
 Resuming a left-enabled host happens after ready ([SharingResume](../sharing/SharingResume.md)).
 
+## Conversation mirror (2026-11-29)
+
+`_buildConversationMirror()` sets a [RemoteConversations](../../core/network-sharing/host/conversations/RemoteConversations.md) on the host over the chat router's ChatStore, deleting through `services.conversationDeletion` (the desktop cascade, set by [CoreIpcRegistrar](../ipc/CoreIpcRegistrar.md)) or the bare store delete before it exists, and deleting artifacts through `ArtifactActions.delete`.
+
 ## Dashboard mirror and alert sources (2026-11-28)
 
 `_buildDashboardMirror()` sets a

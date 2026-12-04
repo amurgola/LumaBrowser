@@ -41,6 +41,14 @@ page fetches the bytes by id.
 
 `LlmServerBroadcast.relayDefaults(llmServerService)` (wired beside `wire` in LlmServerIpcHandlers) sends every change of the launch defaults to all renderers on the server event channel as `{ type: 'defaults-changed', payload: { defaults } }`. The Setup page's Defaults card redraws on it. The other subscribers of the channel act only on the types they know.
 
+## Conversation changes
+
+`relayConversationChanges(chatStore)` (wired in LlmServerIpcHandlers next to
+`conv.autotitle`) subscribes a [ConversationChangeRelay](ConversationChangeRelay.md) to
+`ChatStore#onChange` and sends its gathered `{ conversationIds, listChanged }` on
+`core.llmServer.conv.changed` (`CONVERSATIONS_CHANGED_CHANNEL`), so the chat sidebar and the side
+panel's history follow writes made anywhere in the main process. Returns the unsubscribe.
+
 ## Mode changes
 
 `relayModes(modeRegistry)` (wired in LlmServerIpcHandlers next to `chat.listModes`) sends

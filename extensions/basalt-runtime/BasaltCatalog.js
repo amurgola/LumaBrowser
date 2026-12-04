@@ -7,13 +7,17 @@ class BasaltCatalog {
 
   static CUDA_RUNTIME_ID = 'llama-cpp-cuda13';
 
-  static BLACKWELL = Object.freeze({ series: 'RTX 50', capability: '^12\\.', names: 'RTX 50\\d0|RTX PRO \\d{4}.*Blackwell' });
+  static BLACKWELL = Object.freeze({ series: 'RTX 50', capability: '^12\\.', names: 'RTX 50\\d0|RTX PRO \\d{4}.*Blackwell|RTX Spark' });
   static ADA = Object.freeze({ series: 'RTX 40', capability: '^8\\.9$', names: 'RTX 40\\d0|RTX \\d{4} Ada' });
   static AMPERE = Object.freeze({ series: 'RTX 30', capability: '^8\\.6$', names: 'RTX 30\\d0|RTX A\\d{4}' });
 
   static BINARY_NAMES = { win32: ['basalt.exe'], linux: ['basalt'] };
 
-  static PLATFORMS = ['win32-x64', 'linux-x64'];
+  static UNIFIED_MEMORY_HOST = 'linux-arm64';
+
+  static hostKey(platform = process.platform, arch = process.arch) {
+    return `${platform}-${arch}`;
+  }
 
   static BASE_OPTIONS = ['maxConcurrent', 'kvCacheType'];
 
@@ -62,10 +66,12 @@ class BasaltCatalog {
         + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.5.7 with code for all '
         + 'three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
         + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer. Loads the same .basalt '
-        + 'model packs.',
+        + 'model packs. On Linux arm64 it runs on the integrated Blackwell GPU of an RTX Spark N1X (compute '
+        + 'capability 12.1), the dense Qwen3.8 27B pack only and without the sleep: about 2,900 tokens a second '
+        + 'of prompt reading and 28 to 44 of drafted decode, measured on one N1X laptop.',
       requirementNote:
         'An NVIDIA RTX 50, RTX 40 or RTX 30 series card, a driver of the R580 branch or newer, and Python 3.10 '
-        + 'to 3.13 for the install.',
+        + 'to 3.13 for the install. Linux arm64: an RTX Spark N1X, a CUDA 13 toolkit and Python 3.10 to 3.14.',
       options: [...BasaltCatalog.BASE_OPTIONS, ...BasaltCatalog.SLEEP_OPTIONS],
       release: {
         tag: 'v0.5.7-luma.1',
@@ -79,6 +85,13 @@ class BasaltCatalog {
             name: 'basalt-v0.5.7-luma.1-linux-x64.tar.gz',
             bytes: 198330039,
             sha256: '45fea3ba65c7f934de0f2cd1fe34e11168da153ff9f3bdb1b5f71aa4ae5533f0',
+          },
+          'linux-arm64': {
+            tag: 'ARM64_TAG',
+            prerelease: true,
+            name: 'basalt-ARM64_TAG-linux-arm64.tar.gz',
+            bytes: 0,
+            sha256: 'ARM64_SHA',
           },
         },
       },
@@ -113,9 +126,21 @@ class BasaltCatalog {
     },
   ];
 
+  static RELEASE_TAG = /^v?(\d+)\.(\d+)\.(\d+)(-luma\.\d+)?/;
+  static LAST_PARALLEL_VERSION = [0, 6, 2];
+
   static RUNTIME_IDS = BasaltCatalog.BUILDS.map((build) => build.runtimeId);
 
-  static RUNTIME_ENTRIES = BasaltCatalog.BUILDS.map((build) => BasaltCatalog._runtimeEntry(build));
+  static RUNTIME_ENTRIES = BasaltCatalog.BUILDS.map((build) => BasaltCatalog.runtimeEntry(build));
+
+  static slotsFromPool(tag) {
+    const match = String(tag || '').match(BasaltCatalog.RELEASE_TAG);
+    if (!match) return false;
+    const version = match.slice(1, 4).map(Number);
+    const last = BasaltCatalog.LAST_PARALLEL_VERSION;
+    const differs = version.findIndex((part, index) => part !== last[index]);
+    return differs === -1 ? !!match[4] : version[differs] > last[differs];
+  }
 
   static buildFor(runtimeId) {
     return BasaltCatalog.BUILDS.find((build) => build.runtimeId === runtimeId) || null;
@@ -125,8 +150,27 @@ class BasaltCatalog {
     return `https://github.com/${build.repo.owner}/${build.repo.repo}`;
   }
 
-  static releaseUrl(build) {
-    return `${BasaltCatalog.sourceUrl(build)}/releases/tag/${build.release.tag}`;
+  static platformsOf(build) {
+    return Object.keys(build.release.assets);
+  }
+
+  static offeredOn(platformKey = BasaltCatalog.hostKey()) {
+    return BasaltCatalog.BUILDS.some((build) => !!build.release.assets[platformKey]);
+  }
+
+  static releaseTag(build, platformKey = BasaltCatalog.hostKey()) {
+    const asset = build.release.assets[platformKey];
+    return (asset && asset.tag) || build.release.tag;
+  }
+
+  static releaseUrl(build, platformKey = BasaltCatalog.hostKey()) {
+    return `${BasaltCatalog.sourceUrl(build)}/releases/tag/${BasaltCatalog.releaseTag(build, platformKey)}`;
+  }
+
+  static optionsFor(build, platformKey = BasaltCatalog.hostKey()) {
+    if (platformKey !== BasaltCatalog.UNIFIED_MEMORY_HOST) return build.options;
+    const sleepIds = BasaltCatalog.SLEEP_OPTIONS.map((option) => option.id);
+    return build.options.filter((option) => !sleepIds.includes(option.id));
   }
 
   static mainCardsText(build) {
@@ -135,13 +179,20 @@ class BasaltCatalog {
     return `${listed} series`;
   }
 
-  static assetFor(build, platformKey = `${process.platform}-${process.arch}`) {
+  static assetFor(build, platformKey = BasaltCatalog.hostKey()) {
     const asset = build.release.assets[platformKey];
     if (!asset) return null;
-    return { ...asset, url: `${BasaltCatalog.sourceUrl(build)}/releases/download/${build.release.tag}/${asset.name}` };
+    const tag = BasaltCatalog.releaseTag(build, platformKey);
+    return {
+      ...asset,
+      tag,
+      prerelease: !!asset.prerelease,
+      releaseUrl: BasaltCatalog.releaseUrl(build, platformKey),
+      url: `${BasaltCatalog.sourceUrl(build)}/releases/download/${tag}/${asset.name}`,
+    };
   }
 
-  static _runtimeEntry(build) {
+  static runtimeEntry(build, platformKey = BasaltCatalog.hostKey()) {
     return {
       id: build.runtimeId,
       name: build.name,
@@ -150,7 +201,7 @@ class BasaltCatalog {
       frameworkName: BasaltCatalog.FRAMEWORK_NAME,
       acquisition: 'extension',
       description: build.description,
-      platforms: BasaltCatalog.PLATFORMS.slice(),
+      platforms: BasaltCatalog.platformsOf(build),
       requiresHw: {
         kind: 'nvidia-cuda',
         cudaMajor: 13,
@@ -158,14 +209,14 @@ class BasaltCatalog {
         gpuNameNote: `This build needs an NVIDIA ${BasaltCatalog.mainCardsText(build)} card as its main card; none was detected.`,
       },
       requirementNote: build.requirementNote,
-      options: JSON.parse(JSON.stringify(build.options)),
+      options: JSON.parse(JSON.stringify(BasaltCatalog.optionsFor(build, platformKey))),
       protocol: 'openai-compat',
       launchStyle: 'basalt',
       hub: { ...BasaltCatalog.HUB },
       modelKinds: ['basalt'],
       repo: { ...build.repo },
       manualSourceUrl: BasaltCatalog.sourceUrl(build),
-      release: { tag: build.release.tag },
+      release: { tag: BasaltCatalog.releaseTag(build, platformKey) },
     };
   }
 }

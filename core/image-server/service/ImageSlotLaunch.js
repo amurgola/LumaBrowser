@@ -128,14 +128,15 @@ class ImageSlotLaunch {
   }
 
   async _planLaunch() {
-    const { cudaDevice, offloadToCpu, autoFit } = this._placement;
+    const { cudaDevice, offloadToCpu, autoFit, backendDevice } = this._placement;
     this._vaeTiling = VaeTilingPolicy.decide({ model: this._model, profile: this._profile, offloadToCpu, cudaDevice, diagnostics: this._diag });
     this._clip = this._decideTextEncoders();
     this._int8Weights = this._decideInt8Weights();
     this._sage = await this._decideSageAttention(cudaDevice);
-    const [eagerLoad, tileSize] = await Promise.all([
+    const [eagerLoad, tileSize, namesBackend] = await Promise.all([
       this._supportsFlag(ImageLaunchPlanner.EAGER_LOAD_FLAG),
       this._vaeTiling ? this._supportsFlag(ImageLaunchPlanner.VAE_TILE_SIZE_FLAG) : false,
+      backendDevice ? this._supportsFlag(ImageLaunchPlanner.BACKEND_FLAG) : false,
     ]);
     const launch = this._deps.launchPlanner.plan({
       model: this._model,
@@ -148,6 +149,7 @@ class ImageSlotLaunch {
         vaeTiling: this._vaeTiling,
         loraDir: ImageSlotLaunch.existingLoraDir(this._modelsDir),
         autoFit,
+        backendDevice: namesBackend ? backendDevice : null,
         hotswapPooled: this._isHotswapPooled(),
         clipOnCpu: this._clip.clipOnCpu,
         sageAttention: this._sage.sageAttention,
@@ -196,7 +198,7 @@ class ImageSlotLaunch {
     this._deps.log(ImageLaunchLog.line({
       role: this._role,
       modelId: this._modelId,
-      placement: { ...this._placement, offloadToCpu: !!(plan && plan.offloadToCpu) },
+      placement: { ...this._placement, offloadToCpu: !!(plan && plan.offloadToCpu), backendDevice: (plan && plan.backendDevice) || null },
       profile: this._profile,
       vaeTiling: this._vaeTiling,
       cpuOnly: this._cpuOnly,

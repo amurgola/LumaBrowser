@@ -34,7 +34,7 @@ class BasaltReleaseArchive {
 
   async _downloadArchive() {
     const { url, name, bytes, sha256 } = this._asset;
-    this._emit('resolved', { release: { tagName: this._build.release.tag, url: BasaltCatalog.releaseUrl(this._build) }, asset: { name, size: bytes, url } });
+    this._emit('resolved', { release: { tagName: this._asset.tag, url: this._asset.releaseUrl }, asset: { name, size: bytes, url } });
     const stagingPath = ManagedDir.stagingPathFor(this._runtimesRoot, this._build.runtimeId, name);
     const result = await this._download.download({
       url,

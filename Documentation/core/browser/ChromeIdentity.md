@@ -7,15 +7,23 @@ websites: version, User-Agent string, client-hint values and UA metadata.
 
 ## Methods
 
-- `ChromeIdentity.CHROME_VERSION` (`'154'`), `CHROME_FULL_VERSION`
-  (`'154.0.8037.57'`), `CHROME_REDUCED_VERSION` (`'154.0.0.0'`). Keep the two in lockstep.
+- `ChromeIdentity.CHROME_FULL_VERSION`: the engine's own Chromium build,
+  `engineVersion()`; `CHROME_VERSION` is its major, `CHROME_REDUCED_VERSION`
+  the `<major>.0.0.0` form the UA string uses. Under Electron 45 that is
+  `156.0.8078.100` / `156` / `156.0.0.0`.
+- `ChromeIdentity.engineVersion(versions = process.versions)`:
+  `versions.chrome` when it is a four-part version, else
+  `ENGINE_FALLBACK_VERSION` (`'156.0.8078.100'`, for code outside Electron
+  such as unit tests).
 - `ChromeIdentity.USER_AGENT`: the Windows Chrome UA string with the reduced version.
 - `ChromeIdentity.BRANDS` / `FULL_VERSION_BRANDS`: brand lists from
   [ChromeBrandList](identity/ChromeBrandList.md).
 - `ChromeIdentity.PLATFORM_VERSION` (from [WindowsPlatformVersion](identity/WindowsPlatformVersion.md),
   read on first use), `ARCHITECTURE` (`arm` or `x86`), `BITNESS` (`32` or `64`).
 - `ChromeIdentity.LOW_ENTROPY_HEADERS`: `Sec-CH-UA`, `Sec-CH-UA-Mobile`, `Sec-CH-UA-Platform`.
-- `ChromeIdentity.HIGH_ENTROPY_OVERRIDES`: lowercase high-entropy hint name -> value.
+- `ChromeIdentity.HIGH_ENTROPY_OVERRIDES`: lowercase high-entropy hint name -> value
+  (`full-version-list`, `full-version`, `platform-version`, `arch`, `bitness`,
+  `model`, `wow64`, `form-factors`).
 - `ChromeIdentity.UA_METADATA`: the `Emulation.UserAgentMetadata` object.
 
 `PLATFORM_VERSION`, `HIGH_ENTROPY_OVERRIDES` and `UA_METADATA` are static getters
@@ -31,8 +39,16 @@ the first access (the first page request) finds the answer ready.
 
 ## Why
 
-Electron's Chromium is several versions behind stable Chrome and reports its
-real version in both the UA string and the client hints. `setUserAgent()` only
+Electron's UA string names Electron and the app, so the app presents itself as
+Google Chrome instead. The version it claims is the engine's own: pages can
+feature-detect the engine (new globals, CSS, APIs), and a claim that is ahead of
+or behind it is a classic bot tell. Until 2026-11-29 the version was a pinned
+constant (Chrome 154) that the Electron 45 upgrade (Chromium 156) left behind;
+deriving it from `process.versions.chrome` keeps the two together across
+upgrades. Electron's Chromium builds are real Chrome releases (156.0.8078.100 is
+a Windows Extended Stable build), so the claim is a version real users run.
+
+Electron reports its real version in both the UA string and the client hints. `setUserAgent()` only
 rewrites the string, and anti-bot services that cross-check UA against
 Sec-CH-UA flag a mismatch as automation. So the string, the headers
 ([ClientHintHeaders](identity/ClientHintHeaders.md)) and the native

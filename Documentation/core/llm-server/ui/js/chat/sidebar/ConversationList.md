@@ -34,13 +34,31 @@ list is constructed.
 - `repaintCurrent()`: whichever list the user is looking at (chats, or either
   artifacts view).
 - `search(q)`: `api.conv.search` with the same `includeBackground`; an empty
-  term restores the full list.
+  term restores the full list. The term is remembered for `applyRemoteChange`.
+- `applyRemoteChange(change)`: the host's `conv.onChanged` push
+  (`{ conversationIds, listChanged }`). Reloads the conversations and the
+  background count and repaints in place: an open search is re-run with its
+  term, an artifacts view only gets the toggle updated, the open conversation
+  stays open (its header title follows through `main.syncActiveTitle()`), and
+  rows repaint through the ResonantJs list, so only changed rows are touched.
+  `listChanged: false` (only message bodies rewritten) is ignored; pushes that
+  land during a reload fold into one more reload.
 - `toggleBackground()`: flips `state.showBackground`, stores it and refreshes.
 - `ConversationList.backgroundLabel(count, shown)`: the toggle's text, `''`
   when there is nothing to offer.
-- `deleteGroup(label)`: confirms, deletes every conversation shown under that
-  date group (sub-conversations go with their chat's group), falls back to the
-  landing when the open one went.
+- `deleteGroup(label)`: confirms, then deletes every conversation shown under
+  that date group (sub-conversations go with their chat's group). Optimistic:
+  the rows leave the list and an open one among them falls back to the landing
+  before the host answers, and the ids stay out of every repaint (a host push
+  included) until it does. One `conv.deleteMany(ids)` call where the api has it;
+  a surface without it (the web client's shim) deletes one id at a time. Then
+  the list reloads, a landing on screen repaints its start cards
+  (`landing.refreshStarts()`), and conversations the host could not delete come
+  back with a `ChatModals.alert` naming how many.
 - `ConversationList.nest(list)` returns `{ top, children }`: the conversations
   to group by date, and parent id to its sub-conversations in list order.
 - `modeTag(mode)`: the mode's label, its raw id until labels load, `''` for chat.
+
+## Device-only pill
+
+A row whose conversation has `localOnly` (the web app, while the host shares its own conversations: one kept only on that device) shows `LOCAL_ONLY_TAG` ("This device") in the mode pill slot.

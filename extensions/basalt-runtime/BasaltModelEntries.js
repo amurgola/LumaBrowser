@@ -154,6 +154,15 @@ class BasaltModelEntries {
     },
   ];
 
+  static isExpertPack(pack) {
+    return !!pack && pack.sizing !== 'card';
+  }
+
+  static forHost(platformKey = BasaltCatalog.hostKey()) {
+    if (platformKey !== BasaltCatalog.UNIFIED_MEMORY_HOST) return BasaltModelEntries.ENTRIES;
+    return BasaltModelEntries.ENTRIES.filter((entry) => !BasaltModelEntries.isExpertPack(entry.basalt));
+  }
+
   static forModel(model) {
     const addonId = model && model.addon && model.addon.id;
     const fileName = String((model && Array.isArray(model.weights) && model.weights[0] && model.weights[0].name) || '');

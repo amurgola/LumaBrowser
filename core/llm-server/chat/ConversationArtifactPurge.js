@@ -1,25 +1,28 @@
 class ConversationArtifactPurge {
-  constructor({ conversationId, artifactStore, artifactDataStore, artifactTaskStore, pinnedRootIds } = {}) {
-    this._conversationId = conversationId;
+  constructor({ conversationIds, artifactStore, artifactDataStore, artifactTaskStore, pinnedRootIds } = {}) {
+    this._conversationIds = (conversationIds || []).filter(Boolean);
     this._artifactStore = artifactStore;
     this._artifactDataStore = artifactDataStore || null;
     this._artifactTaskStore = artifactTaskStore || null;
     this._pinned = new Set((pinnedRootIds || []).map(String));
-    this._outcome = { purged: [], kept: [] };
+    this._outcome = { purged: [], kept: [], removedIds: [] };
   }
 
   execute() {
-    if (!this._conversationId || !this._artifactStore) return this._outcome;
+    if (!this._conversationIds.length || !this._artifactStore) return this._outcome;
+    const doomed = [];
     for (const rootId of this._listChainRootIds()) {
       if (this._pinned.has(rootId)) this._keepChain(rootId);
-      else this._purgeChain(rootId);
+      else doomed.push(rootId);
     }
+    this._dropChainState(doomed);
+    this._deleteChains(doomed);
     return this._outcome;
   }
 
   _listChainRootIds() {
     try {
-      return (this._artifactStore.list(this._conversationId) || []).map((chain) => String(chain.rootId || chain.id));
+      return (this._artifactStore.listChainRootIds(this._conversationIds) || []).map(String);
     } catch (_) {
       return [];
     }
@@ -32,11 +35,21 @@ class ConversationArtifactPurge {
     } catch (_) {}
   }
 
-  _purgeChain(rootId) {
-    ConversationArtifactPurge._attempt(() => this._artifactDataStore && this._artifactDataStore.deleteForRoot(rootId));
-    ConversationArtifactPurge._attempt(() => this._artifactTaskStore && this._artifactTaskStore.deleteByRoot(rootId));
+  _dropChainState(rootIds) {
+    if (!rootIds.length) return;
+    ConversationArtifactPurge._attempt(() => this._artifactDataStore && this._artifactDataStore.deleteForRoots(rootIds));
+    for (const rootId of rootIds) {
+      ConversationArtifactPurge._attempt(() => this._artifactTaskStore && this._artifactTaskStore.deleteByRoot(rootId));
+    }
+  }
+
+  _deleteChains(rootIds) {
+    if (!rootIds.length) return;
     ConversationArtifactPurge._attempt(() => {
-      if (this._artifactStore.deleteRoot(rootId) > 0) this._outcome.purged.push(rootId);
+      const removedIds = this._artifactStore.deleteRoots(rootIds) || [];
+      if (!removedIds.length) return;
+      this._outcome.purged.push(...rootIds);
+      this._outcome.removedIds.push(...removedIds);
     });
   }
 

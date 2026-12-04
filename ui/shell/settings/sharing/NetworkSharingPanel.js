@@ -10,6 +10,7 @@ export default class NetworkSharingPanel {
     shareImageGen: 'gsShareImageGen', shareImageEdit: 'gsShareImageEdit', shareVideoGen: 'gsShareVideoGen',
     shareGpus: 'gsShareGpus', shareAgents: 'gsShareAgents', shareVoice: 'gsShareVoice',
     shareNotifications: 'gsShareNotifications', shareDashboard: 'gsShareDashboard',
+    shareConversations: 'gsShareConversations',
   };
 
   constructor({ feedback, renderProviders }) {

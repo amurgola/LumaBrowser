@@ -13,7 +13,9 @@ The composition root of the Electron main process. `main.js` (package.json
   passes `{ crashTracer, debugLog }` stand-ins to [ProcessSetup](process/ProcessSetup.md).
 - `start()` returns `false` when another instance holds the single-instance lock
   (this process is exiting and nothing is built), else `true`. Steps:
-  1. `_createContext`: the [AppContext](AppContext.md) and its [BootClock](BootClock.md).
+  1. `_createContext`: the [AppContext](AppContext.md) and its [BootClock](BootClock.md), then
+     [BackgroundWindows](window/BackgroundWindows.md)`.install` (a no-op without its flag), first so that a throw in
+     any later step cannot raise an error box.
   2. `_prepareProcess`: [ProcessSetup](process/ProcessSetup.md).
   3. `_buildServices`: [DesktopNotificationTap](../core/shell/DesktopNotificationTap.md)`.install` on Electron's
      Notification (every desktop notification is also heard in-process), [AllRenderers](events/AllRenderers.md),

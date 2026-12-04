@@ -1,0 +1,49 @@
+# MobileDrawer
+
+`core/network-sharing/webapp/public/js/web/MobileDrawer.js`
+
+The chat list as a phone drawer. Under 760 px (`NARROW_QUERY`, the breakpoint of
+`web-overrides.css`'s phone layer) the expanded sidebar is a fixed drawer over the
+chat. This class makes it behave like one:
+
+- It starts closed on every phone launch, whatever was left last time.
+- A scrim behind it closes it on a tap.
+- Opening a destination in it closes it.
+- The Android app's back button closes it before doing anything else.
+
+Web client only. The desktop Electron tab and wide browser windows keep the
+sidebar as it was.
+
+## Methods
+
+- `new MobileDrawer({ chatApi, win })`: `chatApi` is the llmDiagAPI shim (its `setSidebarCollapsed`).
+- `prepare()`: before the chat mounts. On a narrow screen it stores the sidebar as collapsed, so
+  `ChatMode._restoreSidebar` opens it closed. It also publishes `window.LumaHandleBack`.
+- `attach(root)`: after the chat mounted into `root` ([PairingGate](PairingGate.md)'s `onMounted`). It inserts
+  `<div class="web-drawer-scrim">` right after `.cm-sidebar`, which the stylesheet shows only as
+  `.cm-sidebar.expanded + .web-drawer-scrim` inside the phone media query (`--scrim`, z-index 999 under the
+  drawer's 1000). It also listens for clicks on the sidebar in the capture phase, so a row whose handler stops the
+  click still closes the drawer.
+- `closeIfOpen()`: on a narrow screen with the drawer open, closes it through the sidebar's own
+  `[data-act="collapse"]` button (so `Sidebar.toggle` keeps the chat state and the stored preference in step) and
+  returns true; otherwise false. `window.LumaHandleBack` calls it.
+
+## Destinations
+
+`DESTINATIONS` close the drawer:
+
+- conversation, task, trigger and artifact rows (`.cm-conv`)
+- artifact versions (`[data-ver-id]`)
+- chat modes (`[data-mode]`)
+- New chat, Setup and Dashboard
+
+Other controls leave it open: search, the New chat and Settings trays, All artifacts, and the in-row controls
+in `ROW_CONTROLS` (the row menu `.cm-conv-menu`, which is also the artifact delete button, and version history
+`[data-art-hist]`).
+
+## Phone layer (web-overrides.css)
+
+Besides the scrim, the phone layer drops the sidebar footer's composer alignment slack inside the open drawer
+(`SidebarFootAlignment` lines the footer up with the composer border, which means nothing for a drawer floating
+over the chat; in landscape it took half the drawer's height). It also hides the sidebar's keyboard shortcut
+hints, which mean nothing on a touch screen.

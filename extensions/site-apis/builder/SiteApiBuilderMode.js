@@ -38,6 +38,7 @@ class SiteApiBuilderMode {
       requirements: ['llm'],
       launcher: 'sidebar',
       agent: true,
+      keepsTitle: true,
       buildTurn: (args) => this.buildTurn(args),
       onConversationDeleted: (args) => this.onConversationDeleted(args),
     };

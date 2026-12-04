@@ -9,7 +9,29 @@ class PasskeyShim {
     if (PKC && typeof PKC.isConditionalMediationAvailable === 'function') {
       PKC.isConditionalMediationAvailable = function() { return Promise.resolve(false); };
     }
-    var nativeGet = creds.get.bind(creds);
+    // Electron rejects every get/store/preventSilentAccess that needs the browser's password store with this error;
+    // Chrome with no saved password answers null, undefined and undefined. Any other outcome passes through.
+    var noStore = function(call, emptyAnswer) {
+      return function() {
+        var pending;
+        try { pending = Promise.resolve(call.apply(creds, arguments)); } catch (err) { pending = Promise.reject(err); }
+        return pending.catch(function(err) {
+          if (err && err.name === 'NotSupportedError' && /Credential Management service/.test(err.message || '')) return emptyAnswer;
+          throw err;
+        });
+      };
+    };
+    var asNative = function(fn, name) {
+      try {
+        Object.defineProperty(fn, 'toString', { value: function() { return 'function ' + name + '() { [native code] }'; } });
+      } catch (_) {}
+      return fn;
+    };
+    if (typeof creds.store === 'function') creds.store = asNative(noStore(creds.store, undefined), 'store');
+    if (typeof creds.preventSilentAccess === 'function') {
+      creds.preventSilentAccess = asNative(noStore(creds.preventSilentAccess, undefined), 'preventSilentAccess');
+    }
+    var nativeGet = noStore(creds.get, null);
     var patched = function get(options) {
       var o = options || {};
       var passkey = !!o.publicKey;
@@ -27,10 +49,7 @@ class PasskeyShim {
       }
       return nativeGet(options);
     };
-    try {
-      Object.defineProperty(patched, 'toString', { value: function() { return 'function get() { [native code] }'; } });
-    } catch (_) {}
-    creds.get = patched;
+    creds.get = asNative(patched, 'get');
   } catch (_) { /* never break the page */ }
 })();`;
 }

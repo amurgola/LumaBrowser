@@ -51,7 +51,8 @@ backend is reachable.
   corners; an owned transparent window composites through DWM and always stays
   above its parent. See [OnDemandWindowFactory](OnDemandWindowFactory.md).
 - Because the window is always on top, the shell renderer is told the tile rect
-  (`on-demand:tile`, sent only on change) so its notification log stacks above it.
+  (`on-demand:tile`, sent only on change) so the notification dock's open list steps
+  beside it when they would meet.
 - The tile position is stored relative to the page rect, so it survives resizes
   and side panels ([OnDemandGeometry](OnDemandGeometry.md), [OnDemandPlacement](OnDemandPlacement.md)).
 - The conversation is per tab family: switching to a tab outside it folds the

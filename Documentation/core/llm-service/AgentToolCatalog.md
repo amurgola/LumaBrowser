@@ -28,6 +28,9 @@ Network Sharing allow-list, so they never drift.
 
 ## Routing rules
 
+- `core.image` is a mirror source too (2026-11-29): its `image_generate`,
+  `image_edit` and `image_models` are the outside callers' versions of the
+  chat's `generate_image` and `edit_image`, so the chat never lists them.
 - `core.browser` is a mirror source: it republishes the browser actions as
   `browser_click` etc. for MCP and REST clients. Offering both vocabularies
   made a model call names it was not allowed and burn its steps, so mirrors

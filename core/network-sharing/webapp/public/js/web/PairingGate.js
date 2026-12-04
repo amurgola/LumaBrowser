@@ -7,37 +7,48 @@ export default class PairingGate {
   static CONNECTING = 'Connecting…';
   static CONNECT = 'Connect';
   static DEFAULT_HOST = 'LumaBrowser';
+  static WAIT_LIMIT_MS = 5000;
+  static NATIVE_READY_BRIDGE = 'LumaAndroidPage';
 
-  constructor({ api, chatApi, chatMode, doc, win }) {
+  constructor({ api, chatApi, chatMode, doc, win, onMounted = () => {} }) {
     this._api = api;
     this._chatApi = chatApi;
     this._chatMode = chatMode;
     this._doc = doc;
     this._win = win;
+    this._onMounted = onMounted;
     this._mounted = false;
     this._mounting = null;
+    this._waitUntil = Date.now() + PairingGate.WAIT_LIMIT_MS;
   }
 
   async start() {
     this._wirePinForm();
     this._win.addEventListener('luma-unauthorized', () => this._onUnauthorized());
-    await this._showHostName();
+    const hostName = this._showHostName();
     const linkKey = this._takeLinkKey();
-    if (linkKey) return this._signIn(linkKey);
-    return this.tryEnter();
+    if (linkKey) {
+      await hostName;
+      return this._signIn(linkKey);
+    }
+    return this.tryEnter(hostName);
   }
 
-  async tryEnter() {
-    if (!this._api.getToken()) return this._showGate();
+  async tryEnter(hostName = Promise.resolve()) {
+    if (!this._api.getToken()) {
+      await hostName;
+      return this._showGate();
+    }
     try {
-      await this._api.listModels();
+      await this._withinWaitLimit(this._api.listModels());
     } catch (e) {
       if (e && e.unauthorized) {
         this._api.setToken(null);
+        await hostName;
         return this._showGate(PairingGate.EXPIRED);
       }
     }
-    this._enter();
+    return this._enter();
   }
 
   async submitPin() {
@@ -81,8 +92,8 @@ export default class PairingGate {
 
   async _showHostName() {
     try {
-      const meta = await this._api.info();
-      this._byId('pair-host').textContent = (meta && meta.name) || PairingGate.DEFAULT_HOST;
+      const meta = await this._withinWaitLimit(this._api.info());
+      if (meta) this._byId('pair-host').textContent = meta.name || PairingGate.DEFAULT_HOST;
     } catch (_) {}
   }
 
@@ -94,13 +105,36 @@ export default class PairingGate {
   _enter() {
     this._hideGate();
     this._mountChat();
+    return this._revealWhenMounted();
+  }
+
+  async _revealWhenMounted() {
+    await this._withinWaitLimit(this.whenMounted());
+    this._pageReady();
+  }
+
+  _withinWaitLimit(promise) {
+    let timer = null;
+    const left = Math.max(0, this._waitUntil - Date.now());
+    const limit = new Promise((resolve) => { timer = setTimeout(resolve, left); });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+  }
+
+  _pageReady() {
+    this._byId('boot-view').style.display = 'none';
+    const bridge = this._win[PairingGate.NATIVE_READY_BRIDGE];
+    try {
+      if (bridge && typeof bridge.ready === 'function') bridge.ready();
+    } catch (_) {}
   }
 
   _mountChat() {
     if (this._mounted) return this._chatMode.show();
     if (!this._chatMode || typeof this._chatMode.mount !== 'function') return this._showGate(PairingGate.LOAD_FAILED);
     this._doc.body.classList.add('chat-mode');
-    this._mounting = Promise.resolve(this._chatMode.mount(this._byId('chatRoot'), this._chatApi)).catch(() => {});
+    const root = this._byId('chatRoot');
+    this._mounting = Promise.resolve(this._chatMode.mount(root, this._chatApi)).catch(() => {})
+      .then(() => this._onMounted(root)).catch(() => {});
     this._chatMode.show();
     this._mounted = true;
     return undefined;
@@ -113,6 +147,7 @@ export default class PairingGate {
   _showGate(message) {
     this._byId('pair-view').style.display = 'flex';
     if (message) this._showError(message);
+    this._pageReady();
   }
 
   _hideGate() {

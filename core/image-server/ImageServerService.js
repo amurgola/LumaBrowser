@@ -22,6 +22,7 @@ const RemoteImageServerStore = require('./service/RemoteImageServerStore');
 const ImageServerSelection = require('./service/ImageServerSelection');
 const InstalledImageModels = require('./service/InstalledImageModels');
 const SdServerCapabilities = require('./service/SdServerCapabilities');
+const SdBackendDevices = require('./service/SdBackendDevices');
 const ImageSlotPlacement = require('./service/ImageSlotPlacement');
 const ImageLaunchInputs = require('./service/ImageLaunchInputs');
 const ImageSlotLaunch = require('./service/ImageSlotLaunch');
@@ -159,6 +160,7 @@ class ImageServerService {
       hotswap: options.hotswap || HotswapCoordinator.shared,
       launchPlanner: options.launchPlanner || new ImageLaunchPlanner(),
       capabilities: options.capabilities || new SdServerCapabilities(),
+      backendDevices: options.backendDevices || new SdBackendDevices(),
       liveMemory: options.liveMemory || ((diagnostics) => CudaDeviceProbe.withLiveMemory(diagnostics)),
       findFreePort: options.findFreePort || ImageServerService._findFreePort,
       log: options.log || ((line) => console.log(line)),
@@ -216,7 +218,7 @@ class ImageServerService {
     return {
       ...deps,
       inputs: new ImageLaunchInputs({ runtimeDetector: deps.runtimeDetector, scanner: deps.scanner, tuneOf: (id) => this.getModelTune(id) }),
-      placement: new ImageSlotPlacement({ vramCoordinator: deps.vramCoordinator, capabilities: deps.capabilities }),
+      placement: new ImageSlotPlacement({ vramCoordinator: deps.vramCoordinator, capabilities: deps.capabilities, backendDevices: deps.backendDevices }),
     };
   }
 

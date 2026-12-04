@@ -38,7 +38,7 @@ class ImageLoraLibrary {
     const src = await this._sourceFor(event, args);
     if (!src) return { canceled: true };
     const insp = ImageLoraLibrary._inspectImportable(src);
-    const dest = this._copyIn(src);
+    const dest = await this._copyIn(src);
     const repacked = insp.needsFusedMlpRepack ? ImageLoraLibrary._repack(dest) : false;
     const base = path.basename(src);
     const trained = args && args.meta ? LoraSidecar.write(dest, args.meta) : null;
@@ -170,11 +170,11 @@ class ImageLoraLibrary {
     return picked.canceled ? null : picked.paths[0];
   }
 
-  _copyIn(src) {
+  async _copyIn(src) {
     const dir = this.dir();
     fs.mkdirSync(dir, { recursive: true });
     const dest = path.join(dir, path.basename(src));
-    fs.copyFileSync(src, dest);
+    await fs.promises.copyFile(src, dest);
     return dest;
   }
 

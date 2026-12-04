@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const SafeZipExtractor = require('../../fs/SafeZipExtractor');
 const SysdepsCommandRunner = require('../SysdepsCommandRunner');
 const RuntimeInstallError = require('./RuntimeInstallError');
 
@@ -18,13 +19,13 @@ class ArchiveExtractor {
 
   static async _extractZipFallbacks(archivePath, destDir, tar) {
     const zip = await ArchiveExtractor._extractZipPureJs(archivePath, destDir);
-    if (zip.ok) return { method: 'extract-zip' };
+    if (zip.ok) return { method: 'unzip' };
     if (process.platform !== 'win32') {
-      throw ArchiveExtractor._failure(`Extraction failed. tar: ${tar.reason}; extract-zip: ${zip.reason}`);
+      throw ArchiveExtractor._failure(`Extraction failed. tar: ${tar.reason}; unzip: ${zip.reason}`);
     }
     const ps = await ArchiveExtractor._run('powershell.exe', ArchiveExtractor._expandArchiveArgs(archivePath, destDir));
     if (ps.ok) return { method: 'powershell-expand-archive' };
-    throw ArchiveExtractor._failure(`Extraction failed. tar: ${tar.reason}; extract-zip: ${zip.reason}; PowerShell: ${ps.reason}`);
+    throw ArchiveExtractor._failure(`Extraction failed. tar: ${tar.reason}; unzip: ${zip.reason}; PowerShell: ${ps.reason}`);
   }
 
   static _tarArgs(archivePath, destDir, globs) {
@@ -42,10 +43,8 @@ class ArchiveExtractor {
   }
 
   static async _extractZipPureJs(archivePath, destDir) {
-    let extractZip;
-    try { extractZip = require('extract-zip'); } catch (err) { return { ok: false, reason: `extract-zip unavailable: ${err.message}` }; }
     try {
-      await extractZip(archivePath, { dir: path.resolve(destDir) });
+      await SafeZipExtractor.extract(archivePath, { dir: path.resolve(destDir) });
       return { ok: true };
     } catch (err) {
       return { ok: false, reason: String((err && err.message) || err).slice(0, ArchiveExtractor.REASON_LIMIT) };

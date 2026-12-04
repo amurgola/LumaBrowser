@@ -12,6 +12,19 @@ better-sqlite3 handle SettingsDatabase owns; rows come back camelCase.
   `StoreHandle.requireOpen` when there is no open handle) and prepares every
   statement in `ChatStore.SQL` once. It never closes the handle. `store.db` is
   the raw handle, kept public for legacy callers.
+- `onChange(listener)` returns the unsubscribe function. After each committed
+  write the listener gets `{ kind: 'conversation' | 'message', op: 'created' | 'updated' | 'deleted', conversationIds }`,
+  one call per write (a batch write is one call naming every id), never one
+  per row. Conversation writes: `createConversation` (created), every
+  `rename`/`set*`/`touch`/`pin`/`archive`/`restoreConversationTimestamps` and
+  `setMeta` (updated), `deleteConversation` and `deleteConversations` (deleted). Message writes:
+  `addMessage` (created), `updateMessage`, `startVariant`, `setActiveVariant`
+  (updated), `deleteMessage`, `clearMessages` (deleted). A write that changed
+  no row sends nothing. A throwing listener is logged and never breaks the
+  write; a write inside a caller's transaction is reported a microtask later,
+  once that transaction committed. See [ChatChangeNotifier](chat/ChatChangeNotifier.md).
+  Consumers: [ConversationChangeRelay](ipc/ConversationChangeRelay.md) (the
+  chat sidebars) and the phone sync.
 
 Conversations:
 
@@ -42,7 +55,11 @@ Conversations:
 - `restoreConversationTimestamps(id, createdAt, updatedAt)` writes both times
   verbatim (no bump); used by [LegacyChatMigration](LegacyChatMigration.md).
 - `deleteConversation(id)` deletes messages, meta and the row in one
-  transaction; returns whether the row existed.
+  transaction; returns whether the row existed. It is `deleteConversations([id])`.
+- `deleteConversations(ids)` the batch form: every conversation with its
+  messages and meta in one transaction and one `deleted` change naming them all;
+  returns the ids that existed (duplicates and blanks dropped). The cascades
+  around it live in [ConversationDeletion](ipc/ConversationDeletion.md).
 
 Chat-mode meta:
 
@@ -59,7 +76,11 @@ Messages:
   inserts and touches the conversation in one transaction; returns the message.
   Throws without `conversationId` or `role`. `parentId` is the message this one
   follows: a variant passes its turn's parent (from `startVariant`); omitted, it
-  continues the visible thread ([MessageTree](chat/MessageTree.md)`.leafId`).
+  continues the visible thread ([MessageTree](chat/MessageTree.md)`.leafId`),
+  found from `listMessageLinks` (id, parent, active flag, time) answered by
+  `idx_llm_messages_tree` without reading any body, then put in `listMessages`
+  order by `_inThreadOrder`. Reading whole rows here cost 69 ms per call on a
+  400-message chat with edit masks in `tool_calls` (twice per turn); now 7 ms.
 - `updateMessage(id, patch)` writes only the provided `content`, `reasoning`,
   `tokensIn`, `tokensOut`, `error`, `toolCalls`, `sentContent`; `false` for an
   unknown id. `sentContent` (hydrated from `sent_content`, null by default) is
@@ -75,7 +96,9 @@ Messages:
   (a reply to regenerate or a prompt to edit; returns
   `{ group, parentId, createdAt }` or `null`).
 - `deleteMessage(id)` moves the message's children up to its parent first, so
-  the rest of the thread survives; `clearMessages(conversationId)` (keeps the
+  the rest of the thread survives (the reparent is scoped to the message's
+  conversation, so the tree index finds the children instead of a scan of every
+  message body: 119 ms before on the same chat); `clearMessages(conversationId)` (keeps the
   conversation and its meta; backs the roleplay "Restart").
 
 ## Behaviour worth knowing

@@ -5,10 +5,11 @@ class ImageLaunchLog {
   }
 
   static _suffixes({ placement, profile, vaeTiling, cpuOnly, clipNote, runtimeNote, int8Weights, sageNote }) {
-    const { cudaDevice, offloadToCpu, autoFit } = placement;
+    const { cudaDevice, offloadToCpu, autoFit, backendDevice } = placement;
     const tiling = `VAE tiling ${vaeTiling ? 'on' : 'OFF'}`;
     return [
       cudaDevice != null && cudaDevice !== '' ? ` → CUDA device ${cudaDevice}` : '',
+      backendDevice ? ` as ${backendDevice}` : '',
       autoFit && String(cudaDevice).includes(',') ? ` (auto-fit split, budgets ${autoFit})` : '',
       autoFit && !String(cudaDevice).includes(',') ? ` (VRAM budget ${autoFit}, card shared)` : '',
       (profile.isEdit || profile.isWanVideo) && !offloadToCpu ? ` (resident, ${tiling})` : '',

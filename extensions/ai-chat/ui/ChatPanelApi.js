@@ -5,7 +5,7 @@ export default class ChatPanelApi {
     const sub = (channel) => (cb) => bridge.on(channel, (payload) => cb(payload));
     return {
       ...ChatPanelApi._serverSurface(inv, sub),
-      conv: ChatPanelApi._conversationSurface(inv),
+      conv: ChatPanelApi._conversationSurface(inv, sub),
       chat: ChatPanelApi._chatSurface(inv),
       artifact: ChatPanelApi._artifactSurface(inv),
       convJobs: {
@@ -47,10 +47,11 @@ export default class ChatPanelApi {
     };
   }
 
-  static _conversationSurface(inv) {
+  static _conversationSurface(inv, sub) {
     const conv = {};
     for (const name of ChatPanelApi.CONVERSATION_METHODS) conv[name] = inv(`core.llmServer.conv.${name}`);
     conv.meta = { get: inv('core.llmServer.conv.meta.get'), set: inv('core.llmServer.conv.meta.set') };
+    conv.onChanged = sub('core.llmServer.conv.changed');
     return conv;
   }
 

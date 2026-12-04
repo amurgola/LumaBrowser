@@ -24,3 +24,9 @@ Nothing is unloaded without that click, because an unload ends a reply or a rend
 ## Globals
 
 None.
+
+## Shared look (2026-11-29)
+
+`build()` is a warning [Notice](../../notice/Notice.md) titled "Saved, not applied yet" (`TITLE`) with `EXPLAIN` as
+its line, the list of moved models under it, and "Unload to apply" as its one action (`#advReloadStale`, the
+Notice's quiet secondary button). It keeps the `adv-stale` class.

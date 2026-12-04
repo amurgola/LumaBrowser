@@ -16,8 +16,8 @@ class ModelStatusNotifier {
   watch(server, kind) {
     if (!server || typeof server.on !== 'function') return false;
     server.on('state-change', (event) => {
-      const entry = ModelStatusNotifier.entryFor(event, ModelStatusNotifier.labelFor(server, kind));
-      if (entry) this._notify(entry.message, entry.type);
+      const entry = ModelStatusNotifier.entryFor(event, ModelStatusNotifier.labelFor(server, kind), kind);
+      if (entry) this._notify(entry.message, entry.type, entry.key);
     });
     return true;
   }
@@ -32,16 +32,21 @@ class ModelStatusNotifier {
     }
   }
 
-  static entryFor(event, label) {
+  static entryFor(event, label, kind = label) {
     const state = event && event.state;
-    if (state === 'starting') return { message: `Loading ${label}…`, type: 'info' };
-    if (state === 'ready') return { message: `${label} ready`, type: 'success' };
-    if (state === 'idle') return { message: `${label} unloaded`, type: 'info' };
+    const key = ModelStatusNotifier.keyFor(kind);
+    if (state === 'starting') return { message: `Loading ${label}…`, type: 'info', key };
+    if (state === 'ready') return { message: `${label} ready`, type: 'success', key };
+    if (state === 'idle') return { message: `${label} unloaded`, type: 'info', key };
     if (state === 'error') {
       const err = event.payload && event.payload.error;
       return { message: `${label} failed to load${err ? `: ${err}` : ''}`, type: 'error' };
     }
     return null;
+  }
+
+  static keyFor(kind) {
+    return `model-status:${kind}`;
   }
 }
 

@@ -21,8 +21,8 @@ export default class TestRenderTables {
 
   static placementHtml(placement, isAvailable) {
     if (!placement) return '';
-    let html = '<div class="adv-lane-meta" style="margin:10px 0 6px">Where each model ran</div>';
-    html += '<table class="adv-vram-tbl"><tbody>';
+    let html = '<div class="adv-test-heading">Where each model ran</div>';
+    html += '<table class="luma-table"><tbody>';
     for (const item of PlacementItems.ITEMS) {
       const s = placement[item.key];
       if (!s || !isAvailable(item.key)) continue;
@@ -33,8 +33,8 @@ export default class TestRenderTables {
 
   static vramHtml(vram, isAvailable) {
     if (!vram) return '';
-    let html = '<div class="adv-lane-meta" style="margin:10px 0 6px">Peak VRAM / RAM during this run (saved as the model’s footprint)</div>';
-    html += '<table class="adv-vram-tbl"><tbody>';
+    let html = '<div class="adv-test-heading">Peak VRAM / RAM during this run (saved as the model’s footprint)</div>';
+    html += '<table class="luma-table"><tbody>';
     for (const item of PlacementItems.ITEMS) {
       if (isAvailable(item.key)) html += TestRenderTables._vramRow(item, vram.servers && vram.servers[item.key]);
     }
@@ -61,7 +61,7 @@ export default class TestRenderTables {
   static _where(s) {
     const esc = HtmlEscaper.escape;
     if (s.offloadToCpu) {
-      let where = '<span style="color:#f59e0b">System RAM (weights offloaded)</span>';
+      let where = '<span class="adv-offload">System RAM (weights offloaded)</span>';
       if (s.devices && s.devices.length) where += ' · compute on GPU ' + s.devices.join(',');
       return where;
     }
@@ -75,14 +75,14 @@ export default class TestRenderTables {
   static _vramRow(item, srv) {
     const peak = srv && srv.peakBytes;
     const ram = srv && srv.peakRamBytes;
-    return '<tr><td><span class="adv-leg-item ' + item.cls + '"><i></i></span>' + HtmlEscaper.escape(item.label) + '</td>'
+    return '<tr><td><span class="adv-leg-item ' + item.cls + '"></span>' + HtmlEscaper.escape(item.label) + '</td>'
       + '<td class="num">' + (peak != null ? PlacementText.gb(peak) : 'n/a') + ' VRAM</td>'
       + '<td class="num">' + (ram != null ? PlacementText.gb(ram) : 'n/a') + ' RAM</td></tr>';
   }
 
   static _devicesHtml(devices) {
     if (!Array.isArray(devices) || !devices.length) return '';
-    let html = '<table class="adv-vram-tbl" style="margin-top:8px"><tbody>';
+    let html = '<table class="luma-table"><tbody>';
     for (const d of devices) {
       const delta = (d.baselineUsedBytes != null) ? Math.max(0, d.peakUsedBytes - d.baselineUsedBytes) : null;
       html += '<tr><td>GPU ' + d.index + ' <span class="adv-lane-meta">' + HtmlEscaper.escape(PlacementText.shortName(d.name)) + '</span></td>'

@@ -48,10 +48,31 @@
         android:layout_height="1dp"
         android:background="@color/border_soft" />
 
-    <WebView
-        android:id="@+id/webView"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@color/bg_root" />
+        android:layout_weight="1">
+
+        <WebView
+            android:id="@+id/webView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg_root" />
+
+        <FrameLayout
+            android:id="@+id/pageCover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg_root"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/page_loading"
+                android:src="@mipmap/ic_launcher_foreground" />
+        </FrameLayout>
+    </FrameLayout>
 </LinearLayout>

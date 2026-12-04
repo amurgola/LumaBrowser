@@ -17,9 +17,10 @@ class BasaltLaunchPlanner {
   static SLEEP_SIZING_ON_WINDOWS = 'card';
   static SLEEP_PATH = '/v1/sleep';
   static SPLIT_MODE = 'split';
+  static EXPERT_PACK_ON_ARM = 'This Basalt pack is a mixture-of-experts model, and its CPU share runs on x86 only. On Linux arm64 Basalt runs the dense Qwen3.8 27B pack.';
   static SPLIT_CARD_COST_BYTES = Math.round(5.5 * BasaltContextSizer.GiB);
 
-  constructor({ model, runtime, port, overrides, apiKey, diagnostics, userArgs, platform = process.platform }) {
+  constructor({ model, runtime, port, overrides, apiKey, diagnostics, userArgs, platform = process.platform, arch = process.arch }) {
     this._model = model;
     this._runtime = runtime;
     this._port = port;
@@ -28,6 +29,7 @@ class BasaltLaunchPlanner {
     this._diagnostics = diagnostics;
     this._userArgs = UserArgs.normalize(userArgs);
     this._platform = platform;
+    this._unifiedMemory = BasaltCatalog.hostKey(platform, arch) === BasaltCatalog.UNIFIED_MEMORY_HOST;
   }
 
   static plan(options) {
@@ -61,6 +63,7 @@ class BasaltLaunchPlanner {
     this._entry = BasaltModelEntries.forModel(this._model);
     this._pack = this._entry ? this._entry.basalt : null;
     this._family = this._pack ? this._pack.family : ModelFamilies.detect(this._model);
+    if (this._unifiedMemory && BasaltModelEntries.isExpertPack(this._pack)) throw new Error(BasaltLaunchPlanner.EXPERT_PACK_ON_ARM);
   }
 
   _resolveCard() {
@@ -133,7 +136,11 @@ class BasaltLaunchPlanner {
     const seconds = Math.floor(Number(options.idleSleep));
     this._sleepSeconds = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
     this._keepSleepRam = !!options.keepSleepRam;
-    this._packCanSleep = this._platform !== 'win32' || !!(this._pack && this._pack.sizing === BasaltLaunchPlanner.SLEEP_SIZING_ON_WINDOWS);
+    this._packCanSleep = !this._unifiedMemory && this._canSleepOnPlatform();
+  }
+
+  _canSleepOnPlatform() {
+    return this._platform !== 'win32' || !!(this._pack && this._pack.sizing === BasaltLaunchPlanner.SLEEP_SIZING_ON_WINDOWS);
   }
 
   get _sleepOn() {
@@ -161,7 +168,7 @@ class BasaltLaunchPlanner {
       '--port', String(this._port),
       ...(this._userPicksCards ? [] : ['--gpu', String(this._card.index)]),
       '--max-context', String(this._fit.contextSize),
-      '--parallel', String(this._slots),
+      ...this._slotArgs(),
     ];
     if (this._kv.kv) this._serveArgs.push('--kv', this._kv.kv);
     if (this._specOff) this._serveArgs.push('--spec', '0');
@@ -170,6 +177,11 @@ class BasaltLaunchPlanner {
     if (this._sleepOn && this._keepSleepRam) this._serveArgs.push('--keep-sleep-ram');
     if (this._apiKey) this._serveArgs.push('--api-key', this._apiKey);
     this._serveArgs.push(...(Array.isArray(this._runtime.extraArgs) ? this._runtime.extraArgs : []), ...this._userArgs);
+  }
+
+  _slotArgs() {
+    if (!BasaltCatalog.slotsFromPool(this._runtime.version)) return ['--parallel', String(this._slots)];
+    return this._slots > 1 ? ['--max-running', String(this._slots)] : [];
   }
 
   _familySampler() {
@@ -196,6 +208,7 @@ class BasaltLaunchPlanner {
 
   _sleepNote() {
     if (this._sleepSeconds === 0) return null;
+    if (this._unifiedMemory) return 'Sleep: off for this launch; this GPU shares the system\'s memory, so a sleep would free none.';
     if (!this._packCanSleep) return 'Sleep: off for this launch; on Windows only the dense pack can sleep.';
     const keep = this._keepSleepRam ? ', and the sleep memory stays held while awake (--keep-sleep-ram)' : '';
     return `Sleep: on after ${this._sleepSeconds} s idle (--idle-sleep ${this._sleepSeconds}): the VRAM moves to RAM until the next request${keep}.`;

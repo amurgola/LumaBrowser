@@ -1,0 +1,74 @@
+body { --notif-dock-height: 24px; }
+body.browser-fullscreen { --notif-dock-height: 0px; }
+body.browser-fullscreen .notif-dock { display: none; }
+
+.notif-dock {
+    order: 1;
+    flex: 0 0 var(--notif-dock-height);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: var(--notif-dock-height);
+    padding: 0 var(--space-1);
+    background: var(--bg-root);
+    border-top: 1px solid var(--border-soft);
+    box-sizing: border-box;
+}
+
+.notif-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    height: 20px;
+    padding: 0 var(--space-2);
+    font: inherit;
+    font-size: var(--text-xs);
+    line-height: 1;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.notif-dock-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
+.notif-dock-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.notif-dock-label { white-space: nowrap; }
+.notif-dock-btn.has-unseen .notif-dock-label { display: none; }
+.notif-dock-count,
+.notif-dock-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notif-dock-count { flex: 0 0 auto; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.notif-dock-note { min-width: 0; }
+.notif-dock-count:empty,
+.notif-dock-note:empty { display: none; }
+
+.notif-dock-btn.has-unseen { color: var(--text-primary); background: var(--bg-surface-2); }
+.notif-dock-btn.is-warning { background: var(--warning-dim); }
+.notif-dock-btn.is-warning .notif-dock-note { color: var(--warning); }
+.notif-dock-btn.is-failure { background: var(--danger-dim); }
+.notif-dock-btn.is-failure .notif-dock-note { color: var(--danger); }
+.notif-dock-btn.has-unseen:hover { background: var(--bg-elevated); }
+
+.notif-dock-btn.is-open,
+.notif-dock-btn.is-open:hover { color: var(--text-primary); background: var(--surface-pop); border-radius: 0 0 var(--radius-md) var(--radius-md); }
+
+.notif-dock-count.is-ticking { animation: notif-dock-tick var(--dur) var(--ease); }
+@keyframes notif-dock-tick {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .notif-dock-count.is-ticking { animation: none; }
+    .notif-dock-btn { transition: none; }
+}
+
+.notif-dock-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

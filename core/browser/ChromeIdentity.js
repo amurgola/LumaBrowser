@@ -2,8 +2,9 @@ const ChromeBrandList = require('./identity/ChromeBrandList');
 const WindowsPlatformVersion = require('./identity/WindowsPlatformVersion');
 
 class ChromeIdentity {
-  static CHROME_VERSION = '154';
-  static CHROME_FULL_VERSION = '154.0.8037.57';
+  static ENGINE_FALLBACK_VERSION = '156.0.8078.100';
+  static CHROME_FULL_VERSION = ChromeIdentity.engineVersion();
+  static CHROME_VERSION = ChromeIdentity.CHROME_FULL_VERSION.split('.')[0];
   static CHROME_REDUCED_VERSION = `${ChromeIdentity.CHROME_VERSION}.0.0.0`;
   static SEED = parseInt(ChromeIdentity.CHROME_VERSION, 10);
 
@@ -41,6 +42,8 @@ class ChromeIdentity {
         'sec-ch-ua-arch': `"${ChromeIdentity.ARCHITECTURE}"`,
         'sec-ch-ua-bitness': `"${ChromeIdentity.BITNESS}"`,
         'sec-ch-ua-model': '""',
+        'sec-ch-ua-wow64': '?0',
+        'sec-ch-ua-form-factors': '"Desktop"',
       };
     }
     return ChromeIdentity._highEntropyOverrides;
@@ -66,6 +69,11 @@ class ChromeIdentity {
   }
 
   static _appliedSessions = new WeakSet();
+
+  static engineVersion(versions = process.versions) {
+    const chrome = versions && versions.chrome;
+    return /^\d+\.\d+\.\d+\.\d+$/.test(chrome || '') ? chrome : ChromeIdentity.ENGINE_FALLBACK_VERSION;
+  }
 
   static acceptLanguage() {
     const locale = ChromeIdentity._uiLocale();

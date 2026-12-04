@@ -26,3 +26,9 @@ and tray take no pointer input, and Auto-arrange is disabled.
 ## Globals
 
 None.
+
+## Shared look (2026-11-29)
+
+`picker()` puts the PCs in a `.luma-segmented` control (the current one `.active`, `aria-pressed`). `describe()` is a
+warning [Notice](../../notice/Notice.md) titled "Preview: not this PC (label)" with the note as its line and the
+planner's summary as a list; it keeps `.adv-preview-banner`, which stays in view while scrolling on an opaque tint.

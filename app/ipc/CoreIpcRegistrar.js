@@ -90,7 +90,7 @@ class CoreIpcRegistrar {
 
   _registerLlmServer() {
     const s = this._s;
-    const { router } = LlmServerIpcHandlers.register(s.llmServerService, {
+    const { router, conversationDeletion } = LlmServerIpcHandlers.register(s.llmServerService, {
       db: s.db,
       getAgentDeps: () => this._ctx.agentDeps,
       artifactDataStore: s.artifactDataStore,
@@ -113,6 +113,7 @@ class CoreIpcRegistrar {
       docsKnowledgeBase: s.docsKnowledgeBase,
       getExtensionManager: () => s.extensionManager,
     });
+    s.conversationDeletion = conversationDeletion;
     return router;
   }
 

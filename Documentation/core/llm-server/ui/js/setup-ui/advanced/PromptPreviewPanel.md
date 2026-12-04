@@ -17,3 +17,9 @@ The "System prompt preview" panel: the exact system prompt of a Tools-on turn fr
 ## Globals
 
 None.
+
+## Shared look (2026-11-29)
+
+The panel is a `.card` with a `.card-head` (title, the Image attached `.luma-check`, a compact Show prompt button).
+`PromptPreviewPanel.segmentsHtml(segments)` lists the segments as two labelled rows of `.luma-tag`s, "In this prompt"
+and "Left out", instead of filled and hollow circle glyphs.

@@ -14,7 +14,8 @@ callers (TabManager, TabPreviewManager, On Demand, the dashboard) read its field
 the AI chat offers the page the user was just on), `chromeHoldsKeyboard` (the chrome asked for the keyboard
 before the tab's first page arrived, [TabActivation](TabActivation.md)), `lastHttpStatus`, `favicon`,
 `history` (last 50 visits),
-`consoleLogs`, `dialogHandler` (set by TabManager's dialog handling).
+`consoleLogs`, `dialogHandler` (set by TabManager's dialog handling), `signInReports` (a Map of reporter ->
+`{ reason }` while a detector reports this persisted tab signed out, kept by [SignInFlags](SignInFlags.md)).
 
 Tab-layer internals that tests and the tab layer read: `_nav` (navigation
 generations), `_errorPageFor` (the failed URL while the error page shows),

@@ -18,7 +18,7 @@ Play services, no analytics; the app talks to the user's host only. Setup from t
 | `host` | `ServerAddress` (origin, default scheme, privacy class), `HostApi` (`/sharing/info` with the advertised TLS port and fingerprint, `/sharing/pair`, `/sharing/client`, whether an address serves the web client), `HostTransport` (encrypted by default: the upgrade to the host's TLS listener), `TlsUpgrade` (the desktop client's upgrade rule as pure decisions), `HostConnections` (HTTP connections with the pinned trust; certificate capture), `HostError` |
 | `store` | `CredentialStore` (AES-GCM key in the Android Keystore, ciphertext in private preferences), `AppSettings`, `Session` |
 | `events` | `EventService` (foreground service, type specialUse), `EventStreamClient`, `SseParser`, `SseFrame`, `HostEvent`, `EventKind` (including `watch`, page watches), `StreamOutcome` (including a rejected certificate), `ReconnectPolicy`, `Backoff`, `NetworkWatcher`, `EventNotifier`, `BootReceiver` |
-| `web` | `MainActivity` (web view, bar with Chat, Dashboard, Settings), `HostWebViewClient`, `HostChromeClient` (file picker, microphone and camera), `WebSignIn`, `WebSignOut`, `DeepLinks`, `DownloadSaver`, `InPageDownloads`, `DownloadTickets`, `AppVisibility` |
+| `web` | `MainActivity` (web view, bar with Chat, Dashboard, Settings), `HostWebViewClient`, `HostChromeClient` (file picker, microphone and camera), `WebSignIn`, `WebSignOut`, `DeepLinks`, `DownloadSaver`, `InPageDownloads`, `DownloadTickets`, `AppVisibility`, `PageCover`, `PageReadyBridge` |
 | `settings` | `SettingsActivity`: host and user, notification kinds, battery exemption (offered, never forced), sign out |
 | `tls` | `CertificateFingerprint`, `PinnedTrustManager` |
 
@@ -31,6 +31,20 @@ Play services, no analytics; the app talks to the user's host only. Setup from t
   origin, no sign-in needed), writes `luma.web.token` and `luma.web.host` to its localStorage, sets the
   `luma_share_token` cookie through the cookie manager, then opens the asked page. This works for PIN tokens too,
   which the web client's `?apiKey=` link would not.
+- Loading cover: a native view over the web view (`pageCover` in `activity_main.xml`: the launcher mark on
+  `bg_root`) hides the bootstrap page and the page loading behind it. `PageCover` decides when it comes down:
+  - A chat page lifts it when the web client's `PairingGate` calls `window.LumaAndroidPage.ready()`
+    (`PageReadyBridge`), once it has decided between the chat and the sign-in card. So a signed-in launch goes from
+    the cover straight to the mounted chat.
+  - A chat page from a host older than this signal (no `#boot-view`, asked with `evaluateJavascript`) lifts it when
+    loaded.
+  - Any other page lifts it when loaded.
+  - A failed main-frame load lifts it at once, so the error shows.
+  - `PageCover.LIMIT_MS` (10 s) lifts it whatever happens.
+
+  The cover goes up again for every page load the bar or a notification starts.
+- Back: on the chat page it first runs `window.LumaHandleBack()` (the web client's `MobileDrawer`), which closes an
+  open chat-list drawer and answers true. Only otherwise does back go back in the web view's history, or leave.
 - Notifications: `EventService` reads frames with `SseParser`, posts each `HostEvent` on its kind's channel through
   `EventNotifier` (grouped per kind with a summary; "Reply ready" is skipped while the chat is on screen) and keeps
   the last event id, which it sends as `Last-Event-ID` on reconnect. `ReconnectPolicy` and `Backoff`: 2 s doubling to

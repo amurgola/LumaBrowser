@@ -18,6 +18,7 @@ class ChatTurn {
     this._agentMode = false;
     this._docsGrant = null;
     this._convId = null;
+    this._titleAtStart = null;
     this._mode = { descriptor: null, turn: null };
     this._stream = null;
     this._early = new AbortController();
@@ -101,7 +102,22 @@ class ChatTurn {
       background: a.background,
     });
     if (opened.convId) this._convId = opened.convId;
+    if (opened.convId) this._titleAtStart = this._currentTitle();
     return opened;
+  }
+
+  _currentTitle() {
+    try {
+      const conversation = this._d.chatStore.getConversation(this._convId);
+      return conversation ? conversation.title : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  _titleAfterTurn() {
+    if (!this._d.titles || this._args.autoTitle === false) return;
+    this._d.titles.afterTurn({ conversationId: this._convId, titleAtStart: this._titleAtStart });
   }
 
   _persistUserSide() {
@@ -200,6 +216,7 @@ class ChatTurn {
       react: (content, aborted) => this._d.reaction.run(descriptor, {
         content, conversationId: this._convId, assistantMessageId: asst.id, send, aborted,
       }),
+      onCompleted: () => this._titleAfterTurn(),
     });
   }
 

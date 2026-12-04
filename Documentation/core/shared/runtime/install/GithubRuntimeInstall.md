@@ -32,6 +32,6 @@ The steps used to be one 200-line function. As a per-call object each step is
 named and the shared values (release, asset, staging path) are fields instead
 of locals threaded through. `sysdeps` is `null` off Linux. The in-use refusal
 exists because a server launched from the folder (the group router runs from
-the LumaByte build) kept its DLLs locked: tar, extract-zip and Expand-Archive
+the LumaByte build) kept its DLLs locked: tar, the built-in unzip and Expand-Archive
 then failed one after another, five-minute timeouts apart, while Setup showed
 "Extracting" the whole time.

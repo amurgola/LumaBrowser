@@ -7,6 +7,7 @@ const RpcLendingService = require('../../core/network-sharing/host/RpcLendingSer
 const AppGlobals = require('../AppGlobals');
 const HostAlertSources = require('../../core/network-sharing/host/events/HostAlertSources');
 const RemoteDashboard = require('../../core/network-sharing/host/dashboard/RemoteDashboard');
+const RemoteConversations = require('../../core/network-sharing/host/conversations/RemoteConversations');
 const DashboardWidgetAssets = require('../../core/network-sharing/webapp/DashboardWidgetAssets');
 const DashboardActions = require('../../core/dashboard/DashboardActions');
 const ArtifactActions = require('../../core/llm-server/ipc/ArtifactActions');
@@ -28,6 +29,7 @@ class SharingServices {
     this._buildHost();
     this._attachListeners();
     this._buildDashboardMirror();
+    this._buildConversationMirror();
     this._buildClient();
     this._s.restGateway.getApp().use('/sharing', SharingRouter.create(this._s.sharingHostService));
     this._s.sharingPorts = new SharingPorts({ getApiPort: () => this._ctx.apiPort, hostService: this._s.sharingHostService, rpcLending: this._s.rpcLendingService });
@@ -79,6 +81,16 @@ class SharingServices {
       widgetAssets: new DashboardWidgetAssets(() => s.extensionManager),
     }));
     s.sharingAlertSources = new HostAlertSources({ publish: (fields) => host.publishEvent(fields) });
+  }
+
+  _buildConversationMirror() {
+    const s = this._s;
+    s.sharingHostService.setConversationBackend(new RemoteConversations({
+      getChatStore: ChatTaskServices.chatStore,
+      getChatRouter: () => global.__lumaChatRouter || null,
+      deleteConversation: (id) => (s.conversationDeletion ? s.conversationDeletion.delete(id) : { success: ChatTaskServices.chatStore().deleteConversation(id) }),
+      deleteArtifact: (id) => new ArtifactActions({ artifactStore: () => s.artifactStore, get: (name) => s[name] || null }).delete(id),
+    }));
   }
 
   _buildClient() {

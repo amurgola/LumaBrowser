@@ -30,6 +30,7 @@ class HostSettings {
     shareVoice: { key: 'core.sharing.shareVoice', fallback: true },
     shareNotifications: { key: 'core.sharing.shareNotifications', fallback: false },
     shareDashboard: { key: 'core.sharing.shareDashboard', fallback: false },
+    shareConversations: { key: 'core.sharing.shareConversations', fallback: false },
   };
 
   constructor(db) {

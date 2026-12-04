@@ -12,14 +12,17 @@ needs you. It talks only to your computer: no Google services, no cloud push, no
   local address such as `192.168.1.20` or `192.168.1.20:8080` while you are on the same network.
 - A named user with an access key (Settings, Sharing, Users) or the host PIN.
 
-## Give your phone notifications and the Dashboard
+## Give your phone notifications, the Dashboard and your chats
 
-Both are off by default because they carry your private mail, chat and alerts, and the Dashboard can change
-settings on your computer.
+All three are off by default because they carry your private mail, chat and alerts, and the Dashboard and the
+chats can be changed from the phone.
 
 1. Settings, Sharing, Users: add yourself as a user (or pick your existing user).
-2. In that user's permissions set **Notifications** and **Dashboard and settings** to Allow.
-3. Leave both master switches under "What to share" off, so friends you share chat with do not get them.
+2. In that user's permissions set **Notifications**, **Dashboard and settings** and **Conversations** to Allow.
+3. Leave the master switches under "What to share" off, so friends you share chat with do not get them.
+
+With **Conversations** the phone's chat is your computer's chat: the same conversations on both, kept in step while
+both are open (see [sharing](sharing.md)). Without it the phone keeps its own chats, as before.
 
 ## Install and connect
 
@@ -43,6 +46,10 @@ settings on your computer.
 
 - The bar at the top switches between **Chat** and **Dashboard** (shown only when your computer shares it) and opens
   the app's **Settings**.
+- The app opens on the LumaBrowser mark and goes straight to your chat once it is ready. You do not see the sign-in
+  card unless the key no longer works.
+- The chat list opens over the chat as a drawer from the button at the top left. It starts closed every time you
+  open the app. Tapping outside it, opening a chat, starting a new one or pressing Back closes it.
 - Notifications come in per kind: web notifications from your tabs, Hub alerts (an account signed out, a task
   tracker refusing a change), Hub items, approvals an agent is waiting for, page watches, app notices (a new device
   paired, a tab asking for you, desktop integration messages: whatever your computer shows as a notification) and
@@ -56,7 +63,7 @@ settings on your computer.
   pausing or deleting scheduled updates. Writing or changing an update's instructions, approvals and anything that
   opens a tab on the computer still have to be done at the computer.
 - Sign out removes the key from the phone. Tick "Also delete the chats kept on this phone" to remove the web chat's
-  conversations too.
+  conversations too. Chats kept on your computer (with Conversations allowed) stay there.
 
 ## Limits
 
@@ -64,6 +71,8 @@ settings on your computer.
   be late.
 - Voice input needs the encrypted connection: over plain HTTP the page is not allowed to use the microphone.
 - Chat background tasks show nothing on the desktop when they finish, so the phone gets nothing for them either.
+- A reply that is being written at the computer, or on another phone, shows on the phone once it is finished, not
+  word by word.
 - The first connection to a local address learns the certificate over the network; someone already intercepting
   that network at that moment could slip in their own. Comparing the fingerprints once rules that out.
 

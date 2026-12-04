@@ -23,6 +23,7 @@ export default class TabStore {
       favicon: state.favicon || '',
       muted: !!state.muted,
       audible: !!state.audible,
+      signIn: state.signIn || null,
     };
   }
 
@@ -57,5 +58,9 @@ export default class TabStore {
 
   keepAliveCount() {
     return [...this.tabs.values()].filter((t) => t.keepAlive).length;
+  }
+
+  signedOutCount() {
+    return [...this.tabs.values()].filter((t) => t.keepAlive && t.signIn).length;
   }
 }

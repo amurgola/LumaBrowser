@@ -17,6 +17,7 @@ const PublicUrlProbe = require('./PublicUrlProbe');
 const SharingUsers = require('./SharingUsers');
 const AccessPolicy = require('./AccessPolicy');
 const SharingEventLog = require('./events/SharingEventLog');
+const LiveConversationTurns = require('./conversations/LiveConversationTurns');
 const ImageModelPicks = require('../../image-server/router/ImageModelPicks');
 
 class SharingHostService {
@@ -33,7 +34,9 @@ class SharingHostService {
     this.users = new UserStore(db);
     this.usage = new UsageStore(db);
     this.events = new SharingEventLog();
+    this.conversationTurns = new LiveConversationTurns();
     this._dashboard = null;
+    this._conversations = null;
     this.enabled = this._settings.readEnabled();
     this.instanceId = this._settings.instanceId();
     this._wireDependencies({ getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, apiSecurity, getAgentManager, getAppVersion });
@@ -378,7 +381,16 @@ class SharingHostService {
       user: (credential && credential.viaUser && credential.label) || null,
       notifications: flags.shareNotifications === true,
       dashboard: flags.shareDashboard === true && !!this._dashboard,
+      conversations: flags.shareConversations === true && !!this._conversations,
     };
+  }
+
+  setConversationBackend(backend) {
+    this._conversations = backend || null;
+  }
+
+  getConversationBackend() {
+    return this._conversations;
   }
 
   setDashboardBackend(backend) {

@@ -46,10 +46,11 @@ One launch of a model on an image slot. A new instance per launch, created by
      `int8Weights`, which asks for SageAttention like a row's `sageAttention`
      flag; skipped on a CPU runtime; its flag probe goes through
      `capabilities.supportsFlag`), the
-     `--eager-load` and (when tiling) `--vae-tile-size` probes through the same
-     `supportsFlag`, then `launchPlanner.plan({ model, runtime, diagnostics
+     `--eager-load`, (when tiling) `--vae-tile-size` and (when the placement named
+     a `backendDevice`) `--backend` probes through the same `supportsFlag`, then `launchPlanner.plan({ model, runtime, diagnostics
      (filtered to the pinned card), port: private, publicPort, overrides: {
-     offloadToCpu, vaeTiling, loraDir, autoFit, hotswapPooled, clipOnCpu, sageAttention,
+     offloadToCpu, vaeTiling, loraDir, autoFit, backendDevice (the placement's, or null when
+     the binary does not list `--backend`), hotswapPooled, clipOnCpu, sageAttention,
      int8Weights, eagerLoad, vaeTileSize (VaeTilingPolicy.TILE_SIZE or null), autoFitForm } })`;
      `launch.cudaDevice` is set. `autoFitForm` is probed only when auto-fit is emitted.
      `hotswapPooled` is `hotswap.isPooled(role)` read after step 5, so it covers a

@@ -9,8 +9,6 @@ export default class OverlayInput {
   attach() {
     this._root.addEventListener('mousedown', (e) => this._onMouseDown(e));
     this._root.addEventListener('mousemove', (e) => this._onMouseMove(e));
-    this._doc.body.addEventListener('mouseenter', () => this._reportLogHover(true));
-    this._doc.body.addEventListener('mouseleave', () => this._reportLogHover(false));
     this._doc.addEventListener('keydown', (e) => this._onKeyDown(e));
     return this;
   }
@@ -31,10 +29,6 @@ export default class OverlayInput {
     const t = e.target.closest('[data-bd-index]');
     if (!t) return;
     this._api.sendHover({ index: Number(t.dataset.bdIndex) });
-  }
-
-  _reportLogHover(hovering) {
-    if (this._root.querySelector('.notification-log')) this._api.sendHover({ hovering });
   }
 
   _onKeyDown(e) {

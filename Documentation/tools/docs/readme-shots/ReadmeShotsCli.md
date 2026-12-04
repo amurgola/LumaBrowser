@@ -2,8 +2,9 @@
 
 `tools/docs/readme-shots/ReadmeShotsCli.js`
 
-1. hides the notification log in the chrome and in the overlay pages that draw it above a tab (it names whatever
-   the owner's accounts are doing, such as a signed-out workspace, and pops over any scene), forces
+1. quiets the notification dock: its rail keeps the plain "Notifications" word while the count, the attention words
+   and the open list are hidden in the chrome and in the overlay pages (the entries name whatever the owner's
+   accounts are doing, such as a signed-out workspace), forces
    `nativeTheme.themeSource = 'dark'` (a fresh profile follows the OS theme, and a light web tab beside the
    dark chrome looks wrong), sizes the window with [WindowCapture.resize](WindowCapture.md) (default 1600x1000 CSS
    px), makes sure one web tab sits beside the LLM tab (a fresh profile opens its home tab by itself; only when the
@@ -30,7 +31,7 @@ tabs, a local model) is created fresh each run.
 - `constructor({ log, rootDir })`: `log` defaults to `console.log`, `rootDir` to the repo root.
 - `execute(argv)`: the command; returns the exit code.
 - `_stage(launched, options)`: notices hidden, theme, window size, web tab, LLM tab in front, local model.
-- `_muteNotices(app, shell)`: the style tag that hides `.notification-log`.
+- `_muteNotices(app, shell)`: the style tag (`MUTE_NOTICES_CSS`) that hides `.notif-dock-count`, `.notif-dock-note` and `.notif-drawer` and keeps the rail button quiet.
 - `_scenes(launched, options)`: runs the selected scenes and writes their files.
 - `_hold(launched)`: `--keep`; resolves on SIGINT or SIGTERM.
 - `_window(app, outPath, options)`: one whole-window capture with a log line.

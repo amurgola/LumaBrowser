@@ -64,6 +64,10 @@ export default class ChatStream {
         luma_choices: opts.choices === true || undefined,
         luma_voice: opts.voice === true || undefined,
         luma_disabled_tools: Array.isArray(opts.disabledTools) && opts.disabledTools.length ? opts.disabledTools : undefined,
+        luma_host_conversation: opts.hostConversation === true || undefined,
+        luma_user_message: opts.hostConversation === true && typeof opts.userMessage === 'string' ? opts.userMessage : undefined,
+        luma_regenerate_message_id: (opts.hostConversation === true && opts.regenerateMessageId) || undefined,
+        luma_edit_message_id: (opts.hostConversation === true && opts.editMessageId) || undefined,
       }),
       signal: opts.signal,
     });
@@ -74,6 +78,10 @@ export default class ChatStream {
     if (res.ok) return;
     const data = await res.json().catch(() => ({}));
     throw new Error((data.error && data.error.message) || 'Chat request failed');
+  }
+
+  read(res, opts) {
+    return this._read(res, opts);
   }
 
   async _read(res, opts) {

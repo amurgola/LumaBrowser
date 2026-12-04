@@ -88,7 +88,7 @@ class AgentToolCatalog {
     description: 'Tools you built with the tool forge. Each runs sandboxed with only the network access it declared. Enabled when published; toggle per tool.',
   };
 
-  static MIRROR_SOURCES = new Set(['core.browser']);
+  static MIRROR_SOURCES = new Set(['core.browser', 'core.image']);
 
   static DISABLED_TOOLS_KEY = 'core.chat.disabledAgentTools';
   static SEEDED_TOOLS_KEY = 'core.chat.defaultOffToolsSeeded';

@@ -24,6 +24,12 @@ class ConversationTitle {
       .slice(0, ConversationTitle.MAX_CHARS)
       .trim();
   }
+
+  static forAgent(subject, agentName) {
+    const name = String(agentName || '').trim();
+    if (!name || subject.toLowerCase().startsWith(name.toLowerCase())) return subject;
+    return `${name}: ${subject}`;
+  }
 }
 
 module.exports = ConversationTitle;

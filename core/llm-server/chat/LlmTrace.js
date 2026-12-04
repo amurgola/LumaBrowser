@@ -39,7 +39,7 @@ class LlmTrace {
   }
 
   static deleteFor(conversationId) {
-    LlmTrace._writer.deleteFor(conversationId);
+    return LlmTrace._writer.deleteFor(conversationId);
   }
 
   static wipeAll() {

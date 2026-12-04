@@ -20,6 +20,20 @@ export default class ChatModals {
     });
   }
 
+  static alert(host, message) {
+    const back = Dom.el('div', 'cm-modal-back');
+    back.innerHTML = '<div class="cm-modal">'
+      + '<div class="cm-modal-msg"></div>'
+      + '<div class="cm-modal-actions"><button class="cm-modal-btn primary" data-act="ok">OK</button></div>'
+      + '</div>';
+    back.querySelector('.cm-modal-msg').textContent = message || '';
+    return ChatModals._run(host, back, {
+      cancelValue: undefined,
+      okValue: () => undefined,
+      focus: () => back.querySelector('[data-act="ok"]'),
+    });
+  }
+
   static prompt(host, title, initial) {
     const back = Dom.el('div', 'cm-modal-back');
     back.innerHTML = '<div class="cm-modal">'

@@ -4,7 +4,7 @@ const LaunchErrorHints = require('./LaunchErrorHints');
 class TurnStream {
   static NUMERIC_DIAGNOSTICS = ['offFormatCalls', 'lengthCutCompletions', 'missingArgCalls', 'overflowRecoveries'];
 
-  constructor({ chatStore, send, conversationId, assistantMessageId, contextWindow, onSettled, react, coalescer = null, speculation = null }) {
+  constructor({ chatStore, send, conversationId, assistantMessageId, contextWindow, onSettled, react, coalescer = null, speculation = null, onCompleted = null }) {
     this._store = chatStore;
     this._send = send;
     this._text = coalescer || new DeltaCoalescer((type, text) => this._send(type, { text }));
@@ -14,6 +14,7 @@ class TurnStream {
     this._speculation = typeof speculation === 'function' ? speculation : () => null;
     this._onSettled = onSettled;
     this._react = react;
+    this._onCompleted = onCompleted;
     this._content = '';
     this._reasoning = '';
     this._usage = null;
@@ -91,7 +92,14 @@ class TurnStream {
     this._usage = (summary && summary.usage) || this._usage;
     const alreadyFinished = this.finished;
     this._finalize({}, 'done', this._donePayload(summary));
-    if (!alreadyFinished) this._react(this._content, false);
+    if (alreadyFinished) return;
+    this._react(this._content, false);
+    this._completed();
+  }
+
+  _completed() {
+    if (typeof this._onCompleted !== 'function') return;
+    try { this._onCompleted(); } catch (_) {}
   }
 
   _readSpeculation() {

@@ -45,7 +45,7 @@ import ChromeOverlayHost from '../overlay/ChromeOverlayHost.js';
 import PopupMenu from '../overlay/PopupMenu.js';
 import OverlayActionRouter from '../overlay/OverlayActionRouter.js';
 import FaviconCache from '../favicons/FaviconCache.js';
-import NotificationLog from '../notifications/NotificationLog.js';
+import NotificationDock from '../notifications/NotificationDock.js';
 import StartupModelAlert from '../notifications/StartupModelAlert.js';
 import WebhookNotifier from '../notifications/WebhookNotifier.js';
 import PermissionPrompts from '../permissions/PermissionPrompts.js';
@@ -109,7 +109,7 @@ export default class ShellApp {
 
   _buildCore() {
     this.store = new TabStore();
-    this.log = new NotificationLog();
+    this.log = new NotificationDock();
     this.log.install();
     this.bounds = new ViewBoundsReporter(document.querySelector('.webview-container'));
     this.host = new ChromeOverlayHost();
@@ -199,8 +199,6 @@ export default class ShellApp {
   }
 
   _installChrome() {
-    const logClose = document.getElementById('logCloseBtn');
-    if (logClose) logClose.addEventListener('click', () => document.getElementById('notificationLog').classList.remove('active'));
     this.terminalDock = new TerminalDock({ ipc: window.ipcBridge, store: this.store, loadXterm: XtermLoader.load, tabEvents: window.tabAPI });
     this.terminalDock.install();
     this.keyboard = this._keyboard();
@@ -333,7 +331,7 @@ export default class ShellApp {
   _followMainEvents() {
     this.prompts.install();
     if (window.modelStatusAPI && window.modelStatusAPI.onStatus) {
-      window.modelStatusAPI.onStatus((p) => { if (p && p.message) this.log.add(p.message, p.type || 'info'); });
+      window.modelStatusAPI.onStatus((p) => { if (p && p.message) this.log.add(p.message, p.type || 'info', { key: p.key }); });
     }
     if (window.bookmarksAPI && window.bookmarksAPI.onChanged) {
       window.bookmarksAPI.onChanged(() => {

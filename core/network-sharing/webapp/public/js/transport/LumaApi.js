@@ -5,10 +5,11 @@ import ChatStream from './ChatStream.js';
 import ImageStream from './ImageStream.js';
 import VoiceApi from './VoiceApi.js';
 import Unauthorized from './Unauthorized.js';
+import HostConversationCalls from './HostConversationCalls.js';
 
 export default class LumaApi {
   static PUBLIC_METHODS = ['getToken', 'setToken', 'getHostName', 'setHostName', 'info', 'pair', 'listModels',
-    'hostCapabilities', 'chat', 'generateImage', 'fetchArtifact', 'listAgents', 'listChatModes', 'authedFetch',
+    'hostCapabilities', 'chat', 'readChat', 'generateImage', 'fetchArtifact', 'listAgents', 'listChatModes', 'authedFetch',
     'voiceStatus', 'voicePrewarm', 'voiceTranscribe', 'voiceSynthesize'];
 
   constructor({ win = window, fetch = null, storage = null, cryptoImpl = null } = {}) {
@@ -19,6 +20,7 @@ export default class LumaApi {
     this._chat = new ChatStream(this._http, { cryptoImpl: cryptoImpl || win.crypto });
     this._image = new ImageStream(this._http);
     this._voice = new VoiceApi(this._http);
+    this.conversations = new HostConversationCalls({ http: this._http, win });
     this._token.syncCookie();
     for (const name of LumaApi.PUBLIC_METHODS) this[name] = this[name].bind(this);
   }
@@ -46,6 +48,8 @@ export default class LumaApi {
   fetchArtifact(id) { return this._host.fetchArtifact(id); }
 
   chat(opts) { return this._chat.run(opts); }
+
+  readChat(res, opts) { return this._chat.read(res, opts); }
 
   generateImage(opts) { return this._image.generate(opts); }
 

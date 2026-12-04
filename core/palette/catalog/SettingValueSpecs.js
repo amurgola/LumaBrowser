@@ -76,6 +76,7 @@ const SettingValueSpecs = {
   'sharing.share-voice': { format: 'onoff', default: true },
   'sharing.share-notifications': { format: 'onoff', default: false },
   'sharing.share-dashboard': { format: 'onoff', default: false },
+  'sharing.share-conversations': { format: 'onoff', default: false },
   'about.auto-update': { format: 'onoff', default: true },
 };
 

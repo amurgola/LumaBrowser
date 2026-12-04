@@ -10,13 +10,12 @@ export default class PromptPreviewPanel {
   }
 
   render(body) {
-    const panel = Dom.el('div', 'adv-test',
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
-      + '<div><b>System prompt preview</b><div class="adv-lane-meta">The exact system prompt the LLM receives for a Tools-on chat turn, from your current settings.</div></div>'
-      + '<div style="display:flex;align-items:center;gap:14px">'
-      + '<label class="adv-field"><input type="checkbox" id="advPromptImg"> Image attached</label>'
-      + '<button class="adv-btn" id="advPromptBtn">Show prompt</button></div></div>'
-      + '<div class="adv-status" id="advPromptStatus" style="margin-top:8px"></div>'
+    const panel = Dom.el('section', 'card adv-test',
+      '<div class="card-head"><h3 class="card-title">System prompt preview</h3>'
+      + '<div class="adv-head-row"><label class="luma-check"><input type="checkbox" id="advPromptImg"> Image attached</label>'
+      + '<button type="button" class="luma-btn luma-btn--sm" id="advPromptBtn">Show prompt</button></div></div>'
+      + '<div class="adv-lane-meta">The exact system prompt the LLM receives for a Tools-on chat turn, from your current settings.</div>'
+      + '<div class="adv-status" id="advPromptStatus"></div>'
       + '<div class="adv-prompt-segs" id="advPromptSegs"></div>'
       + '<pre class="adv-prompt-out" id="advPromptOut" hidden></pre>');
     body.appendChild(panel);
@@ -80,9 +79,15 @@ export default class PromptPreviewPanel {
     parts.out.textContent = r.prompt;
     parts.out.hidden = false;
     parts.status.textContent = PromptPreviewPanel.summary(r);
-    parts.segs.innerHTML = (r.segments || []).map((s) =>
-      '<span class="adv-pseg ' + (s.present ? 'on' : 'off') + '">'
-      + (s.present ? '●' : '○') + ' ' + HtmlEscaper.escape(s.label) + '</span>').join('');
+    parts.segs.innerHTML = PromptPreviewPanel.segmentsHtml(r.segments || []);
+  }
+
+  static segmentsHtml(segments) {
+    const row = (title, list) => (list.length
+      ? '<div class="adv-seg-group"><span>' + title + '</span>'
+        + list.map((s) => '<span class="luma-tag">' + HtmlEscaper.escape(s.label) + '</span>').join('') + '</div>'
+      : '');
+    return row('In this prompt', segments.filter((s) => s.present)) + row('Left out', segments.filter((s) => !s.present));
   }
 
   static _fail(parts, message) {

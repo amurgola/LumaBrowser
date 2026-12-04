@@ -112,13 +112,17 @@ class TriggerActions {
     this._store.delete(trigger.id);
   }
 
-  deleteOwnedBy(conversationId) {
-    try {
-      if (!this._store) return;
-      const owned = this._store.listByConversation(conversationId);
-      for (const trigger of owned) this.deleteTrigger(trigger);
-      if (owned.length) this._changed({});
-    } catch (_) {}
+  deleteOwnedBy(conversationIds) {
+    if (!this._store) return;
+    let removed = 0;
+    for (const conversationId of conversationIds || []) {
+      try {
+        const owned = this._store.listByConversation(conversationId);
+        for (const trigger of owned) this.deleteTrigger(trigger);
+        removed += owned.length;
+      } catch (_) {}
+    }
+    if (removed) this._changed({});
   }
 
   _emitOnSuccess(result, triggerId) {

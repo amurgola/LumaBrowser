@@ -1,8 +1,10 @@
 import Dom from '../../dom/Dom.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import Notice from '../../notice/Notice.js';
 import PlacementItems from './PlacementItems.js';
 
 export default class PlacementStaleNotice {
+  static TITLE = 'Saved, not applied yet';
   static EXPLAIN = 'A model keeps its place until it next loads.';
   static BUTTON = 'Unload to apply';
   static SAVED_HINT = ' Running models keep their place until they reload (see the notice above the lanes).';
@@ -18,15 +20,19 @@ export default class PlacementStaleNotice {
   build() {
     const entries = this.entries();
     if (!entries.length) return null;
-    const lines = entries.map((entry) => '<li>' + HtmlEscaper.escape(PlacementStaleNotice.describe(entry)) + '</li>').join('');
-    const notice = Dom.el('div', 'adv-stale',
-      '<div class="adv-stale-text"><b>Saved, not applied yet.</b> ' + HtmlEscaper.escape(PlacementStaleNotice.EXPLAIN)
-      + '<ul>' + lines + '</ul></div>');
-    const button = Dom.el('button', 'adv-btn', HtmlEscaper.escape(PlacementStaleNotice.BUTTON));
+    let button = null;
+    const notice = Notice.render({
+      kind: 'warn',
+      title: PlacementStaleNotice.TITLE,
+      text: PlacementStaleNotice.EXPLAIN,
+      action: { label: PlacementStaleNotice.BUTTON, run: () => this.reload(button) },
+    });
+    notice.classList.add('adv-stale');
+    const lines = Dom.el('ul', null, entries.map((entry) => '<li>' + HtmlEscaper.escape(PlacementStaleNotice.describe(entry)) + '</li>').join(''));
+    notice.querySelector('.luma-notice-body').appendChild(lines);
+    button = notice.querySelector('.luma-notice-action');
     button.id = 'advReloadStale';
     button.title = 'Unloads only these models. Each loads again, in its saved place, the next time it is used.';
-    button.addEventListener('click', () => this.reload(button));
-    notice.appendChild(button);
     return notice;
   }
 

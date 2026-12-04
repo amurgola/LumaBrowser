@@ -16,7 +16,7 @@ The placement test: a fluffy cat via `generate_image`, then a party hat via
     `{ success: false, error: 'No LLM model configured.' }`;
   - else two [PlacementTestTurn](PlacementTestTurn.md)s on one conversation. The
     edit message names the generated artifact when there is one
-    (`editMessageFor(imageId)`). Then the sampler stops, the recorder saves the
+    (`editMessageFor(imageId)`). Then the sampler stops (its `stop()` is awaited), the recorder saves the
     footprints (best effort) and it resolves (and emits `done`) with
     `{ success: true, steps, totalMs, conversationId, vram, placement, measured, canApply }`;
   - a throw stops the sampler, emits `error { message }` and resolves

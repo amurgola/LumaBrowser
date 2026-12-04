@@ -58,7 +58,10 @@ The service must provide `getDefaults()`, `getModelsDirConfig()`,
    aborted: true }` (with an `error` event) and runs nothing.
 3. Resolve the model id, its record, the request's role and the serving slot
    ([ImageSlotPicker](router/ImageSlotPicker.md)).
-4. [ImageSlotLauncher](router/ImageSlotLauncher.md) makes that slot run the model.
+4. [ImageSlotLauncher](router/ImageSlotLauncher.md) makes that slot run the model. If a newer request or an
+   `abort()` arrived while the slot was starting or loading its model (the abort count from step 1 moved), the
+   request resolves `{ success: false, error: 'aborted', aborted: true }` there and renders nothing (2026-11-29;
+   before, a request stopped during a cold load still rendered once the load ended).
 5. [ImageRequestPlanner](router/ImageRequestPlanner.md) resolves the parameters, the model's tuned steps,
    guidance, sampler and scheduler first replacing the request's own ([ImageTuneLayer](router/ImageTuneLayer.md)
    `overRequest`; the tuned size and negative prompt are only defaults); `meta` reports what actually runs.

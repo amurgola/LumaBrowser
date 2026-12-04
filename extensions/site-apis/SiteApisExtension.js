@@ -3,6 +3,7 @@ const SiteApiSchema = require('./SiteApiSchema');
 const SiteApiStore = require('./SiteApiStore');
 const SiteApiService = require('./SiteApiService');
 const EndpointRunner = require('./runtime/EndpointRunner');
+const SignedOutTabFlag = require('./runtime/SignedOutTabFlag');
 const SiteApiToolHost = require('./exposure/SiteApiToolHost');
 const SiteApiIpcHandlers = require('./exposure/SiteApiIpcHandlers');
 const SiteApiBuilderMode = require('./builder/SiteApiBuilderMode');
@@ -15,6 +16,7 @@ class SiteApisExtension {
     this._runner = null;
     this._toolHost = null;
     this._builder = null;
+    this._tabFlag = null;
     this._api = null;
   }
 
@@ -23,6 +25,8 @@ class SiteApisExtension {
     const store = new SiteApiStore(context.db);
     const emit = SiteApisExtension._broadcaster(context.ipc);
     const logger = context.logger || console;
+    this._tabFlag = new SignedOutTabFlag({ browser: context.browser || null, findTab: (site) => this._persistedTabOf(site), logger });
+    this._tabFlag.start();
     this._runner = this._overrides.runner || new EndpointRunner({
       store,
       browser: context.browser || null,
@@ -31,6 +35,7 @@ class SiteApisExtension {
       logger,
       onSiteStatus: (siteId, status, note) => { store.setSiteStatus(siteId, status, note); emit('changed', { what: 'site', id: siteId }); },
       showSiteTab: (siteId) => this._service && this._service.showSiteTab(siteId),
+      tabFlag: this._tabFlag,
     });
     this._toolHost = this._overrides.toolHost || new SiteApiToolHost({
       store,
@@ -53,6 +58,7 @@ class SiteApisExtension {
   }
 
   async deactivate() {
+    try { if (this._tabFlag) this._tabFlag.stop(); } catch (_) {}
     try { if (this._runner && typeof this._runner.dispose === 'function') await this._runner.dispose(); } catch (_) {}
     try { if (this._toolHost && typeof this._toolHost.dispose === 'function') this._toolHost.dispose(); } catch (_) {}
     try { if (this._builder && typeof this._builder.dispose === 'function') this._builder.dispose(); } catch (_) {}
@@ -60,7 +66,13 @@ class SiteApisExtension {
     this._runner = null;
     this._toolHost = null;
     this._builder = null;
+    this._tabFlag = null;
     this._api = null;
+  }
+
+  _persistedTabOf(site) {
+    const tabs = this._service ? this._service.tabManager() : null;
+    return tabs ? SiteApiService.persistedTabFor(tabs, site) : null;
   }
 
   getApi() {

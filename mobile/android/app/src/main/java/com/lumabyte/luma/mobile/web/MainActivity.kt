@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.webkit.URLUtil
 import android.webkit.WebView
@@ -30,6 +32,8 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var chrome: HostChromeClient
     private lateinit var dashboardButton: Button
+    private lateinit var cover: PageCover
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var signedInToPage = false
     private var certificateWarned = false
     private var pendingPath = DeepLinks.CHAT_PATH
@@ -68,6 +72,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
         background.shutdownNow()
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
@@ -86,7 +91,13 @@ class MainActivity : Activity() {
 
     @Deprecated("Back on Android 10 to 12; 13 and later use the OnBackInvokedCallback")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (!::webView.isInitialized) return super.onBackPressed()
+        handleBack { if (webView.canGoBack()) webView.goBack() else super.onBackPressed() }
+    }
+
+    private fun handleBack(otherwise: () -> Unit) {
+        if (!isChatPage(webView.url)) return otherwise()
+        webView.evaluateJavascript(BACK_SCRIPT) { result -> if (result != "true") otherwise() }
     }
 
     private fun navigate(path: String) {
@@ -100,6 +111,7 @@ class MainActivity : Activity() {
             val detail = JSONObject().put("conversationId", conversation).toString()
             webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('luma-open-conversation', { detail: $detail }))", null)
         } else {
+            cover.cover()
             webView.loadUrl(links.urlFor(safe))
         }
     }
@@ -117,18 +129,37 @@ class MainActivity : Activity() {
         val signIn = WebSignIn(server, credential, session.settings.hostName)
         chrome = HostChromeClient(this, server)
         configure(webView)
+        setupCover()
         webView.webChromeClient = chrome
         webView.webViewClient = HostWebViewClient(server, session.settings.pinnedFingerprint, signIn,
             onSignedIn = { view ->
                 signedInToPage = true
                 view.loadUrl(links.urlFor(pendingPath))
             },
-            onPageShown = { url -> AppVisibility.chatVisible = isChatPage(url) },
+            onPageShown = { url -> onPageShown(url) },
             onCertificateRejected = { showCertificateChanged() },
+            onLoadFailed = { cover.onLoadFailed() },
         )
         setupDownloads(credential)
         signIn.writeCookie()
+        cover.cover()
         webView.loadUrl(signIn.bootstrapUrl)
+    }
+
+    private fun setupCover() {
+        val coverView = findViewById<View>(R.id.pageCover)
+        cover = PageCover(
+            setCovered = { covered -> coverView.visibility = if (covered) View.VISIBLE else View.GONE },
+            schedule = { delayMs, run -> mainHandler.postDelayed(run, delayMs) },
+        )
+        webView.addJavascriptInterface(PageReadyBridge(this) { cover.onPageReady() }, PageReadyBridge.BRIDGE_NAME)
+    }
+
+    private fun onPageShown(url: String) {
+        val chatPage = isChatPage(url)
+        AppVisibility.chatVisible = chatPage
+        if (!chatPage) return cover.onPageShown(chatPage = false, signalsReady = false)
+        webView.evaluateJavascript(READY_PROBE) { result -> cover.onPageShown(chatPage = true, signalsReady = result == "true") }
     }
 
     private fun configure(view: WebView) {
@@ -158,7 +189,7 @@ class MainActivity : Activity() {
     private fun setupBack() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
-            if (webView.canGoBack()) webView.goBack() else finish()
+            handleBack { if (webView.canGoBack()) webView.goBack() else finish() }
         }
     }
 
@@ -215,5 +246,7 @@ class MainActivity : Activity() {
     companion object {
         const val EXTRA_PATH = "com.lumabyte.luma.mobile.PATH"
         private const val NOTIFICATION_REQUEST = 43
+        private const val BACK_SCRIPT = "typeof window.LumaHandleBack === 'function' && window.LumaHandleBack() === true"
+        private const val READY_PROBE = "!!document.getElementById('boot-view')"
     }
 }

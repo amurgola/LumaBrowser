@@ -16,6 +16,7 @@ LumaBrowser exposes its browser and automation features as MCP tools through `mc
 | Desktop control | `desktop_list_windows`, `desktop_focus`, `desktop_observe`, `desktop_screenshot`, `desktop_click`, `desktop_type`, `desktop_set_value`, `desktop_press_key`, `desktop_scroll`, `desktop_drag`, `desktop_launch` | Native windows outside the browser (Windows first, accessibility tree first); `desktop_launch` opens an app, file or URL. |
 | Terminal | `terminal_list`, `terminal_open`, `terminal_run`, `terminal_send`, `terminal_read`, `terminal_close` | Real interactive shell sessions that keep their state, shown to the user in a tab. Off until the user switches on "Let AI use the terminal" in Settings. Page tools refuse a terminal tab: use these. |
 | Game play | `game_start_session`, `game_status`, `game_set_goals`, `game_press`, `game_hold`, `game_click`, `game_mouse_move`, `game_wait`, `game_note`, `game_save_macro`, `game_run_macro`, `game_calibrate_mouse`, `game_allow` | Input into a running game with macros and goals. |
+| Images | `image_generate`, `image_edit`, `image_models` | Make and edit pictures with the user's local image models. Replies carry the picture and the model, size, seed and settings. See Images below. |
 | Agents | `list_agents`, `chat_with_agent` | Talk to a LumaBrowser agent (its own model, tools and knowledge base). |
 | Tool forge | `create_tool`, `test_tool`, `publish_tool` | Build a sandboxed chat tool from a description. |
 | Notifications | `send_notification_ntfy` | Push a message through ntfy. |
@@ -44,6 +45,14 @@ LumaBrowser exposes its browser and automation features as MCP tools through `mc
 - A rich-text editor that lives in an iframe is listed as `input:richtext`. Type into it by passing the iframe's ref or selector to `browser_type`.
 - To click something again and again until it goes through (an item that keeps selling out, a queue), call `browser_click_until` once instead of looping click and observe: it finds the link by its visible `text` before every click, stops when `untilText`, `untilSelector` or `untilUrl` holds, loads a stuck page again, and with `alert: true` shows the tab, raises the window and posts a desktop notification. Give it a stop condition that is only true in the state you want; it refuses one that already holds. On `outcome: "timeout"` call it again with the same arguments.
 - Typing leaves the field focused, as a user who has not moved on yet. A page that only saves a field when focus leaves it needs `browser_press_key` with `Tab` afterwards.
+
+## Images
+
+- `image_models` first: it lists the installed models, which can generate and which can edit, the defaults, and how an edit runs when no model is named (`edit-model`, `unified`, `img2img` or `remote-editor`).
+- `image_generate` takes `prompt` and optionally `model`, `width` and `height` or `aspect` (square, portrait, landscape, tall, wide), `count` (1 to 4), `seed`, `steps`, `cfgScale`, `sampler`, `scheduler`, `negativePrompt`. Leave the quality settings out unless asked: the user's tune for the model is usually better.
+- `image_edit` takes `prompt` (the instruction) and the picture as `image` (base64 or a data URL) or `imagePath` (a PNG or JPEG file on the user's computer). `mask` or `maskPath` (white = change, black = keep) confines the edit and keeps the rest pixel for pixel. `references: [{ imagePath, use }]` adds pictures to draw from, such as a face. `frame` other than `match` extends the picture to that shape. With no edit-capable model the edit runs as img2img and the reply says so.
+- A first call may load the model (a minute or more). Calls wait up to `timeoutSeconds` (default 280) and are stopped after that. One picture renders at a time; a render the user starts in the app takes over and your call reports it, so try again.
+- Nothing is saved: write the picture yourself if you need a file (REST `POST /api/image/generate` returns it as base64).
 
 ## Reading the live list
 

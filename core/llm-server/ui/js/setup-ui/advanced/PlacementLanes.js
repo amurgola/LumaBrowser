@@ -1,8 +1,10 @@
+import ChatIcons from '../../chat/ChatIcons.js';
 import Dom from '../../dom/Dom.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 import PlacementText from './PlacementText.js';
 import RemoteRefs from './RemoteRefs.js';
 import DropTargets from './DropTargets.js';
+import PlacementButtons from './PlacementButtons.js';
 
 export default class PlacementLanes {
   constructor(view) {
@@ -39,7 +41,7 @@ export default class PlacementLanes {
     const lane = this._lane('adv-lane gpu remote', rd.ref);
     lane.appendChild(Dom.el('div', 'adv-lane-head',
       '<span class="adv-lane-name">' + HtmlEscaper.escape(rd.peerName || 'Peer') + ' GPU ' + rd.index + '</span>'
-      + '<span class="adv-lane-meta">' + HtmlEscaper.escape(PlacementText.shortName(rd.name || '')) + ' ' + PlacementLanes._remoteBadge(rd) + '</span>'));
+      + '<span class="adv-lane-meta">' + HtmlEscaper.escape(PlacementText.shortName(rd.name || '')) + ' ' + PlacementText.remoteTag(rd) + '</span>'));
     lane.appendChild(Dom.el('div', 'adv-lane-meta adv-lane-free',
       (rd.totalBytes ? PlacementText.gb(rd.freeBytes) + ' free / ' + PlacementText.gb(rd.totalBytes) : 'not reachable')
       + ' · LLM only'
@@ -110,9 +112,9 @@ export default class PlacementLanes {
 
   _groupHead(r, hasRemote) {
     const head = Dom.el('div', 'adv-lane-head', '<span class="adv-lane-name">GPU group</span>'
-      + (hasRemote ? '<span class="adv-lane-meta"><span class="adv-remote-badge">includes remote</span> LLM only</span>' : ''));
+      + (hasRemote ? '<span class="adv-lane-meta">' + PlacementText.tag('includes remote') + ' LLM only</span>' : ''));
     const actions = Dom.el('div', 'adv-lane-actions');
-    const un = Dom.el('button', 'adv-mini', 'Ungroup');
+    const un = PlacementButtons.small('Ungroup', 'ghost');
     un.onclick = () => this._view.ungroup(r.id);
     actions.appendChild(un);
     head.appendChild(actions);
@@ -123,9 +125,9 @@ export default class PlacementLanes {
     const order = Dom.el('div', 'adv-order');
     r.devices.forEach((idx, i) => {
       const ord = Dom.el('span', 'ord', (i + 1) + '. ' + this._orderLabel(idx) + ' ');
-      const up = Dom.el('button', 'adv-mini', '↑');
+      const up = PlacementButtons.icon(ChatIcons.chevronLeft, 'Fill earlier');
       up.onclick = () => this._view.reorder(r.id, i, i - 1);
-      const dn = Dom.el('button', 'adv-mini', '↓');
+      const dn = PlacementButtons.icon(ChatIcons.chevronRight, 'Fill later');
       dn.onclick = () => this._view.reorder(r.id, i, i + 1);
       ord.appendChild(up);
       ord.appendChild(dn);
@@ -139,23 +141,17 @@ export default class PlacementLanes {
     if (RemoteRefs.isRemote(idx)) {
       const rd = RemoteRefs.find(this._view.model.snapshot, idx);
       return rd
-        ? esc(rd.peerName || 'Peer') + ' GPU ' + rd.index + ' ' + PlacementLanes._remoteBadge(rd)
-        : 'Remote GPU <span class="adv-remote-badge off">unpaired</span>';
+        ? esc(rd.peerName || 'Peer') + ' GPU ' + rd.index + ' ' + PlacementText.remoteTag(rd)
+        : 'Remote GPU ' + PlacementText.tag('unpaired', true);
     }
     const dev = this._view.model.device(idx);
-    const missing = !dev ? ' <span class="adv-remote-badge off">missing</span>' : '';
+    const missing = !dev ? ' ' + PlacementText.tag('missing', true) : '';
     return 'GPU ' + idx + ' <span class="adv-lane-meta">' + esc(PlacementText.shortName(dev ? dev.name : '')) + '</span>' + missing;
-  }
-
-  static _remoteBadge(rd) {
-    return rd.online === false
-      ? '<span class="adv-remote-badge off">offline</span>'
-      : '<span class="adv-remote-badge">remote</span>';
   }
 
   _singularityActions(resId) {
     const wrap = Dom.el('div', 'adv-lane-actions');
-    const b = Dom.el('button', 'adv-mini', '＋ Singularity');
+    const b = PlacementButtons.small('Add singularity', '', ChatIcons.plus);
     b.title = 'Members share this card: one loaded at a time';
     b.onclick = () => this._view.addSingularity(resId);
     wrap.appendChild(b);
@@ -172,9 +168,9 @@ export default class PlacementLanes {
     const box = Dom.el('div', 'adv-sing');
     box.dataset.sing = s.id;
     const mm = this._view.fit.singularityMax(s);
-    const head = Dom.el('div', 'adv-sing-head', '<span><span class="adv-badge">one at a time</span> max '
+    const head = Dom.el('div', 'adv-sing-head', '<span>One at a time · max '
       + (mm.bytes != null ? PlacementText.gb(mm.bytes) : 'n/a') + (mm.anyMissing ? ' · needs test' : '') + '</span>');
-    const rm = Dom.el('button', 'adv-mini', 'Remove');
+    const rm = PlacementButtons.small('Remove', 'ghost');
     rm.onclick = () => this._view.removeSingularity(s.id);
     head.appendChild(rm);
     box.appendChild(head);

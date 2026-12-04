@@ -1,5 +1,5 @@
 class ServiceWorkerCache {
-  static CACHE = 'luma-web-v12';
+  static CACHE = 'luma-web-v13';
   static SHELL = ['./', 'index.html', 'pair.css', 'web-overrides.css', 'js/web/entry.js', 'manifest.webmanifest', 'icon.png'];
   static API_PREFIX = '/sharing/';
 

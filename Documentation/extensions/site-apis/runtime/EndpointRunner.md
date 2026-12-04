@@ -8,7 +8,8 @@ the returns shape, closes the run row. It only wires the runtime classes per run
 
 ## Methods
 
-- `new EndpointRunner({ store, browser, chat, llm?, logger, onSiteStatus(siteId, status, note), showSiteTab(siteId) })`:
+- `new EndpointRunner({ store, browser, chat, llm?, logger, onSiteStatus(siteId, status, note), showSiteTab(siteId), tabFlag? })`
+  (`tabFlag`, a [SignedOutTabFlag](SignedOutTabFlag.md), goes to the LoginCheck):
   `browser` is `context.browser` (null outside the app: every run then faults `browser_unavailable`), `chat` is
   `context.chat` (the LLM transform and, without `llm`, the selector fallback), `llm` is `context.llm` when the
   extension passes it (the fallback then uses the app's `selector-resolver` slot). Test seams:

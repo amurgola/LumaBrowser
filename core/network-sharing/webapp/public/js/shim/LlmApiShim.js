@@ -8,6 +8,12 @@ import ShimVoice from './ShimVoice.js';
 import AttachmentReader from './AttachmentReader.js';
 import HostThinking from './HostThinking.js';
 import LocalPrefs from './LocalPrefs.js';
+import ConversationOwnership from './ConversationOwnership.js';
+import HostChatTurnRunner from './HostChatTurnRunner.js';
+import ChatTurnRouting from './ChatTurnRouting.js';
+import ConversationLiveUpdates from './ConversationLiveUpdates.js';
+import RoutedConversations from './RoutedConversations.js';
+import HostConversations from './HostConversations.js';
 
 export default class LlmApiShim {
   static IMAGE_VIA_TOOLS = 'image generation runs via Tools';
@@ -17,9 +23,12 @@ export default class LlmApiShim {
     const chatEvents = new SingleListener();
     const models = new ShimModels({ api, serverEvents, win, doc: win.document });
     if (probe) models.startProbing();
-    const runner = new ChatTurnRunner({ api, store, events: chatEvents });
+    const ownership = new ConversationOwnership({ store, calls: api.conversations });
+    const hostRunner = new HostChatTurnRunner({ api, events: chatEvents });
+    const runner = new ChatTurnRouting({ local: new ChatTurnRunner({ api, store, events: chatEvents }), host: hostRunner, ownership });
+    const live = new ConversationLiveUpdates({ calls: api.conversations, ownership, runner: hostRunner, win });
     return LlmApiShim._surface({
-      api, store, win, serverEvents, chatEvents, models, runner,
+      api, store, win, serverEvents, chatEvents, models, runner, ownership, live,
       prefs: new LocalPrefs(win.localStorage, win),
       thinking: new HostThinking(api),
       attachments: new AttachmentReader({ doc: win.document, FileReaderImpl: win.FileReader }),
@@ -35,8 +44,8 @@ export default class LlmApiShim {
       listModels: () => p.models.list(),
       onServerEvent: (cb) => p.serverEvents.on(cb),
       setLastModelRef: (ref) => p.prefs.setLastModelRef(ref),
-      conv: new ShimConversations(p.store).surface(),
-      artifact: new ShimArtifacts({ api: p.api, store: p.store, win: p.win }).surface(),
+      conv: LlmApiShim._conversations(p),
+      artifact: new ShimArtifacts({ api: p.api, store: p.store, win: p.win, ownership: p.ownership }).surface(),
       artifactData: new ShimArtifactData({ api: p.api, win: p.win }).surface(),
       pickChatAttachment: () => p.attachments.pick(),
       readDroppedAttachments: (files) => p.attachments.readDropped(files),
@@ -47,6 +56,15 @@ export default class LlmApiShim {
       getServerStatus: () => p.thinking.serverStatus(),
       image: LlmApiShim._imageStubs(),
     };
+  }
+
+  static _conversations(p) {
+    return new RoutedConversations({
+      local: new ShimConversations(p.store).surface(),
+      host: new HostConversations(p.api.conversations).surface(),
+      ownership: p.ownership,
+      live: p.live,
+    }).surface();
   }
 
   static async _listModes(api) {

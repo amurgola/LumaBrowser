@@ -16,7 +16,7 @@ Extracts per-page text from a PDF with pdfjs-dist.
 
 ## Why
 
-pdfjs-dist v5 is ESM-only and must be its legacy build: the default
+pdfjs-dist is ESM-only and must be its legacy build: the default
 `build/pdf.mjs` references `DOMMatrix` at module scope (browser-only) and fails
 with "DOMMatrix is not defined"; the legacy build polyfills it under Node and
 Electron. It is loaded with `require` (require(esm) works on Node 22+), falling

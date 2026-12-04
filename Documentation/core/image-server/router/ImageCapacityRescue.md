@@ -26,7 +26,7 @@ it, or with the chat model swapped out ([ChatSwapOut](../service/ChatSwapOut.md)
 - `ImageCapacityRescue.neededBytes(server)`: the launch budget
   (`server.plan.maxVram`) plus 1 GiB, or null without one.
 - `ImageCapacityRescue.budgetBytes(text)`: `"cuda0=18.1,cuda1=4.5"` (GiB per card)
-  to total bytes.
+  to total bytes. A card may carry any backend's name (`vulkan1=22.6`).
 
 The record keeps a larger stored measurement (`peakVramBytes` only grows) and is
 marked `vramApprox: true, source: 'capacity-failure'`.

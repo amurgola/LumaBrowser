@@ -8,7 +8,8 @@ The renderer's mirror of main's tabs (main is the source of truth) and the activ
 
 - `tabs` (Map), `activeTabId`.
 - `TabStore.entryFrom(state)`.
-- `get`, `has`, `set`, `delete`, `values`, `entries`, `active()`, `keepAliveCount()`.
+- `TabStore.entryFrom(state)` copies `signIn` (null, or `{ reason, reporters }` while a detector reports the persisted tab signed out).
+- `get`, `has`, `set`, `delete`, `values`, `entries`, `active()`, `keepAliveCount()`, `signedOutCount()` (persisted tabs with a sign-in flag; the persisted-tabs button turns red while it is above zero).
 
 ## Globals
 

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const SafeZipExtractor = require('../../shared/fs/SafeZipExtractor');
 const CrxArchive = require('./CrxArchive');
 const ChromeWebStoreClient = require('./ChromeWebStoreClient');
 const ChromeExtensionManifest = require('../ChromeExtensionManifest');
@@ -12,7 +13,7 @@ class ChromeStoreInstaller {
   constructor({ service, client = new ChromeWebStoreClient(), extractZip = null, tmpDir = os.tmpdir() }) {
     this._service = service;
     this._client = client;
-    this._extractZip = extractZip || require('extract-zip');
+    this._extractZip = extractZip || SafeZipExtractor.extract;
     this._tmpDir = tmpDir;
   }
 

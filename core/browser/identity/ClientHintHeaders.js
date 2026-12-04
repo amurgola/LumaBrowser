@@ -1,32 +1,62 @@
 const ChromeIdentity = require('../ChromeIdentity');
+const AcceptChStore = require('./AcceptChStore');
 
 class ClientHintHeaders {
   static ALWAYS_LOWER = ['sec-ch-ua', 'sec-ch-ua-mobile', 'sec-ch-ua-platform'];
 
-  static rewrite(headers) {
+  static CHROME_ORDER = [
+    'sec-ch-ua', 'sec-ch-ua-mobile', 'sec-ch-ua-full-version', 'sec-ch-ua-arch', 'sec-ch-ua-platform',
+    'sec-ch-ua-platform-version', 'sec-ch-ua-model', 'sec-ch-ua-bitness', 'sec-ch-ua-wow64',
+    'sec-ch-ua-full-version-list', 'sec-ch-ua-form-factors',
+  ];
+
+  static ANCHORS = ['upgrade-insecure-requests', 'user-agent'];
+
+  static rewrite(headers, request = null) {
     if (!headers || typeof headers !== 'object') return headers;
-    const requestedHighEntropy = ClientHintHeaders._removeExistingHints(headers);
-    Object.assign(headers, ChromeIdentity.LOW_ENTROPY_HEADERS);
-    ClientHintHeaders._addHighEntropy(headers, requestedHighEntropy);
+    const hints = ClientHintHeaders._hintsFor(headers, request);
+    ClientHintHeaders._placeHints(headers, hints);
     return headers;
   }
 
-  static _removeExistingHints(headers) {
+  static _hintsFor(headers, request) {
     const overrides = ChromeIdentity.HIGH_ENTROPY_OVERRIDES;
-    const targets = new Set([...ClientHintHeaders.ALWAYS_LOWER, ...Object.keys(overrides)]);
-    const present = new Set();
-    for (const key of Object.keys(headers)) {
-      const lower = key.toLowerCase();
-      if (overrides[lower] !== undefined) present.add(lower);
-      if (targets.has(lower)) delete headers[key];
+    const present = new Set(Object.keys(headers).map((key) => key.toLowerCase()));
+    const requested = AcceptChStore.requestedFor(request);
+    const hints = {};
+    for (const lower of ClientHintHeaders.CHROME_ORDER) {
+      if (ClientHintHeaders.ALWAYS_LOWER.includes(lower)) hints[ClientHintHeaders._lowEntropyName(lower)] = ClientHintHeaders._lowEntropyValue(lower);
+      else if (present.has(lower) || requested.has(lower)) hints[ClientHintHeaders._canonicalName(lower)] = overrides[lower];
     }
-    return present;
+    return hints;
   }
 
-  static _addHighEntropy(headers, requested) {
-    for (const lower of requested) {
-      headers[ClientHintHeaders._canonicalName(lower)] = ChromeIdentity.HIGH_ENTROPY_OVERRIDES[lower];
+  static _placeHints(headers, hints) {
+    const entries = Object.entries(headers);
+    for (const key of Object.keys(headers)) delete headers[key];
+    let placed = false;
+    for (const [key, value] of entries) {
+      const lower = key.toLowerCase();
+      const isHint = ClientHintHeaders._isUaHint(lower);
+      if (!placed && (isHint || ClientHintHeaders.ANCHORS.includes(lower))) {
+        Object.assign(headers, hints);
+        placed = true;
+      }
+      if (!isHint) headers[key] = value;
     }
+    if (!placed) Object.assign(headers, hints);
+  }
+
+  static _isUaHint(lower) {
+    return ClientHintHeaders.CHROME_ORDER.includes(lower);
+  }
+
+  static _lowEntropyName(lower) {
+    return Object.keys(ChromeIdentity.LOW_ENTROPY_HEADERS).find((name) => name.toLowerCase() === lower);
+  }
+
+  static _lowEntropyValue(lower) {
+    return ChromeIdentity.LOW_ENTROPY_HEADERS[ClientHintHeaders._lowEntropyName(lower)];
   }
 
   static _canonicalName(lower) {

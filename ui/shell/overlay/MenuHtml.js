@@ -41,7 +41,8 @@ export default class MenuHtml {
     const cls = [it.danger ? 'bd-danger' : '', it.check ? 'is-checked' : '', it.sub ? 'bd-two-line' : ''].filter(Boolean).join(' ');
     const hint = it.hint ? `<span class="bd-menu-hint">${esc(it.hint)}</span>` : '';
     const check = it.check ? `<span class="bd-menu-check">${esc(it.checkLabel || 'On')}</span>` : '';
-    return `<button data-bd-action="${esc(it.action)}" data-bd-index="${idx}"${cls ? ` class="${cls}"` : ''}${it.disabled ? ' disabled' : ''}>`
+    const title = it.title ? ` title="${esc(it.title)}"` : '';
+    return `<button data-bd-action="${esc(it.action)}" data-bd-index="${idx}"${cls ? ` class="${cls}"` : ''}${title}${it.disabled ? ' disabled' : ''}>`
       + `${it.icon || ''}${MenuHtml._text(it)}${hint}${check}</button>`;
   }
 

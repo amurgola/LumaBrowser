@@ -41,11 +41,11 @@ class PlacementTestRun {
       const generated = await this._runTurn(shared, 'generate', PlacementTestRun.GENERATE_MESSAGE, undefined);
       await this._runTurn(shared, 'edit', PlacementTestRun.editMessageFor(generated.imageId), generated.convId);
       const totalMs = this._clock() - startedAt;
-      const result = this._succeed({ steps, totalMs, conversationId: generated.convId, vram: sampler.stop() });
+      const result = this._succeed({ steps, totalMs, conversationId: generated.convId, vram: await sampler.stop() });
       emit('done', result);
       return result;
     } catch (err) {
-      const vram = BestEffort.read(() => sampler.stop());
+      const vram = await Promise.resolve().then(() => sampler.stop()).catch(() => null);
       emit('error', { message: err && err.message });
       return { success: false, error: err && err.message, steps, vram };
     }

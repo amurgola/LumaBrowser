@@ -10,7 +10,7 @@ export default class SplitEditorPanel {
   render(body) {
     const editor = this._view.model.splitEditor;
     if (!editor) return;
-    const panel = Dom.el('div', 'adv-spliteditor', SplitEditorPanel._html(editor));
+    const panel = Dom.el('section', 'card adv-spliteditor', SplitEditorPanel._html(editor));
     body.appendChild(panel);
     this._appendTargets(panel.querySelector('#splitTargets'), editor);
     SplitEditorPanel.drawBar(panel, editor);
@@ -32,13 +32,14 @@ export default class SplitEditorPanel {
 
   static _html(e) {
     const total = e.totalBytes || 1;
-    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'
-      + '<b>Split LLM: ' + PlacementText.gb(total) + ' total</b>'
-      + '<span class="adv-lane-meta">Drag to set how much stays on GPU ' + e.primaryCard + '; send the rest to another card (tensor-split) or RAM (offload).</span></div>'
+    return '<div class="card-head"><h3 class="card-title">Split LLM: ' + PlacementText.gb(total) + ' total</h3></div>'
+      + '<div class="adv-lane-meta adv-text">Drag to set how much stays on GPU ' + e.primaryCard + '; send the rest to another card (tensor-split) or RAM (offload).</div>'
       + '<div class="adv-splitbar" id="splitBar"></div>'
       + '<input type="range" class="adv-splitrange" id="splitRange" min="0" max="' + Math.round(total / 1e6) + '" value="' + Math.round(e.boundaryBytes / 1e6) + '">'
-      + '<div class="adv-splittargets"><span class="adv-lane-meta">Overflow (<span id="splitOverGB">' + SplitEditorPanel.overflowGb(e) + '</span> GB) →</span><span id="splitTargets"></span></div>'
-      + '<div style="margin-top:12px;display:flex;gap:8px"><button class="adv-btn primary" id="splitApply">Apply split</button><button class="adv-btn" id="splitCancel">Cancel</button></div>';
+      + '<div class="adv-actions"><span class="adv-lane-meta">Overflow of <span id="splitOverGB">' + SplitEditorPanel.overflowGb(e) + '</span> GB goes to</span>'
+      + '<div class="luma-segmented" id="splitTargets" role="group" aria-label="Overflow target"></div></div>'
+      + '<div class="adv-actions"><button type="button" class="luma-btn primary" id="splitApply">Apply split</button>'
+      + '<button type="button" class="luma-btn" id="splitCancel">Cancel</button></div>';
   }
 
   _appendTargets(host, editor) {
@@ -51,7 +52,9 @@ export default class SplitEditorPanel {
   }
 
   _targetButton(label, selected, target) {
-    const b = Dom.el('button', 'adv-mini' + (selected ? ' sel' : ''), label);
+    const b = Dom.el('button', selected ? 'active' : '', label);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(selected));
     b.onclick = () => { this._view.model.splitEditor.target = target; this._view.render(); };
     return b;
   }

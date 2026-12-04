@@ -84,7 +84,7 @@ class BasaltInstaller {
     const manifest = {
       id: this._build.runtimeId,
       installedAt: new Date().toISOString(),
-      release: { tag: this._build.release.tag, url: BasaltCatalog.releaseUrl(this._build), channel: 'stable', prerelease: false },
+      release: { tag: asset.tag, url: asset.releaseUrl, channel: 'stable', prerelease: !!asset.prerelease },
       asset: { name: asset.name, url: asset.url, size: asset.bytes, sha256: asset.sha256 },
       binary: path.relative(managedDir, layout.binaryPath),
       python: { command: python.command, args: python.args, version: python.version },

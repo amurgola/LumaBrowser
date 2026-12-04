@@ -3,6 +3,7 @@ const SessionCookies = require('../calendar/session/SessionCookies');
 class SessionTabs {
   static PARTITION_PREFIX = 'persist:hub-';
   static LOAD_TIMEOUT_MS = 30000;
+  static REPORTER = 'personal-hub';
   static WAKE_JS = `(() => {
   try {
     window.dispatchEvent(new Event('focus'));
@@ -87,6 +88,16 @@ class SessionTabs {
     const tabs = this._tabs();
     if (tab && tab.id != null && tabs) tabs.setTabPersistence(tab.id, true);
     return { success: true, tabId: tab ? tab.id : null, partition };
+  }
+
+  flagSignedOut(tabId, reason) {
+    if (!this._browser || typeof this._browser.reportSignInNeeded !== 'function') return;
+    try { this._browser.reportSignInNeeded(tabId, { reporter: SessionTabs.REPORTER, reason }); } catch (_) {}
+  }
+
+  clearSignedOut(tabId) {
+    if (!this._browser || typeof this._browser.clearSignInNeeded !== 'function') return;
+    try { this._browser.clearSignInNeeded(tabId, SessionTabs.REPORTER); } catch (_) {}
   }
 
   onNavigated(listener) {

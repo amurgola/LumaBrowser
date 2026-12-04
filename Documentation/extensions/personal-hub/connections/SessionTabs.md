@@ -22,6 +22,10 @@ no tabs and opens nothing.
   (`WAKE_JS`), as a user gesture, so apps that renew tokens on focus do so.
 - `reload(tabId)`: reloads and waits for the load (`LOAD_TIMEOUT_MS`).
 - `show(tabId)`: brings a hidden persisted tab into the strip and focuses it.
+- `flagSignedOut(tabId, reason)`, `clearSignedOut(tabId)`: the Hub's sign-in flag on the tab
+  (`context.browser.reportSignInNeeded` / `clearSignInNeeded` with reporter `REPORTER`, `'personal-hub'`;
+  [SignInFlags](../../../core/browser/tab-view/SignInFlags.md)), which turns the strip's persisted-tabs
+  button red. An app without those methods is left alone; a throwing call is swallowed.
 - `openPersisted(url, now?)`: opens `url` in a new tab in a fresh partition
   `persist:hub-<base36 time>` and persists it, so a second account never mixes
   with the first. Resolves `{ success, tabId, partition }`.

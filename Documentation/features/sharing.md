@@ -32,6 +32,24 @@ Hub, in the web app and on a phone, including changing Hub settings and running 
 private mail and chat, so allow them for your own user under Users rather than for everyone. The
 [Android app](android-app.md) uses both.
 
+A third switch, **Conversations**, is off by default too. With it, the web app and the Android app show this
+computer's own chats and keep them in step both ways without a reload:
+
+- Chats you started at the computer appear on the phone, and chats started on the phone are kept on the computer
+  and appear in its chat sidebar with their messages. Renaming, pinning, archiving and deleting on either side
+  follow on the other.
+- A reply asked for on the phone is written on the computer. If the phone loses its connection the reply keeps
+  going there and is in the chat when the phone comes back.
+- The phone can continue plain chats and agent chats. Chats in other modes (Code, Game, Roleplay) can be read on
+  the phone but continued only at the computer, because those modes use tools a phone does not get. A phone still
+  gets only its user's chat tools, as before.
+- Chats kept on the phone from before stay there and keep working; the chat list marks them "This device". Nothing
+  is moved or deleted.
+- A user without the switch (a PIN guest, a friend with an access key) keeps its chats on its own device and never
+  sees yours.
+
+Like the other two, allow it for your own user under Users rather than for everyone.
+
 Sharing also runs an encrypted listener (port 3443 by default) with this computer's own certificate. Paired
 LumaBrowsers and the Android app find it by themselves and remember its certificate; while the web app is on it
 serves the web app too. Settings, Sharing, Encrypted listener shows its port and certificate fingerprint for

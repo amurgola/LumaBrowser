@@ -20,6 +20,8 @@ const ModelDispatcher = require('./router/ModelDispatcher');
 const AgentCompletion = require('./router/AgentCompletion');
 const SideCompletion = require('./router/SideCompletion');
 const TitleGenerator = require('./router/TitleGenerator');
+const TitleModelChoice = require('./router/TitleModelChoice');
+const ConversationAutoTitle = require('./router/ConversationAutoTitle');
 const CompactionGate = require('./router/CompactionGate');
 const ThinkingDial = require('./router/ThinkingDial');
 const PeerModelRef = require('./router/PeerModelRef');
@@ -81,7 +83,7 @@ class UnifiedChatRouter {
     return { success: true };
   }
 
-  generateTitle(conversationId) { return this._titles.generate(conversationId); }
+  generateTitle(conversationId) { return this._autoTitle.generate(conversationId); }
 
   observeDispatch(observer) {
     const d = this._dispatcher;
@@ -192,7 +194,9 @@ class UnifiedChatRouter {
       isBridgeAborted: () => !!(this.agentBridge && this.agentBridge.isAborted && this.agentBridge.isAborted()),
     });
     this._side = new SideCompletion({ dispatch: this._dispatch, models: this._models });
-    this._titles = new TitleGenerator({ chatStore: this._store(), models: this._models, dispatch: this._dispatch });
+    const titleModel = new TitleModelChoice({ llmServerService: this.llmServerService, helperRef: () => this.helperModelRef() });
+    const titles = new TitleGenerator({ chatStore: this._store(), chooseModel: (conv) => titleModel.pick(conv), dispatch: this._dispatch });
+    this._autoTitle = new ConversationAutoTitle({ chatStore: this._store(), titles, modeRegistry: seams.modeRegistry || ChatModeRegistry.shared });
     this._compaction = new CompactionGate({
       llmServerService: this.llmServerService,
       db: this.db,
@@ -224,6 +228,7 @@ class UnifiedChatRouter {
       plainPrompt: new PlainChatPrompt({ db: this.db }),
       inFlight: this._inFlight,
       reclaimer: this._reclaimer,
+      titles: this._autoTitle,
     };
   }
 

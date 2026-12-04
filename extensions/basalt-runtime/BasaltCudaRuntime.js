@@ -9,20 +9,34 @@ const RuntimeInstallError = CoreRequire.load('shared/runtime/install/RuntimeInst
 class BasaltCudaRuntime {
   static SEARCH_DEPTH = 3;
   static DOWNLOAD_DIR = 'cuda13-download';
+  static TOOLKIT_SOURCE = 'system-toolkit';
+  static TOOLKIT_ENV_ROOTS = ['CUDA_HOME', 'CUDA_PATH', 'CUDA_ROOT'];
+  static TOOLKIT_ROOTS = ['/opt/cuda', '/usr/local/cuda', '/usr/local/cuda-13'];
+  static TOOLKIT_LIB_SUBDIRS = ['lib64', 'lib'];
+  static SYSTEM_LIB_DIRS = ['/usr/lib/aarch64-linux-gnu', '/usr/lib/x86_64-linux-gnu', '/usr/lib64', '/usr/lib'];
 
   static LIBRARY_PATTERNS = {
     win32: [/^cudart64_13\.dll$/i, /^cublas64_13\.dll$/i, /^cublasLt64_13\.dll$/i],
     linux: [/^libcudart\.so\.13(\.\d+)*$/, /^libcublas\.so\.13(\.\d+)*$/, /^libcublasLt\.so\.13(\.\d+)*$/],
   };
 
-  constructor({ runtimesRoot, managedDir, binDir, emit, fetchCompanion, platform = process.platform }) {
+  constructor({ runtimesRoot, managedDir, binDir, emit, fetchCompanion, platform = process.platform, toolkitDirs = BasaltCudaRuntime.toolkitDirs(platform) }) {
     this._runtimesRoot = runtimesRoot;
     this._managedDir = managedDir;
     this._binDir = binDir;
     this._emit = emit;
     this._fetchCompanion = fetchCompanion;
     this._platform = platform;
+    this._toolkitDirs = toolkitDirs;
     this._patterns = BasaltCudaRuntime.patternsFor(platform);
+  }
+
+  static toolkitDirs(platform = process.platform, env = process.env) {
+    if (platform === 'win32') return [];
+    const S = BasaltCudaRuntime;
+    const roots = [...S.TOOLKIT_ENV_ROOTS.map((name) => env[name]).filter(Boolean), ...S.TOOLKIT_ROOTS];
+    const dirs = roots.flatMap((root) => S.TOOLKIT_LIB_SUBDIRS.map((sub) => path.join(root, sub)));
+    return [...new Set([...dirs, ...S.SYSTEM_LIB_DIRS])];
   }
 
   static patternsFor(platform) {
@@ -30,8 +44,7 @@ class BasaltCudaRuntime {
   }
 
   static missingIn(dir, platform = process.platform) {
-    let names = [];
-    try { names = fs.readdirSync(dir); } catch (_) { names = []; }
+    const names = BasaltCudaRuntime._namesIn(dir);
     return BasaltCudaRuntime.patternsFor(platform).filter((pattern) => !names.some((name) => pattern.test(name)));
   }
 
@@ -39,6 +52,8 @@ class BasaltCudaRuntime {
     if (BasaltCudaRuntime.missingIn(this._binDir, this._platform).length === 0) return { source: 'present', files: [] };
     const reused = await this._copyFromInstalledRuntime();
     if (reused) return { source: BasaltCatalog.CUDA_RUNTIME_ID, files: reused };
+    const toolkit = await this._copyFromToolkit();
+    if (toolkit) return toolkit;
     return this._copyFromDownload();
   }
 
@@ -48,6 +63,22 @@ class BasaltCudaRuntime {
     if (!found) return null;
     this._emit('extract', { phase: 'progress', label: `copying the CUDA 13 libraries from ${BasaltCatalog.CUDA_RUNTIME_ID}` });
     return this._copyAll(found);
+  }
+
+  async _copyFromToolkit() {
+    for (const dir of this._toolkitDirs) {
+      const names = BasaltCudaRuntime._namesIn(dir);
+      const picked = this._patterns.map((pattern) => names.filter((name) => pattern.test(name)).sort((a, b) => a.length - b.length)[0]);
+      if (picked.some((name) => !name)) continue;
+      this._emit('extract', { phase: 'progress', label: `copying the CUDA 13 libraries from ${dir}` });
+      const files = await this._copyAll(picked.map((name) => path.join(dir, name)));
+      return { source: BasaltCudaRuntime.TOOLKIT_SOURCE, dir, files };
+    }
+    return null;
+  }
+
+  static _namesIn(dir) {
+    try { return fs.readdirSync(dir); } catch (_) { return []; }
   }
 
   async _copyFromDownload() {

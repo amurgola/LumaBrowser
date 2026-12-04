@@ -27,7 +27,7 @@ the router, chat, Setup UI and context estimator read.
     `plan.mmprojPath` is then the pack itself and `plan.mmprojAvailable` says
     whether a restart with vision can help.
   - Args: `serve <pack> --alias <id> --host 127.0.0.1 --port <p> --gpu <i>
-    --max-context <n> --parallel <n>`, then `--kv <fmt>` when known,
+    --max-context <n>`, the slot setting (below), then `--kv <fmt>` when known,
     `--spec 0` for `overrides.noSpecDrafter`, `--vision dynamic`,
     `--api-key <key>`, `runtime.extraArgs`, and the user's own flags for the
     model (core `UserArgs.normalize`) last.
@@ -85,6 +85,20 @@ rest but pins 0.85 GiB of RAM, so text launches leave it off, the same contract
 as llama.cpp's projector. Idle unload is the app's (it stops the process), so
 `--idle-unload` is not passed; rope and YaRN flags are never passed (a context
 past 262,144 ended the engine on Windows).
+
+## Slot setting (2026-12-04)
+
+The engine changed how a start asks for slots, so `_slotArgs()` reads the
+installed build's release tag (`runtime.version`) through
+`BasaltCatalog.slotsFromPool`:
+
+- Through upstream 0.6.2 (and LumaByte's 0.5.7 builds): `--parallel <n>`,
+  always.
+- After it (LumaByte's builds from `v0.6.2-luma.1`): the slots come from the
+  model's KV pool. One slot adds no flag, because a model of one slot (Ergo,
+  GLM, ERNIE) refuses the setting; more add `--max-running <n>`. With no
+  flag the engine may serve more requests at once than the plan's
+  `maxConcurrent`; the router still sends one at a time.
 
 ## Sleep (2026-11-22)
 

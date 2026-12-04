@@ -9,7 +9,7 @@ Installs or updates a Chrome Web Store extension.
 - `new ChromeStoreInstaller({ service, client, extractZip, tmpDir })`:
   `service` is [ChromeExtensionService](../ChromeExtensionService.md); the rest
   default to a real [ChromeWebStoreClient](ChromeWebStoreClient.md),
-  `extract-zip` and `os.tmpdir()`.
+  [SafeZipExtractor](../../shared/fs/SafeZipExtractor.md)`.extract` and `os.tmpdir()`.
 - `install(idOrUrl)`: resolves the id, downloads and parses the `.crx`
   ([CrxArchive](CrxArchive.md)), refuses a package whose key yields another id,
   unpacks into a temp folder, runs `prepareFolder`, and calls

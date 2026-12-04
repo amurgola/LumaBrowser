@@ -11,6 +11,12 @@ logins and files you already have in it.
   history and session restore.
 - Pinned tabs, tabs that drag out into their own window, and tab restore on
   restart.
+- Persisted tabs keep running after you close them, so their notifications
+  still arrive and they come back after a restart. The bell in the tab strip
+  lists them. When the Hub or a Site API finds one signed out, the bell turns
+  red and rings a few times, then once every half minute, and the tab is listed
+  first under "Signed out" (the reason is on hover). Open it, sign in, and the
+  bell goes back to normal.
 - A new tab page with a search box and your most visited sites.
 - A pop-up blocker, notification permission prompts, and per-site permissions
   (camera, microphone, notifications, pop-ups, cookies) behind the address bar

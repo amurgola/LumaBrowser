@@ -25,7 +25,8 @@ All static; state lives in one shared [LlmTraceWriter](trace/LlmTraceWriter.md).
   ([LlmCallRecorder](trace/LlmCallRecorder.md)). `tag` is
   `{ conversationId, turnId, callType }`.
 - `LlmTrace.record(conversationId, record)`: append one record. Never throws.
-- `LlmTrace.deleteFor(conversationId)`: remove its file and rotated sibling.
+- `LlmTrace.deleteFor(conversationId)`: remove its file and rotated sibling;
+  resolves once they are gone (async fs).
 - `LlmTrace.wipeAll()`: remove the whole traces directory.
 - `LlmTrace.sanitizeBody(body)`: see [LlmTraceRecord](trace/LlmTraceRecord.md).
 - `LlmTrace.traceDir()`: the directory in use, or `null`.

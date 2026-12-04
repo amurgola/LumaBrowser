@@ -48,6 +48,12 @@ host without an RTX 50 card.
   `launchStyle: 'basalt'`, `modelKinds: ['basalt']`, repo, manual source URL,
   `release.tag`.
 - `buildFor(runtimeId)`: the build behind a row id, or null.
+- `slotsFromPool(tag)`: true when that release's engine makes its slots from
+  the KV pool and takes `--max-running`, false when it takes `--parallel`.
+  `LAST_PARALLEL_VERSION` (`0.6.2`) is the last upstream release with
+  `--parallel`; a LumaByte tag of that version (`v0.6.2-luma.N`, matched by
+  `RELEASE_TAG`) is built from upstream's main after the flag was dropped, so
+  it counts as later. A tag with no version reads false.
 - `sourceUrl(build)`, `releaseUrl(build)`: the repo and the release page.
 - `assetFor(build, platformKey?)`: the host's asset with its
   `releases/download/<tag>/<name>` URL, or null.

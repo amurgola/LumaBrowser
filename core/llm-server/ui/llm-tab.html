@@ -160,20 +160,15 @@
         </div>
 
         <div data-subtab-pane="placement">
-            <div class="adv-head">
-                <div>
-                    <h2 class="adv-title">Model placement</h2>
-                    <p class="adv-sub">Drag each model onto a GPU, an ordered GPU group, or System RAM. Combine cards into a group for overflow, or into a singularity to share one card. Leave a model in the Automatic tray to let the coordinator decide.</p>
-                </div>
-                <div class="adv-head-actions">
-                    <button class="adv-btn" id="advAutoArrange" title="Reset everything to automatic placement">Auto-arrange</button>
-                </div>
+            <div class="adv-intro">
+                <p class="adv-intro-text adv-text">Drag each model onto a GPU, an ordered GPU group, or System RAM. Combine cards into a group for overflow, or into a singularity to share one card. Leave a model in the Automatic tray to let the coordinator decide.</p>
+                <button type="button" class="luma-btn" id="advAutoArrange" title="Reset everything to automatic placement">Auto-arrange</button>
             </div>
             <div id="advBody" class="luma-muted">Loading…</div>
         </div>
 
         <div data-subtab-pane="server" hidden>
-            <div class="grid adv-server-grid">
+            <div class="grid adv-server-grid adv-pane-grid">
                 <section class="card" id="cardMemory" data-card-group="info">
                     <div class="card-head">
                         <h2 class="card-title">Memory</h2>
@@ -233,15 +228,15 @@
         </div>
 
         <div data-subtab-pane="data" hidden>
-            <div class="grid adv-server-grid">
-                <section class="card" id="cardChatData" data-card-group="data" style="grid-column: span 2;">
+            <div class="grid adv-server-grid adv-pane-grid">
+                <section class="card adv-wide" id="cardChatData" data-card-group="data">
                     <div class="card-head">
                         <h2 class="card-title">Conversations &amp; artifacts</h2>
                         <span class="luma-badge" id="chatDataPill"></span>
                     </div>
-                    <p class="luma-muted">Deletes every chat conversation, its messages, and every artifact (including live modules pinned to the Dashboard and any scheduled tasks). Files in project folders you selected for Code mode are not touched. This cannot be undone.</p>
-                    <div class="adv-head-actions" style="margin-top:12px;">
-                        <button class="luma-btn danger" id="chatDataWipe">Clear conversations and artifacts</button>
+                    <p class="luma-muted adv-text">Deletes every chat conversation, its messages, and every artifact (including live modules pinned to the Dashboard and any scheduled tasks). Files in project folders you selected for Code mode are not touched. This cannot be undone.</p>
+                    <div class="adv-actions">
+                        <button type="button" class="luma-btn danger" id="chatDataWipe">Clear conversations and artifacts</button>
                         <span class="adv-status" id="chatDataStatus"></span>
                     </div>
                 </section>

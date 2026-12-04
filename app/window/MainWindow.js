@@ -1,5 +1,6 @@
 const RendererRecovery = require('../../core/shell/RendererRecovery');
 const MainWindowOptions = require('./MainWindowOptions');
+const BackgroundWindows = require('./BackgroundWindows');
 const WindowKeys = require('./WindowKeys');
 const WindowStateRelay = require('./WindowStateRelay');
 const StartupTabs = require('./StartupTabs');
@@ -59,8 +60,10 @@ class MainWindow {
     const { BrowserWindow } = this._ctx.electron;
     const preloadPath = this._ctx.path('preload.js');
     this._log.log('Preload path:', preloadPath);
-    const options = MainWindowOptions.build({ platform: this._ctx.proc.platform, startHidden: this._ctx.startHidden, iconPath: this._ctx.iconPath(), preloadPath });
+    const background = BackgroundWindows.enabled(this._ctx.env);
+    const options = MainWindowOptions.build({ platform: this._ctx.proc.platform, startHidden: this._ctx.startHidden || background, iconPath: this._ctx.iconPath(), preloadPath });
     const win = new BrowserWindow(options);
+    if (background && !this._ctx.startHidden) win.show();
     this._ctx.mainWindow = win;
     this._ctx.boot.log('BrowserWindow created');
     return win;

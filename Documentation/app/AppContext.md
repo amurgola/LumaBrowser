@@ -28,5 +28,6 @@ The shared state of one app run. The composition classes read late-bound values
 - `gatewayOrigin()` `http://127.0.0.1:<apiPort>`; `webBase()` the same while the
   API is on, else null.
 - `path(...parts)` under `rootDir`; `iconPath()` `<root>/icon/icon.png`.
-- `notifyModelStatus(message, type)` sends `model-status` `{ message, type }` to
-  the live window (the notification log); a no-op before the window exists.
+- `notifyModelStatus(message, type, key?)` sends `model-status` `{ message, type }`
+  (plus `key` when given) to the live window (the notification dock, where entries
+  with one key replace each other); a no-op before the window exists.

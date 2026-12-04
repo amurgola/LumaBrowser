@@ -23,7 +23,7 @@ class TerminalConversations {
   static create(store, { cwd, origin, client, agent, modelRef }) {
     const title = `${agent ? agent.name : 'Code'} · ${path.basename(cwd) || cwd}`;
     const conv = store.createConversation({ title, modelRef, toolsEnabled: true, mode: TerminalConversations.MODE_ID, background: true });
-    const data = { kind: 'project', projectPath: cwd, agentId: agent ? agent.id : null, origin, task: '' };
+    const data = { kind: 'project', projectPath: cwd, agentId: agent ? agent.id : null, agentName: agent ? agent.name : null, origin, task: '' };
     if (client) data.client = client;
     store.setMeta(conv.id, { mode: TerminalConversations.MODE_ID, data });
     return conv.id;

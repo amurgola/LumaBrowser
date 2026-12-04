@@ -1,5 +1,4 @@
 import Dom from '../../dom/Dom.js';
-import AdvancedStyles from './AdvancedStyles.js';
 import AdvancedSubtabs from './AdvancedSubtabs.js';
 import ChatDataWipe from './ChatDataWipe.js';
 import LlmSplit from './LlmSplit.js';
@@ -50,7 +49,6 @@ export default class AdvancedView {
     this._subtabs.apply(this._subtabs.current);
     const api = this.placementApi();
     if (!api) { this._showError('Placement API unavailable.'); return; }
-    AdvancedStyles.inject(this._doc);
     this._wireAutoArrange();
     this._preview.leave();
     try {
@@ -87,8 +85,10 @@ export default class AdvancedView {
     this._chips.distribute(body, tray);
     this._marks.distribute(body);
     this._controls.render(body);
-    this._test.render(body);
-    this._prompt.render(body);
+    const tools = Dom.el('div', 'grid adv-tools');
+    this._test.render(tools);
+    this._prompt.render(tools);
+    body.appendChild(tools);
     body.style.minHeight = '';
   }
 

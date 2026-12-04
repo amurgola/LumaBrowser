@@ -35,3 +35,7 @@ is a path from a paired device into the host.
 `getSidebarCollapsed()` resolves a bare boolean, as the desktop does. Legacy
 resolved `{ success, collapsed }`, which the chat negates directly, so the web
 sidebar always started collapsed (test in LlmApiShim.test.js).
+
+## Host conversations (2026-11-29)
+
+`conv` is a [RoutedConversations](RoutedConversations.md) over the device store and [HostConversations](HostConversations.md), and `chat2` / `chatAbort` a [ChatTurnRouting](ChatTurnRouting.md) over [ChatTurnRunner](ChatTurnRunner.md) and [HostChatTurnRunner](HostChatTurnRunner.md), both deciding through one [ConversationOwnership](ConversationOwnership.md). A sign-in without `shareConversations` gets exactly the old behaviour. `conv.onChanged` (the desktop preload has it too) is fed by [ConversationLiveUpdates](ConversationLiveUpdates.md).
