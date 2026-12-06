@@ -1,10 +1,10 @@
 module.exports = {
   id: 'basalt-runtime',
   name: 'Basalt Runtime (NVIDIA RTX 50, 40, 30)',
-  version: '1.4.3',
+  version: '1.5.1',
   description:
     'Adds Basalt as an optional LLM runtime: a C++/CUDA engine with its own OpenAI-compatible '
-    + 'server, running natively on Windows and Linux, plus its five .basalt model packs as '
+    + 'server, running natively on Windows and Linux, plus its six .basalt model packs as '
     + 'one-click add-on models. Two builds to choose from. The upstream build is the unmodified '
     + 'release of github.com/jesdga95/basalt and runs on RTX 50 series cards only. The LumaByte '
     + 'build comes from the fork at github.com/amurgola/basalt and also runs on RTX 40 and RTX 30 '

@@ -5,6 +5,7 @@ export default class OverlayView {
     this._root = root;
     this._api = api;
     this._win = win;
+    this._html = null;
   }
 
   attach() {
@@ -14,7 +15,9 @@ export default class OverlayView {
   }
 
   render({ html } = {}) {
-    this._root.innerHTML = html || '';
+    const unchanged = html === this._html && !!this._root.querySelector('input');
+    this._html = html;
+    if (!unchanged) this._root.innerHTML = html || '';
     FaviconFallback.apply(this._root);
     this._win.requestAnimationFrame(() => this._win.requestAnimationFrame(() => this.measure()));
   }

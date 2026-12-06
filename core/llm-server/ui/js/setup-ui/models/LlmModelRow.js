@@ -146,8 +146,13 @@ export default class LlmModelRow {
   }
 
   static actionsHtml(m) {
-    if (!m || m.kind !== 'weights' || m.role !== 'main' || !Array.isArray(m.drafter)) return '';
-    return `<button class="luma-btn luma-btn--sm" type="button" data-ml-act="drafter" data-key="${HtmlEscaper.escape(LlmModelRow.nameKey(m))}">Drafter</button>`;
+    if (!m) return '';
+    const key = HtmlEscaper.escape(LlmModelRow.nameKey(m));
+    const drafter = m.kind === 'weights' && m.role === 'main' && Array.isArray(m.drafter)
+      ? `<button class="luma-btn luma-btn--sm" type="button" data-ml-act="drafter" data-key="${key}">Drafter</button>` : '';
+    const hub = m.hubRepo
+      ? `<button class="luma-btn luma-btn--sm" type="button" data-ml-act="hf-page" data-key="${key}" data-repo="${HtmlEscaper.escape(m.hubRepo)}" title="Open ${HtmlEscaper.escape(m.hubRepo)} in a tab">Hugging Face page</button>` : '';
+    return drafter + hub;
   }
 
   static drafterMissingHtml(m) {

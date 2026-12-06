@@ -16,8 +16,9 @@ when a one-line notification is not enough. Agents reach it through the
 
 ## Methods
 
-- `new PersonalHubExtension(overrides?)`: test overrides `{ fetchImpl, broadcast, secrets, now, getCookies, alert, sleep, llm }`
-  (`llm` stands in for `context.llm`, the app's LLM service).
+- `new PersonalHubExtension(overrides?)`: test overrides `{ fetchImpl, broadcast, secrets, now, getCookies, alert, sleep, llm, readClipboard }`
+  (`llm` stands in for `context.llm`, the app's LLM service; `readClipboard()` stands in for Electron's
+  clipboard in the ClickUp token reader).
 - `activate(context)`: [HubSchema](HubSchema.md)`.ensure(context.db)`; builds
   the repositories, a [TriggerSecrets](../../core/llm-server/chat/triggers/TriggerSecrets.md)
   store over the raw database (ids namespaced `hub:cal:*` and `hub:task:*`),
@@ -33,7 +34,9 @@ when a one-line notification is not enough. Agents reach it through the
   [ConnectionMonitor](connections/ConnectionMonitor.md) with a
   [DesktopAlert](connections/DesktopAlert.md),
   [AccountCalendars](connections/AccountCalendars.md)), [InboxService](inbox/InboxService.md),
-  [BoardService](board/BoardService.md) with the ClickUp provider,
+  [BoardService](board/BoardService.md) with the ClickUp provider and a
+  [HeldToken](board/HeldToken.md), a [TrackerAccounts](board/TrackerAccounts.md) over them
+  (handed to the facade as `trackerAccounts`),
   [HubSyncScheduler](sync/HubSyncScheduler.md), [InboundToken](InboundToken.md),
   an [AffiliationService](contacts/AffiliationService.md) and a
   [ContactMerge](contacts/ContactMerge.md), the
@@ -120,7 +123,11 @@ notification reached an item) the sender is noted through
 `_observe(payload.threadId, payload.notificationId, ...)`. Then the
 summariser's `schedule()` is called, so any change to the feed (a
 notification, a dismissal, an enrichment) asks for fresh summaries after the
-debounce. The distilled view's own types are `context.changed`,
+debounce. A `board.changed` (a tracker added, changed or removed, a token held
+or discarded), a `calendar.changed` (a calendar added, changed or removed) and a
+`connection.changed` (an account read or lost) also call
+[HubSiteSetups](setup/HubSiteSetups.md)`.refresh()` (`SETUP_EVENTS`), so open
+ClickUp, Google Calendar and Outlook tabs are judged again for their setup offers. The distilled view's own types are `context.changed`,
 `summary.changed`, `focus.changed` and `contact.changed`.
 
 ## Public API
@@ -199,3 +206,19 @@ The gateway's API security policy applies to `/api/hub` as to every `/api`
 route: fresh profiles answer loopback only, so an automation on another
 machine needs the network mode widened (Settings, Security). The OAuth callback
 is a loopback redirect from the sign-in tab and needs nothing extra.
+
+## Site setup offers
+
+`_siteSetups(context, { trackerAccounts, tabs, accounts, calendar })` resolves
+`{ registrar, calendars }`: a [HubSiteSetups](setup/HubSiteSetups.md) over `context.siteSetup` (or `null` on an
+app without it) with six offers, in this order: a [ClickUpSiteSetup](setup/ClickUpSiteSetup.md) (over the
+tracker accounts, a [ClickUpTokenReader](setup/ClickUpTokenReader.md) reading Electron's clipboard, the session
+tabs and a [HubSettingsOpener](setup/HubSettingsOpener.md) over `context.browser`), a
+[ClickUpWorkspaceSetup](setup/ClickUpWorkspaceSetup.md) (the same tracker accounts, tabs and opener), a
+[CalendarSiteSetup](setup/CalendarSiteSetup.md) each for `google` and `microsoft` (over the session offer of the
+same provider, the session tabs, the connection monitor, [AccountCalendars](connections/AccountCalendars.md), the
+calendar service and the same opener) and a [SessionSiteSetup](setup/SessionSiteSetup.md) each for `google` and
+`microsoft`. The calendar offers come before the session offers, so an Outlook calendar page is the calendar
+offer's and an Outlook mail page the session offer's. `calendars` (`{ google, microsoft }`) also goes to [HubService](HubService.md) as `connections.calendarSetups`, for the settings
+button. `activate` registers the offers after the scheduler and the monitor started; the browser removes them
+with the add-on. Add-on version 1.3.0 (`manifest.js`).

@@ -1,7 +1,7 @@
 module.exports = {
   id: 'personal-hub',
   name: 'Hub',
-  version: '1.1.2',
+  version: '1.3.0',
   description: 'Consolidates calendars, chat and mail notifications and tasks from every workspace into one board, with hub_* tools for agents',
   distributable: true,
   dependencies: {

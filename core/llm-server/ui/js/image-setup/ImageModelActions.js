@@ -21,6 +21,12 @@ export default class ImageModelActions {
     else if (act === 'int8-build') await this._buildInt8(id, btn);
     else if (act === 'int8-cancel') await this._cancelInt8(id, btn);
     else if (act === 'int8-remove') await this._removeInt8(id, btn);
+    else if (act === 'civitai-page') await this._panel.openInTab(btn && btn.dataset.href);
+  }
+
+  async openDialog(id, dialog) {
+    if (dialog === 'tune') await this._tune(id);
+    else if (dialog === 'loras') this._panel.loraModal.open(id);
   }
 
   async _download(act, id, btn) {

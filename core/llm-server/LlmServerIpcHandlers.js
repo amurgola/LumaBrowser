@@ -61,6 +61,8 @@ const SystemLibrariesCheck = require('./ipc/SystemLibrariesCheck');
 const TraceCallsSetting = require('./ipc/TraceCallsSetting');
 const TriggerActions = require('./ipc/TriggerActions');
 const WorkspaceFileViewer = require('./ipc/WorkspaceFileViewer');
+const HfModelSiteSetup = require('./site-setup/HfModelSiteSetup');
+const SiteSetupRegistry = require('../site-setup/SiteSetupRegistry');
 
 class LlmServerIpcHandlers {
   static PREFIX = 'core.llmServer.';
@@ -101,6 +103,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._registerWizard(llmServerService, s);
     LlmServerIpcHandlers._registerDownloads(s);
     LlmServerIpcHandlers._registerUiState(llmServerService);
+    LlmServerIpcHandlers._registerSiteSetup(llmServerService, s);
     return { router, conversationDeletion: s.deletion };
   }
 
@@ -142,7 +145,10 @@ class LlmServerIpcHandlers {
       docsStatus: () => LlmServerIpcHandlers._docsStatus(deps.get('docsKnowledgeBase')),
       browser: new HfRepoBrowser({ wizard, hubSource: async (format) => HubSources.find(((await svc.ensureRuntimesView()) || {}).runtimes, format) }),
       autoSetup: new AutoSetupPlan({ llmServerService: svc, deps, wizard }),
-      downloader: new ModelFileDownloader({ llmServerService: svc, slot, mlxInstall: new MlxRepoInstall({ slot }) }),
+      downloader: new ModelFileDownloader({
+        llmServerService: svc, slot, mlxInstall: new MlxRepoInstall({ slot }),
+        onActiveChange: () => { const siteSetup = deps.get('siteSetupService'); if (siteSetup) siteSetup.refreshAll(); },
+      }),
       drafters: new DrafterInstaller({ llmServerService: svc, slot }),
       addons: new AddonModelInstaller({ llmServerService: svc, slot }),
       preflightOptions: () => ({
@@ -414,6 +420,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('openChat', () => ({ success: !!svc.openChat() }));
     LlmServerIpcHandlers._handle('openSetup', (_e, opts) => ({ success: !!svc.openSetup(opts || null) }));
     LlmServerIpcHandlers._raw('consumePendingSetupExpand', () => svc.consumePendingSetupExpand());
+    LlmServerIpcHandlers._raw('consumePendingSetupModel', () => svc.consumePendingSetupModel());
   }
 
   static _registerDownloads({ slot, downloader, drafters, addons }) {
@@ -426,6 +433,11 @@ class LlmServerIpcHandlers {
       addons.setup(id, SenderStream.create(event, LlmServerIpcHandlers.ADDON_EVENT_CHANNEL, { id })));
     LlmServerIpcHandlers._handle('pauseModelDownload', () => slot.pause());
     LlmServerIpcHandlers._handle('downloadModel', (event, args) => downloader.download(args, modelEvents(event)));
+  }
+
+  static _registerSiteSetup(svc, { browser, downloader }, registry = SiteSetupRegistry.shared) {
+    registry.unregister(HfModelSiteSetup.ID);
+    registry.register(new HfModelSiteSetup({ browser, downloader, llmServerService: svc }).offer());
   }
 
   static _registerUiState(svc) {

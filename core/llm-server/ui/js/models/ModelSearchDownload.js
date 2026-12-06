@@ -1,5 +1,6 @@
 import ByteFormatter from '../format/ByteFormatter.js';
 import HtmlEscaper from '../format/HtmlEscaper.js';
+import ShowModelEvent from './ShowModelEvent.js';
 
 export default class ModelSearchDownload {
   constructor(search) {
@@ -116,8 +117,16 @@ export default class ModelSearchDownload {
         + HtmlEscaper.escapeKeepingApostrophes(result && result.error ? ': ' + result.error : '') + '</span>';
       return;
     }
-    this._message.innerHTML = '<span class="ms-ok">Downloaded to your models folder.</span>';
+    this._message.innerHTML = '<span class="ms-ok">Downloaded to your models folder.</span>'
+      + (result.destPath ? ' <button class="luma-btn luma-btn--sm ms-dl-show" type="button">Show in Models</button>' : '');
     this._go.textContent = 'Downloaded';
     try { window.dispatchEvent(new CustomEvent('luma-models-changed')); } catch (_) {}
+    const show = this._message.querySelector('.ms-dl-show');
+    if (show) show.addEventListener('click', () => this._showModel(result.destPath));
+  }
+
+  _showModel(destPath) {
+    this._search.close();
+    ShowModelEvent.dispatch(window, destPath);
   }
 }

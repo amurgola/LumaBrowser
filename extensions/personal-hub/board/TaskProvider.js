@@ -5,6 +5,18 @@ class TaskProvider {
     throw new Error(`${this.constructor.name} must implement validateConfig()`);
   }
 
+  async identify(_opts) {
+    throw new Error(`${this.constructor.name} must implement identify()`);
+  }
+
+  async teams(_opts) {
+    throw new Error(`${this.constructor.name} must implement teams()`);
+  }
+
+  async workspaces(_opts) {
+    throw new Error(`${this.constructor.name} must implement workspaces()`);
+  }
+
   async discover(_opts) {
     throw new Error(`${this.constructor.name} must implement discover()`);
   }

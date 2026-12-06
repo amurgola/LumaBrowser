@@ -2,6 +2,7 @@ package com.lumabyte.luma.mobile.settings
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.role.RoleManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -33,12 +34,14 @@ class SettingsActivity : Activity() {
         buildKindSwitches()
         findViewById<Button>(R.id.batteryButton).setOnClickListener { askBatteryExemption() }
         findViewById<Button>(R.id.systemNotificationsButton).setOnClickListener { openSystemNotificationSettings() }
+        findViewById<Button>(R.id.assistantButton).setOnClickListener { openAssistantSettings() }
         findViewById<Button>(R.id.signOutButton).setOnClickListener { confirmSignOut() }
     }
 
     override fun onResume() {
         super.onResume()
         showBatteryState()
+        showAssistantState()
     }
 
     private fun showHost() {
@@ -83,6 +86,20 @@ class SettingsActivity : Activity() {
             startActivity(intent)
         } catch (_: Exception) {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+    }
+
+    private fun showAssistantState() {
+        val roles = getSystemService(RoleManager::class.java)
+        val held = roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        findViewById<TextView>(R.id.assistantText).setText(if (held) R.string.settings_assistant_on else R.string.settings_assistant_off)
+    }
+
+    private fun openAssistantSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
         }
     }
 

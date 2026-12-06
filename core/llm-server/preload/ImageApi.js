@@ -38,6 +38,7 @@ class ImageApi extends PreloadSection {
       setModelKind: (modelId, kind) => ipcRenderer.invoke('core.imageServer.setModelKind', modelId, kind),
       getModelTune: (modelId) => ipcRenderer.invoke('core.imageServer.getModelTune', modelId),
       setModelTune: (modelId, overrides) => ipcRenderer.invoke('core.imageServer.setModelTune', modelId, overrides),
+      takeSetupFocus: () => ipcRenderer.invoke('core.imageServer.takeSetupFocus'),
       modelCatalog: () => ipcRenderer.invoke('core.imageServer.modelCatalog'),
       downloadModel: (args) => ipcRenderer.invoke('core.imageServer.downloadModel', args),
       cancelModelDownload: () => ipcRenderer.invoke('core.imageServer.cancelModelDownload'),

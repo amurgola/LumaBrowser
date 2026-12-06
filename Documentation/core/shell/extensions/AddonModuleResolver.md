@@ -22,6 +22,10 @@ lora-trainer, cdp-driver, selenium-driver, game-mode).
   - a package name is looked up from the app root (`paths: [<app>]`).
   When the retry fails too, the original error is thrown, so the message names the original request.
 - `uninstall()`: restores the loader (tests).
+- `AddonModuleResolver.workerArgs()`: for a utilityProcess an add-on starts, which has no resolver
+  of its own: `['--luma-addon-resolver=<json>']` (`WORKER_ARG`; the json is this file's path,
+  `addonsDir`, `bundledDir`) while one is installed, else `[]`. The worker installs it before
+  requiring anything outside its folder ([X11BridgeWorker](../../../extensions/desktop-integration/features/hotkeys/X11BridgeWorker.md)`.installAddonResolver`).
 - `fallback(request, parent)`: the retry as `{ request, options }`, or null.
 
 ## Wiring

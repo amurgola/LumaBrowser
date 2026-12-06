@@ -15,14 +15,16 @@ class BoardService {
   static DEFAULT_AUTHOR = 'me';
   static COLUMN_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   static NOT_CONNECTED = 'The source is not connected.';
+  static HELD_TOKEN_GONE = 'The token taken from your tab is no longer held. Paste the API token instead.';
 
-  constructor({ columns, tasks, messages, sources, secrets, providers = {}, emit = () => {}, fetchImpl = null, now = () => new Date() }) {
+  constructor({ columns, tasks, messages, sources, secrets, providers = {}, held = null, emit = () => {}, fetchImpl = null, now = () => new Date() }) {
     this._columns = columns;
     this._tasks = tasks;
     this._messages = messages;
     this._sources = sources;
     this._secrets = secrets;
     this._providers = providers;
+    this._held = held;
     this._emit = emit;
     this._fetchImpl = fetchImpl;
     this._now = now;
@@ -202,15 +204,17 @@ class BoardService {
     return this._sources.list().map((s) => this._publicSource(s));
   }
 
-  addSource({ kind = BoardService.DEFAULT_KIND, label, config = {}, intervalMs } = {}) {
+  addSource({ kind = BoardService.DEFAULT_KIND, label, config = {}, intervalMs, held = false } = {}) {
     const provider = this._requireProvider(kind);
     const name = String(label || '').trim();
     if (!name) throw new Error('A task source needs a label.');
-    const { token, ...rest } = config || {};
+    const { token: typed, ...rest } = config || {};
     const problem = provider.validateConfig(rest);
     if (problem) throw new Error(problem);
+    const token = held ? this._requireHeldToken() : typed;
     const id = RecordId.create(BoardService.SOURCE_ID_PREFIX);
     if (token) this._secrets.set(BoardService.tokenId(id), String(token));
+    if (held) this._held.clear();
     this._sources.insert({ id, kind, label: name, config: rest, enabled: true, intervalMs: BoardService.clampInterval(intervalMs) });
     this._sources.update(id, { next_sync_at: this._now().toISOString() });
     this._emit('board.changed', { reason: 'source' });
@@ -240,10 +244,10 @@ class BoardService {
     return removed;
   }
 
-  async discover({ sourceId = null, token = null, kind = BoardService.DEFAULT_KIND } = {}) {
+  async discover({ sourceId = null, token = null, held = false, kind = BoardService.DEFAULT_KIND } = {}) {
     const source = sourceId ? this._sources.get(sourceId) : null;
     const provider = this._requireProvider(source ? source.kind : kind);
-    const useToken = token || (source ? this._secrets.get(BoardService.tokenId(source.id)) : null);
+    const useToken = token || (held ? this._requireHeldToken() : null) || (source ? this._secrets.get(BoardService.tokenId(source.id)) : null);
     if (!useToken) throw new Error('A ClickUp API token is required.');
     return provider.discover({ token: useToken, fetchImpl: this._fetchImpl });
   }
@@ -425,6 +429,12 @@ class BoardService {
     const problem = this._requireProvider(current.kind).validateConfig(merged);
     if (problem) throw new Error(problem);
     return merged;
+  }
+
+  _requireHeldToken() {
+    const token = this._held ? this._held.token() : null;
+    if (!token) throw new Error(BoardService.HELD_TOKEN_GONE);
+    return token;
   }
 
   _requireProvider(kind) {

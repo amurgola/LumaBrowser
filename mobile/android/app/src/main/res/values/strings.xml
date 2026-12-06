@@ -49,6 +49,10 @@
     <string name="settings_battery_optimised">Android may delay notifications while the phone sleeps. Letting the app run unrestricted keeps them prompt, at a small cost in battery.</string>
     <string name="settings_battery_exempt">The app may keep its connection while the phone sleeps.</string>
     <string name="settings_battery_button">Allow running in the background</string>
+    <string name="settings_assistant_title">Phone assistant</string>
+    <string name="settings_assistant_on">LumaBrowser is this phone\'s assistant. The assist gesture (hold the home or power button, or swipe up from a bottom corner) opens a new chat and starts a voice conversation: speak, hear the answer, and keep talking. Leaving the app ends it.</string>
+    <string name="settings_assistant_off">Make LumaBrowser this phone\'s digital assistant to start a voice conversation with your computer from anywhere with the assist gesture. Speech is recognised and spoken by your computer, which needs voice set up.</string>
+    <string name="settings_assistant_button">Choose the assistant app</string>
     <string name="settings_system_notifications">Android notification settings</string>
     <string name="settings_host_settings_note">Settings of the host itself (the Hub, and running or pausing scheduled updates) are on its Dashboard.</string>
     <string name="settings_sign_out">Sign out</string>

@@ -10,7 +10,7 @@ live modules all call these methods, so their names are the contract
 
 ## Methods
 
-- `new HubService({ calendar, inbox, board, sync, inbound, openUrl, connections?, contexts?, summarizer?, focus?, contacts?, profiler?, reader?, opener?, people?, now? })`:
+- `new HubService({ calendar, inbox, board, trackerAccounts?, sync, inbound, openUrl, connections?, contexts?, summarizer?, focus?, contacts?, profiler?, reader?, opener?, people?, now? })`:
   `people` is `{ affiliations, relations, detail, timeline }`
   ([AffiliationService](contacts/AffiliationService.md),
   [RelationService](contacts/RelationService.md),
@@ -33,7 +33,10 @@ live modules all call these methods, so their names are the contract
 - Connections: `listConnections()`, `checkConnections()`, `showConnectionTab(key)`
   (see [ConnectionMonitor](connections/ConnectionMonitor.md)),
   `openSignInTab('google' | 'microsoft')` (Google Calendar or Teams in a new
-  persisted tab of its own), `listAccountCalendars()`, `setAccountCalendar(input)`
+  persisted tab of its own), `openCalendarSetup(provider)` (the calendar site's
+  tab in front for its setup offer, through `connections.calendarSetups[provider]`,
+  a [CalendarSiteSetup](setup/CalendarSiteSetup.md); an unknown provider answers
+  `{ success: false }`), `listAccountCalendars()`, `setAccountCalendar(input)`
   (see [AccountCalendars](connections/AccountCalendars.md)). Without a browser
   they answer empty lists or `{ success: false }`.
 - Activity feed (notifications rolled up into items; context about the user's
@@ -187,7 +190,10 @@ live modules all call these methods, so their names are the contract
   a new column, forget a source's links), `archiveTask(id)`, `listTaskMessages(taskId)`,
   `addTaskMessage(taskId, body, opts)`, `listTaskSources()`, `addTaskSource(input)`,
   `updateTaskSource(id, patch)`, `removeTaskSource(id)`, `discoverTaskSource(input)`
-  (see [BoardService](board/BoardService.md)).
+  (see [BoardService](board/BoardService.md)); `heldTaskToken()` (`{ accountId, account, heldAt }`
+  for a token taken from the user's ClickUp tab that waits for its lists, else `null`) and
+  `discardHeldTaskToken()` over the optional `trackerAccounts`
+  ([TrackerAccounts](board/TrackerAccounts.md); without it they answer `null` and `true`).
 - Sync: `syncNow({ kind?, sourceId? })`, `syncStatus()` (see
   [HubSyncScheduler](sync/HubSyncScheduler.md)).
 - Inbound: `getInboundToken()`, `rotateInboundToken()` ([InboundToken](InboundToken.md)).

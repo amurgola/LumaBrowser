@@ -28,6 +28,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `image.setModelKind(modelId, kind)` | invoke `core.imageServer.setModelKind` |
 | `image.getModelTune(modelId)` | invoke `core.imageServer.getModelTune` (the image Tune dialog's view) |
 | `image.setModelTune(modelId, overrides)` | invoke `core.imageServer.setModelTune` |
+| `image.takeSetupFocus()` | invoke `core.imageServer.takeSetupFocus` (the model a site setup installed, once; [ImageSetupFocus](../../image-server/ipc/ImageSetupFocus.md)) |
 | `image.modelCatalog()` | invoke `core.imageServer.modelCatalog` |
 | `image.downloadModel(args)` | invoke `core.imageServer.downloadModel` |
 | `image.cancelModelDownload()` | invoke `core.imageServer.cancelModelDownload` |

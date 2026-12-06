@@ -7,9 +7,11 @@ The Image section of the LLM tab's Setup view (cards `cardImageDefaults`, `cardI
 ## Methods
 
 - `new ImageSetupPanel({ getApi?, modelList? })`: `getApi` returns llmDiagAPI (the panel uses `.image` and the root's `getDiagnostics` for usable VRAM); default `window.llmDiagAPI`. `modelList` defaults to [ModelList](../models/ModelList.md) (tests pass a stub).
-- `open()`: without `llmDiagAPI.image.getEnabled` every card says "Image server is not available in this build."; the first call wires events and the page-head `#reloadBtn` (a forced runtime rescan); every call runs `refreshAll()`.
+- `open()`: without `llmDiagAPI.image.getEnabled` every card says "Image server is not available in this build."; the first call wires events and the page-head `#reloadBtn` (a forced runtime rescan); every call runs `refreshAll()`, then takes a pending focus (`takeSetupFocus`, [ImageSetupFocus](../../../../image-server/ipc/ImageSetupFocus.md)) a site setup left: with a model it calls `focusModel`, without one it brings the Models card into view.
+- `focusModel(modelId, dialog?)` refreshes the models, opens and outlines that installed row (`modelsCard.focus`) and opens its dialog (`actions.openDialog`, `'tune'` or `'loras'`). A model that is not installed opens nothing. Both a site setup and a Browse CivitAI install end here.
 - `refreshAll()`, `refreshRuntimes(opts)` (load, paint, then the fire-and-forget update check), `refreshModels()`, `refreshServer()`, `refreshModelsAndDefaults()`, and the load-only `reload('enabled' | 'defaults' | 'server' | 'catalog' | 'vram')`.
-- Shared parts for the cards: `store`, `defaultsCard`, `runtimesCard`, `modelsCard`, `actions` ([ImageModelActions](ImageModelActions.md)), `importModal`, `civitaiModal` ([CivitaiModal](CivitaiModal.md)), `loraModal`, `api()`, `hasApi()`, `openExternal(url)` (an http or https URL through the root API's `openExternal`; anything else is ignored).
+- Shared parts for the cards: `store`, `defaultsCard`, `runtimesCard`, `modelsCard`, `actions` ([ImageModelActions](ImageModelActions.md)), `importModal`, `civitaiModal` ([CivitaiModal](CivitaiModal.md)), `loraModal`, `api()`, `hasApi()`, `openExternal(url)` (an http or https URL through the root API's `openExternal`; anything else is ignored), `openInTab(url)` (an http or https URL in a browser tab through `liveApi.openTab`, falling back to `openExternal` when no tab opens).
+- Model events go to both the Models card and the CivitAI modal (`civitaiModal.onModelEvent`).
 
 ## Collaborators
 

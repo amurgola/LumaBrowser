@@ -8,7 +8,13 @@ Wayland app. Loading the file with a parent port starts it, so only
 
 ## Methods
 
-- `X11BridgeWorker.main()`: the parent port (`RamPinMessagePort`, the
+- `X11BridgeWorker.installAddonResolver(argv, requireModule?)`: installs the
+  [AddonModuleResolver](../../../../core/shell/extensions/AddonModuleResolver.md) the parent
+  described in the `--luma-addon-resolver=` argument (`RESOLVER_ARG`); false without it. A new
+  process has no resolver, so before this the installed add-on's worker died on its first
+  require of core and the bridge gave up after three restarts (no shortcuts or hint on Wayland,
+  found 2026-12-06).
+- `X11BridgeWorker.main()`: `installAddonResolver(process.argv)`, then the parent port (`RamPinMessagePort`, the
   utilityProcess port in the app or child_process IPC under a plain fork),
   [X11Api](X11Api.md)`.load()` (a failure is posted as `error` and exits 1),
   then the poll.

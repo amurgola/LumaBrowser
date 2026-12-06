@@ -13,7 +13,9 @@ The wizard's live model browser over the Hugging Face Hub. Metadata only. Search
   `OVERFETCH` (2) times the limit, runs [HfModelFilter](../models/HfModelFilter.md) with the hardware
   (dropping non-chat repos, badging each row with a Q4 fit, and with `fit` dropping too-big rows) and trims to
   the limit; MLX mode passes the rows through (no GGUF facts). Remembered per argument set for
-  `SEARCH_TTL_MS` (5 minutes).
+  `SEARCH_TTL_MS` (5 minutes). A GGUF query that reads as a Hugging Face address
+  ([HfPageAddress](../models/HfPageAddress.md), with or without `https://`) searches for that repo only, keeps the
+  exact match unfiltered (nothing hidden) and adds `address: { repoId, file }`, so the modal can open it at once.
 - `hardware()` the wizard's budget, probed at most once per `HARDWARE_TTL_MS` (1 minute); null when the probe fails.
 - `catalogLive({ force })` `{ models, source, errors }`.
 - `search` and `expand` take `format` (`'gguf'`, `'mlx'`, or the format of an installed framework such as
@@ -28,6 +30,11 @@ The wizard's live model browser over the Hugging Face Hub. Metadata only. Search
   approxBytes, sharded: false, mlx: true, repoId, fit }` with an `MlxFitClassifier`
   badge. No hardware (probe failed) means `fit: null`. A failure rethrows with
   `code` (or null) and is not remembered. Remembered per repo and mode for `REPO_TTL_MS` (10 minutes).
+  GGUF `info.recommended` is [GgufQuantChoice](../models/GgufQuantChoice.md)`.choose(variants)` (`{ index, reason }`),
+  the quant the modal preselects and the page offer installs.
+- `expandFromSnapshot(repoId)` the GGUF `expand` with the hardware snapshot already cached
+  (`ModelWizard.snapshotHardware`), never a probe; for the Hugging Face page offer, which runs on every navigation.
+  Remembered apart from `expand` (`snapshot:<id>`).
 - `readme(repoId)` `{ readme }` (null for no card); a failure rethrows with `code`. Remembered like `expand`.
 
 ## Why

@@ -89,8 +89,9 @@ requirements have wheels for 3.12 to 3.14 on Windows x64 and Linux arm64, not
 installed there), 3.10 to 3.13 for upstream's 0.5.5. Run with `v0.6.2-luma.1`
 on 2026-12-04: on an RTX 3090 alone at 8,192 context, Qwen4-35B-A3B (18.9 GiB
 on the card, 238 tok/s) and Qwen3.8 27B (88 to 148 tok/s); on an RTX 5090, chat
-sessions only. Its Linux arm64 archive was built and never run on an N1X; the
-arm64 figures in the row's description are an earlier build's. Measured with
+sessions only. Its Linux arm64 archive ran on an RTX Spark N1X laptop on
+2026-12-05; the arm64 figures in the row's description are that run's
+([BasaltModelEntries](BasaltModelEntries.md)). Measured with
 the 0.5.7 build on an RTX 5090 and an RTX 3090 (2026-11-25, 32K context):
 Qwen3.8 27B on the RTX 3090 alone decodes at 69 to 95 tok/s with its
 drafter and reads prompts at about 1,050 tok/s, against 200 to 281 and about

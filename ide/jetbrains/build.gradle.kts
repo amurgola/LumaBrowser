@@ -20,6 +20,7 @@ repositories {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         val localIde = env("LUMA_IDE_HOME").orNull
         if (!localIde.isNullOrBlank()) {
@@ -70,7 +71,7 @@ intellijPlatform {
 }
 
 tasks {
-    test { enabled = false }
+    test { useJUnit() }
 
     runIde {
         val projectDir = env("LUMA_RUN_PROJECT").orNull

@@ -7,6 +7,8 @@ const HfReadme = require('../models/HfReadme');
 const LiveCatalog = require('../models/LiveCatalog');
 const CuratedModelCatalog = require('../models/CuratedModelCatalog');
 const FitClassifier = require('../models/FitClassifier');
+const GgufQuantChoice = require('../models/GgufQuantChoice');
+const HfPageAddress = require('../models/HfPageAddress');
 const MlxFitClassifier = require('../models/MlxFitClassifier');
 const PromiseTtlCache = require('../../shared/cache/PromiseTtlCache');
 const HfModelInput = require('./HfModelInput');
@@ -59,6 +61,8 @@ class HfRepoBrowser {
   }
 
   async _searchFresh(a, format) {
+    const address = format === HfRepoBrowser.GGUF ? HfPageAddress.fromText(a.query) : null;
+    if (address) return this._searchAddress(address);
     const limit = Number(a.limit) > 0 ? Number(a.limit) : undefined;
     if (format !== HfRepoBrowser.GGUF) {
       const mode = format === HfRepoBrowser.MLX ? { mlx: true } : { mlx: false, tag: (await this._requireSource(format)).tag };
@@ -72,6 +76,13 @@ class HfRepoBrowser {
     ]);
     const { results, hidden } = this._filter.apply(rows, { hardware, fit: !!a.fit });
     return { results: limit ? results.slice(0, limit) : results, hidden };
+  }
+
+  async _searchAddress(address) {
+    const want = address.repoId.toLowerCase();
+    const [rows, hardware] = await Promise.all([this._search.search({ query: address.repoId, mlx: false }), this.hardware()]);
+    const own = (rows || []).filter((row) => String(row.repoId || '').toLowerCase() === want);
+    return { results: this._filter.apply(own, { hardware, fit: false }).results, hidden: { ...HfModelFilter.HIDDEN_NONE }, address };
   }
 
   async catalogLive(opts) {
@@ -95,6 +106,17 @@ class HfRepoBrowser {
     } catch (err) {
       throw IpcFailure.withCode(err);
     }
+  }
+
+  expandFromSnapshot(repoId) {
+    return this._repos.get(`snapshot:${repoId}`, async () => {
+      const hardware = this._wizard.snapshotHardware();
+      try {
+        return { info: await this._ggufInfo(repoId, hardware), hardware };
+      } catch (err) {
+        throw IpcFailure.withCode(err);
+      }
+    });
   }
 
   _infoOf(repoId, format, hardware) {
@@ -151,7 +173,7 @@ class HfRepoBrowser {
       ...v,
       fit: hardware ? FitClassifier.classify({ approxBytes: v.approxBytes, paramsB: info.paramsB, activeParamsB, maxContext: info.maxContext }, hardware) : null,
     }));
-    return { ...info, variants };
+    return { ...info, variants, recommended: GgufQuantChoice.choose(variants) };
   }
 
   _curatedActiveParams(repoId) {

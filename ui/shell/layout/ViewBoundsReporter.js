@@ -20,6 +20,12 @@ export default class ViewBoundsReporter {
     this._lastSent = null;
     this._overlays = new Set();
     this._selector = ViewBoundsReporter.OVERLAY_SELECTORS.join(',');
+    this._listeners = new Set();
+  }
+
+  onChange(listener) {
+    this._listeners.add(listener);
+    return () => this._listeners.delete(listener);
   }
 
   get lastSent() {
@@ -72,6 +78,7 @@ export default class ViewBoundsReporter {
     if (ViewBoundsReporter._same(this._lastSent, next)) return;
     this._lastSent = next;
     window.tabAPI.setBounds(next);
+    for (const listener of this._listeners) listener(next);
   }
 
   static _same(a, b) {

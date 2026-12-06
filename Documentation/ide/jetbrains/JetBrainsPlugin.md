@@ -19,13 +19,21 @@ VS Code extension's [LumaSession](../vscode/src/LumaSession.md).
 | `ui` | `LumaToolWindowFactory`, `LumaWebView` (JCEF host, cursor mapping), `LumaDevStartup` (LUMA_DEV_* hooks) |
 | `ide` | `EditorContext`, `FileSync`, `LumaNotifications`, `LumaStatusBarWidgetFactory` |
 | `actions` | `Actions.kt` (editor, project view and tool window actions) |
-| `vcs` | `GenerateCommitMessageAction`, `CommitDiff` (optional `luma-vcs.xml`) |
+| `vcs` | `GenerateCommitMessageAction`, `CommitDiff`, `UnifiedHunks` (optional `luma-vcs.xml`) |
 | `settings` | `LumaSettings`, `LumaConfigurable` |
 | `theme` | `IdeTheme` (--ide-* tokens) |
 
 ## Build
 
 `npm run build:jetbrains` (needs a JDK: JAVA_HOME or an installed IDE's `jbr`). Output `ide/dist/luma-jetbrains` plus `jetbrains.json`; `build/`, `.gradle/`, `.intellijPlatform/`, `.kotlin/` and `src/main/resources/webview` are build output.
+
+## Commit message diff
+
+`CommitDiff` turns the ticked changes into one unified diff with the platform's line comparison; `UnifiedHunks`
+renders the hunks. The platform counts the empty line after a file's final newline as a line, so its fragments can
+end one past the text's real lines; `UnifiedHunks` clamps them first. Before 2026-12-05 a change at the end of a file
+(a final newline added or removed, or lines appended there) threw "Index N out of bounds for length N" and no message
+was drafted. A change that only adds or removes the final newline is listed as such, with no hunk.
 
 With `LUMA_IDE_HOME` set (the builder picks the first installed IDE when it is unset) Gradle compiles against that IDE
 instead of downloading the 2024.3 SDK. 2026.x IDEs moved two APIs the plugin uses out of the platform jars into

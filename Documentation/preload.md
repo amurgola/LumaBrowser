@@ -11,7 +11,7 @@ self-contained CommonJS file (an allowed exception to one class per file).
 `electronAPI`, `permissionPromptAPI`, `llmSlotAPI`, `llmQueueAPI`, `tabAPI`,
 `historyAPI`, `bookmarksAPI`, `viewDebugAPI`, `chromeOverlayAPI`,
 `browserSettingsAPI`, `browserDataAPI`, `localApiAPI`, `sharingAPI`,
-`imageServersAPI`, `windowAPI`, `modelStatusAPI`, `__LUMA_BOOT_START`,
+`imageServersAPI`, `windowAPI`, `modelStatusAPI`, `vaultAPI`, `siteSetupAPI`, `__LUMA_BOOT_START`,
 `ipcBridge`. Each method maps 1:1 to an IPC channel (`invoke`, or `send` for
 `tabAPI.setBounds`, `chromeOverlayAPI.*` and `permissionPromptAPI.respond`);
 `on*` methods pass only the payload and return an unsubscribe function.

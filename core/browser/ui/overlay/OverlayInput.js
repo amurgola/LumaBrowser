@@ -22,7 +22,21 @@ export default class OverlayInput {
       index: t.dataset.bdIndex != null ? Number(t.dataset.bdIndex) : null,
       id: t.dataset.bdId || null,
       url: t.dataset.bdUrl || null,
+      value: this._valueFor(t),
     });
+  }
+
+  _valueFor(button) {
+    const box = button.dataset.bdValueFrom ? this._root.querySelector(button.dataset.bdValueFrom) : null;
+    return box ? String(box.value || '') : null;
+  }
+
+  _onEnter(e) {
+    const box = e.target && e.target.closest ? e.target.closest('input[data-bd-submit]') : null;
+    if (!box) return false;
+    e.preventDefault();
+    this._api.sendAction({ action: box.dataset.bdSubmit, index: null, id: null, url: null, value: String(box.value || '') });
+    return true;
   }
 
   _onMouseMove(e) {
@@ -32,6 +46,7 @@ export default class OverlayInput {
   }
 
   _onKeyDown(e) {
+    if (e.key === 'Enter' && this._onEnter(e)) return;
     if (!(e.ctrlKey || e.metaKey) || (e.key !== 'c' && e.key !== 'C')) return;
     const sel = this._win.getSelection();
     if (sel && String(sel)) {

@@ -33,11 +33,29 @@ map.
   editing sends `updateTaskSource(id, input)` with `config.token` only when a
   new one was typed. Validation: a label, a token when adding, at least one
   list.
-- Edit pre-fills the form from the source, pre-ticks its lists and its saved
-  status map; Cancel resets to the add form.
+- Edit resets the form, then pre-fills it from the source, pre-ticks its lists and its saved
+  status map; Cancel resets to the add form (and back onto a held token, if one waits).
+- A held token: when `listTaskSources` answers `held` (a token the ClickUp
+  setup took from the user's tab, [ClickUpSiteSetup](../../setup/ClickUpSiteSetup.md))
+  and nothing is being edited, the add form opens on it by itself, once per
+  hold (static `holdKey(held)`: the same token held again for another
+  workspace resets the form and starts over): the
+  token field is disabled with the placeholder `Taken from your ClickUp tab`,
+  a callout reads `Using the API token of <account> taken from your ClickUp
+  tab. Pick the lists to import, then add the workspace.` (static
+  `heldText(held)`), `Load lists` runs with `{ held: true }`, and an empty
+  label is filled with `<first listed workspace> ClickUp` (static
+  `suggestedLabel(teams)`). A token held for one workspace (`held.teamId`,
+  the workspace of the tab it was taken on) lists that workspace only, so
+  each workspace gets its own tracker; when the token cannot see that
+  workspace, or the tab showed none, every workspace is listed, as for a
+  typed token and an edit. `Add workspace` then sends `held: true` and no
+  `config.token`. `Discard token` calls `discardHeldTaskToken`. When a later
+  load answers no held token (it was used or discarded) the form resets.
 
 ## IPC
 
 `listTaskSources`, `addTaskSource(input)`, `updateTaskSource(id, patch)`,
-`removeTaskSource(id)`, `discoverTaskSource({ token } | { sourceId })`,
+`removeTaskSource(id)`, `discoverTaskSource({ token } | { held: true } | { sourceId })`,
+`discardHeldTaskToken()`,
 `syncNow(opts)`, `resetStatusLinks(sourceId)`.

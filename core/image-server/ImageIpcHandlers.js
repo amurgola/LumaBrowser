@@ -1,4 +1,5 @@
 const { ipcMain } = require('electron');
+const SiteSetupRegistry = require('../site-setup/SiteSetupRegistry');
 const IpcEnvelope = require('../shared/ipc/IpcEnvelope');
 const PathPicker = require('../shared/ipc/PathPicker');
 const SenderStream = require('../shared/ipc/SenderStream');
@@ -9,6 +10,7 @@ const CivitaiDescriptionReader = require('./civitai/CivitaiDescriptionReader');
 const CivitaiLoraResolver = require('./civitai/CivitaiLoraResolver');
 const CivitaiModelResolver = require('./civitai/CivitaiModelResolver');
 const CivitaiRecipe = require('./civitai/CivitaiRecipe');
+const CivitaiSiteSetup = require('./civitai/CivitaiSiteSetup');
 const CatalogModelInstaller = require('./ipc/CatalogModelInstaller');
 const CivitaiLoraInstaller = require('./ipc/CivitaiLoraInstaller');
 const ExistingModelAdopter = require('./ipc/ExistingModelAdopter');
@@ -22,6 +24,7 @@ const ImageModelTuneView = require('./ipc/ImageModelTuneView');
 const ImageRuntimeSetup = require('./ipc/ImageRuntimeSetup');
 const ImageServerBroadcast = require('./ipc/ImageServerBroadcast');
 const ImageServerConfigs = require('./ipc/ImageServerConfigs');
+const ImageSetupFocus = require('./ipc/ImageSetupFocus');
 const ImageSlots = require('./ipc/ImageSlots');
 const InstalledModelRemover = require('./ipc/InstalledModelRemover');
 const Int8WeightsBuilder = require('./ipc/Int8WeightsBuilder');
@@ -34,10 +37,11 @@ class ImageIpcHandlers {
   static RUNTIME_EVENT_CHANNEL = 'core.imageServer.runtimeEvent';
   static IMAGE_EVENT_CHANNEL = 'core.imageServer.imageEvent';
 
-  static register(service, { notify, llmService = null, civitaiClient = null } = {}) {
+  static register(service, { notify, llmService = null, civitaiClient = null, llmServerService = null, siteSetups = SiteSetupRegistry.shared } = {}) {
     const router = new ImageRouter({ imageServerService: service, notify });
     const slot = new ImageDownloadSlot();
-    const services = ImageIpcHandlers._services(service, router, slot, llmService, civitaiClient);
+    const services = ImageIpcHandlers._services(service, router, slot, llmService, civitaiClient, llmServerService);
+    siteSetups.register(services.civitaiSetup.offer());
     ImageServerBroadcast.wire(service.runtimeServer);
     ImageIpcHandlers._registerSetup(service, services);
     ImageIpcHandlers._registerRuntimes(services);
@@ -49,7 +53,7 @@ class ImageIpcHandlers {
     return { router };
   }
 
-  static _services(service, router, slot, llmService = null, civitaiClient = null) {
+  static _services(service, router, slot, llmService = null, civitaiClient = null, llmServerService = null) {
     const loras = new ImageLoraLibrary({ imageServerService: service, slot });
     const attacher = new ModelLoraAttacher({ imageServerService: service });
     const client = civitaiClient || new CivitaiClient();
@@ -65,6 +69,9 @@ class ImageIpcHandlers {
       }),
     });
     const int8Builder = new Int8WeightsBuilder({ imageServerService: service });
+    const loraInstaller = new CivitaiLoraInstaller({ library: loras, slot, resolver: new CivitaiLoraResolver({ reader: civitaiModels }) });
+    const civitai = new CivitaiBrowser({ client, imageServerService: service });
+    const focus = new ImageSetupFocus({ llmServerService });
     return {
       models: new ImageModelsView({ imageServerService: service, int8Weights: int8Builder }),
       tune: new ImageModelTuneView({ imageServerService: service }),
@@ -74,10 +81,15 @@ class ImageIpcHandlers {
       slots: new ImageSlots(service),
       installer: new CatalogModelInstaller({ imageServerService: service, slot, loras, attacher }),
       loras,
-      loraInstaller: new CivitaiLoraInstaller({ library: loras, slot, resolver: new CivitaiLoraResolver({ reader: civitaiModels }) }),
+      loraInstaller,
       attacher,
       importer,
-      civitai: new CivitaiBrowser({ client, imageServerService: service }),
+      civitai,
+      focus,
+      civitaiSetup: new CivitaiSiteSetup({
+        browser: civitai, importer, loraInstaller, slot, loras, imageServerService: service, focus,
+        forward: (type, payload) => ImageServerBroadcast.send(type, payload, ImageIpcHandlers.MODEL_EVENT_CHANNEL),
+      }),
       adopter: new ExistingModelAdopter(service),
       remover: new InstalledModelRemover(service),
       updater: new ModelFileUpdater({ imageServerService: service, slot }),
@@ -87,7 +99,7 @@ class ImageIpcHandlers {
     };
   }
 
-  static _registerSetup(service, { models, tune }) {
+  static _registerSetup(service, { models, tune, focus }) {
     ImageIpcHandlers._handle('getEnabled', IpcEnvelope.raw(() => service.isEnabled()));
     ImageIpcHandlers._handle('setEnabled', IpcEnvelope.enveloped((_e, enabled) => service.setEnabled(enabled)));
     ImageIpcHandlers._handle('getModelsView', IpcEnvelope.enveloped(() => models.view()));
@@ -102,6 +114,7 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('setModelKind', IpcEnvelope.enveloped((_e, modelId, kind) => models.setKind(modelId, kind)));
     ImageIpcHandlers._handle('getModelTune', IpcEnvelope.enveloped(async (_e, modelId) => ({ view: await tune.view(modelId) })));
     ImageIpcHandlers._handle('setModelTune', IpcEnvelope.enveloped(async (_e, modelId, overrides) => ({ view: await tune.save(modelId, overrides) })));
+    ImageIpcHandlers._handle('takeSetupFocus', IpcEnvelope.enveloped(() => ({ focus: focus.take() })));
   }
 
   static _registerRuntimes({ runtimes }) {

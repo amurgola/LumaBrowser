@@ -38,11 +38,12 @@ API's `settingsInvoke`, which may only use the channels in `PANEL_CHANNELS`.
 | `addCalendarSource(input)`, `updateCalendarSource(id, patch)` | `{ source }` |
 | `removeCalendarSource(id)` | `{ removed }` |
 | `startOAuth(sourceId)` | `{ url }`; the sign-in tab is opened through `openUrl` |
-| `listTaskSources` | `{ sources }` |
+| `listTaskSources` | `{ sources, held }`; `held` is `{ accountId, account, heldAt }` while a token taken from the user's ClickUp tab waits for its lists, else `null` ([HeldToken](board/HeldToken.md)) |
+| `discardHeldTaskToken` | `{ discarded }`; the waiting token is forgotten |
 | `addTaskSource(input)`, `updateTaskSource(id, patch)` | `{ source }` |
 | `removeTaskSource(id)` | `{ removed }` |
 | `resetStatusLinks(sourceId)` | `{ source }`; the source's status links are forgotten |
-| `discoverTaskSource({ sourceId?, token? })` | the discovery tree |
+| `discoverTaskSource({ sourceId?, token?, held? })` | the discovery tree (`held: true` uses the waiting token) |
 | `listColumns`, `saveColumns(columns)` | `{ columns }` |
 | `syncNow(opts)` | `{ results }` (a refused sync is an error) |
 | `syncStatus` | `{ status }` |
@@ -52,6 +53,7 @@ API's `settingsInvoke`, which may only use the channels in `PANEL_CHANNELS`.
 | `checkConnections` | `{ checkedAt, connections }` after a full check |
 | `showConnectionTab(key)` | `{}`; the connection's tab comes forward |
 | `openSignInTab('google' \| 'microsoft')` | `{ tabId, partition }` of the new persisted tab |
+| `openCalendarSetup('google')` | `{ tabId }` of the calendar site's tab now in front (its setup offer takes over there) |
 | `listAccountCalendars` | `{ accounts }` |
 | `setAccountCalendar(input)` | `{ accounts }` after adding or removing the calendar |
 | `listContexts`, `saveContexts(contexts)` | `{ contexts }` |

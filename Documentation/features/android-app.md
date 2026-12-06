@@ -70,6 +70,21 @@ both are open (see [sharing](sharing.md)). Without it the phone keeps its own ch
 - Notifications arrive while the phone keeps its connection. In deep sleep without the battery exemption they can
   be late.
 - Voice input needs the encrypted connection: over plain HTTP the page is not allowed to use the microphone.
+
+## Use it as your phone's assistant
+
+The app can be Android's digital assistant, so the assist gesture (hold the home or power button, or swipe up from a
+bottom corner, depending on the phone) opens a new chat and starts a voice conversation straight away: speak, hear
+the answer, and keep talking until you leave the app.
+
+1. On your computer, set up voice conversation once (the microphone button in the chat installs the speech engines),
+   Voice is shared with your phone unless you switched it off for your user.
+2. In the app's Settings, under Phone assistant, tap **Choose the assistant app** and pick LumaBrowser under
+   "Digital assistant app".
+3. Use the gesture. The first time, allow the microphone when Android asks.
+
+It does not open over the lock screen (unlock first), and there is no wake word: Android keeps that for its own
+assistant.
 - Chat background tasks show nothing on the desktop when they finish, so the phone gets nothing for them either.
 - A reply that is being written at the computer, or on another phone, shows on the phone once it is finished, not
   word by word.

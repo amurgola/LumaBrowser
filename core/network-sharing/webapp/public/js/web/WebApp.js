@@ -6,6 +6,7 @@ import MobileModelInfo from './MobileModelInfo.js';
 import MobileDrawer from './MobileDrawer.js';
 import ServiceWorkerRegistrar from './ServiceWorkerRegistrar.js';
 import ConversationDeepLink from './ConversationDeepLink.js';
+import VoiceLaunch from './VoiceLaunch.js';
 import ChatMode from '../../../../../llm-server/ui/js/chat/ChatMode.js';
 import LumaChatExt from '../../../../../llm-server/ui/js/chat-ext/LumaChatExt.js';
 import VoiceController from '../../../../../llm-server/ui/js/voice/VoiceController.js';
@@ -28,6 +29,7 @@ export default class WebApp {
 
   static async boot(win = window, parts = {}) {
     const linkedConversation = ConversationDeepLink.take(win);
+    const voiceRequested = VoiceLaunch.take(win);
     const app = WebApp.build(win, parts);
     new MobileModelInfo({ api: app.api, win }).install(win.document);
     ServiceWorkerRegistrar.register(win);
@@ -35,6 +37,7 @@ export default class WebApp {
     await app.gate.start();
     await app.gate.whenMounted();
     await ConversationDeepLink.open(app.chatMode, linkedConversation);
+    await VoiceLaunch.install(win, app.chatMode, voiceRequested);
     return app;
   }
 

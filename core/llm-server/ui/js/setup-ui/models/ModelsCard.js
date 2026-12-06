@@ -1,3 +1,4 @@
+import PaletteDeepLinks from '../../chat/PaletteDeepLinks.js';
 import StatusLine from '../StatusLine.js';
 import SystemStatus from '../system/SystemStatus.js';
 import AddonModels from './AddonModels.js';
@@ -6,6 +7,7 @@ import DrafterModal from './DrafterModal.js';
 import LlmModelRow from './LlmModelRow.js';
 import ModelFrameworkPin from './ModelFrameworkPin.js';
 import ModelsCardHtml from './ModelsCardHtml.js';
+import ModelSearch from '../../models/ModelSearch.js';
 
 export default class ModelsCard {
   static LLM_NAMESPACE = 'mlLlmRows';
@@ -58,6 +60,28 @@ export default class ModelsCard {
     meta.innerHTML = ModelsCardHtml.installedMeta(this._ctx.library.count(), this._ctx.library.find(curPath));
   }
 
+  async reveal(path) {
+    await this.render();
+    const key = this._keyOfPath(path);
+    if (key == null || !this._llmCtl) return null;
+    this._llmCtl.patchRow(key, { expanded: true });
+    const handle = this._body().querySelector(`[data-rename-model][data-name-key="${ModelsCard._cssString(key)}"]`);
+    const row = handle && handle.closest('.model-row');
+    if (!row) return null;
+    PaletteDeepLinks.openFolds(row);
+    PaletteDeepLinks.highlight(row);
+    return row;
+  }
+
+  _keyOfPath(path) {
+    for (const [key, weightsPath] of this._fitPathByKey) if (weightsPath === path) return key;
+    return null;
+  }
+
+  static _cssString(text) {
+    return String(text).replace(/["\\]/g, '\\$&');
+  }
+
   async applyDirChange(newDir) {
     const status = StatusLine.for(this._ctx.doc.querySelector('[data-models-status]'), 'path-hint-status');
     status('', 'Saving…');
@@ -97,6 +121,11 @@ export default class ModelsCard {
   }
 
   _onRowAction(row, act, btn) {
+    if (act === 'hf-page') {
+      const repo = btn && btn.dataset && btn.dataset.repo;
+      if (repo) ModelSearch.openLink(this._ctx.api, `https://huggingface.co/${repo}`, true);
+      return true;
+    }
     if (act === 'drafter') {
       const key = row && row.mlKey != null ? row.mlKey : (btn && btn.dataset && btn.dataset.key);
       this.drafterModal.open(key);

@@ -187,9 +187,10 @@ export default class ModelSearch {
       return;
     }
     this.state.results = result.results || [];
-    status.innerHTML = ModelSearchRow.statusHtml(this.state.results.length, query, result.hidden);
+    status.innerHTML = result.address ? 'Hugging Face address' : ModelSearchRow.statusHtml(this.state.results.length, query, result.hidden);
     resultsEl.innerHTML = '';
     for (const model of this.state.results) resultsEl.appendChild(this._resultRow(model));
+    if (result.address) this._selectRepo(result.address.repoId, result.address.file);
   }
 
   _resultRow(model) {
@@ -200,7 +201,7 @@ export default class ModelSearch {
     return row;
   }
 
-  async _selectRepo(repoId) {
+  async _selectRepo(repoId, file = null) {
     if (!this.state) return;
     this.state.selectedRepo = repoId;
     this.state.sel = null;
@@ -215,7 +216,7 @@ export default class ModelSearch {
         + HtmlEscaper.escapeKeepingApostrophes((expanded && expanded.error) || 'Could not load this model.') + '</div></div>';
       return;
     }
-    this._detail.render(expanded.info, (readme && readme.success) ? readme.readme : null);
+    this._detail.render(expanded.info, (readme && readme.success) ? readme.readme : null, file);
   }
 
   _loadRepo(repoId) {
@@ -242,16 +243,18 @@ export default class ModelSearch {
   _onOverlayClick(event) {
     const link = event.target.closest('[data-href]');
     if (link) {
-      const url = link.dataset.href;
-      const api = this.api();
-      if (url && /^https?:/i.test(url) && api && api.openExternal) {
-        event.preventDefault();
-        api.openExternal(url);
-      }
+      event.preventDefault();
+      ModelSearch.openLink(this.api(), link.dataset.href, link.hasAttribute('data-in-tab'));
       return;
     }
     const row = event.target.closest('.ms-row');
     if (row && row.dataset.repo) this._selectRepo(row.dataset.repo);
+  }
+
+  static openLink(api, url, inTab) {
+    if (!url || !/^https?:/i.test(url) || !api) return;
+    if (inTab && api.liveApi && api.liveApi.openTab) api.liveApi.openTab({ url });
+    else if (api.openExternal) api.openExternal(url);
   }
 
   _shellHtml() {
@@ -263,7 +266,7 @@ export default class ModelSearch {
       + '<div class="ms-body">'
       + '<div class="ms-left">'
       + '<div class="ms-search-bar">'
-      + '<input class="ms-search-in" type="text" placeholder="Search models…" autocomplete="off" spellcheck="false" />'
+      + '<input class="ms-search-in" type="text" placeholder="Search, or paste a Hugging Face address…" autocomplete="off" spellcheck="false" />'
       + '<select class="ms-sort" title="Order results by">'
       + '<option value="trending">Trending</option>'
       + '<option value="downloads">Most downloaded</option>'

@@ -27,13 +27,19 @@ class LlmModelsView {
 
   decorate(scan) {
     if (!scan || !Array.isArray(scan.models)) return scan;
+    const hubRepos = LlmModelsView._hubRepos(this._svc);
     for (const model of scan.models) {
       model.nameKey = LlmModelsView.nameKeyOf(model);
       model.displayName = this._svc.resolveModelDisplayName(model.nameKey);
       model.drafterOffer = DrafterCatalog.offerFor(model);
+      model.hubRepo = hubRepos[model.nameKey] || null;
     }
     ModelGrouping.attach(scan.models, LlmModelsView._overrides(this._svc));
     return scan;
+  }
+
+  static _hubRepos(svc) {
+    try { return (svc && typeof svc.getModelHubRepos === 'function' && svc.getModelHubRepos()) || {}; } catch (_) { return {}; }
   }
 
   static _overrides(svc) {

@@ -6,12 +6,13 @@ The "Search models" modal of the LLM Setup area: a two-pane Hugging Face browser
 
 ## Methods
 
-- `new ModelSearch({ getApi?, isMac? })`. `getApi` returns llmDiagAPI (`searchModels`, `expandModelRepo`, `getFrameworksView`, `getModelReadme`, `downloadModel`, `cancelModelDownload`, `onModelEvent`, `openExternal`); default `window.llmDiagAPI`. `isMac` defaults to [HostPlatform](../wizard/HostPlatform.md)`.isMac()`.
+- `new ModelSearch({ getApi?, isMac? })`. `getApi` returns llmDiagAPI (`searchModels`, `expandModelRepo`, `getFrameworksView`, `getModelReadme`, `downloadModel`, `cancelModelDownload`, `onModelEvent`, `openExternal`, `liveApi.openTab`); default `window.llmDiagAPI`. `isMac` defaults to [HostPlatform](../wizard/HostPlatform.md)`.isMac()`.
 - `open()` builds the overlay once, resets the controls (trending, fit on, format GGUF), fills the format picker (`_offerFormats`: GGUF, MLX on a Mac, then every format of `getFrameworksView().view.formats` that has a `hub`; the picker is hidden while GGUF is the only one), forgets the repo loads of the last session and runs the empty search; Escape closes it.
 - `close()` stops the debounce, unsubscribes model events, cancels a running download (bytes stay resumable) and hides the overlay.
 - `searchModels` is called with `{ query, sort, limit: 30, format, mlx, fit }` (`mlx` is true only for the MLX format) and `expandModelRepo` with `{ format, mlx }`. Picking another format clears the open repo, renames the subtitle (`ModelSearch.formatLabel`) and hides "Fits this PC", which is a GGUF estimate. The answer's `hidden` counts feed the status line.
 - Hovering a row starts its `expandModelRepo` and `getModelReadme` loads; the click that follows reuses the same promise, so a card the main process already remembers paints at once. A failed load is forgotten so the next click retries.
-- Stale responses are dropped by sequence numbers (a newer keystroke or repo click wins). README and Hugging Face links open through `openExternal`, http and https only.
+- Stale responses are dropped by sequence numbers (a newer keystroke or repo click wins). README links open through `openExternal`, http and https only; the Hugging Face button next to the repo name (`data-in-tab`) opens the page in a browser tab (`liveApi.openTab`), where the page's install offer is one click away. `ModelSearch.openLink(api, url, inTab)` does both.
+- The search box also takes a Hugging Face address (placeholder "Search, or paste a Hugging Face address..."): when the answer carries `address`, the status line reads "Hugging Face address" and the repo opens at once, with the pasted file's quant selected (`_selectRepo(repoId, file)`).
 
 ## Collaborators
 

@@ -193,7 +193,8 @@ class X11Bridge {
 
   static _fork(workerPath, serviceName) {
     const RamPinWorkerLauncher = require('../../../../core/shared/runtime/rampin/RamPinWorkerLauncher');
-    return RamPinWorkerLauncher.fork(workerPath, serviceName);
+    const AddonModuleResolver = require('../../../../core/shell/extensions/AddonModuleResolver');
+    return RamPinWorkerLauncher.fork(workerPath, serviceName, AddonModuleResolver.workerArgs());
   }
 }
 

@@ -28,6 +28,7 @@ class HotkeysFeature {
   static HINT_LABELS = { 'read-selection': 'Read aloud', 'rewrite-selection': 'Rewrite', 'clipboard-to-chat': 'Clipboard to chat', 'screenshot-to-chat': 'Screen region', dictate: 'Dictate' };
   static DICTATION_CHANNEL = 'dictation';
   static HINT_CAPTION = 'Press a key. To work on one window only, click it first.';
+  static BASELINE_WAIT_MS = 300;
   static TITLE_CHARS = 40;
   static REPEAT_MS = 400;
   static INTRO_KEY = 'hintIntroduced';
@@ -111,8 +112,10 @@ class HotkeysFeature {
     this._chord = new ChordHint({
       held: () => parts.keys.heldModifiers(),
       groups: () => this._hintGroups(),
-      onShow: (modifiers, entries) => { this._target.begin(); this._showHint(modifiers, entries); this._refreshClipboardHint(); },
-      onHide: () => { this._hint = null; this._target.end(); if (deps.overlay) deps.overlay.unpeek(); },
+      onArm: () => this._target.begin(),
+      onShow: (modifiers, entries) => { this._showHint(modifiers, entries); this._refreshClipboardHint(); },
+      onHide: () => { this._hint = null; if (deps.overlay) deps.overlay.unpeek(); },
+      onDisarm: () => this._target.end(),
       onPoll: () => this._pollTarget(),
       now: parts.now,
     });
@@ -264,13 +267,13 @@ class HotkeysFeature {
     if (!overlay) return;
     let hwnd = 0;
     try { hwnd = this._parts.keys.foregroundWindow ? this._parts.keys.foregroundWindow() : 0; } catch (_) { hwnd = 0; }
-    this._hint = { modifiers, hwnd };
-    this._peekHint(entries);
+    this._hint = { modifiers, hwnd, painted: false, waitUntil: this._now() + HotkeysFeature.BASELINE_WAIT_MS };
+    if (this._target.settled !== false) this._peekHint(entries);
   }
 
   _refreshClipboardHint() {
     this._actions.refreshClipboardState().then((changed) => {
-      if (!changed || !this._hint) return;
+      if (!changed || !this._hint || !this._hint.painted) return;
       const entries = this._hintGroups()[this._hint.modifiers];
       if (entries && entries.length) this._peekHint(entries);
     }).catch(() => {});
@@ -278,6 +281,7 @@ class HotkeysFeature {
 
   _peekHint(entries) {
     const hint = this._hint;
+    hint.painted = true;
     const framed = this._target.framed;
     this._deps.overlay.peek({
       kind: 'keys',
@@ -285,7 +289,7 @@ class HotkeysFeature {
       keys: entries,
       caption: framed ? this._framedCaption(framed) : HotkeysFeature.HINT_CAPTION,
       ring: this._deps.settings.get('overlayRing', true) !== false,
-      hwnd: framed || hint.hwnd,
+      hwnd: framed || hint.hwnd || this._target.baseline || 0,
       frame: framed || 0,
     }, (id) => {
       const source = this._hintSource();
@@ -302,7 +306,9 @@ class HotkeysFeature {
 
   _pollTarget() {
     if (!this._hint || !this._deps.overlay) return;
-    if (this._target.poll() === null) return;
+    const changed = this._target.poll() !== null;
+    const due = !this._hint.painted && this._now() >= this._hint.waitUntil;
+    if (!changed && !due) return;
     const entries = this._hintGroups()[this._hint.modifiers];
     if (entries && entries.length) this._peekHint(entries);
   }

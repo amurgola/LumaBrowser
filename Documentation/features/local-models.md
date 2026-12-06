@@ -11,7 +11,24 @@ launch settings for you.
   parameters, context length and architecture, with a fit dot per row and a
   "Fits this PC" toggle.
 - Every quantization gets a fit badge and a predicted speed before you
-  download it.
+  download it. The quant picked for you is the largest that fits your GPU
+  (then one that only just fits, then one that spills into RAM; the smallest
+  when nothing runs or the PC has not been measured yet).
+- Paste a Hugging Face address into the search box to open that repo straight
+  away; a link to one file selects that file.
+- On a Hugging Face model page in a browser tab, an island offers
+  "Install <name>". Its card says which quant and why, the size, any vision
+  projector that comes with it, where it lands and what gets set up, and warns
+  when the model is too big, the disk is too full, or the repo is gated and no
+  token is set. Start downloads it the same way the search does (Stop or
+  closing the tab keeps the bytes for a later resume) and then opens the LLM
+  tab's Models directory on the new model, without loading it. The island does
+  not show for a file you already have or one that is downloading. Image model
+  repos get no island yet.
+- After a download from the search, "Show in Models" opens the Models directory
+  on the new model, and a model downloaded from Hugging Face has a "Hugging
+  Face page" button on its row that opens the repo in a browser tab, as does
+  the button next to the repo name in the search.
 - Models you already have in LM Studio, Ollama or the Hugging Face cache can
   be linked without downloading them again.
 - Downloads are pinned to one commit, checked by SHA-256 and size, resumed

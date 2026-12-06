@@ -17,8 +17,9 @@ class ChromeOverlay {
     this._scheduleWarm();
   }
 
-  show({ id = 'popup', html, x, y, bottom, width, maxHeight, estHeight }) {
+  show({ id = 'popup', html, x, y, bottom, width, maxHeight, estHeight, focusable = false }) {
     const layer = this._layer(id);
+    this._setFocusable(layer, focusable);
     this._revealLayer(layer, { x, y, bottom, width, maxHeight });
     this._placeLayer(layer, ChromeOverlay._estimatedHeight(maxHeight, estHeight));
     this._sendContent(layer, { html, maxHeight });
@@ -34,6 +35,7 @@ class ChromeOverlay {
     if (!layer) return;
     layer.visible = false;
     layer.pending = null;
+    this._setFocusable(layer, false);
     layer.view.setVisible(false);
     layer.view.setBounds(ChromeOverlay.HIDDEN_BOUNDS);
   }
@@ -82,7 +84,7 @@ class ChromeOverlay {
 
   _createLayer(id) {
     const view = this._createView();
-    const layer = { id, view, visible: false, pending: null, ready: false, pendingContent: null };
+    const layer = { id, view, visible: false, pending: null, ready: false, pendingContent: null, focusable: false };
     this._wireLayerLoad(layer);
     view.webContents.loadFile(path.join(__dirname, 'overlay', 'overlay.html'));
     this.layers.set(id, layer);
@@ -113,7 +115,14 @@ class ChromeOverlay {
       if (layer.pendingContent) wc.send('overlay:content', layer.pendingContent);
       this._restoreShellFocus();
     });
-    wc.on('focus', () => this._restoreShellFocus());
+    wc.on('focus', () => { if (!layer.focusable) this._restoreShellFocus(); });
+  }
+
+  _setFocusable(layer, focusable) {
+    const had = layer.focusable;
+    layer.focusable = !!focusable;
+    if (!had || layer.focusable) return;
+    try { if (layer.view.webContents.isFocused()) this.mainWindow.webContents.focus(); } catch (_) {}
   }
 
   _revealLayer(layer, pending) {

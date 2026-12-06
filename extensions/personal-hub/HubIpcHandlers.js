@@ -74,6 +74,11 @@ class HubIpcHandlers {
       if (opened && opened.success === false) throw new Error(opened.error || 'Could not open the tab');
       return { tabId: opened.tabId, partition: opened.partition };
     });
+    on('openCalendarSetup', async (_e, provider) => {
+      const opened = await api.openCalendarSetup(provider);
+      if (opened && opened.success === false) throw new Error(opened.error || 'Could not open the calendar');
+      return { tabId: opened.tabId };
+    });
     on('listAccountCalendars', async () => ({ accounts: await api.listAccountCalendars() }));
     on('setAccountCalendar', async (_e, input) => ({ accounts: await api.setAccountCalendar(input || {}) }));
   }
@@ -92,7 +97,8 @@ class HubIpcHandlers {
   }
 
   static _registerBoard(on, api) {
-    on('listTaskSources', () => ({ sources: api.listTaskSources() }));
+    on('listTaskSources', () => ({ sources: api.listTaskSources(), held: api.heldTaskToken() }));
+    on('discardHeldTaskToken', () => ({ discarded: api.discardHeldTaskToken() }));
     on('addTaskSource', (_e, input) => ({ source: api.addTaskSource(input || {}) }));
     on('updateTaskSource', (_e, id, patch) => ({ source: api.updateTaskSource(id, patch || {}) }));
     on('removeTaskSource', (_e, id) => ({ removed: api.removeTaskSource(id) }));

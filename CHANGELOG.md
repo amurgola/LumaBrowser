@@ -1,5 +1,50 @@
 # Changelog
 
+## 2.3.6
+
+### New features
+- **Site setup: connect a site from its own tab.** When you open a site that LumaBrowser or one of your add-ons can connect, and it is not connected yet, a small island appears at the top of the page with an offer such as "Enable sync to Hub" or "Install <model>".
+  - Click it to read what it will do, step by step, before anything happens. **Start** carries the steps out; **Not now** folds it away.
+  - While a setup runs, the island shows what is happening and has a Stop button. When a step needs you (a sign-in, a code), it pulses, says "Your turn" and tells you what to do on the page. Press **I'm there, continue** when the page is ready, or **Exit** to end the setup.
+  - Close the island to dismiss the offer for that site. It stays away across restarts; to bring it back, right-click the tab and choose the offer's name.
+  - The island hides while Settings or a dialog covers the page.
+- **Install a model from its Hugging Face page.** On a Hugging Face model page, the island offers "Install <name>".
+  - Its card says which quant it picked and why, the size, any vision file that comes with it, where it will be saved and what gets set up. It warns when the model is too big for your PC, the drive is too full, or the repo needs a Hugging Face token you have not set.
+  - Start downloads it the same way the model search does, then opens Setup's Models list on the new model, without loading it. Stop, or closing the tab, keeps what was downloaded so a later install picks up where it left off.
+  - The offer does not show for a file you already have or one that is downloading. Image model repos get no offer yet.
+- **Install a checkpoint or LoRA from its CivitAI page.** On a civitai.com model page, the island offers "Install <model>" for a checkpoint or "Add <model> to LoRAs" for a LoRA.
+  - The card shows the version, file, size, the base it runs on here and where it is saved, and that its settings come from the page and its sample images. For a LoRA it names which of your models it fits.
+  - It warns when the drive is too small, when an early-access file needs a CivitAI API key you have not set, about the creator's licence terms, and when a LoRA fits none of your models yet.
+  - When the install finishes, Image Setup opens at the new model with its Tune dialog (a LoRA opens the LoRAs dialog of a model it fits). Stop, or closing the tab, cancels the download and keeps the partial file for a later resume.
+- **Hub (add-on 1.3.0): connect ClickUp, mail and calendars from their own tabs.**
+  - **ClickUp:** "Enable sync to Hub" has your default model create a ClickUp API token named "LumaBrowser Hub" in your ClickUp settings, while you watch in that tab. ClickUp asks you to sign in again first; the setup waits for you. The token goes straight to the Hub and is never shown to the model, and the Hub then opens its settings for you to pick the lists to import. You can also create the token yourself and paste it into the island. The card tells you that the token acts as you, and warns you when your default model runs outside this computer, because what the model reads on the page is sent to it. This offer shows only when a default model is set up.
+  - **Another ClickUp workspace:** once the Hub has a ClickUp token, a tab on a workspace it does not import from yet offers "Add this workspace to Hub", which opens the Hub's settings with that workspace's lists. No new token and no model needed.
+  - **Gmail, Outlook mail and Teams:** "Enable sync to Hub" keeps the tab signed in as a persisted tab, checks which account is signed in, and opens the Hub's Connections for you to tick calendars. No model needed.
+  - **Google Calendar and Outlook calendar:** "Show calendar in Hub" keeps the tab signed in, adds that account's main calendar to your agenda, reads its events straight away, and opens the Hub's settings at that account's calendars so you can tick any others. No model needed.
+  - In the Hub's settings, under Calendars, "Set up from the calendar's site" brings your Google Calendar or Outlook calendar tab to the front, or opens one, so you can start the same setup there.
+- **Android app: use LumaBrowser as your phone's assistant.** The app can now be Android's digital assistant, so the assist gesture (holding the home or power button, or swiping up from a bottom corner, depending on the phone) opens a new chat and starts a voice conversation straight away.
+  - Set up voice conversation on your computer once (the microphone button in the chat installs what it needs).
+  - In the app's Settings, under Phone assistant, tap **Choose the assistant app** and pick LumaBrowser under "Digital assistant app". Allow the microphone the first time Android asks.
+  - The conversation ends when you leave the app. It does not open over the lock screen, and there is no wake word, because Android keeps that for its own assistant.
+  - This needs the new build of the Android app.
+- **Basalt Runtime (add-on 1.5.1): Qwen4 35B A3B.** A new one-click model pack, Qwen4-35B-A3B (46 GB), with vision, thinking and tool calls. It needs the LumaByte build of the runtime.
+  - On Linux arm64 (the integrated GPU of an RTX Spark N1X), the LumaByte build has now been run on real hardware, and it offers both the Qwen3.8 27B and the Qwen4 35B A3B packs. Qwen3.8 27B reads prompts at about 3,000 tokens a second and writes at 46 to 72; Qwen4 35B A3B reads at about 3,800 and writes at 93 to 136.
+  - On that GPU, which shares the system's memory, LumaBrowser now keeps enough memory free for the rest of the system: at the full 131,072 context, Qwen4 35B A3B leaves about 22 GB available and the 27B about 26 GB.
+
+### Changes
+- **Model search: a better quant picked for you.** The model search now preselects the largest quant that fits your GPU (then one that only just fits, then one that spills into RAM; the smallest when nothing fits or your PC has not been measured yet).
+- **Paste a Hugging Face address into the model search** to open that repo straight away. A link to one file selects that file.
+- **Find a model's page again.** After a download from the model search, "Show in Models" opens the Models list on the new model. A model downloaded from Hugging Face has a "Hugging Face page" button on its row, and an image model installed from CivitAI has a "CivitAI page" button; both open the page in a browser tab.
+- **After a CivitAI install, Image Setup opens at the new model** with its Tune dialog, so you can check its settings. Links in Browse CivitAI now open in a browser tab, where the page's own install offer is one click away.
+- **Voice conversation: interrupting the assistant works.** Speaking over the assistant's reply often went unnoticed, because the pauses between syllables reset the check. It now catches an interruption within about half a second, and keeps your first words.
+- **Copy buttons on websites work.** A site's "Copy" button (for example, copying a new API token in ClickUp) failed with "Write permission denied". Pages can now copy text and images to the clipboard, as in Chrome. Reading your clipboard still needs your permission.
+- **Websites no longer put a number on LumaBrowser's taskbar icon.** A mail site's unread count (Proton Mail, for one) showed on the app icon, with nothing saying which tab set it or how to clear it.
+- **Chrome extensions: fewer false errors in the log.** Routine mistakes by an extension (Bitwarden creating its menu items twice, for one) are reported to the extension instead of being logged as LumaBrowser errors.
+- **Linux: system-wide hotkeys work with the Desktop Integration add-on installed.** With the add-on installed rather than bundled, its shortcuts and the window hint did nothing on Wayland. They now work.
+- **Linux (KDE Wayland): the hotkey hint opens on the right monitor.** It opened on the leftmost monitor; it now opens on the monitor of the window you are working in.
+- **Linux: a second launch says why it closes.** Starting LumaBrowser while it is already running hands over to the open window and now prints a line saying so. On Wayland that window cannot be brought to the front from outside, so the launch used to look like a crash.
+- **JetBrains plugin: commit messages for changes at the end of a file.** Drafting a commit message failed with "Index out of bounds" when a change touched the end of a file (a final newline added or removed, or lines appended). It now works, and a change that only adds or removes the final newline is described as such.
+
 ## 2.3.4
 
 ### New features

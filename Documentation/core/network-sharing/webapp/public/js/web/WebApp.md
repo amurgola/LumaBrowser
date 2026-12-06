@@ -19,7 +19,8 @@ Builds the web chat client and publishes its page globals.
   preference), and `gate.start()`;
   resolves the built parts once the gate has decided and, when the chat was let in, `gate.whenMounted()`. A
   `?conversation=<id>` link is taken out of the address first and opened after the mount
-  ([ConversationDeepLink](ConversationDeepLink.md)).
+  ([ConversationDeepLink](ConversationDeepLink.md)). A `?voice=1` link is taken out the same way; after the mount
+  [VoiceLaunch](VoiceLaunch.md) starts a voice conversation in a new chat and follows its window events.
 
 ChatMode is wired the way its doc says: the chat-extension registry instance as
 `chatExt` (agent-manager's "Chat with agent" bundle registers on

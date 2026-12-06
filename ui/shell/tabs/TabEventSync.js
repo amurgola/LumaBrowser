@@ -43,6 +43,7 @@ export default class TabEventSync {
     d.store.activeTabId = id;
     d.prompts.render();
     if (d.vaultPrompt) d.vaultPrompt.render();
+    if (d.siteSetup) d.siteSetup.onTabSwitched();
     const entry = d.store.get(id);
     if (entry) this._showSwitchedTab(entry, id);
     d.autocomplete.hide();

@@ -35,9 +35,42 @@ class BasaltModelEntries {
         family: 'qwen38',
         vision: true,
         sizing: 'card',
+        unifiedMemory: true,
         cardFixedBytes: 18 * 1024 * BasaltModelEntries.MiB,
         slotStateBytes: 157 * BasaltModelEntries.MiB,
         kv: { default: 'int8', formats: { fp16: 64 * BasaltModelEntries.KiB, int8: 33 * BasaltModelEntries.KiB } },
+      },
+    },
+    {
+      id: 'qwen4-35b-a3b-basalt',
+      kind: 'basalt',
+      label: 'Qwen4 35B A3B for Basalt (NVFP4)',
+      blurb:
+        'Qwen4-35B-A3B, the mixture-of-experts model (46 GB): NVFP4 experts with 6-bit dense projections, the '
+        + 'vision tower, the model\'s own MTP drafter and RadixArk\'s DFlash 2 block drafter. About 19 GiB sits '
+        + 'on a card that holds every expert; a smaller card keeps the rest in RAM. Upstream measured about 470 '
+        + 'tok/s of drafted conversation and 16,000 tok/s of prompt reading on one RTX 5090. Thinking, tool '
+        + 'calls, images and video. Needs the LumaByte build. On an RTX Spark N1X laptop it decoded at 93 to 136 '
+        + 'tok/s and read prompts at about 3,800 tok/s.',
+      requiresRuntime: [BasaltCatalog.LUMA_RUNTIME_ID],
+      dir: 'basalt',
+      file: {
+        url: BasaltModelEntries.hfUrl('jesdga/Qwen4-35B-A3B-Basalt', 'Qwen4-35B-A3B-NVFP4.basalt'),
+        filename: 'Qwen4-35B-A3B-NVFP4.basalt',
+        bytes: 46176601478,
+        sha256: '40f7b2c0449eef1bc0d4002776a88d307df57a3ed9e11b0bddf198e9a153dee9',
+      },
+      hfRepo: 'jesdga/Qwen4-35B-A3B-Basalt',
+      contextLength: 1048576,
+      defaultContextSize: 131072,
+      sidecar: { quant: 'NVFP4 experts, Q6_K dense', modelId: 'qwen4-35b-a3b' },
+      basalt: {
+        packPattern: '^Qwen4-35B-A3B',
+        family: 'qwen38-flash-next',
+        vision: true,
+        sizing: 'engine',
+        unifiedMemory: true,
+        kv: { default: 'int8', formats: { int8: null, fp16: null } },
       },
     },
     {
@@ -154,13 +187,13 @@ class BasaltModelEntries {
     },
   ];
 
-  static isExpertPack(pack) {
-    return !!pack && pack.sizing !== 'card';
+  static runsOnUnifiedMemory(pack) {
+    return !!pack && !!pack.unifiedMemory;
   }
 
   static forHost(platformKey = BasaltCatalog.hostKey()) {
     if (platformKey !== BasaltCatalog.UNIFIED_MEMORY_HOST) return BasaltModelEntries.ENTRIES;
-    return BasaltModelEntries.ENTRIES.filter((entry) => !BasaltModelEntries.isExpertPack(entry.basalt));
+    return BasaltModelEntries.ENTRIES.filter((entry) => BasaltModelEntries.runsOnUnifiedMemory(entry.basalt));
   }
 
   static forModel(model) {

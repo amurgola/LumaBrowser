@@ -17,6 +17,7 @@ import SetupClickRouter from './SetupClickRouter.js';
 import SetupContext from './SetupContext.js';
 import SystemStatusStrip from './system/SystemStatusStrip.js';
 import SetupJumpButton from './nav/SetupJumpButton.js';
+import ShowModelEvent from '../models/ShowModelEvent.js';
 
 export default class SetupMain {
   constructor({ api, doc = document, win = window, modelList = null, modelSearch = null, openers = {} }) {
@@ -40,7 +41,16 @@ export default class SetupMain {
     this.ctx.cards.fitTest.bindEvents();
     const reload = this.ctx.doc.getElementById('reloadBtn');
     if (reload) reload.addEventListener('click', () => this.load({ force: true }));
-    return this.load();
+    const firstLoad = this.load();
+    this._listenForShowModel(firstLoad);
+    return firstLoad;
+  }
+
+  _listenForShowModel(firstLoad) {
+    const settled = Promise.resolve(firstLoad).catch(() => {});
+    ShowModelEvent.listen(this.ctx.win, (path) => {
+      settled.then(() => this.ctx.cards.models.reveal(path)).catch(() => {});
+    });
   }
 
   load(opts) {

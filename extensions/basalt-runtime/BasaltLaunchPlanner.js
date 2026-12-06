@@ -17,7 +17,12 @@ class BasaltLaunchPlanner {
   static SLEEP_SIZING_ON_WINDOWS = 'card';
   static SLEEP_PATH = '/v1/sleep';
   static SPLIT_MODE = 'split';
-  static EXPERT_PACK_ON_ARM = 'This Basalt pack is a mixture-of-experts model, and its CPU share runs on x86 only. On Linux arm64 Basalt runs the dense Qwen3.8 27B pack.';
+  static UNTRIED_PACK_ON_ARM = 'This Basalt pack was not run on Linux arm64, where the GPU shares the system\'s memory. There Basalt runs the Qwen3.8 27B and Qwen4 35B A3B packs.';
+  static UNIFIED_VRAM_RESERVE_MIB = 8192;
+  static VRAM_RESERVE_FLAG = '--vram-reserve-mib';
+  static RAM_EXPERTS_FLAG = '--resident-budget-gib';
+  static UNIFIED_RAM_EXPERTS_GIB = 3;
+  static MAPPED_EXPERTS_FLAG = '--mmap-experts';
   static SPLIT_CARD_COST_BYTES = Math.round(5.5 * BasaltContextSizer.GiB);
 
   constructor({ model, runtime, port, overrides, apiKey, diagnostics, userArgs, platform = process.platform, arch = process.arch }) {
@@ -63,7 +68,7 @@ class BasaltLaunchPlanner {
     this._entry = BasaltModelEntries.forModel(this._model);
     this._pack = this._entry ? this._entry.basalt : null;
     this._family = this._pack ? this._pack.family : ModelFamilies.detect(this._model);
-    if (this._unifiedMemory && BasaltModelEntries.isExpertPack(this._pack)) throw new Error(BasaltLaunchPlanner.EXPERT_PACK_ON_ARM);
+    if (this._unifiedMemory && this._pack && !BasaltModelEntries.runsOnUnifiedMemory(this._pack)) throw new Error(BasaltLaunchPlanner.UNTRIED_PACK_ON_ARM);
   }
 
   _resolveCard() {
@@ -171,6 +176,8 @@ class BasaltLaunchPlanner {
       ...this._slotArgs(),
     ];
     if (this._kv.kv) this._serveArgs.push('--kv', this._kv.kv);
+    if (this._reservesUnifiedMemory) this._serveArgs.push(BasaltLaunchPlanner.VRAM_RESERVE_FLAG, String(BasaltLaunchPlanner.UNIFIED_VRAM_RESERVE_MIB));
+    if (this._capsRamExperts) this._serveArgs.push(BasaltLaunchPlanner.RAM_EXPERTS_FLAG, String(BasaltLaunchPlanner.UNIFIED_RAM_EXPERTS_GIB));
     if (this._specOff) this._serveArgs.push('--spec', '0');
     if (this._visionOn) this._serveArgs.push('--vision', 'dynamic');
     if (this._sleepOn) this._serveArgs.push('--idle-sleep', String(this._sleepSeconds));
@@ -179,8 +186,20 @@ class BasaltLaunchPlanner {
     this._serveArgs.push(...(Array.isArray(this._runtime.extraArgs) ? this._runtime.extraArgs : []), ...this._userArgs);
   }
 
+  get _reservesUnifiedMemory() {
+    const flag = BasaltLaunchPlanner.VRAM_RESERVE_FLAG;
+    return this._unifiedMemory && !this._userArgs.some((arg) => arg === flag || arg.startsWith(`${flag}=`));
+  }
+
+  get _capsRamExperts() {
+    const expertPack = !!this._pack && this._pack.sizing !== 'card';
+    const own = this._userFlag(BasaltLaunchPlanner.RAM_EXPERTS_FLAG) || this._userArgs.includes(BasaltLaunchPlanner.MAPPED_EXPERTS_FLAG);
+    return this._unifiedMemory && expertPack && !own;
+  }
+
   _slotArgs() {
     if (!BasaltCatalog.slotsFromPool(this._runtime.version)) return ['--parallel', String(this._slots)];
+    if (this._unifiedMemory) return this._userFlag('--max-running') ? [] : ['--max-running', String(this._slots)];
     return this._slots > 1 ? ['--max-running', String(this._slots)] : [];
   }
 
@@ -198,6 +217,7 @@ class BasaltLaunchPlanner {
     notes.push(`Model: ${model.name} · ${fmt(this._weights)} (${(model.addon && model.addon.quant) || 'Basalt pack'}).`);
     notes.push(`Context: ${fit.contextSize.toLocaleString()} tokens shared by ${this._slots} slot${this._slots === 1 ? '' : 's'}, KV ${kv.kv || 'engine default'}${this._kvSizeText()}; drafting ${this._specOff ? 'off' : 'on (the pack\'s drafter)'}.`);
     notes.push(this._gpuNote());
+    if (this._reservesUnifiedMemory) notes.push(`Memory: the GPU shares the system's RAM; ${BasaltContextSizer.formatBytes(BasaltLaunchPlanner.UNIFIED_VRAM_RESERVE_MIB * BasaltContextSizer.MiB)} of it is kept free of the engine (${BasaltLaunchPlanner.VRAM_RESERVE_FLAG}).`);
     notes.push(this._visionOn ? 'Vision: on (--vision dynamic, the projector inside the pack).' : 'Vision: off for this launch.');
     const sleep = this._sleepNote();
     if (sleep) notes.push(sleep);

@@ -7,10 +7,15 @@ class ImageDownloadSlot {
   constructor({ download = (opts) => ImageModelDownload.create(opts) } = {}) {
     this._download = download;
     this._active = null;
+    this._activeId = null;
   }
 
   get busy() {
     return !!this._active;
+  }
+
+  get activeId() {
+    return this._active ? this._activeId : null;
   }
 
   cancel() {
@@ -23,6 +28,7 @@ class ImageDownloadSlot {
     send('start', start);
     const download = this._download({ files, dir, onEvent: send });
     this._active = download;
+    this._activeId = (start && start.id) || null;
     try {
       const res = await download.promise;
       if (res && res.canceled) {
@@ -32,6 +38,7 @@ class ImageDownloadSlot {
       return await onDownloaded();
     } finally {
       this._active = null;
+      this._activeId = null;
     }
   }
 

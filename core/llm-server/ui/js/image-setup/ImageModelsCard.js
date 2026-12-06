@@ -2,6 +2,7 @@ import ByteFormatter from '../format/ByteFormatter.js';
 import HtmlEscaper from '../format/HtmlEscaper.js';
 import Dom from '../dom/Dom.js';
 import ChatIcons from '../chat/ChatIcons.js';
+import PaletteDeepLinks from '../chat/PaletteDeepLinks.js';
 import FoldMemory from '../setup/FoldMemory.js';
 import ModelTree from '../models/ModelTree.js';
 import CatalogModelRow from './CatalogModelRow.js';
@@ -21,6 +22,8 @@ export default class ImageModelsCard {
   };
 
   static IMPORT_HINT = '<details class="fit-note img-import-hint"><summary>Run a fine-tune like Pony Diffusion V6 XL?</summary>Click <strong>Import custom model</strong>: paste a direct download URL or pick a local .safetensors / .gguf file, choose the base architecture, and the app will install it like a catalog entry.</details>';
+  static ROW_WAITS = 20;
+  static ROW_WAIT_MS = 25;
 
   constructor(panel) {
     this._panel = panel;
@@ -72,6 +75,39 @@ export default class ImageModelsCard {
   }
 
   static INT8_EVENTS = new Set(['int8-start', 'int8-progress', 'int8-end']);
+
+  async focus(modelId) {
+    const body = Dom.byId('imageModelsBody');
+    if (!body || !this._installedCtl || !this._installedCtl.patchRow(modelId, { expanded: true })) return false;
+    const fold = body.querySelector('[data-ml-fold="installed"]');
+    if (fold) fold.open = true;
+    const row = await ImageModelsCard._renderedRow(body, modelId);
+    if (!row) return false;
+    PaletteDeepLinks.openFolds(row);
+    PaletteDeepLinks.highlight(row);
+    return true;
+  }
+
+  static async _renderedRow(body, modelId) {
+    for (let attempt = 0; attempt < ImageModelsCard.ROW_WAITS; attempt++) {
+      const row = ImageModelsCard.rowOf(body, modelId);
+      if (row) return row;
+      await new Promise((resolve) => setTimeout(resolve, ImageModelsCard.ROW_WAIT_MS));
+    }
+    return ImageModelsCard.rowOf(body, modelId);
+  }
+
+  reveal() {
+    const card = Dom.byId('cardImageModels');
+    if (!card) return;
+    PaletteDeepLinks.openFolds(card);
+    if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  static rowOf(body, modelId) {
+    const button = Array.from(body.querySelectorAll('[data-ml-act="tune"]')).find((b) => b.dataset.id === modelId);
+    return button ? button.closest('.model-row') : null;
+  }
 
   onInt8Event(type, payload) {
     const builds = this._panel.store.int8Builds;

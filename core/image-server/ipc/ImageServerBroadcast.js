@@ -8,10 +8,10 @@ class ImageServerBroadcast {
     runtimeServer.on('log', (e) => ImageServerBroadcast.send('log', e));
   }
 
-  static send(type, payload) {
+  static send(type, payload, channel = ImageServerBroadcast.CHANNEL) {
     for (const wc of webContents.getAllWebContents()) {
       try {
-        if (!wc.isDestroyed()) wc.send(ImageServerBroadcast.CHANNEL, { type, payload });
+        if (!wc.isDestroyed()) wc.send(channel, { type, payload });
       } catch (_) {}
     }
   }

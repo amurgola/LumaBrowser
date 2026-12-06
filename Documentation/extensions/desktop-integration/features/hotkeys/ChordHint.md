@@ -21,10 +21,14 @@ timer is `unref`'d. `running` says whether the poll is on.
 
 ## Methods
 
-- `new ChordHint({ held, groups, onShow, onHide, onPoll?, now?, setInterval?, clearInterval? })`:
+- `new ChordHint({ held, groups, onShow, onHide, onPoll?, onArm?, onDisarm?, now?, setInterval?, clearInterval? })`:
   `held()` -> virtual-key codes down now; `groups()` -> `{ 'Ctrl+Alt+Shift': [entry] }`;
   `onShow(modifiers, entries)`, `onHide()`; `onPoll()` runs on every poll while
-  the hint is up (the [HintTarget](HintTarget.md) window pick).
+  the hint is up (the [HintTarget](HintTarget.md) window pick). `onArm(combo)`
+  fires on the first poll of a combo that has keys (not while suppressed), before
+  the `HOLD_MS` wait, and `onDisarm()` when it is released or replaced or the poll
+  stops, shown or not, so slow work (the KDE window watch) can start early.
+  `stop()` disarms too.
 - `start()`, `stop()` (hides), `suppress()`, `tick()` (one poll), `shown`.
 - `ChordHint.comboOf(codes)`: `[0x11, 0x12, 0x10]` -> `Ctrl+Alt+Shift`
   (Win keys are `Super`).

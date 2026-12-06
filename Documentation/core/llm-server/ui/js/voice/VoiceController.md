@@ -38,6 +38,10 @@ desktop preload's `llmDiagAPI.voice`, or the PWA shim's HTTP-backed copy with
 - `wireButton(button)` per composer render; buttons show `cm-mic-on`,
   `data-voice-state` and a state title.
 - `toggle(anchor?)`.
+- `startNow(anchor?)`: starts listening on the saved microphone without the
+  picker (the phone's assistant launch, through [VoiceBridge](../chat/voice/VoiceBridge.md)). A live loop is left
+  alone; missing engines open setup and a failed start opens the picker with the reason, as `toggle` does.
+- `stop()`: ends a live loop and releases the microphone; a no-op when off.
 - `active`, `state` getters. The chat shell reads `active` per turn (noThink and
   no reply-choice chips for voice turns).
 - `onChatDelta(text)`, `onTurnDone()`, `onTurnError()` from the chat stream.

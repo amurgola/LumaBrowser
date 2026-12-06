@@ -3,7 +3,7 @@ const HubContext = require('./HubContext');
 class HubService {
   static SIGN_IN_URLS = { google: 'https://calendar.google.com/calendar/u/0/r', microsoft: 'https://teams.cloud.microsoft/' };
 
-  constructor({ calendar, inbox, board, sync, inbound, openUrl, connections = null, contexts = null, summarizer = null, focus = null, contacts = null, profiler = null, reader = null, opener = null, people = null, now = () => new Date() }) {
+  constructor({ calendar, inbox, board, trackerAccounts = null, sync, inbound, openUrl, connections = null, contexts = null, summarizer = null, focus = null, contacts = null, profiler = null, reader = null, opener = null, people = null, now = () => new Date() }) {
     this._now = now;
     this._people = people;
     this._opener = opener;
@@ -16,6 +16,7 @@ class HubService {
     this._calendar = calendar;
     this._inbox = inbox;
     this._board = board;
+    this._trackerAccounts = trackerAccounts;
     this._sync = sync;
     this._inbound = inbound;
     this._openUrl = typeof openUrl === 'function' ? openUrl : async () => ({ success: false, error: 'The browser is not available.' });
@@ -39,6 +40,11 @@ class HubService {
     if (!url) return { success: false, error: `Unknown provider "${provider}"` };
     if (!this._connections) return { success: false, error: 'The browser is not available.' };
     return this._connections.tabs.openPersisted(url);
+  }
+  openCalendarSetup(provider) {
+    const setup = this._connections && this._connections.calendarSetups ? this._connections.calendarSetups[provider] : null;
+    if (!setup) return { success: false, error: `No calendar setup for "${provider}".` };
+    return setup.openSite();
   }
   listAccountCalendars() { return this._connections ? this._connections.accounts.list() : []; }
   setAccountCalendar(input) {
@@ -276,6 +282,8 @@ class HubService {
   updateTaskSource(id, patch) { return this._board.updateSource(id, patch); }
   removeTaskSource(id) { return this._board.removeSource(id); }
   discoverTaskSource(input) { return this._board.discover(input || {}); }
+  heldTaskToken() { return this._trackerAccounts ? this._trackerAccounts.held() : null; }
+  discardHeldTaskToken() { if (this._trackerAccounts) this._trackerAccounts.discard(); return true; }
 
   syncNow(opts) { return this._sync.syncNow(opts || {}); }
   syncStatus() { return this._sync.status(); }

@@ -77,8 +77,16 @@ export default class InstalledModelRow {
       InstalledModelRow._updateButtons(m, downloading),
       InstalledModelRow._moveButtons(id, f),
       `<button class="luma-btn luma-btn--sm" data-ml-act="loras" data-id="${id}">LoRAs / speed</button>`,
+      InstalledModelRow._civitaiButton(m),
       `<button class="luma-btn luma-btn--sm" data-ml-act="uninstall" data-id="${id}">Remove</button>`,
     ].filter(Boolean).join('');
+  }
+
+  static _civitaiButton(m) {
+    const url = m.civitai && m.civitai.pageUrl;
+    if (!url || !/^https:\/\/civitai\.com\//i.test(url)) return '';
+    const esc = HtmlEscaper.escape;
+    return `<button class="luma-btn luma-btn--sm" data-ml-act="civitai-page" data-id="${esc(m.id)}" data-href="${esc(url)}" title="Open this model's CivitAI page in a tab">CivitAI page</button>`;
   }
 
   static _updateButtons(m, downloading) {

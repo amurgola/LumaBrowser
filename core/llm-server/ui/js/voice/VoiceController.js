@@ -24,7 +24,7 @@ export default class VoiceController {
     speaking: 'Speaking: talk to interrupt',
   };
 
-  static PUBLIC_METHODS = ['wireButton', 'toggle', 'onChatDelta', 'onTurnDone', 'onTurnError', 'readAloud', 'stopReading'];
+  static PUBLIC_METHODS = ['wireButton', 'toggle', 'startNow', 'stop', 'onChatDelta', 'onTurnDone', 'onTurnError', 'readAloud', 'stopReading'];
   static MIN_UTTERANCE_MS = 350;
   static ABORT_WAIT_TICKS = 80;
   static ABORT_WAIT_MS = 100;
@@ -72,15 +72,21 @@ export default class VoiceController {
     if (this._state !== 'off') { this._stopAll('off'); return; }
     if (this._panels.isOpen) { this._panels.close(); return; }
     const target = anchor || this._firstLiveButton();
-    if (!this._micSupported(target)) return;
-    this._setState('starting');
-    const views = await this._engineViews();
-    this._setState('off');
-    if (!views) return;
-    if (!VoiceController._ready(views.stt) || !VoiceController._ready(views.tts)) { this._panels.openSetup(target, views); return; }
-    this._api.voice.stt.prewarm().catch(() => {});
-    this._api.voice.tts.prewarm().catch(() => {});
+    if (!(await this._enginesReady(target))) return;
+    this._prewarm();
     this._panels.openMic(target, undefined, () => this._begin());
+  }
+
+  async startNow(anchor) {
+    if (this._state !== 'off') return;
+    this._panels.close();
+    if (!(await this._enginesReady(anchor || this._firstLiveButton()))) return;
+    this._prewarm();
+    await this._begin();
+  }
+
+  stop() {
+    if (this._state !== 'off') this._stopAll('off');
   }
 
   onChatDelta(text) {
@@ -145,6 +151,22 @@ export default class VoiceController {
       ? 'The browser blocks microphone access on an http:// address. Open this page over https:// (a tunnel or reverse proxy in front of the host) to talk to the model. Read aloud still works here.'
       : 'This browser has no microphone support. Read aloud still works here.');
     return false;
+  }
+
+  async _enginesReady(target) {
+    if (!this._micSupported(target)) return false;
+    this._setState('starting');
+    const views = await this._engineViews();
+    this._setState('off');
+    if (!views) return false;
+    if (VoiceController._ready(views.stt) && VoiceController._ready(views.tts)) return true;
+    this._panels.openSetup(target, views);
+    return false;
+  }
+
+  _prewarm() {
+    this._api.voice.stt.prewarm().catch(() => {});
+    this._api.voice.tts.prewarm().catch(() => {});
   }
 
   async _engineViews() {

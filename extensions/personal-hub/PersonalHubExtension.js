@@ -24,6 +24,15 @@ const TaskRepository = require('./board/TaskRepository');
 const TaskMessageRepository = require('./board/TaskMessageRepository');
 const BoardService = require('./board/BoardService');
 const ClickUpTaskProvider = require('./board/ClickUpTaskProvider');
+const HeldToken = require('./board/HeldToken');
+const TrackerAccounts = require('./board/TrackerAccounts');
+const HubSiteSetups = require('./setup/HubSiteSetups');
+const ClickUpSiteSetup = require('./setup/ClickUpSiteSetup');
+const SessionSiteSetup = require('./setup/SessionSiteSetup');
+const CalendarSiteSetup = require('./setup/CalendarSiteSetup');
+const ClickUpWorkspaceSetup = require('./setup/ClickUpWorkspaceSetup');
+const ClickUpTokenReader = require('./setup/ClickUpTokenReader');
+const HubSettingsOpener = require('./setup/HubSettingsOpener');
 const MicrosoftSessionCalendarProvider = require('./calendar/providers/MicrosoftSessionCalendarProvider');
 const SessionTabs = require('./connections/SessionTabs');
 const GoogleAccounts = require('./connections/GoogleAccounts');
@@ -61,6 +70,7 @@ const ConversationOpener = require('./snapshot/ConversationOpener');
 
 class PersonalHubExtension {
   static OAUTH_CALLBACK_PATH = '/api/hub/oauth/callback';
+  static SETUP_EVENTS = ['board.changed', 'calendar.changed', 'connection.changed'];
   static QUEUE_PATH = '/api/hub/queue';
   static ENRICH_PATH = '/api/hub/threads/enrich';
   static DEFAULT_BASE_URL = 'http://127.0.0.1:3000';
@@ -78,6 +88,7 @@ class PersonalHubExtension {
     this._api = null;
     this._gatewayBaseUrl = null;
     this._secrets = null;
+    this._setups = null;
   }
 
   async activate(context) {
@@ -91,6 +102,7 @@ class PersonalHubExtension {
     api.settingsInvoke = (channel, args) => HubIpcHandlers.invoke(settings, channel, args);
     this._scheduler.start();
     this._monitor.start();
+    this._setups.register();
     return this._api;
   }
 
@@ -104,6 +116,7 @@ class PersonalHubExtension {
     this._secrets = null;
     this._scheduler = null;
     this._monitor = null;
+    this._setups = null;
     this._unsubscribeIngest = null;
     this._api = null;
   }
@@ -118,6 +131,7 @@ class PersonalHubExtension {
     const announce = broadcast.emitter();
     const emit = (type, payload) => {
       announce(type, payload);
+      if (PersonalHubExtension.SETUP_EVENTS.includes(type) && this._setups) this._setups.refresh();
       if (type !== 'thread.changed') return;
       if (this._people && payload && (payload.reason === 'notification' || payload.reason === 'pushed')) this._people(payload.threadId, payload.notificationId);
       if (this._summarizer) this._summarizer.schedule();
@@ -149,13 +163,16 @@ class PersonalHubExtension {
       emit,
       now,
     });
+    const clickup = new ClickUpTaskProvider();
+    const held = new HeldToken({ secrets, db, now });
     const board = new BoardService({
       columns: new BoardColumnRepository(db),
       tasks: new TaskRepository(db),
       messages: new TaskMessageRepository(db),
       sources: taskSources,
       secrets,
-      providers: { clickup: new ClickUpTaskProvider() },
+      providers: { clickup },
+      held,
       emit,
       fetchImpl,
       now,
@@ -167,7 +184,11 @@ class PersonalHubExtension {
       listTaskSources: () => board.listSources(),
       alert: this._overrides.alert || new DesktopAlert(),
     });
-    const connections = { monitor: this._monitor, accounts: new AccountCalendars({ monitor: this._monitor, calendar }), tabs };
+    const accountCalendars = new AccountCalendars({ monitor: this._monitor, calendar });
+    const trackerAccounts = new TrackerAccounts({ board, secrets, held, provider: clickup, db, emit, fetchImpl });
+    const setups = this._siteSetups(context, { trackerAccounts, tabs, accounts: accountCalendars, calendar });
+    this._setups = setups.registrar;
+    const connections = { monitor: this._monitor, accounts: accountCalendars, tabs, calendarSetups: setups.calendars };
     const inbound = new InboundToken(db);
     const contactRows = new ContactRepository(db);
     const affiliations = new AffiliationService({ repository: new AffiliationRepository(db), contacts: contactRows, emit, now });
@@ -197,10 +218,36 @@ class PersonalHubExtension {
     const profiler = new ContactProfiler({ contacts, inbox, snapshots, llm });
     const focus = new FocusService({ board, calendar, summarizer: this._summarizer, db, emit, now });
     const service = new HubService({
-      calendar, inbox, board, sync: this._scheduler, inbound, connections, contexts, summarizer: this._summarizer, focus, contacts, profiler, reader, opener, people, now,
+      calendar, inbox, board, trackerAccounts, sync: this._scheduler, inbound, connections, contexts, summarizer: this._summarizer, focus, contacts, profiler, reader, opener, people, now,
       openUrl: (url) => this._openUrl(context, url),
     });
     return { service, inbox, inbound, tabs, secrets };
+  }
+
+  _siteSetups(context, { trackerAccounts, tabs, accounts, calendar }) {
+    const settings = new HubSettingsOpener({ browser: context.browser || null });
+    const reader = new ClickUpTokenReader({ tabs, readClipboard: this._overrides.readClipboard || PersonalHubExtension._readClipboard });
+    const sessions = {
+      google: new SessionSiteSetup({ provider: 'google', tabs, monitor: this._monitor, settings }),
+      microsoft: new SessionSiteSetup({ provider: 'microsoft', tabs, monitor: this._monitor, settings }),
+    };
+    const calendars = {
+      google: new CalendarSiteSetup({ provider: 'google', session: sessions.google, tabs, monitor: this._monitor, accounts, calendar, settings }),
+      microsoft: new CalendarSiteSetup({ provider: 'microsoft', session: sessions.microsoft, tabs, monitor: this._monitor, accounts, calendar, settings }),
+    };
+    const registrar = new HubSiteSetups({
+      siteSetup: context.siteSetup || null,
+      setups: [
+        new ClickUpSiteSetup({ accounts: trackerAccounts, reader, tabs, settings }),
+        new ClickUpWorkspaceSetup({ accounts: trackerAccounts, tabs, settings }),
+        calendars.google, calendars.microsoft, sessions.google, sessions.microsoft,
+      ],
+    });
+    return { registrar, calendars };
+  }
+
+  static _readClipboard() {
+    return require('electron').clipboard.readText();
   }
 
   static _peopleParts({ db, contacts, contexts, affiliations, relationRows, calendar, emit, now }) {

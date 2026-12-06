@@ -1,7 +1,6 @@
 import ByteFormatter from '../format/ByteFormatter.js';
 import HtmlEscaper from '../format/HtmlEscaper.js';
 import Dom from '../dom/Dom.js';
-import QuantVariantPicker from './QuantVariantPicker.js';
 import ReadmeRenderer from './ReadmeRenderer.js';
 import SearchText from './SearchText.js';
 
@@ -15,21 +14,26 @@ export default class ModelSearchDetail {
     this._search = search;
   }
 
-  render(info, readme) {
+  render(info, readme, file = null) {
     const right = this._search.overlay.querySelector('.ms-right');
     const detail = Dom.el('div', 'ms-detail');
     detail.innerHTML = ModelSearchDetail._html(info);
     const variants = info.variants || [];
-    if (variants.length) this._fillQuantSelect(detail, info, variants);
+    const index = ModelSearchDetail._defaultIndex(info, variants, file);
+    if (variants.length) this._fillQuantSelect(detail, info, variants, index);
     else detail.querySelector('.ms-quant-pick').innerHTML = this._noVariantsHtml();
     detail.querySelector('.ms-card-md').innerHTML = ReadmeRenderer.render(readme);
     right.innerHTML = '';
     right.appendChild(detail);
-    if (variants.length) this.pickQuant(info, ModelSearchDetail._defaultIndex(info, variants));
+    if (variants.length) this.pickQuant(info, index);
   }
 
-  static _defaultIndex(info, variants) {
-    return info.extension ? 0 : QuantVariantPicker.defaultIndex(variants);
+  static _defaultIndex(info, variants, file = null) {
+    const name = file ? String(file).split('/').pop() : '';
+    const pasted = name ? variants.findIndex((v) => v.file === name || (v.parts || []).some((part) => part.file === name)) : -1;
+    if (pasted >= 0) return pasted;
+    if (info.extension) return 0;
+    return info.recommended && variants[info.recommended.index] ? info.recommended.index : 0;
   }
 
   pickQuant(info, index) {
@@ -59,7 +63,7 @@ export default class ModelSearchDetail {
     host.querySelector('.ms-dl-go').addEventListener('click', () => this._search.startDownload());
   }
 
-  _fillQuantSelect(detail, info, variants) {
+  _fillQuantSelect(detail, info, variants, index) {
     const select = detail.querySelector('.ms-quant-select');
     variants.forEach((v, i) => {
       const option = document.createElement('option');
@@ -67,7 +71,7 @@ export default class ModelSearchDetail {
       option.textContent = `${v.quant} · ${ByteFormatter.gb(v.approxBytes)}${ModelSearchDetail._variantNote(v)}`;
       select.appendChild(option);
     });
-    select.value = String(ModelSearchDetail._defaultIndex(info, variants));
+    select.value = String(index);
     select.addEventListener('change', () => this.pickQuant(info, Number(select.value)));
   }
 
@@ -106,7 +110,7 @@ export default class ModelSearchDetail {
     const facts = ModelSearchDetail._facts(info);
     return '<div class="ms-detail-head">'
       + '<div class="ms-detail-id">' + esc(info.repoId)
-      + ' <button class="ms-open-hf" data-href="https://huggingface.co/' + esc(info.repoId) + '" title="Open on Hugging Face">↗</button></div>'
+      + ' <button class="ms-open-hf" data-href="https://huggingface.co/' + esc(info.repoId) + '" data-in-tab title="Open its Hugging Face page in a tab">↗</button></div>'
       + (facts ? '<div class="ms-facts">' + facts + '</div>' : '')
       + '</div>'
       + '<div class="ms-quants"><div class="luma-section-label ms-quants-title">' + (info.extension ? 'Pack' : 'Quantization') + '</div>'

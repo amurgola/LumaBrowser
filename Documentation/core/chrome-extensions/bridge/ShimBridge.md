@@ -85,7 +85,11 @@ out. An extension that listens to nothing is never woken.
 | `windows.create / update / remove` | ChromeWindows |
 | `action.setBadgeText / setBadgeBackgroundColor` | ChromeActionBadges |
 
-Anything else rejects with `Unknown shim call`.
+Anything else fails with `Unknown shim call`. A failure (this, a duplicate menu id, an unknown item, a
+call from a page that is not an extension's) is answered as `{ __lumaShimError: message }` (`ERROR_KEY`)
+rather than thrown, so Electron does not log an extension's routine API misuse as an app error (Bitwarden
+creates its menu items twice: `duplicate id autofill_NOTICE`, 2026-12-06); the preload turns it back into a
+rejection.
 
 ## The sandbox is required
 

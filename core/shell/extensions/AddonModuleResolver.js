@@ -3,6 +3,8 @@ const NodeModule = require('module');
 
 class AddonModuleResolver {
   static NOT_FOUND = 'MODULE_NOT_FOUND';
+  static WORKER_ARG = '--luma-addon-resolver=';
+  static _installed = null;
 
   constructor({ addonsDir, bundledDir, moduleApi = NodeModule }) {
     this._addonsDir = path.resolve(addonsDir);
@@ -17,6 +19,7 @@ class AddonModuleResolver {
     const original = this._module._resolveFilename;
     const resolver = this;
     this._original = original;
+    AddonModuleResolver._installed = this;
     this._module._resolveFilename = function resolveFilename(request, parent, ...rest) {
       try {
         return original.call(this, request, parent, ...rest);
@@ -36,6 +39,14 @@ class AddonModuleResolver {
     if (!this._original) return;
     this._module._resolveFilename = this._original;
     this._original = null;
+    if (AddonModuleResolver._installed === this) AddonModuleResolver._installed = null;
+  }
+
+  static workerArgs() {
+    const installed = AddonModuleResolver._installed;
+    if (!installed) return [];
+    const spec = { module: __filename, addonsDir: installed._addonsDir, bundledDir: installed._bundledDir };
+    return [AddonModuleResolver.WORKER_ARG + JSON.stringify(spec)];
   }
 
   fallback(request, parent) {

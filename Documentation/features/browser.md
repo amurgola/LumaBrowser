@@ -95,6 +95,75 @@ General, "Listen when Luma Live opens" makes it wait for a click on the micropho
   See [People and contexts](people.md).
 - **To task:** turn anything asked of you into a board task in one click.
 
+### Site setup offers
+
+When you open a site an add-on can connect and it is not connected yet, a small
+island appears at the top of the page. With the Hub installed, a ClickUp, Gmail,
+Outlook mail or Teams tab shows "Enable sync to Hub", and a Google Calendar tab
+or an Outlook calendar page "Show calendar in Hub". A Hugging Face model page
+offers "Install <name>" from LLM Setup (see [Local models](local-models.md#finding-a-model)).
+
+- Click the island to read what it will do, step by step, before anything
+  happens. **Start** carries the steps out; **Not now** folds it again.
+- **ClickUp** is carried out by your default model, in the tab you are looking
+  at: it opens your ClickUp settings, creates an API token there named
+  "LumaBrowser Hub", saves it in the Hub, keeps the tab as a persisted tab and
+  opens Hub settings for you to pick the lists. ClickUp asks you to sign in
+  again before it creates a token; the setup waits for you there, then takes
+  the new token from ClickUp's "Copy to clipboard" button. The card
+  says that the token acts as you and that your other tokens keep working, and
+  it says so when your default model runs outside this computer, because what
+  the model reads on the page is sent to it. This offer only shows when a
+  default model is set up.
+- **A second ClickUp workspace** needs no new token: once the Hub has one, a
+  tab on a workspace it does not import from yet (the first number in the
+  address) shows "Add this workspace to Hub". Start opens Hub settings with
+  that workspace's lists to pick, with no model involved.
+- While a model works, the island shows what it is doing and has a Stop
+  button. When a step needs you (a sign-in, a code), or the model cannot find
+  its way, the island pulses and says "Your turn" with what to do on the page.
+  Press **I'm there, continue** once the page is where it should be, or
+  **Exit** to end the setup. Some setups also show a text box there: for
+  ClickUp you can create the token yourself and paste it in, and the Hub takes
+  it from the box without showing it to the model.
+- **Gmail and Microsoft 365** need no model: the tab becomes a
+  persisted tab, the Hub checks which account is signed in, and Hub settings
+  open at Connections for you to tick calendars.
+- **Google Calendar** needs no model either, and it ends with your calendar on
+  the agenda: the tab is kept signed in (unless a persisted Gmail tab of the
+  same session already does that), the Hub reads the account signed in in that
+  tab (the second account when the address says `/calendar/u/1/`), adds its
+  main calendar and reads its events at once, then opens Hub settings at that
+  account's calendars for you to tick any others. It is offered on every
+  Google Calendar tab whose account has no calendar on the agenda yet, also
+  when you already persisted Gmail. If the account cannot be read (signed out,
+  or the check takes too long), the island says so and nothing is added.
+- **Outlook calendar** (Microsoft 365) works the same way on Outlook on the
+  web's calendar (`outlook.office.com`, `outlook.office365.com`,
+  `outlook.cloud.microsoft`, `outlook.live.com`, at `/calendar/...`): the tab
+  is kept signed in (unless a persisted Outlook mail or Teams tab of the same
+  session already does that), the Hub reads the Microsoft 365 account through
+  the tab's own sign-in, adds its main calendar, reads its events, and opens
+  Hub settings at that account's calendars. Outlook mail pages keep "Enable
+  sync to Hub"; a tab only ever shows one of the two, decided by the page.
+- **From Hub settings:** under Calendars, "Set up from the calendar's site:
+  Google Calendar" brings your Google Calendar tab to the front, or opens one,
+  and "Microsoft 365" does the same with your Outlook calendar (an open
+  Outlook mail tab is left alone; a new tab opens
+  `outlook.office.com/calendar/`). Sign in there if asked; the offer appears
+  on the calendar and the same setup follows.
+- Dismiss the island with its close button. It stays away for that site in that
+  session, across restarts. To bring it back, right-click the tab and choose the
+  offer's name.
+- The island belongs to the main window, and hides while Settings or a dialog
+  covers the page.
+
+The Hub's offers arrived with Hub add-on version 1.2.0, the Google Calendar
+and Outlook calendar offers with 1.3.0; the island itself is
+part of the browser. Add-ons register their own offers with `context.siteSetup`; see
+[SiteSetupSurface](../core/shell/extensions/SiteSetupSurface.md) and
+[SiteSetupService](../core/site-setup/SiteSetupService.md).
+
 ## Extensions
 
 Everything above the core is an extension. Write your own with a `manifest.js`

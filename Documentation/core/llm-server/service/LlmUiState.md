@@ -16,6 +16,9 @@ The LLM tab's remembered UI state. Extends [KeyedSettings](KeyedSettings.md).
   (`local::<stem>` or `<providerId>::<modelId>`); falsy clears.
 - `setPendingSetupExpand(expand)` stores the hint, falsy clears it;
   `consumePendingSetupExpand()` returns it once, then null.
+- `setPendingSetupModel(path)` / `consumePendingSetupModel()`: the model Setup should open the Models directory on,
+  for a tab still loading when `showSetup` was sent. Held in memory only (the reload it must survive happens in the
+  same run); read once, then null.
 - `setChatIntent(intent)`, `takeChatIntent()` an in-memory `{ mode, data? }`
   or `{ compose: { conversationId?, prompt, attachments, autoSend } }` (see
   [ComposeIntent](../ui/js/chat/modes/ComposeIntent.md)), read once (null after).

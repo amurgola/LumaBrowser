@@ -13,6 +13,7 @@ const ModelDownloadRequest = require('./ModelDownloadRequest');
 const ModelTransfer = require('./ModelTransfer');
 const ShardedProgress = require('./ShardedProgress');
 const ModelCardSettingsApplier = require('../service/ModelCardSettingsApplier');
+const ModelName = require('../models/ModelName');
 
 class ModelFileDownloader {
   static URL_REQUIRED = 'A model URL and filename are required.';
@@ -23,6 +24,7 @@ class ModelFileDownloader {
     pin = (repoId, opts) => HfPinnedRepo.pin(repoId, opts),
     freeSpace = undefined,
     cardSettings = null,
+    onActiveChange = () => {},
   }) {
     this._cardSettings = cardSettings || new ModelCardSettingsApplier({ modelSettings: () => (llmServerService && llmServerService.modelSettings) || null });
     this._svc = llmServerService;
@@ -32,31 +34,44 @@ class ModelFileDownloader {
     this._download = download;
     this._pin = pin;
     this._freeSpace = freeSpace;
+    this._onActiveChange = onActiveChange;
+    this._active = null;
   }
 
-  async download(args, send) {
+  get active() {
+    return this._active;
+  }
+
+  async download(args, send, { signal = null } = {}) {
     try {
       const modelsDir = this._svc.getModelsDirConfig().effectivePath;
       if (args && args.mlx && args.repoId) return await this._mlxInstall.install(args.repoId, modelsDir, send);
-      return await this._downloadGguf(ModelDownloadRequest.from(args), modelsDir, send);
+      return await this._downloadGguf(ModelDownloadRequest.from(args), modelsDir, send, signal);
     } catch (err) {
       send('error', { message: err.message });
       return { success: false, error: err.message };
     }
   }
 
-  async _downloadGguf(request, modelsDir, send) {
+  async _downloadGguf(request, modelsDir, send, signal) {
     if (!request.url || !request.file) return { success: false, error: ModelFileDownloader.URL_REQUIRED };
     if (this._slot.busy) return { success: false, error: LlmDownloadSlot.BUSY };
     this._slot.hold({ cancel: () => {} });
+    this._setActive(request);
     try {
-      return await this._transfer(request, modelsDir, send);
+      return await this._transfer(request, modelsDir, send, signal);
     } finally {
       this._slot.release();
+      this._setActive(null);
     }
   }
 
-  async _transfer(request, modelsDir, send) {
+  _setActive(request) {
+    this._active = request;
+    try { this._onActiveChange(); } catch (_) {}
+  }
+
+  async _transfer(request, modelsDir, send, signal) {
     const pin = await this._pinHub(request.url);
     const parts = ModelFileDownloader._pinnedParts(request, pin);
     const companions = await this._companions.resolve(request.url, request.file, pin.pinned ? { revision: pin.pinned.sha } : {});
@@ -64,6 +79,7 @@ class ModelFileDownloader {
     const destPath = SafeRepoPath.join(baseDir, request.file);
     const transfer = new ModelTransfer({ send, download: this._download });
     this._slot.hold(transfer.handle);
+    ModelFileDownloader._cancelOn(signal, transfer);
     send('start', { file: request.file, destPath, parts: parts.length, revision: pin.revision });
     await this._guardFreeSpace(baseDir, parts, companions.downloads, request.totalBytes);
     const stopped = await this._fetchWeights(transfer, parts, baseDir, request.totalBytes, send)
@@ -77,8 +93,21 @@ class ModelFileDownloader {
       drafter: companions.drafter ? companions.drafter.file : null,
     };
     send('done', result);
+    this._rememberHubRepo(request.url, destPath);
     this._applyCardSettings(request.url, destPath, send);
     return { success: true, ...result };
+  }
+
+  static _cancelOn(signal, transfer) {
+    if (!signal) return;
+    if (signal.aborted) transfer.cancel();
+    else signal.addEventListener('abort', () => transfer.cancel(), { once: true });
+  }
+
+  _rememberHubRepo(url, destPath) {
+    const hubFile = HfModelInput.hubFileFromUrl(url);
+    if (!hubFile || !this._svc || typeof this._svc.setModelHubRepo !== 'function') return;
+    try { this._svc.setModelHubRepo(ModelName.key(destPath), hubFile.repoId); } catch (_) {}
   }
 
   _applyCardSettings(url, destPath, send) {
@@ -153,9 +182,14 @@ class ModelFileDownloader {
     return null;
   }
 
-  static _baseDir(modelsDir, companions) {
+  static destinationDir(modelsDir, companions) {
     if (companions.downloads.length === 0) return modelsDir;
-    const dir = path.join(modelsDir, HfModelInput.repoDirName(companions.repoId));
+    return path.join(modelsDir, HfModelInput.repoDirName(companions.repoId));
+  }
+
+  static _baseDir(modelsDir, companions) {
+    const dir = ModelFileDownloader.destinationDir(modelsDir, companions);
+    if (dir === modelsDir) return dir;
     try { fs.mkdirSync(dir, { recursive: true }); } catch (_) {}
     return dir;
   }

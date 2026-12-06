@@ -26,6 +26,10 @@ const ActivityLogService = require('../../core/activity-log/ActivityLogService')
 const PromptApiService = require('../../core/prompt-api/PromptApiService');
 const PromptApiAccess = require('../../core/prompt-api/PromptApiAccess');
 const ExtensionGlobals = require('../../core/shell/extensions/ExtensionGlobals');
+const ChatModeRegistry = require('../../core/llm-server/chat/ChatModeRegistry');
+const SiteSetupService = require('../../core/site-setup/SiteSetupService');
+const SiteSetupDismissals = require('../../core/site-setup/SiteSetupDismissals');
+const SiteSetupModel = require('../../core/site-setup/SiteSetupModel');
 
 class FoundationServices {
   static ACTIVITY_LOG_FILE = 'activity-log.db';
@@ -49,6 +53,7 @@ class FoundationServices {
     this._buildNetworkWatching();
     this._buildIdentityAndTelemetry();
     this._buildBrowserAddOns();
+    this._buildSiteSetup();
     this._s.apiAccessNarrowed = OpenAccessMigration.run(this._db, this._ctx.env);
     this._s.apiSecurity = new ApiSecurity(this._db);
     this._buildActivityLog();
@@ -88,6 +93,17 @@ class FoundationServices {
     this._s.chromeExtensionService = new ChromeExtensionService(this._db, this._ctx.dataDir, { bridge: new ShimBridge() });
     this._s.adblockerService = new AdblockerService(this._db, this._ctx.dataDir);
     this._s.promptApiService = new PromptApiService({ db: this._db, getRouter: () => ExtensionGlobals.chatRouter(), access: new PromptApiAccess() });
+  }
+
+  _buildSiteSetup() {
+    const getRouter = () => ExtensionGlobals.chatRouter();
+    this._s.siteSetupService = new SiteSetupService({
+      dismissals: new SiteSetupDismissals(this._db),
+      model: new SiteSetupModel({ getRouter }),
+      getRouter,
+      getTabViewManager: () => this._ctx.tabViewManager,
+      modeRegistry: ChatModeRegistry.shared,
+    });
   }
 
   _wireVault() {

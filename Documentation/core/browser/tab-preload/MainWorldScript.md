@@ -24,6 +24,13 @@ Builds the page script the tab preload runs in the page's MAIN world: the window
   goes to the native one (which reaches PermissionManager's prompt) and also
   calls the legacy callback. `navigator.permissions.query({ name:
   'notifications' })` reports `'prompt'` in the same `'default'` case.
+- App badge: `Navigator.prototype.setAppBadge` and `clearAppBadge` (when the
+  page has them) become calls that resolve and do nothing. Electron passes a
+  page's badge straight to the app's taskbar icon, so Proton Mail's unread
+  count showed there as a number ("76", 2026-12-04) with nothing saying which
+  tab set it and no way to clear it. `disableBlinkFeatures: 'Badging'` was
+  tried first and does not remove the API in Electron 45. A service worker
+  calling `navigator.setAppBadge` itself is not covered.
 - `MainWorldScript.NOTIFY_KEY` = `'__lumaNotificationIntercept'`, the message marker.
 
 ## Why the main world

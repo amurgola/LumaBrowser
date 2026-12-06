@@ -3,7 +3,7 @@
 `extensions/basalt-runtime/manifest.js`, `extensions/basalt-runtime/main.js`
 
 The Basalt runtime add-on: the Basalt engine as an optional LLM runtime, in
-two builds the user chooses between, plus its five `.basalt` model packs as
+two builds the user chooses between, plus its six `.basalt` model packs as
 one-click add-on models. Basalt is a C++/CUDA engine with its own Python
 server (OpenAI, Anthropic and Responses APIs). Upstream's build needs an
 NVIDIA Blackwell card (compute capability 12.0); the LumaByte build also runs

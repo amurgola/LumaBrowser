@@ -12,7 +12,8 @@ APIs itself; in a page window it runs in the isolated preload world. It
 exposes one object to the extension's world with
 `contextBridge.exposeInMainWorld('lumaShim', ...)`:
 
-- `call(ns, op, args)`: `ipcRenderer.invoke('luma-shim:call', { ns, op, args })`.
+- `call(ns, op, args)`: `ipcRenderer.invoke('luma-shim:call', { ns, op, args })`; an answer of
+  `{ __lumaShimError: message }` ([ShimBridge](../bridge/ShimBridge.md)'s failed call) rejects with that message.
 - `onEvent(fn)`: `fn(message)` for every `luma-shim:event` from main
   (`{ ns, name, args }`); a throwing listener is logged and the rest still run.
 

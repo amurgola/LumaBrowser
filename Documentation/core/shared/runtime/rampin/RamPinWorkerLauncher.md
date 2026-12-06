@@ -7,7 +7,8 @@ Starts the [RamPinWorker](RamPinWorker.md) process for
 
 ## Methods
 
-- `RamPinWorkerLauncher.fork(workerPath, serviceName)` returns the worker.
+- `RamPinWorkerLauncher.fork(workerPath, serviceName, args = [])` returns the worker;
+  `args` reach the worker's `process.argv`.
   Inside the Electron main process it is an Electron `utilityProcess` (piped
   stdio, the parent's environment). Anywhere else (jest under
   electron-as-node, e2e harnesses that build services directly) it is a

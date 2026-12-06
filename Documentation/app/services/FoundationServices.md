@@ -39,3 +39,11 @@ the vault audit into the activity log as caller `core.vault` (only when the serv
 It also installs the key placeholder resolver (`VaultPlaceholders.install` -> `vault.agent.resolveKeys`).
 
 `newTabPage` ([NewTabPage](../../core/browser/newtab/NewTabPage.md)) over the db, history and favicon cache.
+
+## Site setup
+
+`_buildSiteSetup()` adds `siteSetupService` ([SiteSetupService](../../core/site-setup/SiteSetupService.md)) with a
+[SiteSetupDismissals](../../core/site-setup/SiteSetupDismissals.md) over the db and a
+[SiteSetupModel](../../core/site-setup/SiteSetupModel.md). The chat router is read through
+`ExtensionGlobals.chatRouter()` when it is needed (it does not exist yet at this point), and the service registers
+the hidden `site-setup` chat mode in `ChatModeRegistry.shared`.

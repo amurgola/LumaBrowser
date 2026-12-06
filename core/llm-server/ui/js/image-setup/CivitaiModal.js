@@ -33,6 +33,7 @@ export default class CivitaiModal extends ImageModal {
     this._onClose = null;
     this._libraryVersions = new Set();
     this._addedLoras = [];
+    this._installing = false;
   }
 
   open(opts = {}) {
@@ -265,7 +266,7 @@ export default class CivitaiModal extends ImageModal {
 
   _onClick(e) {
     const link = e.target.closest && e.target.closest('[data-href]');
-    if (link) { e.preventDefault(); this._panel.openExternal(link.dataset.href); return; }
+    if (link) { e.preventDefault(); this._panel.openInTab(link.dataset.href); return; }
     const btn = e.target.closest && e.target.closest('button[data-act="install"]');
     if (btn) {
       const args = { modelId: Number(btn.dataset.model), versionId: Number(btn.dataset.version), fileId: btn.dataset.file ? Number(btn.dataset.file) : undefined };
@@ -281,14 +282,26 @@ export default class CivitaiModal extends ImageModal {
     if (this._panel.store.activeDl) { this.setError('Another download is still running.'); return; }
     if (button) { button.disabled = true; button.textContent = 'Starting…'; }
     this._panel.store.downloadError = null;
+    this._installing = true;
+    let r;
     try {
-      const r = await this._panel.api().importModelFromCivitai(args);
-      if (r && r.success === false && !r.canceled) { this.setError(r.error || 'Install failed.'); if (button) ImageModal.resetButton(button, 'Install'); return; }
-      this.close();
+      r = await this._panel.api().importModelFromCivitai(args);
     } catch (err) {
-      this.setError(err.message || 'Install request failed.');
-      if (button) ImageModal.resetButton(button, 'Install');
+      r = { success: false, error: err.message || 'Install request failed.' };
     }
+    this._installing = false;
+    if (r && r.success && r.id) {
+      this.close();
+      await this._panel.focusModel(r.id, 'tune');
+      return;
+    }
+    if (r && r.canceled) { this.close(); return; }
+    this.setError((r && r.error) || 'Install failed.');
+    if (button) ImageModal.resetButton(button, 'Install');
+  }
+
+  onModelEvent(evt) {
+    if (this._installing && evt && evt.type === 'start' && this.isOpen()) this.close();
   }
 
   async installLora(args, button) {

@@ -12,6 +12,8 @@ export default class CalendarSourcesSection extends HubSection {
     { value: 'google', label: 'Google Calendar (OAuth app)' },
     { value: 'microsoft', label: 'Microsoft 365 (OAuth app)' },
   ];
+  static SITE_SETUPS = [{ value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft 365' }];
+  static SITE_SETUP_NOTE = (label) => `${label} is in front. Sign in there if it asks, then press "Show calendar in Hub" at the top of the page.`;
   static NO_SIGN_IN_KINDS = ['ics', 'google-session', 'microsoft-session'];
   static DEFAULT_INTERVAL_MS = 900000;
   static DEFAULT_COLOR = '#2563eb';
@@ -30,6 +32,10 @@ export default class CalendarSourcesSection extends HubSection {
     return `
     <h4 class="luma-section-label">Calendars <span class="luma-badge muted" id="ext-hub-calCount">0</span></h4>
     <div class="luma-field-help">Every calendar here is synced into one agenda. Calendars of a signed-in Google or Microsoft tab are ticked under Connections; add the rest (a Proton share link, a published Outlook feed, an OAuth app) by hand.</div>
+    <div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">
+      <span class="luma-field-help" style="margin-top:0;">Set up from the calendar's site:</span>
+      ${CalendarSourcesSection.SITE_SETUPS.map((s) => `<button class="luma-btn luma-btn--sm" data-site-setup="${s.value}">${esc(s.label)}</button>`).join('')}
+    </div>
     <div class="luma-list ext-mt-8" id="ext-hub-calList"></div>
     <details class="ext-details ext-mt-12" id="ext-hub-calAdd">
       <summary>Add a calendar by hand</summary>
@@ -97,6 +103,7 @@ export default class CalendarSourcesSection extends HubSection {
     this.$('calKind').addEventListener('change', () => this._showKindFields());
     this.$('calAddBtn').addEventListener('click', () => this._add());
     this.$('calList').addEventListener('click', (e) => this._onRowAction(e));
+    for (const btn of this.$$('[data-site-setup]')) btn.addEventListener('click', () => this._openSiteSetup(btn.dataset.siteSetup));
     this._showKindFields();
   }
 
@@ -165,6 +172,14 @@ export default class CalendarSourcesSection extends HubSection {
       if (ok) await this.act(() => this.call('removeCalendarSource', id), 'Calendar removed.');
     }
     return undefined;
+  }
+
+  _openSiteSetup(provider) {
+    const site = CalendarSourcesSection.SITE_SETUPS.find((s) => s.value === provider);
+    return this.act(async () => {
+      await this.call('openCalendarSetup', provider);
+      if (typeof window.closeSettings === 'function') window.closeSettings();
+    }, CalendarSourcesSection.SITE_SETUP_NOTE(site ? site.label : provider));
   }
 
   async _connect(id) {

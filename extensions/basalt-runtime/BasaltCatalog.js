@@ -67,8 +67,9 @@ class BasaltCatalog {
         + 'for all three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
         + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer. Loads the same .basalt '
         + 'model packs. On Linux arm64 it runs on the integrated Blackwell GPU of an RTX Spark N1X (compute '
-        + 'capability 12.1), the dense Qwen3.8 27B pack only and without the sleep: about 2,900 tokens a second '
-        + 'of prompt reading and 28 to 44 of drafted decode, measured on one N1X laptop with an earlier build.',
+        + 'capability 12.1), the Qwen3.8 27B and Qwen4 35B A3B packs and without the sleep. Measured on one N1X '
+        + 'laptop: Qwen3.8 27B reads prompts at about 3,000 tokens a second and decodes at 46 to 72; Qwen4 35B '
+        + 'A3B reads prompts at about 3,800 and decodes at 93 to 136.',
       requirementNote:
         'An NVIDIA RTX 50, RTX 40 or RTX 30 series card, a driver of the R580 branch or newer, and Python 3.12 '
         + 'to 3.14 for the install. Linux arm64: an RTX Spark N1X and a CUDA 13 toolkit.',

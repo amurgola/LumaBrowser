@@ -16,7 +16,9 @@ app stays a native Wayland client.
   (`deps.bridge`); the hotkeys feature starts and stops it.
 - `new X11Bridge({ fork?, env?, log?, setTimeout?, clearTimeout? })`: `fork`
   defaults to the RAM pin launcher (an Electron utilityProcess in the app, a
-  child_process fork under tests).
+  child_process fork under tests). The default passes
+  [AddonModuleResolver](../../../../core/shell/extensions/AddonModuleResolver.md)`.workerArgs()`,
+  so the worker of an add-on installed in the user extensions dir can reach core and koffi.
 - `start()` / `stop()`; `running` (worker up and ready); `reason` (why not,
   or null); `onStateChange(callback)` -> remove() (ready, exit, gave up; any
   number of listeners: the hotkeys feature and the extension's

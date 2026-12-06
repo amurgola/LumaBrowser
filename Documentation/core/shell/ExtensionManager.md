@@ -47,7 +47,7 @@ the legacy public API.
 `core:database` tables declared, or null), `sharedServices`, `ipc`, `logger`,
 `extensions` (APIs of declared, active extension deps) plus a `context['<dep>']`
 shortcut for each, `events`, `expose`, and the surfaces `chat`, `setupTab`,
-`imageCatalog`, `imageTraining`, `llmCatalog`, `voice`, `code`. See
+`imageCatalog`, `imageTraining`, `llmCatalog`, `voice`, `code`, `siteSetup`. See
 [ExtensionContextFactory](extensions/ExtensionContextFactory.md).
 
 ## Parts
@@ -64,7 +64,8 @@ shortcut for each, `events`, `expose`, and the surfaces `chat`, `setupTab`,
   [ContextSurface](extensions/ContextSurface.md) and its surfaces [ChatSurface](extensions/ChatSurface.md),
   [SetupTabSurface](extensions/SetupTabSurface.md), [ImageCatalogSurface](extensions/ImageCatalogSurface.md),
   [LlmCatalogSurface](extensions/LlmCatalogSurface.md), [VoiceSurface](extensions/VoiceSurface.md),
-  [CodeSurface](extensions/CodeSurface.md); chat helpers [ChatImageGenerator](extensions/ChatImageGenerator.md),
+  [CodeSurface](extensions/CodeSurface.md), [SiteSetupSurface](extensions/SiteSetupSurface.md) (`context.siteSetup`,
+  whose `refresh()` reaches `coreServices.siteSetup`); chat helpers [ChatImageGenerator](extensions/ChatImageGenerator.md),
   [ImageGenerationRun](extensions/ImageGenerationRun.md), [ImageVramMediator](extensions/ImageVramMediator.md),
   [ImageSlotWarmer](extensions/ImageSlotWarmer.md), [VisionAvailability](extensions/VisionAvailability.md),
   [ExtensionGlobals](extensions/ExtensionGlobals.md), [ExtensionUrls](extensions/ExtensionUrls.md),

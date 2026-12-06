@@ -21,7 +21,11 @@ belongs to one conversation), and follows deep links and switch requests.
 
 Boot: `api.getUiMode()` (fallback setup) without persisting; then a
 `#setup[/<view>]` hash opens that page, `#chat` opens Chat; on Setup, a pending
-`consumePendingSetupExpand() === 'plan'` opens the plan explainer.
+`consumePendingSetupExpand() === 'plan'` opens the plan explainer, and a pending
+`consumePendingSetupModel()` path is sent as a [ShowModelEvent](../models/ShowModelEvent.md).
+
+Host `showSetup` payload: `page` opens that page, `expand: 'plan'` the explainer, and `model` (a weights file, sent
+after a Hugging Face page install) a ShowModelEvent; having heard it live, the tab also clears main's pending copy.
 
 ## Collaborators
 

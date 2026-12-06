@@ -81,13 +81,36 @@ class SessionTabs {
   }
 
   async openPersisted(url, now = Date.now()) {
-    if (!this._browser || typeof this._browser.createTab !== 'function') return { success: false, error: 'The browser is not available.' };
     const partition = `${SessionTabs.PARTITION_PREFIX}${now.toString(36)}`;
-    const created = await this._browser.createTab(String(url), { kind: 'user', partition });
-    const tab = created && (created.tab || created);
+    const opened = await this.open(url, { partition });
+    if (!opened.success) return opened;
     const tabs = this._tabs();
-    if (tab && tab.id != null && tabs) tabs.setTabPersistence(tab.id, true);
-    return { success: true, tabId: tab ? tab.id : null, partition };
+    if (opened.tabId != null && tabs) tabs.setTabPersistence(opened.tabId, true);
+    return { ...opened, partition };
+  }
+
+  async open(url, options = {}) {
+    if (!this._browser || typeof this._browser.createTab !== 'function') return { success: false, error: 'The browser is not available.' };
+    const created = await this._browser.createTab(String(url), { kind: 'user', ...options });
+    const tab = created && (created.tab || created);
+    return { success: true, tabId: tab && tab.id != null ? tab.id : null };
+  }
+
+  findOpen(hosts, accepts = () => true) {
+    const tabs = this._tabs();
+    if (!tabs || typeof tabs.getAllTabs !== 'function') return null;
+    let list;
+    try { list = tabs.getAllTabs({ includeSilent: true }) || []; } catch (_) { return null; }
+    const matching = list.filter((tab) => SessionTabs._onHosts(tab.url, hosts) && accepts(tab.url) && !SessionTabs._isPrivate(tabs.getEntry(tab.id)));
+    matching.sort((a, b) => SessionTabs._lastUsed(b) - SessionTabs._lastUsed(a));
+    return matching.length ? matching[0].id : null;
+  }
+
+  persist(tabId) {
+    const tabs = this._tabs();
+    if (!tabs || typeof tabs.setTabPersistence !== 'function') return false;
+    const result = tabs.setTabPersistence(tabId, true);
+    return !(result && result.success === false);
   }
 
   flagSignedOut(tabId, reason) {
@@ -109,6 +132,20 @@ class SessionTabs {
 
   static hostOf(url) {
     try { return new URL(String(url || '')).hostname.toLowerCase(); } catch (_) { return ''; }
+  }
+
+  static _onHosts(url, hosts) {
+    const host = SessionTabs.hostOf(url);
+    return !!host && hosts.some((name) => host === name || host.endsWith(`.${name}`));
+  }
+
+  static _isPrivate(entry) {
+    return !!entry && typeof entry.isPrivate === 'function' && entry.isPrivate();
+  }
+
+  static _lastUsed(tab) {
+    const when = tab.lastActivatedAt || tab.createdAt;
+    return typeof when === 'number' ? when : (Date.parse(when || '') || 0);
   }
 
   static _navigation(args) {

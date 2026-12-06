@@ -4,12 +4,15 @@ class ChordHint {
   static VK_NAMES = { 0x10: 'Shift', 0x11: 'Ctrl', 0x12: 'Alt', 0x5b: 'Super', 0x5c: 'Super' };
   static ORDER = ['Ctrl', 'Super', 'Alt', 'Shift'];
 
-  constructor({ held, groups, onShow, onHide, onPoll = null, now = Date.now, setInterval: si = setInterval, clearInterval: ci = clearInterval }) {
+  constructor({ held, groups, onShow, onHide, onPoll = null, onArm = null, onDisarm = null, now = Date.now, setInterval: si = setInterval, clearInterval: ci = clearInterval }) {
     this._held = held;
     this._groups = groups;
     this._onShow = onShow;
     this._onHide = onHide;
     this._onPoll = onPoll;
+    this._onArm = onArm;
+    this._onDisarm = onDisarm;
+    this._armed = false;
     this._now = now;
     this._si = si;
     this._ci = ci;
@@ -37,8 +40,7 @@ class ChordHint {
   stop() {
     if (this._timer) this._ci(this._timer);
     this._timer = null;
-    this._hide();
-    this._combo = '';
+    this._reset();
     this._suppressed = false;
   }
 
@@ -60,6 +62,7 @@ class ChordHint {
       this._reset();
       this._combo = combo;
       this._since = this._now();
+      if (!this._suppressed) this._arm(combo);
     }
     if (this._shown) {
       if (this._onPoll) { try { this._onPoll(); } catch (_) {} }
@@ -74,8 +77,22 @@ class ChordHint {
 
   _reset() {
     this._hide();
+    this._disarm();
     this._combo = '';
     this._since = 0;
+  }
+
+  _arm(combo) {
+    const entries = (this._groups() || {})[combo];
+    if (!entries || !entries.length || !this._onArm) return;
+    this._armed = true;
+    try { this._onArm(combo); } catch (_) {}
+  }
+
+  _disarm() {
+    if (!this._armed) return;
+    this._armed = false;
+    if (this._onDisarm) { try { this._onDisarm(); } catch (_) {} }
   }
 
   _hide() {

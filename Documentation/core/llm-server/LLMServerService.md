@@ -92,7 +92,7 @@ Queue, provider entry, API key:
 
 UI state ([LlmUiState](service/LlmUiState.md)): `getUiMode`, `setUiMode`,
 `getSidebarCollapsed`, `setSidebarCollapsed`, `getLastModelRef`, `setLastModelRef`,
-`setChatIntent`, `takeChatIntent`, `consumePendingSetupExpand`.
+`setChatIntent`, `takeChatIntent`, `consumePendingSetupExpand`, `consumePendingSetupModel`.
 
 Settings ([LlmServerSettings](service/LlmServerSettings.md)): `isEnabled`,
 `getOpenTabOnLoad`, `setOpenTabOnLoad(v)` -> `{ success: true, openTabOnLoad }`,
@@ -158,9 +158,16 @@ Pinned tab ([PinnedLlmTab](service/PinnedLlmTab.md)):
   `removePinnedTab()`, `notifyGatewayReady()`.
 - `openChat()` sends `core.llmServer.showChat`; `openConversation(id)` then sends
   `core.llmServer.openConversation` with the id. Both false without a tab.
-- `openSetup({ expand?, page? })` persists setup mode and the expand hint (cleared
-  without one), turns the feature on if off, and sends `core.llmServer.showSetup`
-  with `{ expand?, page? }` or null.
+- `openSetup({ expand?, page?, model? })` persists setup mode and the expand hint (cleared
+  without one), keeps `model` in memory as the model to show (read once by a tab that is still loading, which
+  misses the live message), turns the feature on if off, and sends `core.llmServer.showSetup`
+  with `{ expand?, page?, model? }` or null.
+- `showModel(modelPath)` opens Setup on the Models directory at that model (`openSetup({ page: 'settings', model })`);
+  the Hugging Face page offer calls it after an install. Nothing is loaded.
+- `sendModelEvent(type, payload)` sends `core.llmServer.modelEvent` to the LLM tab if it exists (never creates
+  one), so a download started outside the tab still refreshes its library.
+- `getModelHubRepos()`, `setModelHubRepo(key, repoId)`: which Hugging Face repo each model came from
+  ([ModelHubRepos](service/ModelHubRepos.md)).
 - `revealSetting(target)` (the search palette): a Tune target
   `{ surface: 'tune', field }` opens the chat and sends `core.llmServer.palette`
   `{ type: 'reveal', target: { tune } }`; a Setup target

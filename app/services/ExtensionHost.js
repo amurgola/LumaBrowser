@@ -39,6 +39,7 @@ class ExtensionHost {
       ttsServer: s.ttsServerService,
       sttServer: s.whisperServerService,
       apiSecurity: s.apiSecurity,
+      siteSetup: s.siteSetupService,
       get dashboard() { return s.dashboardService || null; },
     };
   }

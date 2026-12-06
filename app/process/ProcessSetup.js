@@ -11,6 +11,7 @@ const NewTabPage = require('../../core/browser/newtab/NewTabPage');
 class ProcessSetup {
   static SWITCHES = [['enable-features', 'UseSkiaRenderer,SpareRendererForSitePerProcess'], ['force-color-profile', 'srgb'], ['disable-features', 'CalculateNativeWinOcclusion']];
   static LINUX_SWITCHES = [['enable-transparent-visuals']];
+  static ALREADY_RUNNING = 'LumaBrowser is already running, so this launch was handed to its open window and ends here. To start another build, quit the running one first.';
 
   constructor(ctx, { crashTracer = CrashTracer, debugLog = DebugLog, createStallGuard = ProcessSetup._createStallGuard, log = console } = {}) {
     this._ctx = ctx;
@@ -44,6 +45,7 @@ class ProcessSetup {
   _takeInstanceLock() {
     const app = this._ctx.app;
     if (!app.requestSingleInstanceLock()) {
+      this._log.log(ProcessSetup.ALREADY_RUNNING);
       app.exit(0);
       return false;
     }

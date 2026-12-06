@@ -29,6 +29,7 @@ import PopupBlockedBadge from '../nav/PopupBlockedBadge.js';
 import SiteInfoMenu from '../nav/SiteInfoMenu.js';
 import FullscreenMode from '../window/FullscreenMode.js';
 import VaultSavePrompt from '../vault/VaultSavePrompt.js';
+import SiteSetupIsland from '../site-setup/SiteSetupIsland.js';
 import VaultFieldMenu from '../vault/VaultFieldMenu.js';
 import VaultKeyBadge from '../vault/VaultKeyBadge.js';
 import PasswordsPanel from '../settings/passwords/PasswordsPanel.js';
@@ -141,6 +142,7 @@ export default class ShellApp {
     const openPasswords = () => this.settings.open('passwords');
     this.vaultKey = new VaultKeyBadge({ store, popupMenu, openPasswords });
     this.vaultPrompt = new VaultSavePrompt({ store, addressBar: this.addressBar, onAnswered: () => this.vaultKey.update(store.active()) });
+    this.siteSetup = new SiteSetupIsland({ store, bounds: this.bounds, contributors: this.contributors });
     this.vaultFields = new VaultFieldMenu({ store, popupMenu, host, bounds: this.bounds, openPasswords });
     this.downloads = new Downloads({ host, log: this.log });
   }
@@ -237,7 +239,7 @@ export default class ShellApp {
   _tabEvents() {
     return new TabEventSync({
       store: this.store, strip: this.strip, addressBar: this.addressBar, nav: this.nav, chromeKind: this.chromeKind,
-      star: this.star, popupBadge: this.popupBadge, vaultKey: this.vaultKey, vaultPrompt: this.vaultPrompt, favicons: this.favicons, closedTabs: this.closedTabs, persistedMenu: this.persistedMenu,
+      star: this.star, popupBadge: this.popupBadge, vaultKey: this.vaultKey, vaultPrompt: this.vaultPrompt, siteSetup: this.siteSetup, favicons: this.favicons, closedTabs: this.closedTabs, persistedMenu: this.persistedMenu,
       prompts: this.prompts, autocomplete: this.autocomplete, findBar: this.findBar, editBar: this.editBar,
       host: this.host, bounds: this.bounds, browserRenderer: this.browserRenderer, siteInfo: this.siteInfo,
     });
@@ -314,7 +316,7 @@ export default class ShellApp {
 
   _installOverlay() {
     const router = new OverlayActionRouter({
-      host: this.host, popupMenu: this.popupMenu, prompts: this.prompts, vaultPrompt: this.vaultPrompt, log: this.log,
+      host: this.host, popupMenu: this.popupMenu, prompts: this.prompts, vaultPrompt: this.vaultPrompt, siteSetup: this.siteSetup, log: this.log,
       autocomplete: this.autocomplete, folderMenu: this.folderMenu, downloads: this.downloads,
     });
     this.popupMenu.bindChooser((payload) => router.handleAction(payload));
@@ -330,6 +332,8 @@ export default class ShellApp {
 
   _followMainEvents() {
     this.prompts.install();
+    this.siteSetup.install();
+    this.bounds.onChange(() => { if (this.siteSetup.size) this.siteSetup.render(); });
     if (window.modelStatusAPI && window.modelStatusAPI.onStatus) {
       window.modelStatusAPI.onStatus((p) => { if (p && p.message) this.log.add(p.message, p.type || 'info', { key: p.key }); });
     }

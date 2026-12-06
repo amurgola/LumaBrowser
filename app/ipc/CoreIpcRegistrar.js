@@ -12,6 +12,7 @@ const DashboardIpcHandlers = require('../../core/dashboard/DashboardIpcHandlers'
 const RagIpcHandlers = require('../../core/rag/RagIpcHandlers');
 const BrowserDataIpcHandlers = require('../../core/browser-data/BrowserDataIpcHandlers');
 const VaultIpcHandlers = require('../../core/vault/VaultIpcHandlers');
+const SiteSetupIpcHandlers = require('../../core/site-setup/SiteSetupIpcHandlers');
 const DefaultBrowserIpcHandlers = require('../../core/shell/default-browser/DefaultBrowserIpcHandlers');
 const NewTabIpcHandlers = require('../../core/browser/newtab/NewTabIpcHandlers');
 const DownloadsIpcHandlers = require('../../core/browser/downloads/DownloadsIpcHandlers');
@@ -112,6 +113,7 @@ class CoreIpcRegistrar {
       liveApi: s.liveApi,
       docsKnowledgeBase: s.docsKnowledgeBase,
       getExtensionManager: () => s.extensionManager,
+      siteSetupService: s.siteSetupService,
     });
     s.conversationDeletion = conversationDeletion;
     return router;
@@ -132,6 +134,7 @@ class CoreIpcRegistrar {
     new RagIpcHandlers(s.ragService, { getMainWindow }).register();
     new BrowserDataIpcHandlers({ historyService: s.historyService, bookmarkService: s.bookmarkService, db: s.db, getMainWindow, faviconCache: s.faviconCache }).register();
     new VaultIpcHandlers({ vault: s.vaultService, getTabViewManager: () => this._ctx.tabViewManager }).register();
+    new SiteSetupIpcHandlers({ service: s.siteSetupService, getTabViewManager: () => this._ctx.tabViewManager }).register();
     new DefaultBrowserIpcHandlers({ getTabViewManager: () => this._ctx.tabViewManager }).register();
     new NewTabIpcHandlers({ page: s.newTabPage, getTabViewManager: () => this._ctx.tabViewManager }).register();
     const downloadsViewers = new DownloadsPageViewers({ getTabViewManager: () => this._ctx.tabViewManager });
@@ -149,7 +152,7 @@ class CoreIpcRegistrar {
   _registerMediaServers() {
     const s = this._s;
     const notify = (message, type) => this._ctx.notifyModelStatus(message, type);
-    const image = AppGlobals.publish('__lumaImageRouter', ImageIpcHandlers.register(s.imageServerService, { notify, llmService: s.llmService }).router);
+    const image = AppGlobals.publish('__lumaImageRouter', ImageIpcHandlers.register(s.imageServerService, { notify, llmService: s.llmService, llmServerService: s.llmServerService }).router);
     const video = AppGlobals.publish('__lumaVideoRouter', VideoIpcHandlers.register(s.imageServerService, { notify }).router);
     const music = AppGlobals.publish('__lumaMusicRouter', MusicIpcHandlers.register(s.musicServerService, { notify }).router);
     WhisperIpcHandlers.register(s.whisperServerService);

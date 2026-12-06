@@ -9,6 +9,8 @@ The verify line was added 2026-11-02: a resumed part whose chunks are all on dis
 ## Methods
 
 - `new ModelSearchDownload(search).start()`. Requests `{ mlx: true, repoId }` for MLX, else `{ url, filename, parts, totalBytes }`.
+- On success with a `destPath`, the bar adds "Show in Models" (`.ms-dl-show`): it closes the modal and sends a
+  [ShowModelEvent](ShowModelEvent.md), which opens Setup's Models directory on the new model.
 
 ## Globals
 

@@ -10,8 +10,12 @@ class AccountCalendars {
   }
 
   async list() {
-    let { checkedAt, connections } = this._monitor.list();
-    if (!checkedAt) ({ connections } = await this._monitor.check());
+    if (!this._monitor.list().checkedAt) await this._monitor.check();
+    return this.known();
+  }
+
+  known() {
+    const { connections } = this._monitor.list();
     const sources = this._calendar.listSources();
     const accounts = [];
     for (const row of connections) {
@@ -25,6 +29,22 @@ class AccountCalendars {
       }
     }
     return accounts;
+  }
+
+  find({ provider, partition, slot = {} }) {
+    return this.known().find((a) => a.provider === provider && a.partition === partition && AccountCalendars.matchesSlot(a, slot)) || null;
+  }
+
+  hasSource({ provider, partition, slot = {} }) {
+    const kind = AccountCalendars.KIND[provider];
+    return this._calendar.listSources().some((s) => s.kind === kind && s.config && s.config.partition === partition
+      && AccountCalendars.matchesSlot({ authUser: s.config.authUser, email: s.config.account }, slot));
+  }
+
+  static matchesSlot({ authUser, email }, slot = {}) {
+    if (slot.email) return String(email || '').toLowerCase() === String(slot.email).toLowerCase();
+    if (slot.authUser != null) return Number(authUser || 0) === Number(slot.authUser);
+    return true;
   }
 
   async set({ provider, partition, authUser = null, email = '', calendarId, name = '', color = '', enabled } = {}) {

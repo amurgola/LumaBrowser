@@ -58,7 +58,11 @@ runs [HotkeyActions](HotkeyActions.md) from a shortcut or REST, and reports.
   the hint shows with the last known clipboard state and `_refreshClipboardHint()`
   (run on every show) redraws it when `HotkeyActions.refreshClipboardState()`
   says the state changed. It opens on the foreground window's
-  monitor with `HINT_CAPTION` under it. A click on a window while it is up
+  monitor with `HINT_CAPTION` under it. The hint target starts on `ChordHint`'s
+  `onArm` (when the hold begins) and stops on `onDisarm`. On KDE Wayland, where
+  `keys.foregroundWindow()` is 0, the monitor is the target's `baseline` window's;
+  a hint shown before the target is `settled` paints when it is, or after
+  `BASELINE_WAIT_MS` (300) on the cursor's monitor. A click on a window while it is up
   ([HintTarget](HintTarget.md), polled through `ChordHint`'s `onPoll`) re-peeks
   framed on that window, captioned "Working on <title>"; the desktop or the
   taskbar goes back to the monitor. Clicking a chip runs the action like its

@@ -7,6 +7,8 @@ import SourceStatus from './SourceStatus.js';
 export default class TaskSourcesSection extends HubSection {
   static DEFAULT_INTERVAL_MS = 300000;
   static DEFAULT_ASSIGNEE = 'me';
+  static TOKEN_PLACEHOLDER = 'pk_...';
+  static HELD_PLACEHOLDER = 'Taken from your ClickUp tab';
   static LIST_SCOPES = [
     { value: 'mine', label: 'Assigned to me' },
     { value: 'mine-or-unassigned', label: 'Mine + unassigned' },
@@ -20,6 +22,8 @@ export default class TaskSourcesSection extends HubSection {
     this._interval = null;
     this._editing = null;
     this._discovered = null;
+    this._held = null;
+    this._usingHeld = false;
   }
 
   html() {
@@ -29,6 +33,10 @@ export default class TaskSourcesSection extends HubSection {
     <div class="luma-list ext-mt-8" id="ext-hub-tsList"></div>
     <details class="ext-details ext-mt-12" id="ext-hub-tsAdd">
       <summary id="ext-hub-tsFormTitle">Add a ClickUp workspace</summary>
+      <div class="luma-callout ext-mt-8 ext-hidden" id="ext-hub-tsHeld" role="status">
+        <span id="ext-hub-tsHeldText"></span>
+        <button class="luma-btn luma-btn--sm" id="ext-hub-tsHeldDiscard">Discard token</button>
+      </div>
       <div class="ext-form-grid ext-mt-8">
         <div class="luma-field">
           <label class="luma-field-label">Label</label>
@@ -36,7 +44,7 @@ export default class TaskSourcesSection extends HubSection {
         </div>
         <div class="luma-field">
           <label class="luma-field-label">API token</label>
-          <input type="password" class="luma-field-input" id="ext-hub-tsToken" placeholder="pk_...">
+          <input type="password" class="luma-field-input" id="ext-hub-tsToken" placeholder="${TaskSourcesSection.TOKEN_PLACEHOLDER}">
           <div class="luma-field-help">ClickUp > Settings > Apps > API token. Stored encrypted. Leave blank when editing to keep the saved one.</div>
         </div>
         <div class="luma-field">
@@ -76,7 +84,8 @@ export default class TaskSourcesSection extends HubSection {
     this._interval = IntervalPicker.bind(this.$('tsInterval'));
     this.$('tsDiscover').addEventListener('click', () => this._discover());
     this.$('tsSaveBtn').addEventListener('click', () => this._save());
-    this.$('tsCancelBtn').addEventListener('click', () => this._resetForm());
+    this.$('tsCancelBtn').addEventListener('click', () => { this._resetForm(); this._followHeldToken(); });
+    this.$('tsHeldDiscard').addEventListener('click', () => this.act(() => this.call('discardHeldTaskToken'), 'Token discarded.'));
     this.$('tsList').addEventListener('click', (e) => this._onRowAction(e));
     this.$('tsTree').addEventListener('change', () => {
       this._syncScopeSelects();
@@ -92,9 +101,52 @@ export default class TaskSourcesSection extends HubSection {
 
   async load() {
     if (!this._root) return;
-    const { sources } = await this.call('listTaskSources');
+    const { sources, held } = await this.call('listTaskSources');
     this._sources = sources || [];
+    this._held = held || null;
     this._renderList();
+    await this._followHeldToken();
+  }
+
+  async _followHeldToken() {
+    if (this._held && !this._editing && this._usingHeld !== TaskSourcesSection.holdKey(this._held)) return this._useHeldToken();
+    if (!this._held && this._usingHeld) this._resetForm();
+    return undefined;
+  }
+
+  async _useHeldToken() {
+    if (this._usingHeld) this._resetForm();
+    this._usingHeld = TaskSourcesSection.holdKey(this._held);
+    const token = this.$('tsToken');
+    token.value = '';
+    token.disabled = true;
+    token.placeholder = TaskSourcesSection.HELD_PLACEHOLDER;
+    this.$('tsHeldText').textContent = TaskSourcesSection.heldText(this._held);
+    this.$('tsHeld').classList.remove('ext-hidden');
+    this.$('tsAdd').open = true;
+    await this._discover();
+    if (!this.$('tsLabel').value.trim()) this.$('tsLabel').value = TaskSourcesSection.suggestedLabel(this._shownTeams());
+  }
+
+  static holdKey(held) {
+    return `${held.teamId || ''}|${held.heldAt || ''}`;
+  }
+
+  _shownTeams() {
+    const teams = (this._discovered && this._discovered.teams) || [];
+    const teamId = this._usingHeld && this._held ? this._held.teamId : '';
+    const own = teamId ? teams.filter((team) => String(team.id) === String(teamId)) : [];
+    return own.length ? own : teams;
+  }
+
+  static heldText(held) {
+    const who = held && held.account ? ` of ${held.account}` : '';
+    return `Using the API token${who} taken from your ClickUp tab. Pick the lists to import, then add the workspace.`;
+  }
+
+  static suggestedLabel(teams) {
+    const team = (teams || [])[0];
+    return team && team.name ? `${team.name} ClickUp` : '';
   }
 
   _renderList() {
@@ -160,6 +212,7 @@ export default class TaskSourcesSection extends HubSection {
   async _edit(id) {
     const source = this._sources.find((s) => s.id === id);
     if (!source) return;
+    this._resetForm();
     this._editing = source;
     this.$('tsFormTitle').textContent = `Edit ${source.label}`;
     this.$('tsSaveBtn').textContent = 'Save changes';
@@ -176,6 +229,10 @@ export default class TaskSourcesSection extends HubSection {
   _resetForm() {
     this._editing = null;
     this._discovered = null;
+    this._usingHeld = false;
+    this.$('tsToken').disabled = false;
+    this.$('tsToken').placeholder = TaskSourcesSection.TOKEN_PLACEHOLDER;
+    this.$('tsHeld').classList.add('ext-hidden');
     this.$('tsFormTitle').textContent = 'Add a ClickUp workspace';
     this.$('tsSaveBtn').textContent = 'Add workspace';
     this.$('tsCancelBtn').classList.add('ext-hidden');
@@ -191,7 +248,7 @@ export default class TaskSourcesSection extends HubSection {
 
   async _discover() {
     const token = this.$('tsToken').value.trim();
-    const request = token ? { token } : (this._editing ? { sourceId: this._editing.id } : null);
+    const request = token ? { token } : (this._usingHeld ? { held: true } : (this._editing ? { sourceId: this._editing.id } : null));
     const note = this.$('tsDiscoverNote');
     if (!request) {
       note.textContent = 'Enter the API token first.';
@@ -213,7 +270,7 @@ export default class TaskSourcesSection extends HubSection {
     const esc = HtmlEscaper.escape;
     const chosen = new Set((this._editing && this._editing.config && this._editing.config.listIds) || []);
     const scopes = (this._editing && this._editing.config && this._editing.config.listScopes) || {};
-    const teams = (this._discovered && this._discovered.teams) || [];
+    const teams = this._shownTeams();
     this.$('tsTree').innerHTML = teams.map((team) => `
       <div class="ext-card ext-mb-8">
         <div class="ext-card-header"><span class="ext-card-title">${esc(team.name)}</span></div>
@@ -308,13 +365,15 @@ export default class TaskSourcesSection extends HubSection {
       statusMap: this._readStatusMap(),
     };
     if (token) config.token = token;
-    return { kind: 'clickup', label: this.$('tsLabel').value.trim(), config, intervalMs: this._interval.get() };
+    const input = { kind: 'clickup', label: this.$('tsLabel').value.trim(), config, intervalMs: this._interval.get() };
+    if (this._usingHeld && !token) input.held = true;
+    return input;
   }
 
   async _save() {
     const input = this._readForm();
     if (!input.label) return this._tab.notify('Give the workspace a label.', false);
-    if (!this._editing && !input.config.token) return this._tab.notify('Enter the API token.', false);
+    if (!this._editing && !input.config.token && !input.held) return this._tab.notify('Enter the API token.', false);
     if (!input.config.listIds.length) return this._tab.notify('Load lists and pick at least one.', false);
     const editing = this._editing;
     return this.act(async () => {

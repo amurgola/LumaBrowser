@@ -3,12 +3,12 @@ const path = require('path');
 class RamPinWorkerLauncher {
   static WORKER_PATH = path.join(__dirname, 'RamPinWorker.js');
 
-  static fork(workerPath, serviceName) {
+  static fork(workerPath, serviceName, args = []) {
     const utilityProcess = RamPinWorkerLauncher._utilityProcess();
     if (utilityProcess) {
-      return utilityProcess.fork(workerPath, [], { serviceName, stdio: 'pipe', env: { ...process.env } });
+      return utilityProcess.fork(workerPath, args, { serviceName, stdio: 'pipe', env: { ...process.env } });
     }
-    return RamPinWorkerLauncher._forkChild(workerPath);
+    return RamPinWorkerLauncher._forkChild(workerPath, args);
   }
 
   static _utilityProcess() {
@@ -21,9 +21,9 @@ class RamPinWorkerLauncher {
     }
   }
 
-  static _forkChild(workerPath) {
+  static _forkChild(workerPath, args) {
     const { fork } = require('child_process');
-    const child = fork(workerPath, [], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    const child = fork(workerPath, args, { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     child.postMessage = (message) => { try { child.send(message); } catch (_) {} };
     return child;
   }

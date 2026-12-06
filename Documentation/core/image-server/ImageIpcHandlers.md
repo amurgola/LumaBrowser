@@ -7,14 +7,18 @@ lives in the services under [ipc/](ipc/) and in [ImageRouter](ImageRouter.md).
 
 ## Methods
 
-- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient? })` registers the 59 channels below
+- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient?, llmServerService?, siteSetups? })` registers the 60 channels below
   on `ipcMain`, wires [ImageServerBroadcast](ipc/ImageServerBroadcast.md) to
   `service.runtimeServer`, and returns `{ router }` (the ImageRouter the chat agent
   bridge shares, one queue and one abort). `service` is the ImageServerService;
   `llmService` (optional) lets a CivitAI import read the creator's description with
   the local model ([CivitaiDescriptionReader](civitai/CivitaiDescriptionReader.md)),
   wired into the importer's [CivitaiRecipe](civitai/CivitaiRecipe.md) beside a shared
-  [CivitaiClient](civitai/CivitaiClient.md).
+  [CivitaiClient](civitai/CivitaiClient.md). It also registers the civitai.com site setup
+  ([CivitaiSiteSetup](civitai/CivitaiSiteSetup.md)) with `siteSetups` (default
+  `SiteSetupRegistry.shared`), built on the same browser, importer, LoRA installer and
+  download slot as the channels; `llmServerService` lets it open Setup at the new model
+  ([ImageSetupFocus](ipc/ImageSetupFocus.md)).
 
 Every handler is `IpcEnvelope.enveloped` (`{ success: true, ... }`, or
 `{ success: false, error, ...fields }` on a throw; a service result that already
@@ -38,6 +42,7 @@ check throws) and `getServerStatus`.
 | `getServerStatus`, `stopServer` | [ImageSlots](ipc/ImageSlots.md) `status`, `stopAll` (`{ status }`) |
 | `startServer` | `service.startServerResolved()` |
 | `cancelModelDownload` | [ImageDownloadSlot](ipc/ImageDownloadSlot.md) `cancel` |
+| `takeSetupFocus` | [ImageSetupFocus](ipc/ImageSetupFocus.md) `take` (`{ focus }`) |
 | `downloadModel` | [CatalogModelInstaller](ipc/CatalogModelInstaller.md) |
 | `removeInstalledModel` | [InstalledModelRemover](ipc/InstalledModelRemover.md) |
 | `updateModelFile` | [ModelFileUpdater](ipc/ModelFileUpdater.md) |

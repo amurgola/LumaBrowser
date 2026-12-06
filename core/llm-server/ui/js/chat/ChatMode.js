@@ -145,6 +145,14 @@ export default class ChatMode {
     return this._ctx.conversation.open(id);
   }
 
+  startVoiceConversation() {
+    return this._ctx.voice.startConversation();
+  }
+
+  stopVoiceConversation() {
+    this._ctx.voice.stopConversation();
+  }
+
   addContext(item, focus) {
     this._ctx.attachments.addContext(item, focus);
   }

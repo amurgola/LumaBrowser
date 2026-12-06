@@ -14,7 +14,11 @@ own file:// UI, and private partitions).
   for it; the app's file:// UI and `chrome-extension://` pages are always granted. The check
   handler answers the same way, so a site with no answer reads as not granted (the tab
   preload's MainWorldScript reports that to the page as `'default'`).
-- `clipboard-sanitized-write`: granted to the app's own file:// UI only.
+- `clipboard-sanitized-write` (`navigator.clipboard.writeText`, a site's "Copy" button): granted without a
+  prompt to the app's own UI, to any page with a web origin and to `chrome-extension://` pages, as Chrome
+  grants it to the page in front. It covers text, HTML and PNG only. Denying it (the first policy) made every
+  site's copy button fail with "Write permission denied", ClickUp's new API token among them (2026-12-04).
+  Reading the clipboard (`clipboard-read`) is not granted.
 - `display-capture` (screen, window and tab capture; Electron 45 reports it apart from `media`): granted to
   the app's own file:// UI only, without a prompt. The session's display-media handler then decides what the
   page may capture (a window tab gets its own window, anything else nothing). A website asking is denied.

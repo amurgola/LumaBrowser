@@ -32,6 +32,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `getUiMode()` | invoke `core.llmServer.getUiMode` |
 | `setUiMode(mode)` | invoke `core.llmServer.setUiMode` |
 | `consumePendingSetupExpand()` | invoke `core.llmServer.consumePendingSetupExpand` |
+| `consumePendingSetupModel()` | invoke `core.llmServer.consumePendingSetupModel` |
 | `getSidebarCollapsed()` | invoke `core.llmServer.getSidebarCollapsed` |
 | `setSidebarCollapsed(v)` | invoke `core.llmServer.setSidebarCollapsed` |
 | `getLastModelRef()` | invoke `core.llmServer.getLastModelRef` |

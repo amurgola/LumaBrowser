@@ -69,6 +69,15 @@ Turn a tab you are signed in on into named endpoints that return JSON.
   element again from its description and saves the fix.
 - Endpoints are exposed as chat tools, MCP tools and REST routes.
 
+## Site setup offers
+
+An add-on can offer to connect the site in your tab, and have your default
+model carry the steps out there while you watch: the Hub does this for ClickUp
+("Enable sync to Hub"). You read the steps first, the model gets exactly those
+steps and only the page tools for that one tab, and secrets such as an API
+token go straight to the add-on without passing through the model's replies.
+See [Site setup offers](browser.md#site-setup-offers).
+
 ## Roleplay mode (add-on)
 
 A narrator with a story memory.

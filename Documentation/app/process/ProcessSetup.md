@@ -17,7 +17,10 @@ Process configuration that precedes everything else.
      live there too); `ctx.dataDir` is it, else `userData`;
   2. the crash journal, before the lock so even that exit is recorded;
   3. the single-instance lock (per `userData`, so per profile); `second-instance`
-     restores, shows and focuses the running window. A second copy on another
+     restores, shows and focuses the running window. The launch that loses the
+     lock prints `ALREADY_RUNNING` before it exits: on Wayland the running
+     window cannot be raised from another process, so without the line the
+     launch looked like a crash. A second copy on another
      data dir (a portable build next to an installed one) passes this lock but
      loses the API port; [HeavyServices](../ready/HeavyServices.md) recognises
      the running LumaBrowser on that port and quits the newcomer, so one

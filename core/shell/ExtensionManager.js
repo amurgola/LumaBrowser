@@ -15,6 +15,7 @@ const RendererSource = require('./extensions/RendererSource');
 const CapabilitiesSnapshot = require('./extensions/CapabilitiesSnapshot');
 const ChatSurface = require('./extensions/ChatSurface');
 const SetupTabSurface = require('./extensions/SetupTabSurface');
+const SiteSetupSurface = require('./extensions/SiteSetupSurface');
 const ImageCatalogSurface = require('./extensions/ImageCatalogSurface');
 const ImageTrainingSurface = require('./extensions/ImageTrainingSurface');
 const LlmCatalogSurface = require('./extensions/LlmCatalogSurface');
@@ -190,6 +191,7 @@ class ExtensionManager {
     return [
       chat || new ChatSurface({ registry: r.chatModes }),
       new SetupTabSurface({ registry: r.setupTabs }),
+      new SiteSetupSurface({ registry: r.siteSetups, getService: () => this.coreServices.siteSetup || null }),
       new ImageCatalogSurface({ registry: r.imageCatalog }),
       new ImageTrainingSurface({ registry: r.imageTraining }),
       new LlmCatalogSurface({ runtimes: r.runtimeCatalog, models: r.modelCatalog, coreServices: this.coreServices }),

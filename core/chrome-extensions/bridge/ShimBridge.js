@@ -10,6 +10,7 @@ class ShimBridge {
   static PRELOAD = path.join(__dirname, '..', 'shim', 'shim-worker-preload.js');
   static CALL = 'luma-shim:call';
   static EVENT = 'luma-shim:event';
+  static ERROR_KEY = '__lumaShimError';
   static EXTENSION_SCHEME = 'chrome-extension:';
   static EMPTY = new Set();
   static CONSOLE_LEVELS = ['verbose', 'info', 'warning', 'error'];
@@ -70,7 +71,7 @@ class ShimBridge {
     this._pages.add(wc);
     wc.once('destroyed', () => this._pages.delete(wc));
     try {
-      wc.ipc.handle(ShimBridge.CALL, (event, request) => this._pageCall(event, request || {}));
+      wc.ipc.handle(ShimBridge.CALL, (event, request) => ShimBridge._answer(() => this._pageCall(event, request || {})));
     } catch (err) {
       this._log.warn('[chrome-ext] IPC for an extension page not wired:', err && err.message);
     }
@@ -153,7 +154,7 @@ class ShimBridge {
     if (this._handled.has(worker)) return;
     this._handled.add(worker);
     try {
-      worker.ipc.handle(ShimBridge.CALL, (_event, request) => this._call(sess, extId, request || {}));
+      worker.ipc.handle(ShimBridge.CALL, (_event, request) => ShimBridge._answer(() => this._call(sess, extId, request || {})));
     } catch (err) {
       this._log.warn(`[chrome-ext] IPC for ${extId} not wired:`, err && err.message);
     }
@@ -185,6 +186,10 @@ class ShimBridge {
       case 'action.setBadgeBackgroundColor': return this.badges.setColor(extId, args[0]);
       default: throw new Error(`Unknown shim call ${ns}.${op}`);
     }
+  }
+
+  static _answer(work) {
+    return Promise.resolve().then(work).catch((err) => ({ [ShimBridge.ERROR_KEY]: String((err && err.message) || err) }));
   }
 
   static _send(target, ns, name, args) {

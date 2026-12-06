@@ -42,6 +42,28 @@ Turbo, Z-Image Turbo, Chroma, SDXL and SD 1.5.
 - Steps, CFG, sampler, scheduler and size defaults are derived from the
   creator's notes and sample images, with the source of each recorded.
 - Downloads are verified by size and SHA-256.
+- When a checkpoint install finishes, Image setup opens at the new model with
+  its Tune dialog, so you can check the derived settings. An installed model
+  from CivitAI has a "CivitAI page" button that opens its page in a tab.
+
+## Install from a civitai.com page
+
+- On a CivitAI model page, the setup island offers "Install <model>" for a
+  checkpoint or "Add <model> to LoRAs" for a LoRA. No model is needed for it.
+- Opening it shows the plan before anything downloads: the version, file and
+  size, the base it runs on here, where it is saved, and that its settings
+  come from the page and its sample images. For a LoRA, it names which of your
+  models it fits.
+- It warns when the drive is too small, when an early-access file needs a
+  CivitAI API key and none is set, about the creator's licence terms, and
+  when a LoRA fits none of your models yet.
+- Start runs the same install as Browse CivitAI and shows the download on the
+  island and in the Models card. It ends the same way: Image setup opens at
+  the new model (a LoRA opens the LoRAs dialog of a model it fits).
+- Stop, or closing the tab, cancels the download. Nothing half installed is
+  listed, and the partial file is kept so a later install resumes.
+- No offer appears on pages that are not an installable model, or once that
+  version is installed.
 
 ## Image editing
 

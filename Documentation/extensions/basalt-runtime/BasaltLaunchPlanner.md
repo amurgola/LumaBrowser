@@ -124,3 +124,30 @@ ending it, so the chat model comes back from a pool swap in about 2 s instead of
 `unsupported` or `not loaded` answer falls back to the stop. A pack that cannot sleep declares nothing, so its swaps
 stop the engine without a round trip to an endpoint that would answer `unsupported`. Core never names Basalt: the
 capability is the launch field.
+
+## The unified-memory host (2026-12-05)
+
+On Linux arm64 the GPU's memory is the system's RAM, so what the engine takes
+is taken from everything else. There the planner:
+
+- throws `UNTRIED_PACK_ON_ARM` for a known pack without `unifiedMemory`
+  ([BasaltModelEntries](BasaltModelEntries.md)); an unknown pack is left to
+  the engine;
+- adds `--vram-reserve-mib 8192` (`UNIFIED_VRAM_RESERVE_MIB`), because the
+  engine has no reserve default for an integrated GPU, and says so in a
+  `Memory:` note;
+- adds `--resident-budget-gib 3` (`UNIFIED_RAM_EXPERTS_GIB`) for an expert
+  pack: left alone, the engine put all of Qwen4 35B A3B's experts on the GPU
+  (16.9 GiB) and then page-locked a 17.5 GiB RAM copy of them, which took
+  available memory from 52 GiB to 8 GiB. The copy is capped, not replaced by
+  the file mapping (`--mmap-experts`): a prompt read lends about 2 GiB of the
+  GPU's expert slots, and with those experts read from the mapping the prompt
+  read at 129 tok/s against 3,802 with the 3 GiB copy;
+- always names `--max-running <slots>`, one slot included: unset, the pool made
+  64 sessions with their checkpoints (about 8 GiB);
+- plans no sleep and no hotswap suspend.
+
+Each of the three flags is left out when the model's extra flags already name
+it, and the RAM copy's cap also when they ask for `--mmap-experts`. With them
+at 131,072 context Qwen4 35B A3B held about 30 GiB with about 22 GiB still
+available, and the 27B about 26 GiB with about 26 GiB available.

@@ -47,7 +47,7 @@ class MainActivity : Activity() {
         if (address == null || credential == null) return openConnectScreen()
         server = address
         links = DeepLinks(server)
-        pendingPath = DeepLinks.safePath(intent.getStringExtra(EXTRA_PATH))
+        pendingPath = DeepLinks.launchPath(intent.action, intent.getStringExtra(EXTRA_PATH)) ?: DeepLinks.CHAT_PATH
         setContentView(R.layout.activity_main)
         setupBar()
         setupWebView(credential)
@@ -56,7 +56,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_PATH)?.let { navigate(it) }
+        DeepLinks.launchPath(intent.action, intent.getStringExtra(EXTRA_PATH))?.let { navigate(it) }
     }
 
     override fun onResume() {
@@ -69,6 +69,11 @@ class MainActivity : Activity() {
     override fun onPause() {
         AppVisibility.chatVisible = false
         super.onPause()
+    }
+
+    override fun onStop() {
+        if (::webView.isInitialized && isChatPage(webView.url)) dispatchPageEvent(STOP_VOICE_EVENT, null)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -107,13 +112,20 @@ class MainActivity : Activity() {
             return
         }
         val conversation = links.conversationOf(safe)
-        if (conversation != null && isChatPage(webView.url)) {
-            val detail = JSONObject().put("conversationId", conversation).toString()
-            webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('luma-open-conversation', { detail: $detail }))", null)
-        } else {
-            cover.cover()
-            webView.loadUrl(links.urlFor(safe))
+        val onChat = isChatPage(webView.url)
+        when {
+            conversation != null && onChat -> dispatchPageEvent(OPEN_CONVERSATION_EVENT, JSONObject().put("conversationId", conversation))
+            DeepLinks.isVoice(safe) && onChat -> dispatchPageEvent(START_VOICE_EVENT, null)
+            else -> {
+                cover.cover()
+                webView.loadUrl(links.urlFor(safe))
+            }
         }
+    }
+
+    private fun dispatchPageEvent(name: String, detail: JSONObject?) {
+        val init = if (detail == null) "" else ", { detail: $detail }"
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('$name'$init))", null)
     }
 
     private fun setupBar() {
@@ -245,6 +257,9 @@ class MainActivity : Activity() {
 
     companion object {
         const val EXTRA_PATH = "com.lumabyte.luma.mobile.PATH"
+        private const val OPEN_CONVERSATION_EVENT = "luma-open-conversation"
+        private const val START_VOICE_EVENT = "luma-start-voice"
+        private const val STOP_VOICE_EVENT = "luma-stop-voice"
         private const val NOTIFICATION_REQUEST = 43
         private const val BACK_SCRIPT = "typeof window.LumaHandleBack === 'function' && window.LumaHandleBack() === true"
         private const val READY_PROBE = "!!document.getElementById('boot-view')"

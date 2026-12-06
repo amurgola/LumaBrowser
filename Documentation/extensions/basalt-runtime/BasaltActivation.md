@@ -8,13 +8,13 @@ Registers the two Basalt runtime rows, their hooks and the add-on packs.
 
 - `BasaltActivation.activate(context, platform = process.platform, arch = process.arch)`
   resolves `{}`. Without `context.llmCatalog.registerRuntime` it warns
-  `UNAVAILABLE_WARNING` and stops. On a host outside
-  [BasaltCatalog](BasaltCatalog.md)`.PLATFORMS` (macOS, any arm64 host) it
+  `UNAVAILABLE_WARNING` and stops. On a host no build has an archive for
+  ([BasaltCatalog](BasaltCatalog.md)`.offeredOn`: macOS, Windows on Arm) it
   registers nothing. Otherwise it registers every `RUNTIME_ENTRIES` row (the
   LumaByte build, then upstream's) with
-  [BasaltRuntimeHooks](BasaltRuntimeHooks.md)`.hooks()`, every
-  [BasaltModelEntries](BasaltModelEntries.md)`.ENTRIES` row through
-  `registerModel`, and logs
+  [BasaltRuntimeHooks](BasaltRuntimeHooks.md)`.hooks()`, every row of
+  [BasaltModelEntries](BasaltModelEntries.md)`.forHost` (all six packs, or the
+  two that were run on Linux arm64) through `registerModel`, and logs
   `registered runtimes basalt-luma, basalt and <n> add-on models`.
 
 ## Why

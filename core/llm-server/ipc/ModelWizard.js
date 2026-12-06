@@ -13,6 +13,15 @@ class ModelWizard {
   async hardware(diagOut) {
     const diag = await this._diagnostics();
     if (diagOut) diagOut.diag = diag;
+    return this._budget(diag);
+  }
+
+  snapshotHardware() {
+    const diag = typeof this._svc.getCachedDiagnostics === 'function' ? this._svc.getCachedDiagnostics() : null;
+    return diag && typeof diag === 'object' ? this._budget(diag) : null;
+  }
+
+  _budget(diag) {
     return HwBudget.build(diag, { cudaRuntimePreference: (cudaVersion) => this._catalog.cudaRuntimePreference(cudaVersion) });
   }
 

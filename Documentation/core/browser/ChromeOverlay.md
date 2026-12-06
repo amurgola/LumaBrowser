@@ -16,9 +16,12 @@ detached window ([TabWindows](../../app/window/TabWindows.md)).
   show / set-active / hide requests are this window's; by default only its own
   window's renderer. The main window's accepts every sender that is not a detached
   window's chrome.
-- `show({ id = 'popup', html, x, y, bottom, width, maxHeight, estHeight })` shows or
+- `show({ id = 'popup', html, x, y, bottom, width, maxHeight, estHeight, focusable = false })` shows or
   updates a layer. `y` anchors the top; `bottom` anchors the bottom edge and derives
   `y` from the height. Initial height is `min(maxHeight || 600, estHeight || 220)`.
+  `focusable` lets the layer keep the keyboard for a text box in its content; it holds
+  for that content only, and a layer that had the keyboard when it stops being focusable
+  (the next `show`, or `hide`) hands it back to the shell.
   Content is sent on `overlay:content`, or queued until the layer's page loads.
 - `measure(sender, { height })` resizes the layer whose webContents is `sender` to
   its reported height, clamped to `maxHeight`, keeping a bottom anchor fixed.
@@ -50,8 +53,9 @@ rounded corners and on first paint.
 
 Layers are created at startup (right after the shell loads, before any click can
 land) because creating a WebContentsView on first use steals keyboard focus from
-the shell on Windows, which blurred the address bar on its first click. Layers never want focus: any focus they get goes straight back to
-the shell webContents.
+the shell on Windows, which blurred the address bar on its first click. Layers do not want focus: any focus they get goes straight back to
+the shell webContents. The one exception is a layer shown with `focusable`, for content the user types
+into (the site setup island's box).
 
 Only the first `show` of a layer restacks it, so content updates do not pop a layer
 above its peers.

@@ -13,7 +13,7 @@ IPC controller for the LLM server and the chat (`core.llmServer.*`, plus
   [UnifiedChatRouter](chat/UnifiedChatRouter.md) (which publishes itself as
   `global.__lumaChatRouter`), wires [LlmServerBroadcast](ipc/LlmServerBroadcast.md)
   and [LlmAvailability](ipc/LlmAvailability.md) to the supervisor, registers the
-  185 channels below on `ipcMain` (183 without `deps.artifactDataStore`) and
+  192 channels below on `ipcMain` (190 without `deps.artifactDataStore`) and
   returns `{ router, conversationDeletion }` (the cascading [ConversationDeletion](ipc/ConversationDeletion.md),
   which CoreIpcRegistrar hands to Network Sharing's conversation mirror).
 - `deps` is what main.js passes, wrapped in [LlmIpcDeps](ipc/LlmIpcDeps.md):
@@ -21,13 +21,17 @@ IPC controller for the LLM server and the chat (`core.llmServer.*`, plus
   `scheduledTaskStore`, `scheduledTaskScheduler`, `emitSchedTasksEvent`,
   `triggerStore`, `triggerRunner`, `fileWatchManager`, `notificationSource`,
   `triggerSecrets`, `emitTriggersEvent`, `getHookBaseUrls`, `imageServerService`,
-  `musicServerService`, `dashboardService`, `liveApi`. All optional.
+  `musicServerService`, `dashboardService`, `liveApi`, `siteSetupService`. All optional.
+- At the end, `_registerSiteSetup(svc, { browser, downloader })` registers the Hugging Face page offer
+  ([HfModelSiteSetup](site-setup/HfModelSiteSetup.md)) with `SiteSetupRegistry.shared` (replacing any earlier
+  registration of its id), and the model downloader's `onActiveChange` calls `siteSetupService.refreshAll()`, so
+  an island hides while the same file downloads from the modal and returns if it is canceled.
 
 Every handler is `IpcEnvelope.enveloped` (`{ success: true, ... }`, or
 `{ success: false, error, ...fields }` on a throw; a result that already has
 `success` passes through) except these raw ones, which renderers read bare
 (several negate them): `getEnabled`, `getOpenTabOnLoad`, `getTraceCalls`,
-`getDefaults`, `getServerStatus`, `chat.takeIntent`, `consumePendingSetupExpand`,
+`getDefaults`, `getServerStatus`, `chat.takeIntent`, `consumePendingSetupExpand`, `consumePendingSetupModel`,
 `liveApi.fetch`, `liveApi.openTab`, `liveApi.extCall`, `getUiMode`, `setUiMode`,
 `getSidebarCollapsed`, `setSidebarCollapsed`, `getLastModelRef`, `setLastModelRef`.
 
@@ -93,7 +97,7 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `modelCatalogLive`, `searchModels`, `expandModelRepo`, `getModelReadme` | [HfRepoBrowser](ipc/HfRepoBrowser.md) |
 | `getWizardHardware`, `recommendModel` | [ModelWizard](ipc/ModelWizard.md) |
 | `planAutoSetup` | [AutoSetupPlan](ipc/AutoSetupPlan.md) |
-| `openChat`, `openSetup`, `consumePendingSetupExpand` | the service |
+| `openChat`, `openSetup`, `consumePendingSetupExpand`, `consumePendingSetupModel` | the service |
 | `cancelModelDownload`, `pauseModelDownload` | [LlmDownloadSlot](ipc/LlmDownloadSlot.md) |
 | `downloadModel` | [ModelFileDownloader](ipc/ModelFileDownloader.md); events on `core.llmServer.modelEvent` `{ type, payload }` |
 | `downloadDrafter` | [DrafterInstaller](ipc/DrafterInstaller.md); events on `core.llmServer.modelEvent` with `kind: 'drafter'` |

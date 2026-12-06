@@ -121,6 +121,16 @@ class MainWorldScript {
     }
   } catch (_) {}
 
+  // A page's navigator.setAppBadge (a mail site's unread count) would put its
+  // number on the app's own taskbar icon, where nothing says which tab set it
+  // or how to clear it. Pages keep both calls, which now do nothing.
+  try {
+    var navProto = window.Navigator && window.Navigator.prototype;
+    ['setAppBadge', 'clearAppBadge'].forEach(function(name) {
+      if (navProto && typeof navProto[name] === 'function') navProto[name] = function() { return Promise.resolve(); };
+    });
+  } catch (_) {}
+
   // ClickUp only raises browser notifications through Web Push, which Electron
   // cannot subscribe to; its websocket carries the same notifications.
   try { ${ClickUpSocketScript.build()} } catch (_) {}

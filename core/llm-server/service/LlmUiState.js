@@ -14,6 +14,7 @@ class LlmUiState extends KeyedSettings {
     super(settingsDb);
     this._isConfigured = isConfigured;
     this._chatIntent = null;
+    this._pendingSetupModel = null;
   }
 
   getMode() {
@@ -53,6 +54,16 @@ class LlmUiState extends KeyedSettings {
     const value = this._db.get(LlmUiState.KEYS.pendingSetupExpand, null);
     if (value != null) this._db.delete(LlmUiState.KEYS.pendingSetupExpand);
     return value || null;
+  }
+
+  setPendingSetupModel(modelPath) {
+    this._pendingSetupModel = modelPath ? String(modelPath) : null;
+  }
+
+  consumePendingSetupModel() {
+    const value = this._pendingSetupModel;
+    this._pendingSetupModel = null;
+    return value;
   }
 
   setChatIntent(intent) {

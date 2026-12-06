@@ -11,6 +11,8 @@ class KWinHintTarget {
     this._framed = 0;
     this._pending = null;
     this._stop = null;
+    this._baseline = 0;
+    this._settled = true;
   }
 
   get framed() {
@@ -21,8 +23,17 @@ class KWinHintTarget {
     return !!this._windows;
   }
 
+  get baseline() {
+    return this._baseline;
+  }
+
+  get settled() {
+    return this._settled;
+  }
+
   begin() {
     this.end();
+    this._settled = false;
     this._stop = this._windows.watch((info) => this._onActivated(info));
   }
 
@@ -31,6 +42,8 @@ class KWinHintTarget {
     this._stop = null;
     this._framed = 0;
     this._pending = null;
+    this._baseline = 0;
+    this._settled = true;
   }
 
   poll() {
@@ -48,11 +61,19 @@ class KWinHintTarget {
   }
 
   _onActivated(info) {
-    if (!info || info.initial || info.pid === this._ownPid) return;
+    if (info && info.initial) { this._settle(info.id); return; }
+    if (!info || info.pid === this._ownPid) return;
     const next = info.desktop ? 0 : info.id;
     if (next === this._framed) return;
     this._framed = next;
     this._pending = next;
+  }
+
+  _settle(id) {
+    if (this._settled) return;
+    this._settled = true;
+    this._baseline = id || 0;
+    if (this._pending === null) this._pending = this._framed;
   }
 }
 

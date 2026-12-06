@@ -164,7 +164,7 @@ class PermissionManager {
 
   static _immediateVerdict({ permission, origin, kinds, extension }) {
     if (permission === PermissionKinds.NOTIFICATIONS && extension) return { granted: true, why: 'extension' };
-    if (permission === 'clipboard-sanitized-write') return { granted: origin === PermissionKinds.APP_ORIGIN };
+    if (permission === 'clipboard-sanitized-write') return { granted: extension || !!origin, why: 'clipboard write' };
     if (permission === PermissionKinds.DISPLAY_CAPTURE) return { granted: origin === PermissionKinds.APP_ORIGIN, why: 'display capture' };
     if (permission === 'fullscreen') return { granted: true, why: 'fullscreen' };
     if (!kinds) return { granted: false, why: 'unsupported' };

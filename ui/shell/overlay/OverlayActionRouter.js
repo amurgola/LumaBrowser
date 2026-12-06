@@ -15,6 +15,7 @@ export default class OverlayActionRouter {
     d.host.cancelBlurHide();
     if (payload.layer === 'perm') { d.prompts.handleAction(payload); return; }
     if (payload.layer === 'vault') { if (d.vaultPrompt) d.vaultPrompt.handleAction(payload); return; }
+    if (payload.layer === 'setup') { if (d.siteSetup) d.siteSetup.handleAction(payload); return; }
     if (payload.layer === 'notif') { this._dockAction(payload); return; }
     this._popupAction(payload);
   }

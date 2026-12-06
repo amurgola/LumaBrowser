@@ -9,6 +9,12 @@ Base class for the remote task trackers the Hub board imports from.
 - `static KIND`: the source kind the provider answers (`'clickup'`).
 - `validateConfig(config)`: an error string when the source config cannot be
   synced, else `null`.
+- `async identify({ token, fetchImpl })`: whose token this is,
+  `{ id, username, email }`; rejects when the tracker refuses it.
+- `async teams({ token, fetchImpl })`: `[{ id, name }]`, the workspaces the
+  token's owner is in.
+- `async workspaces({ token, listIds, fetchImpl })`: `{ user, teamIds }`, the
+  token's owner and the workspaces holding the given lists.
 - `async discover({ token, fetchImpl })`: what the token can see, for the
   settings UI to pick lists from.
 - `async resolveAssignee({ token, config, fetchImpl })`: the remote user id the

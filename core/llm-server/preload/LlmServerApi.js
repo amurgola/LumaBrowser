@@ -44,6 +44,7 @@ class LlmServerApi extends PreloadSection {
       getUiMode: () => ipcRenderer.invoke('core.llmServer.getUiMode'),
       setUiMode: (mode) => ipcRenderer.invoke('core.llmServer.setUiMode', mode),
       consumePendingSetupExpand: () => ipcRenderer.invoke('core.llmServer.consumePendingSetupExpand'),
+      consumePendingSetupModel: () => ipcRenderer.invoke('core.llmServer.consumePendingSetupModel'),
       getSidebarCollapsed: () => ipcRenderer.invoke('core.llmServer.getSidebarCollapsed'),
       setSidebarCollapsed: (v) => ipcRenderer.invoke('core.llmServer.setSidebarCollapsed', v),
       getLastModelRef: () => ipcRenderer.invoke('core.llmServer.getLastModelRef'),

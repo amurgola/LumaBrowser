@@ -36,6 +36,10 @@ object, and exposes the lifecycle other surfaces drive. Start with
   (`{ kind: 'selection'|'file', path, startLine?, endLine?, text? }`) for the
   next prompt.
 - `activeConversationId()`: the open conversation's id or `null`.
+- `startVoiceConversation()`, `stopVoiceConversation()`: a new chat with the voice loop listening, and ending it
+  ([VoiceBridge](voice/VoiceBridge.md); the web client's
+  [VoiceLaunch](../../../../network-sharing/webapp/public/js/web/VoiceLaunch.md) calls them for the Android app's
+  assistant launch).
 
 ## The injected API
 

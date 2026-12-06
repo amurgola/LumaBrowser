@@ -26,6 +26,15 @@ the member lookup.
 
 - `new ClickUpTaskProvider({ clientFactory? })`: the factory
   `({ token, fetchImpl }) => client` is a test seam.
+- `identify({ token })` -> `{ id, username, email }`, the token's owner
+  (`GET /user`); rejects when ClickUp refuses the token.
+- `teams({ token })` -> `[{ id, name }]`: the workspaces the token's owner is
+  in (`GET /team`, one request).
+- `workspaces({ token, listIds })` -> `{ user, teamIds }`: the token's owner and
+  the ids of the workspaces whose spaces hold the given lists. One
+  `GET /list/{id}` per list (for its space) and one spaces request per
+  workspace, far fewer than a full `discover`; a list that names no space
+  matches no workspace. Used by [TrackerAccounts](TrackerAccounts.md).
 - `discover({ token })` -> `{ user, teams: [{ id, name, spaces: [{ id, name,
   lists: [{ id, name, folder, statuses }] }] }] }`: folder lists then folderless
   lists per space; `statuses` are the list's status names when ClickUp sends them.

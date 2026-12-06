@@ -18,8 +18,8 @@ Play services, no analytics; the app talks to the user's host only. Setup from t
 | `host` | `ServerAddress` (origin, default scheme, privacy class), `HostApi` (`/sharing/info` with the advertised TLS port and fingerprint, `/sharing/pair`, `/sharing/client`, whether an address serves the web client), `HostTransport` (encrypted by default: the upgrade to the host's TLS listener), `TlsUpgrade` (the desktop client's upgrade rule as pure decisions), `HostConnections` (HTTP connections with the pinned trust; certificate capture), `HostError` |
 | `store` | `CredentialStore` (AES-GCM key in the Android Keystore, ciphertext in private preferences), `AppSettings`, `Session` |
 | `events` | `EventService` (foreground service, type specialUse), `EventStreamClient`, `SseParser`, `SseFrame`, `HostEvent`, `EventKind` (including `watch`, page watches), `StreamOutcome` (including a rejected certificate), `ReconnectPolicy`, `Backoff`, `NetworkWatcher`, `EventNotifier`, `BootReceiver` |
-| `web` | `MainActivity` (web view, bar with Chat, Dashboard, Settings), `HostWebViewClient`, `HostChromeClient` (file picker, microphone and camera), `WebSignIn`, `WebSignOut`, `DeepLinks`, `DownloadSaver`, `InPageDownloads`, `DownloadTickets`, `AppVisibility`, `PageCover`, `PageReadyBridge` |
-| `settings` | `SettingsActivity`: host and user, notification kinds, battery exemption (offered, never forced), sign out |
+| `web` | `MainActivity` (web view, bar with Chat, Dashboard, Settings; the assist entry point), `HostWebViewClient`, `HostChromeClient` (file picker, microphone and camera), `WebSignIn`, `WebSignOut`, `DeepLinks`, `DownloadSaver`, `InPageDownloads`, `DownloadTickets`, `AppVisibility`, `PageCover`, `PageReadyBridge` |
+| `settings` | `SettingsActivity`: host and user, notification kinds, battery exemption (offered, never forced), phone assistant state and Android's chooser, sign out |
 | `tls` | `CertificateFingerprint`, `PinnedTrustManager` |
 
 ## How it works
@@ -64,6 +64,27 @@ Play services, no analytics; the app talks to the user's host only. Setup from t
   `--text-secondary` for text, `--accent` for switches and dialog actions), sentence-case buttons, no light
   variant, so the native bar, Connect, Settings and dialogs sit seamlessly around the dark web app.
 - Links to other sites open in the phone's browser; only the host's origin stays in the app.
+
+## Phone assistant
+
+`MainActivity` also handles `android.intent.action.ASSIST` (category DEFAULT), which is what Android's assistant role
+needs from an app without a VoiceInteractionService: the app is then listed under Settings, Apps, Default apps,
+Digital assistant app, and once chosen the assist gesture (holding home or power, or a corner swipe) starts it.
+
+- `DeepLinks.launchPath` maps the launch: the assist action opens `DeepLinks.VOICE_PATH` (`/?voice=1`), a
+  notification its path, a plain launch nothing new.
+- A cold start loads `/?voice=1`; the web client's [VoiceLaunch](../../core/network-sharing/webapp/public/js/web/VoiceLaunch.md)
+  opens a new chat and starts the voice loop on the saved microphone, without the picker. A chat page already on
+  screen gets the `luma-start-voice` window event instead of a reload (as a conversation link gets
+  `luma-open-conversation`); a live loop is kept with its conversation.
+- `onStop` sends `luma-stop-voice` to a chat page: Android hands a stopped app silence instead of the microphone, so
+  the loop ends with the screen rather than listening to nothing.
+- The microphone permission is asked the first time, through the web view's permission request (`HostChromeClient`).
+  `mediaPlaybackRequiresUserGesture` is off, so the loop's audio starts without a tap.
+- Settings shows whether the app holds `RoleManager.ROLE_ASSISTANT` and opens `Settings.ACTION_VOICE_INPUT_SETTINGS`
+  (default apps as a fallback): Android offers no request dialog for the assistant role.
+- Not built: showing over the lock screen (the chat would be readable without unlocking), a VoiceInteractionService
+  (an overlay session instead of the full app) and hotword wake (system-only on Android).
 
 ## Hosts on this network
 

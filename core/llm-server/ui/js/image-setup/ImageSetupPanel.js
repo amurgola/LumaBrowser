@@ -43,10 +43,33 @@ export default class ImageSetupPanel {
     if (root && root.openExternal && /^https?:/i.test(String(url || ''))) root.openExternal(url);
   }
 
+  async openInTab(url) {
+    const root = this._getRoot();
+    if (!/^https?:/i.test(String(url || ''))) return;
+    const opened = root && root.liveApi && root.liveApi.openTab ? await root.liveApi.openTab({ url }).catch(() => null) : null;
+    if (!opened || !opened.success) this.openExternal(url);
+  }
+
   async open() {
     if (!this.hasApi()) { this._paintNoApi(); return; }
     if (!this._booted) { this._booted = true; this._wireEvents(); this._wireRefreshButton(); }
     await this.refreshAll();
+    await this._showSetupFocus();
+  }
+
+  async focusModel(modelId, dialog = null) {
+    await this.refreshModels();
+    if (!modelId || !(await this.modelsCard.focus(modelId))) return;
+    await this.actions.openDialog(modelId, dialog);
+  }
+
+  async _showSetupFocus() {
+    let reply = null;
+    try { reply = this.api().takeSetupFocus ? await this.api().takeSetupFocus() : null; } catch (_) { reply = null; }
+    const focus = reply && reply.success !== false ? reply.focus : null;
+    if (!focus) return;
+    if (focus.modelId) await this.focusModel(focus.modelId, focus.dialog);
+    else this.modelsCard.reveal();
   }
 
   async refreshAll() {
@@ -102,7 +125,7 @@ export default class ImageSetupPanel {
   _wireEvents() {
     const api = this.api();
     api.onRuntimeEvent((evt) => this.runtimesCard.onRuntimeEvent(evt));
-    api.onModelEvent((evt) => this.modelsCard.onModelEvent(evt));
+    api.onModelEvent((evt) => { this.modelsCard.onModelEvent(evt); this.civitaiModal.onModelEvent(evt); });
     api.onServerEvent((evt) => { if (evt && evt.type === 'state-change') this.refreshServer(); });
   }
 

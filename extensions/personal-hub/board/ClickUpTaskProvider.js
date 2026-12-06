@@ -23,6 +23,28 @@ class ClickUpTaskProvider extends TaskProvider {
     return null;
   }
 
+  async identify({ token, fetchImpl } = {}) {
+    return this._client(token, fetchImpl).me();
+  }
+
+  async teams({ token, fetchImpl } = {}) {
+    return (await this._client(token, fetchImpl).teams()).map((team) => ({ id: String(team.id), name: team.name || '' }));
+  }
+
+  async workspaces({ token, listIds = [], fetchImpl } = {}) {
+    const client = this._client(token, fetchImpl);
+    const user = await client.me();
+    const spaceIds = new Set();
+    for (const id of listIds) spaceIds.add(ClickUpTaskProvider._spaceIdOf(await client.list(id)));
+    spaceIds.delete('');
+    const teamIds = [];
+    for (const team of await client.teams()) {
+      const spaces = await client.spaces(team.id);
+      if (spaces.some((space) => spaceIds.has(String(space.id)))) teamIds.push(String(team.id));
+    }
+    return { user, teamIds };
+  }
+
   async discover({ token, fetchImpl } = {}) {
     const client = this._client(token, fetchImpl);
     const user = await client.me();
@@ -127,6 +149,10 @@ class ClickUpTaskProvider extends TaskProvider {
       folder: folderName,
       statuses: Array.isArray(list.statuses) ? list.statuses.map((s) => s.status).filter(Boolean) : [],
     };
+  }
+
+  static _spaceIdOf(list) {
+    return String((list && list.space && list.space.id) || '');
   }
 
   static _describedList(list, fallbackId) {

@@ -10,6 +10,7 @@ Tells main where to draw the active tab's native view. Recomputes at most once p
 - `install()`.
 - `queue()` (was `queueBoundsUpdate`).
 - `computeBounds()`.
+- `onChange(listener)`: `listener(rect)` runs after a changed rectangle was sent to main (a panel opened, the window resized), for whatever floats over the page and has to follow it ([SiteSetupIsland](../site-setup/SiteSetupIsland.md)). Returns the unsubscribe function.
 - `ViewBoundsReporter.isOverlayVisible(el)`.
 - `ViewBoundsReporter.OVERLAY_SELECTORS`.
 - `lastSent`.

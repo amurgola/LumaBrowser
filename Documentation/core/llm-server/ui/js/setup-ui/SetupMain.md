@@ -70,7 +70,8 @@ refreshes the library on it.
 Listens to `window` `luma-models-changed`, and through the preload
 `onRuntimeEvent` (row progress; `finalize` refreshes the library with runtimes),
 `onModelEvent` (`done` refreshes the library), `onServerEvent`, `onAddonEvent`,
-`onFitTestEvent`.
+`onFitTestEvent`. A [ShowModelEvent](../models/ShowModelEvent.md) calls `cards.models.reveal(path)`, after the first
+load: that load repaints every card body, so a row revealed earlier would be thrown away.
 
 ## Globals
 

@@ -1,5 +1,6 @@
 import SetupDeepLink from './SetupDeepLink.js';
 import PlanExplainerOpener from './PlanExplainerOpener.js';
+import ShowModelEvent from '../models/ShowModelEvent.js';
 
 export default class ModeToggle {
   static MODES = ['setup', 'chat', 'code'];
@@ -135,6 +136,10 @@ export default class ModeToggle {
     this.applyMode('setup', true);
     if (payload && payload.page) this.openSetupPage(payload.page);
     if (payload && payload.expand === 'plan') PlanExplainerOpener.open(this._doc);
+    if (payload && payload.model) {
+      ShowModelEvent.dispatch(this._win, payload.model);
+      this._consumeModelHint(() => {});
+    }
   }
 
   async _boot() {
@@ -144,7 +149,9 @@ export default class ModeToggle {
     const page = SetupDeepLink.pageFromHash(hash);
     if (page) this.openSetupPage(page);
     else if (SetupDeepLink.isChat(hash)) this.applyMode('chat', false);
-    if (mode === 'setup') await this._consumeExpandHint();
+    if (mode !== 'setup') return;
+    await this._consumeExpandHint();
+    await this._consumeModelHint((path) => ShowModelEvent.dispatch(this._win, path));
   }
 
   async _persistedMode() {
@@ -152,6 +159,14 @@ export default class ModeToggle {
       if (this._api && this._api.getUiMode) return await this._api.getUiMode();
     } catch (_) {}
     return 'setup';
+  }
+
+  async _consumeModelHint(onModel) {
+    if (!this._api || !this._api.consumePendingSetupModel) return;
+    try {
+      const path = await this._api.consumePendingSetupModel();
+      if (path) onModel(path);
+    } catch (_) {}
   }
 
   async _consumeExpandHint() {

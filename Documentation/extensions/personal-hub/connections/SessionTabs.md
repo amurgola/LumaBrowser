@@ -26,9 +26,20 @@ no tabs and opens nothing.
   (`context.browser.reportSignInNeeded` / `clearSignInNeeded` with reporter `REPORTER`, `'personal-hub'`;
   [SignInFlags](../../../core/browser/tab-view/SignInFlags.md)), which turns the strip's persisted-tabs
   button red. An app without those methods is left alone; a throwing call is swallowed.
+- `persist(tabId)`: keeps an open tab from now on (`setTabPersistence(tabId, true)`): it stays
+  signed in, in its own session, and comes back after a restart. True when the browser took
+  it; false when it refused (a private tab) or there is no browser.
 - `openPersisted(url, now?)`: opens `url` in a new tab in a fresh partition
   `persist:hub-<base36 time>` and persists it, so a second account never mixes
   with the first. Resolves `{ success, tabId, partition }`.
+- `open(url, options?)`: opens `url` in a new tab in front, in the user's own
+  session unless `options.partition` names one (not persisted). Resolves
+  `{ success, tabId }`; `openPersisted` is built on it.
+- `findOpen(hosts, accepts?)`: the id of the open tab on one of `hosts` (or
+  their subdomains) the user activated last, hidden persisted tabs included;
+  private tabs are never picked. `accepts(url)` (default: any page) narrows it
+  to some pages of the site, such as Outlook's calendar and not its mail.
+  `null` when there is none or no browser.
 - `onNavigated(listener)`: `listener({ tabId, url })` on every tab navigation;
   returns the unsubscribe function.
 - `hostOf(url)` (static): the lowercase hostname, or `''`.

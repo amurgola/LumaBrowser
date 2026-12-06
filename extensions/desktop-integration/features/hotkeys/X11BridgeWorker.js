@@ -1,11 +1,13 @@
-const RamPinMessagePort = require('../../../../core/shared/runtime/rampin/RamPinMessagePort');
 const X11Api = require('./X11Api');
 const X11ChordPoller = require('./X11ChordPoller');
 
 class X11BridgeWorker {
   static POLL_MS = 40;
+  static RESOLVER_ARG = '--luma-addon-resolver=';
 
   static main() {
+    X11BridgeWorker.installAddonResolver(process.argv);
+    const RamPinMessagePort = require('../../../../core/shared/runtime/rampin/RamPinMessagePort');
     const port = RamPinMessagePort.fromProcess(process);
     if (!port) return process.exit(1);
     let api;
@@ -19,6 +21,15 @@ class X11BridgeWorker {
     port.on((message) => worker.handle(message));
     worker.start();
     return undefined;
+  }
+
+  static installAddonResolver(argv, requireModule = require) {
+    const arg = (argv || []).find((a) => typeof a === 'string' && a.startsWith(X11BridgeWorker.RESOLVER_ARG));
+    if (!arg) return false;
+    const { module: resolverPath, addonsDir, bundledDir } = JSON.parse(arg.slice(X11BridgeWorker.RESOLVER_ARG.length));
+    const AddonModuleResolver = requireModule(resolverPath);
+    new AddonModuleResolver({ addonsDir, bundledDir }).install();
+    return true;
   }
 
   constructor({ api, post, exit, setInterval: si = setInterval, clearInterval: ci = clearInterval }) {

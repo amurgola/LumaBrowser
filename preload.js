@@ -244,7 +244,7 @@ try {
     clear: (opts) => ipcRenderer.invoke('history:clear', opts),
   });
 
-  const vaultEvent = (channel) => (cb) => {
+  const pushedEvent = (channel) => (cb) => {
     const listener = (_e, p) => cb(p);
     ipcRenderer.on(channel, listener);
     return () => ipcRenderer.removeListener(channel, listener);
@@ -275,14 +275,20 @@ try {
     totpCode: (id) => ipcRenderer.invoke('core.vault.totpCode', id),
     fillOtp: (tabId, itemId) => ipcRenderer.invoke('core.vault.fillOtp', tabId, itemId),
     menuState: (tabId, state) => ipcRenderer.invoke('core.vault.menuState', tabId, state),
-    onFieldKey: vaultEvent('vault:field-key'),
+    onFieldKey: pushedEvent('vault:field-key'),
     loginsForTab: (tabId) => ipcRenderer.invoke('core.vault.loginsForTab', tabId),
     importFile: () => ipcRenderer.invoke('core.vault.importFile'),
     exportFile: () => ipcRenderer.invoke('core.vault.exportFile'),
-    onField: vaultEvent('vault:field'),
-    onFieldGone: vaultEvent('vault:field-gone'),
-    onSavePrompt: vaultEvent('vault:save-prompt'),
-    onSavePromptClose: vaultEvent('vault:save-prompt-close'),
+    onField: pushedEvent('vault:field'),
+    onFieldGone: pushedEvent('vault:field-gone'),
+    onSavePrompt: pushedEvent('vault:save-prompt'),
+    onSavePromptClose: pushedEvent('vault:save-prompt-close'),
+  });
+
+  contextBridge.exposeInMainWorld('siteSetupAPI', {
+    state: (tabId) => ipcRenderer.invoke('core.siteSetup.state', tabId),
+    act: (tabId, action, text) => ipcRenderer.invoke('core.siteSetup.act', tabId, action, text),
+    onState: pushedEvent('site-setup:state'),
   });
 
   contextBridge.exposeInMainWorld('bookmarksAPI', {

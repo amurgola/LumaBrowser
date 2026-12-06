@@ -21,6 +21,7 @@ new BoardService({
   sources: TaskSourceRepository,
   secrets,                      // { get, set, delete, has } over strings (TriggerSecrets)
   providers: { clickup: new ClickUpTaskProvider() },
+  held: null,                   // a HeldToken a tracker can be added from instead of a typed token
   emit: (type, payload) => {},  // the Hub broadcast
   fetchImpl: null,              // passed through to providers (tests)
   now: () => new Date(),
@@ -133,15 +134,20 @@ sent: `.
 
 - `listSources()`: sources with the token stripped from `config` and a
   `connected` flag (whether a token is stored).
-- `addSource({ kind = 'clickup', label, config, intervalMs })`: validates
+- `addSource({ kind = 'clickup', label, config, intervalMs, held = false })`: validates
   through the provider, stores `config.token` as a secret, clamps the interval
-  to 1 min..6 h (default 5 min), and marks the source due now.
+  to 1 min..6 h (default 5 min), and marks the source due now. With `held: true`
+  the token is the one taken from the user's tab ([HeldToken](HeldToken.md)), which
+  the new source then owns: it is cleared from the held store once the config
+  validated, so an invalid tracker keeps it for another try.
 - `updateSource(id, { label?, enabled?, intervalMs?, config? })`: config is
   merged (a `token` in it is re-stored) and re-validated; a config change
   places the source's remote tasks again (tasks with a pending move stay).
 - `removeSource(id)`: deletes the source's tasks and secret.
-- `async discover({ sourceId?, token?, kind? })`: the provider's tree with the
-  stored or given token.
+- `async discover({ sourceId?, token?, held?, kind? })`: the provider's tree with the
+  typed token, else the held one (`held: true`), else the source's stored one.
+- A `held` request without a held token (none was taken, or it was used or
+  discarded) throws `BoardService.HELD_TOKEN_GONE`.
 
 Source changes emit `board.changed { reason: 'source' }`.
 

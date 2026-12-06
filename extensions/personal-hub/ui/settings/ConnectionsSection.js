@@ -95,7 +95,7 @@ export default class ConnectionsSection extends HubSection {
     const accounts = this._accounts.filter((a) => a.key === row.key && (a.calendars || []).length);
     if (!accounts.length) return '';
     return accounts.map((account) => `
-      <div class="ext-mt-8">
+      <div class="ext-mt-8" data-account="${esc(ConnectionsSection.accountKey(account))}">
         ${accounts.length > 1 ? `<div class="luma-field-label">${esc(account.email)}</div>` : ''}
         <div class="ext-checkbox-group">${account.calendars.map((c) => `
           <label class="luma-check"><input type="checkbox" data-calendar="${esc(JSON.stringify(ConnectionsSection._tickData(account, c)))}"${c.sourceId ? ' checked' : ''}>
@@ -103,6 +103,10 @@ export default class ConnectionsSection extends HubSection {
             ${esc(c.name)}${c.primary ? ' <span class="luma-muted">(main)</span>' : ''}</label>`).join('')}
         </div>
       </div>`).join('');
+  }
+
+  static accountKey(account) {
+    return [account.provider, account.partition, account.authUser == null ? '' : account.authUser].join('|');
   }
 
   static _tickData(account, calendar) {

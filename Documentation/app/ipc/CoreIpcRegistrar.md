@@ -18,7 +18,8 @@ Registers every core IPC controller once, at boot. Wiring only.
      as legacy (db, getAgentDeps, the artifact, scheduled-task and trigger
      stores, runners and emitters, getHookBaseUrls, image, music, dashboard,
      liveApi) plus `docsKnowledgeBase` (the shipped documentation index) and
-     `llmService` (the slot router, for the preflight's slot checks); its
+     `llmService` (the slot router, for the preflight's slot checks) and
+     `siteSetupService` (the model downloader refreshes the site-setup islands when a download starts or ends); its
      router is `global.__lumaChatRouter`, and its `conversationDeletion` is kept as `services.conversationDeletion`
      (Network Sharing's conversation mirror deletes through it);
   4. DashboardIpcHandlers (with `getExtensionManager` for extension widgets), RagIpcHandlers, BrowserDataIpcHandlers, [VaultIpcHandlers](../../core/vault/VaultIpcHandlers.md);

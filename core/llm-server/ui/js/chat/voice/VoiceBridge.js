@@ -25,6 +25,19 @@ export default class VoiceBridge {
     return this._ctl;
   }
 
+  async startConversation() {
+    if (this.active()) return false;
+    this._ctx.conversation.newChat();
+    const ctl = this.ensure();
+    if (!ctl) return false;
+    await ctl.startNow();
+    return ctl.active;
+  }
+
+  stopConversation() {
+    if (this._ctl) this._ctl.stop();
+  }
+
   active() {
     return !!(this._ctl && this._ctl.active);
   }

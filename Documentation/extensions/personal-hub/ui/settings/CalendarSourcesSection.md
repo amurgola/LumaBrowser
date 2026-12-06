@@ -10,6 +10,16 @@ an OAuth app. Calendars of signed-in Google and Microsoft tabs are ticked under
 [Connections](ConnectionsSection.md) instead; `microsoft-session` is listed
 (label only, `manual: false`) but not offered in the form.
 
+Under the section's help, "Set up from the calendar's site:" has one button
+per entry of `SITE_SETUPS` (`Google Calendar`, `Microsoft 365` for the
+Outlook calendar). It calls
+`openCalendarSetup(provider)`, which brings the user's open calendar tab to
+the front or opens one ([CalendarSiteSetup](../../setup/CalendarSiteSetup.md)
+`.openSite`), then closes Settings (`window.closeSettings`) so the tab is not
+hidden, and says `<label> is in front. Sign in there if it asks, then
+press "Show calendar in Hub" at the top of the page.` The setup offer on that
+tab does the rest and ends back in Settings at the account's calendars.
+
 ## Behaviour
 
 - The list shows one row per source: status dot
@@ -41,4 +51,5 @@ an OAuth app. Calendars of signed-in Google and Microsoft tabs are ticked under
 ## IPC
 
 `listCalendarSources`, `addCalendarSource(input)`,
-`removeCalendarSource(id)`, `startOAuth(id)`, `syncNow(opts)`.
+`removeCalendarSource(id)`, `startOAuth(id)`, `syncNow(opts)`,
+`openCalendarSetup(provider)`.

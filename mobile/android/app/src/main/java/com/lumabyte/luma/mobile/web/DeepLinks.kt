@@ -24,7 +24,17 @@ class DeepLinks(private val server: ServerAddress) {
     companion object {
         const val CHAT_PATH = "/"
         const val DASHBOARD_PATH = "/dashboard-ui/"
+        const val VOICE_PATH = "/?voice=1"
         private const val CHAT_QUERY = "/?conversation="
+        private const val ASSIST_ACTION = "android.intent.action.ASSIST"
+
+        fun isVoice(path: String?): Boolean = safePath(path) == VOICE_PATH
+
+        fun launchPath(action: String?, extraPath: String?): String? = when {
+            action == ASSIST_ACTION -> VOICE_PATH
+            extraPath != null -> safePath(extraPath)
+            else -> null
+        }
 
         fun safePath(path: String?): String {
             val text = path?.trim().orEmpty()

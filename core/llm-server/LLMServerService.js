@@ -40,6 +40,7 @@ const ModelOverrideStore = require('./service/ModelOverrideStore');
 const ModelProfileStore = require('./service/ModelProfileStore');
 const ModelSettings = require('./service/ModelSettings');
 const LlmModelDisplayNames = require('./service/LlmModelDisplayNames');
+const ModelHubRepos = require('./service/ModelHubRepos');
 const LlmDrafterChoices = require('./service/LlmDrafterChoices');
 const FitResultStore = require('./service/FitResultStore');
 const NvidiaSmiPathSettings = require('./service/NvidiaSmiPathSettings');
@@ -168,6 +169,7 @@ class LLMServerService {
   setChatIntent(intent) { this._ui.setChatIntent(intent); }
   takeChatIntent() { return this._ui.takeChatIntent(); }
   consumePendingSetupExpand() { return this._ui.consumePendingSetupExpand(); }
+  consumePendingSetupModel() { return this._ui.consumePendingSetupModel(); }
 
 
   isEnabled() { return this._settings.isEnabled(); }
@@ -246,6 +248,8 @@ class LLMServerService {
   getModelDisplayNames() { return this._displayNames.all(); }
   setModelDisplayName(key, name) { return this._displayNames.set(key, name); }
   resolveModelDisplayName(stem) { return this._displayNames.resolve(stem); }
+  getModelHubRepos() { return this._hubRepos.all(); }
+  setModelHubRepo(key, repoId) { return this._hubRepos.set(key, repoId); }
   getModelDrafterChoices() { return this._drafterChoices.all(); }
   setModelDrafterChoice(key, choice) { return this._drafterChoices.set(key, choice); }
   getModelLaunchFlags() { return this._launchFlags.all(); }
@@ -296,11 +300,20 @@ class LLMServerService {
     return this._tab.openIn(LLMServerService.CHANNELS.palette, { type: 'artifact', conversationId: String(conversationId), artifactId: String(artifactId) });
   }
 
+  sendModelEvent(type, payload) {
+    this._tab.send(LLMServerService.CHANNELS.modelEvent, { type, payload: payload || {} });
+  }
+
+  showModel(modelPath) {
+    return this.openSetup({ page: 'settings', model: modelPath });
+  }
+
   openSetup(opts) {
     const payload = LLMServerService._setupPayload(opts);
     this._ui.setMode('setup');
     if (!this.isEnabled()) this._settings.setEnabled(true);
     this._ui.setPendingSetupExpand(payload && payload.expand);
+    this._ui.setPendingSetupModel(payload && payload.model);
     return this._tab.openIn(LLMServerService.CHANNELS.showSetup, payload);
   }
 
@@ -365,6 +378,7 @@ class LLMServerService {
     let payload = null;
     if (opts.expand) payload = { expand: String(opts.expand) };
     if (opts.page) payload = { ...(payload || {}), page: String(opts.page) };
+    if (opts.model) payload = { ...(payload || {}), model: String(opts.model) };
     return payload;
   }
 
@@ -382,6 +396,7 @@ class LLMServerService {
       lastModelRef: { get: () => this.getLastModelRef(), set: (ref) => this.setLastModelRef(ref) },
     });
     this._displayNames = new LlmModelDisplayNames(this.settingsDb);
+    this._hubRepos = new ModelHubRepos(this.settingsDb);
     this._drafterChoices = new LlmDrafterChoices(this.settingsDb);
     LlmModelsScanner.shared.useDrafterChoices(() => this._drafterChoices.all());
     this._fitResults = new FitResultStore(this.settingsDb);
