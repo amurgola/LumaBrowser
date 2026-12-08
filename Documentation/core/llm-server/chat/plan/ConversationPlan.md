@@ -18,6 +18,7 @@ it with the meta call it already has (`conv.meta.get`).
 - `save(steps, explanation?)`: replaces the plan and keeps the other meta data
   (`setMeta` replaces the whole data object, so this reads it first). No steps clears
   the plan. `explanation` is trimmed and cut at 300 characters. Returns what is stored.
-- `clear()`: writes nothing when there was no plan.
+- `clear()`: writes nothing when there was no plan. [PlanTool](PlanTool.md) calls it
+  when a turn's final answer is delivered.
 - `retireFinished()`: clears a plan whose every step is completed and returns true;
   [PlanTool](PlanTool.md) calls it when the next turn starts.

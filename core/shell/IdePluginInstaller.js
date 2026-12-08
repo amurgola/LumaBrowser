@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 const IdeInstaller = require('./ide-installers/IdeInstaller');
 const JetBrainsIdeDir = require('./ide-installers/JetBrainsIdeDir');
+const VersionCompare = require('./ide-installers/VersionCompare');
 
 class IdePluginInstaller extends IdeInstaller {
   static PLUGIN_DIR_NAME = 'luma-jetbrains';
@@ -70,7 +71,8 @@ class IdePluginInstaller extends IdeInstaller {
   }
 
   _staleIdes() {
-    return this.detectIdes().filter((ide) => ide.installed && !ide.current);
+    const source = this.sourceVersion();
+    return this.detectIdes().filter((ide) => ide.installed && VersionCompare.compare(source, ide.installedVersion) > 0);
   }
 
   _idesUnder(root, source) {

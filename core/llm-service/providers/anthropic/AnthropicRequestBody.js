@@ -4,6 +4,7 @@ const AnthropicModelLimits = require('./AnthropicModelLimits');
 class AnthropicRequestBody {
   static EFFORT_LEVELS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
   static NO_XHIGH_MODELS = /-4-6\b/;
+  static CACHE_CONTROL = Object.freeze({ type: 'ephemeral' });
 
   static build(messages, options, model, stream) {
     const { system, messages: converted } = AnthropicMessageConverter.convert(messages);
@@ -12,7 +13,24 @@ class AnthropicRequestBody {
     if (system) body.system = system;
     if (AnthropicModelLimits.takesAdaptiveThinking(model)) AnthropicRequestBody._addThinking(body, options, model);
     AnthropicRequestBody._addTools(body, options.tools);
+    AnthropicRequestBody._addCacheBreakpoints(body);
     return body;
+  }
+
+  static _addCacheBreakpoints(body) {
+    if (body.system) body.system = [{ type: 'text', text: body.system, cache_control: AnthropicRequestBody.CACHE_CONTROL }];
+    AnthropicRequestBody._markLastMessage(body.messages);
+  }
+
+  static _markLastMessage(messages) {
+    const last = messages[messages.length - 1];
+    if (!last) return;
+    if (typeof last.content === 'string') {
+      if (!last.content) return;
+      last.content = [{ type: 'text', text: last.content }];
+    }
+    const block = Array.isArray(last.content) ? last.content[last.content.length - 1] : null;
+    if (block) last.content[last.content.length - 1] = { ...block, cache_control: AnthropicRequestBody.CACHE_CONTROL };
   }
 
   static _addTools(body, tools) {

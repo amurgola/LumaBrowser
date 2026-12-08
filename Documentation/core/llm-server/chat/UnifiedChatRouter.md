@@ -43,7 +43,7 @@ Models and capabilities:
 - `modelVisionSupport(ref)`: `'active' | 'available' | 'unknown' | 'none'`
   (ModelCapabilities`#visionSupport`).
 - `modelVisionActive(ref)`, `modelNativeToolsActive(ref)`,
-  `modelNativeToolExclude(ref)` -> [ModelCapabilities](router/ModelCapabilities.md).
+  `modelNativeToolExclude(ref)`, `modelCarriesReasoning(ref)` -> [ModelCapabilities](router/ModelCapabilities.md).
 
 Agent tools:
 - `previewSystemPrompt(opts)` -> [SystemPromptPreview](router/SystemPromptPreview.md).

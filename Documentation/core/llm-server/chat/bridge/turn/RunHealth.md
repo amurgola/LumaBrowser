@@ -19,7 +19,10 @@ One run's health tally and usage figures.
 - `charsPerSecond()`: the turn's decode speed as characters per second
   (`predicted_n / predicted_ms` times `TokenEstimator.CHARS_PER_TOKEN`), or
   null before any timings; the pace [TextDrip](TextDrip.md) replays at.
-- `doneFields(result)`: the `onDone` payload `{ finishReason: 'stop', usage,
+- `doneFields(result)`: the `onDone` payload `{ finishReason: 'stop', answered, usage,
   timings, turnTimings (with predicted_per_second), iterations, stopReason,
   offFormatCalls, offFormatShapes, lengthCutCompletions, missingArgCalls,
-  overflowRecoveries, toolLoop }`.
+  overflowRecoveries, toolLoop }`. `answered` is true when the run ended on the
+  model's own final answer (`result.finalResponse`), false when the visible reply is a
+  fallback (a run out of steps or one the model never answered); the plan's
+  end-of-reply clear reads it ([PlanTool](../../plan/PlanTool.md)).

@@ -56,6 +56,8 @@ class AnthropicProvider extends BaseLlmProvider {
     if (refusal) return refusal;
     try {
       const response = await this._post(messages, options, { stream: false });
+      const refusal = AnthropicResponseMapper.refusalError(response.data.stop_reason, response.data.stop_details);
+      if (refusal) return { success: false, error: refusal };
       return { success: true, response: this._completionFromMessage(response.data) };
     } catch (error) {
       return { success: false, error: BaseLlmProvider.apiErrorMessage(error, 'Failed to send chat completion') };

@@ -353,7 +353,7 @@ class TabViewManager extends EventEmitter {
     TabPermissionHook.install(entry);
     this._popups.wire(entry);
     this._fullscreen.wire(entry);
-    this._dataFiles.install(entry.webContents.session);
+    this._dataFiles.attach(entry);
   }
 }
 

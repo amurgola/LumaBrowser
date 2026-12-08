@@ -49,7 +49,7 @@ class SafeFetch {
       res.resume();
       return { redirect: res.headers.location };
     }
-    return { result: await CappedBodyReader.read(res, { url, maxBytes: options.maxBytes }) };
+    return { result: await CappedBodyReader.read(res, { url, maxBytes: options.maxBytes, raw: options.raw }) };
   }
 
   static _follow(location, fromUrl, options, redirectsLeft) {

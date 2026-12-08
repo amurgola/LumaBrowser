@@ -1,6 +1,6 @@
 {
   "name": "lumabrowser",
-  "version": "2.3.6",
+  "version": "2.3.7",
   "private": true,
   "description": "Your local AI stack in one app",
   "homepage": "https://lumabyte.com",
@@ -101,6 +101,7 @@
     "typescript": "^6.0.3",
     "web-tree-sitter": "^0.26.9",
     "ws": "^8.20.0",
+    "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "yauzl": "^3.4.0"
   },
   "build": {
@@ -158,6 +159,7 @@
       "!Documentation",
       "!tools",
       "!tmp",
+      "!vendor",
       "!scripts",
       "!dist",
       "!.git",

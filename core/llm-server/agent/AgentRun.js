@@ -212,7 +212,7 @@ class AgentRun {
     this._calibrateFrom(result);
     const message = result.response?.choices?.[0]?.message || {};
     const content = message.content || '';
-    const reasoningTail = CarriedReasoning.tail(AgentRun._reasoningOf(message), this._carriedBudget.perStep);
+    const reasoningTail = this._carriedReasoningTail(message);
     const { batch, dropped } = ToolBatchParser.split(this._deps.browserTools, content, this._o.maxParallel);
     this._history.push('assistant', content);
     if (!batch.length) return this._handleNoToolReply(i, content, reasoningTail);
@@ -277,6 +277,11 @@ class AgentRun {
   _emit(event) {
     if (typeof this._o.onEvent !== 'function') return;
     try { this._o.onEvent(event); } catch (_) {}
+  }
+
+  _carriedReasoningTail(message) {
+    if (this._o.carryReasoning === false) return '';
+    return CarriedReasoning.tail(AgentRun._reasoningOf(message), this._carriedBudget.perStep);
   }
 
   static _reasoningOf(message) {

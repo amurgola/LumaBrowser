@@ -7,6 +7,7 @@ const ModelFamilies = require('../../server/ModelFamilies');
 class ModelCapabilities {
   static NATIVE_TOOLS_SETTING = 'core.llmServer.chat.nativeToolCalls';
   static FAMILY_SETTING = 'core.llmServer.chat.plannedFamilies';
+  static CLAUDE_MODEL = /claude/i;
 
   constructor({ llmServerService, db }) {
     this._service = llmServerService;
@@ -42,6 +43,13 @@ class ModelCapabilities {
     if (setting === false) return false;
     const family = this._family(modelRef);
     return setting === true ? ModelFamilies.nativeToolCallsCapable(family) : ModelFamilies.nativeToolCalls(family);
+  }
+
+  carriesReasoning(rawRef) {
+    const modelRef = this._base(rawRef);
+    if (typeof modelRef !== 'string' || ChatModelRef.isLocal(modelRef)) return true;
+    const parts = ChatModelRef.split(modelRef);
+    return !(parts && ModelCapabilities.CLAUDE_MODEL.test(parts.modelId));
   }
 
   nativeToolExclude(rawRef) {

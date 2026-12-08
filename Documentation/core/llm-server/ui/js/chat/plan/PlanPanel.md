@@ -34,9 +34,12 @@ A plan whose every step is done is not shown: the panel leaves the moment the la
 is completed (usually with the final answer) and gives its room back to the
 conversation, and a conversation opened with a finished plan in its meta shows none.
 The record of the plan is the turn's `update_plan` cards. The page does not touch the
-meta for this; the host retires the finished plan when the next turn starts and sends a
-`plan` event with no plan. A plan the reply left unfinished stays until it is cleared
-or replaced.
+meta for this: when a turn's final answer is delivered the host clears the plan from
+the meta, finished or not, and sends a `plan` event with no plan after the reply text
+and before `done`, so the panel goes away without a reload and the conversation opened
+later has none. A plan from a reply that was stopped, failed or never answered stays until
+it is cleared, replaced, or the next turn's answer clears it; a finished one left that
+way is retired when the next turn starts.
 
 Markup comes from [PlanPanelHtml](PlanPanelHtml.md); styles are the `.cm-plan-*` rules
 in `chat.css` (`.cm-plan-line` is the gear panel's launch-plan line, unrelated).

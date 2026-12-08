@@ -1,11 +1,11 @@
 const ResponseCharset = require('./ResponseCharset');
 
 class CappedBodyReader {
-  static read(res, { url, maxBytes }) {
+  static read(res, { url, maxBytes, raw = false }) {
     return new Promise((resolve) => {
       const state = { chunks: [], total: 0, truncated: false };
       res.on('data', (chunk) => CappedBodyReader._collect(res, state, chunk, maxBytes));
-      const finish = () => resolve(CappedBodyReader._result(res, state, url));
+      const finish = () => resolve(CappedBodyReader._result(res, state, url, raw));
       res.on('end', finish);
       res.on('close', () => { if (state.chunks.length) finish(); });
       res.on('error', (e) => resolve({ ok: false, error: `Read error: ${e.message}` }));
@@ -24,10 +24,11 @@ class CappedBodyReader {
     res.destroy();
   }
 
-  static _result(res, state, url) {
+  static _result(res, state, url, raw) {
     const contentType = res.headers['content-type'] || '';
-    const body = Buffer.concat(state.chunks).toString(ResponseCharset.encodingFor(contentType));
-    return { ok: true, status: res.statusCode || 0, finalUrl: url, contentType, body, truncated: state.truncated };
+    const bytes = Buffer.concat(state.chunks);
+    const body = bytes.toString(ResponseCharset.encodingFor(contentType));
+    return { ok: true, status: res.statusCode || 0, finalUrl: url, contentType, body, truncated: state.truncated, ...(raw ? { bytes } : null) };
   }
 }
 

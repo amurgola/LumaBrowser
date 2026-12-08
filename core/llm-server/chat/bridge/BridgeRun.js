@@ -234,6 +234,7 @@ class BridgeRun {
       compactionCheckpoint: (o.nativeHistory && !o.forGuest) ? ConversationCheckpoint.storeFor(this._router && this._router.chatStore, o.conversationId) : null,
       noBrowser: o.noBrowser,
       ctxPerSlot: o.ctxPerSlot,
+      carryReasoning: this._carriesReasoning(),
       finalCheck: o.finalCheck,
       awaitsLaterResult: o.awaitsLaterResult,
       stepNotices: o.stepNotices,
@@ -242,6 +243,12 @@ class BridgeRun {
       onWorkTab: o.pinnedTabId != null ? null : (tabId) => preview.start(tabId),
       shouldAbort: this.control.isAborted,
     });
+  }
+
+  _carriesReasoning() {
+    const router = this._router;
+    if (!router || typeof router.modelCarriesReasoning !== 'function') return true;
+    return router.modelCarriesReasoning(this._o.modelRef) !== false;
   }
 
   static _requestClose(requestReminder) {

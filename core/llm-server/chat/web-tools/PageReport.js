@@ -20,7 +20,7 @@ class PageReport {
   execute() {
     if (!this._pager.part(this._view.part)) return this._missingPart();
     const body = this._matchesBody() || this._partBody();
-    const thin = !body.termFound && !PageClassifier.isProse(this._doc.text);
+    const thin = !body.termFound && !this._doc.file && !PageClassifier.isProse(this._doc.text);
     const sections = [this._view.preface, this._headline(), body.text, PageNotes.collect(this._doc, { thin }), body.footer];
     return LookupReply.ok(sections.filter(Boolean).join('\n\n'), {
       url: this._doc.url,
@@ -32,9 +32,14 @@ class PageReport {
   }
 
   _headline() {
-    const origin = this._doc.viaBrowser ? 'rendered in a browser tab (scripts on, ads blocked)' : `HTTP ${this._doc.status}`;
+    const origin = this._doc.viaBrowser ? 'rendered in a browser tab (scripts on, ads blocked)' : this._headlessOrigin();
     const reuse = this._view.fromCache ? ', reused from earlier in this task' : '';
     return `${this._doc.url} (${origin}), read ${LookupReply.today()}${reuse}:`;
+  }
+
+  _headlessOrigin() {
+    const file = this._doc.file;
+    return file ? `HTTP ${this._doc.status}, ${file.description}` : `HTTP ${this._doc.status}`;
   }
 
   _matchesBody() {

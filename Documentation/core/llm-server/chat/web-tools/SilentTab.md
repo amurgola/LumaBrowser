@@ -10,15 +10,17 @@ returns its content once settled. Shared by the web lookup and
 
 - `SilentTab.make(browserService, { partition?, isAborted? })` returns the
   `tabRender(url, opts)` function callers pass around.
-- `render(url, opts)` resolves the content or `null` on any failure; the tab is
-  always closed. `opts`: `html: true` (raw page, source type `full`) or `mode`
+- `render(url, opts)` resolves the content or `null` on any failure, always
+  within the settle budget (plus at most one poll interval), and the tab is
+  always closed exactly once. `opts`: `html: true` (raw page, source type `full`) or `mode`
   (`markdown` default, `text`, `clean`, `full`); `needle` (text that means
   loaded); `timeoutMs` (settle budget, default 12 s, at least 3 s).
 - `browserService` needs `createTab(url, { silent: true, kind: 'user',
   partition })` -> `{ tab: { id | tabId } }`, `getSource(tabId, { type })` ->
   `{ success, source }` and `closeTab(tabId)`.
 - Statics: `PARTITION` (`persist:websearch`), `DEFAULT_SETTLE_MS`,
-  `MIN_SETTLE_MS`, `POLL_INTERVAL_MS` (400), `STABLE_MIN_CHARS` (500).
+  `MIN_SETTLE_MS`, `POLL_INTERVAL_MS` (400), `STABLE_MIN_CHARS` (500),
+  `OUT_OF_TIME` (the marker the budget race answers when time ran out).
 
 ## Settling
 
@@ -27,6 +29,19 @@ needle appears or, without one, when more than 500 characters hold still
 across two polls (a cookie banner alone is shorter). A bot wall is never done,
 since a real browser often passes it given time. On timeout the fullest clean
 snapshot wins, then the fullest of any kind.
+
+## Steps that never answer
+
+The whole read (opening the tab, then polling) races a watchdog that fires at
+the deadline or, checked every poll interval, when `isAborted()` turns true.
+Whichever comes first ends the read with the best snapshot so far. This
+matters because a page read can wait forever: Electron's
+`executeJavaScript` first waits for the tab's next `did-stop-loading` when it
+has no committed URL or its main frame is loading, and a tab whose only
+navigation became a download (a `.xlsx` link) never fires it again. Closing
+the tab is not relied on to settle that wait, so the stray poll is simply
+abandoned. A tab whose `createTab` answers after the deadline is closed when
+it arrives, without holding the caller.
 
 ## Why
 

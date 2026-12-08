@@ -4,8 +4,8 @@
 
 What a Tools-on chat turn gets so the model can plan multi-step work: the
 `update_plan` session tool, the prompt note on when to plan, the plan restated at the
-prompt's tail, a check before the final answer, and the rule that the final answer
-completes the plan's last step. Each change is stored on the conversation
+prompt's tail, a check before the final answer, and the rule that the delivered final
+answer closes the plan. Each change is stored on the conversation
 ([ConversationPlan](ConversationPlan.md)) and sent to the chat as a `plan` event, which
 the page draws its plan panel from
 ([PlanPanel](../../ui/js/chat/plan/PlanPanel.md)).
@@ -22,9 +22,12 @@ the page draws its plan panel from
 - an eval run: never, so its task list stays what the eval pinned;
 - no conversation id, or a store without `getMeta` and `setMeta`: no.
 
-[AgentTurnDispatch](../router/AgentTurnDispatch.md) is the one caller. Turns that do
-not go through it (Network Sharing's `ProxyTurns`, scheduled tasks, triggers) do not
-plan.
+[AgentTurnDispatch](../router/AgentTurnDispatch.md) is the caller for the host's own
+chat (plain chat, Code mode, and a model on a paired Network Sharing host, a `peer:`
+provider ref: the agent loop runs here and only the completions go to the peer).
+[GuestTurnDispatch](../router/GuestTurnDispatch.md) is the caller for a Network
+Sharing client's agent turn on this host. Turns that go through neither (scheduled
+tasks, triggers, a client's plain turn) do not plan.
 
 ## The tool
 
@@ -74,11 +77,27 @@ the bare message as "I passed done: 4" and sent the same shape again (Inkling 2,
   step is open. The gate adds that the user never saw the held answer, so the answer
   after it is the whole report again, with anything found since worked in, not a note
   on top of the first one.
-- `watching(hooks)`: the turn's hooks with `onDone` wrapped. A reply that ran to its
-  final answer with only the last step open completes that step and sends the `plan`
-  event before `done` reaches the chat. A stopped reply (`aborted`) or one cut short
-  (`stopReason`) completes nothing, and neither does one that ended with earlier steps
-  open: the plan then shows where the work really stands.
+- `watching(hooks, awaitsLaterResult?)`: the turn's hooks with `onDone` wrapped. A
+  reply that ran to its final answer clears the plan
+  ([ConversationPlan](ConversationPlan.md)`.clear`, which keeps the rest of the meta)
+  and sends a `plan` event with `plan: null` through `hooks.onAgentEvent` before `done`
+  reaches the chat, so the panel goes away and a conversation opened later shows none.
+  That holds whatever the model left open: models sometimes answer without settling
+  the plan even after the one hold-back of `beforeFinalAnswer`, and a step left
+  "in progress" under a finished reply looked like work still going on. "Ran to its
+  final answer" is the bridge's done summary with `answered: true`
+  ([RunHealth](../bridge/turn/RunHealth.md)`.doneFields`: the model gave an answer of
+  its own) and not `aborted`. An answer cut for repetition (`stopReason: 'repetition'`)
+  is still the model's answer, so it clears the plan too. `onDone` fires only once the
+  run is over, so an answer held back by the final check clears nothing; the answer
+  given after it does. The plan is kept, to show where the work stopped, when the user
+  pressed Stop (`aborted`), the
+  run ended without an answer of the model's own (out of steps: the reply is a
+  [FallbackMessage](../bridge/turn/FallbackMessage.md)), or the run failed (`onError`,
+  which is not wrapped). It is also kept when `awaitsLaterResult()` is true (the turn
+  started a background task that reports back in a later turn, so "I will tell you
+  when it is done" is not the end of the work; that later turn's answer clears it).
+  A failing store never costs the turn its end.
 
 ## Why these rules (measured 2026-11-17, Qwen3.8-27B, `npm run test:e2e -- plan-and-queue`)
 
@@ -95,7 +114,9 @@ end, so the panel never showed a phase. What changed that, in the order it was f
 4. The status line on every request names the exact call. Restating the whole plan
    every few requests came too late in a run of eight requests.
 5. The last step is usually "tell the user", which the final answer itself does, so
-   the answer completes it instead of asking for one more call.
+   the answer completes it instead of asking for one more call. Since 2026-12-08 the
+   delivered answer clears the plan outright (see `watching`), which covers this and a
+   model that forgot earlier steps too.
 6. The check before the final answer: in two runs of three the model finished the work
    and answered with the plan at "2 of 4".
 

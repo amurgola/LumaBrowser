@@ -43,5 +43,14 @@ Both refuse with `No endpoint configured` / `No model selected` first.
 - A mid-stream `error` frame fails the turn (`"<type>: <message>"`) instead of
   returning the partial answer as success
   ([AnthropicStreamReader](anthropic/AnthropicStreamReader.md)).
+- Every request carries prompt-cache breakpoints (the system prompt and the
+  last message), so an agent loop's steps read the previous step's prompt back
+  from cache; usage reports the whole prompt with the cached share in
+  `prompt_tokens_details.cached_tokens`. See
+  [AnthropicRequestBody](anthropic/AnthropicRequestBody.md).
+- A `refusal` stop (the API's safety classifier) fails the call, streamed or not, with the category and
+  explanation from `stop_details`. It used to pass through as a finish reason nothing checked, so the agent loop
+  saw a blank reply, re-asked twice into the same refusal and told the user the model "kept returning an empty
+  reply" (2026-12-07).
 - A rejected streaming request's error body is read so the API's message
   reaches the user ([StreamedErrorBody](StreamedErrorBody.md)).

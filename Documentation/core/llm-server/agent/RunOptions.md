@@ -42,4 +42,5 @@ The options of one `AgentRunner.run` call with defaults applied.
 | `conversationId` | null | which background notices to relay |
 | `stepNotices` | null | `() => [text]`: asked before every request, for news the model should read with its next message (the result of a background task that ended while the run was working); what it returns counts as delivered |
 | `carriedReasoning` | null | `{charsPerStep, charsTotal}` override |
+| `carryReasoning` | true | false: no reasoning notes on tool results or empty-reply nudges (a remote Claude refuses them) |
 | `screenshotVision` | false | screenshots return pixels for the bridge |

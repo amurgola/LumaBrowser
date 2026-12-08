@@ -32,6 +32,7 @@ class RunOptions {
     resultSpill: null,
     conversationId: null,
     carriedReasoning: null,
+    carryReasoning: true,
     screenshotVision: false,
   });
 

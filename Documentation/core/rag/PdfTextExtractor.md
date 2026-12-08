@@ -2,7 +2,9 @@
 
 `core/rag/PdfTextExtractor.js`
 
-Extracts per-page text from a PDF with pdfjs-dist.
+Extracts per-page text from a PDF with pdfjs-dist, through
+[PdfDocument](../shared/content/PdfDocument.md) (which loads pdfjs, opens the
+file text-only and releases it).
 
 ## Methods
 
@@ -12,7 +14,7 @@ Extracts per-page text from a PDF with pdfjs-dist.
   newline before an item whose baseline moved more than 6 units, a newline after
   an item flagged `hasEOL`, then spaces before newlines removed and the result
   trimmed.
-- `PdfTextExtractor.MODULE_PATH` is `pdfjs-dist/legacy/build/pdf.mjs`.
+- `PdfTextExtractor.MODULE_PATH` is `pdfjs-dist/legacy/build/pdf.mjs` (PdfDocument's).
 
 ## Why
 

@@ -1,28 +1,10 @@
+const DocumentKind = require('../shared/content/DocumentKind');
+
 class DataFileRender {
-  static RENDERABLE_MIME = new Set([
-    'text/csv',
-    'application/csv',
-    'text/tab-separated-values',
-    'text/tsv',
-  ]);
-
-  static RENDERABLE_EXT = /\.(csv|tsv)(?:[?#].*)?$/i;
-
-  static GENERIC_MIME = new Set([
-    '',
-    'application/octet-stream',
-    'binary/octet-stream',
-    'application/download',
-    'text/plain',
-  ]);
-
   static DEFAULT_FILENAME = 'data.csv';
 
   static isRenderableDataFile({ mimeType = '', filename = '', url = '' } = {}) {
-    const mime = DataFileRender._baseMime(mimeType);
-    if (DataFileRender.RENDERABLE_MIME.has(mime)) return true;
-    if (!DataFileRender.GENERIC_MIME.has(mime)) return false;
-    return DataFileRender._hasRenderableExtension(filename, url);
+    return DocumentKind.isDelimited(DocumentKind.of({ contentType: mimeType, filename, url }));
   }
 
   static buildDataFileHtml(text, meta = {}) {
@@ -32,12 +14,8 @@ class DataFileRender {
     return DataFileRender._renderPage(text, filename, summary, payload);
   }
 
-  static _baseMime(mimeType) {
-    return String(mimeType).split(';')[0].trim().toLowerCase();
-  }
-
-  static _hasRenderableExtension(filename, url) {
-    return DataFileRender.RENDERABLE_EXT.test(filename) || DataFileRender.RENDERABLE_EXT.test(url);
+  static buildDocumentHtml(text, { filename, summary = '' } = {}) {
+    return DataFileRender._renderPage(text, filename || 'document', summary, null);
   }
 
   static _summarize(text, byteLength) {
@@ -79,6 +57,7 @@ class DataFileRender {
 
   static _renderPage(text, filename, summary, payload) {
     const name = DataFileRender._escapeHtml(filename);
+    const download = payload === null ? {} : DataFileRender._downloadParts(filename, payload);
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -128,10 +107,18 @@ class DataFileRender {
   <header class="lb-bar">
     <span class="lb-name">${name}</span>
     <span class="lb-sub">${DataFileRender._escapeHtml(summary)}</span>
-    <span class="lb-spacer"></span>
-    <a class="lb-dl" id="lb-download" download="${DataFileRender._escapeAttr(filename)}" href="#">Download</a>
+    <span class="lb-spacer"></span>${download.link || ''}
   </header>
-  <pre class="lb-data" id="lb-data">${DataFileRender._escapeHtml(text)}</pre>
+  <pre class="lb-data" id="lb-data">${DataFileRender._escapeHtml(text)}</pre>${download.script || ''}
+</body>
+</html>`;
+  }
+
+  static _downloadParts(filename, payload) {
+    return {
+      link: `
+    <a class="lb-dl" id="lb-download" download="${DataFileRender._escapeAttr(filename)}" href="#">Download</a>`,
+      script: `
   <script>
     (function () {
       try {
@@ -144,9 +131,8 @@ class DataFileRender {
         a.href = URL.createObjectURL(blob);
       } catch (e) { /* download button best-effort */ }
     })();
-  </script>
-</body>
-</html>`;
+  </script>`,
+    };
   }
 }
 

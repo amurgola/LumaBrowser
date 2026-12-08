@@ -45,6 +45,7 @@ web_modules/
 .node_repl_history
 
 *.tgz
+!vendor/*.tgz
 
 .yarn-integrity
 

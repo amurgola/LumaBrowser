@@ -1,35 +1,13 @@
 const fs = require('fs');
+const PdfDocument = require('../shared/content/PdfDocument');
 
 class PdfTextExtractor {
-  static MODULE_PATH = 'pdfjs-dist/legacy/build/pdf.mjs';
+  static MODULE_PATH = PdfDocument.MODULE_PATH;
   static LINE_GAP = 6;
 
   static async extract(filePath) {
-    const pdfjs = await PdfTextExtractor._loadPdfjs();
-    const data = new Uint8Array(fs.readFileSync(filePath));
-    const doc = await pdfjs.getDocument({ data, useSystemFonts: true, isEvalSupported: false }).promise;
-    const pages = await PdfTextExtractor._readPages(doc);
-    await PdfTextExtractor._destroy(doc);
+    const { pages } = await PdfDocument.readPages(fs.readFileSync(filePath), PdfTextExtractor.joinItems);
     return pages.filter((page) => page.text);
-  }
-
-  static async _loadPdfjs() {
-    try {
-      return require(PdfTextExtractor.MODULE_PATH);
-    } catch (_) {
-      return import(PdfTextExtractor.MODULE_PATH);
-    }
-  }
-
-  static async _readPages(doc) {
-    const pages = [];
-    for (let number = 1; number <= doc.numPages; number++) {
-      const page = await doc.getPage(number);
-      const content = await page.getTextContent();
-      pages.push({ page: number, text: PdfTextExtractor.joinItems(content.items) });
-      page.cleanup();
-    }
-    return pages;
   }
 
   static joinItems(items) {
@@ -43,12 +21,6 @@ class PdfTextExtractor {
       lastY = y;
     }
     return text.replace(/[ \t]+\n/g, '\n').trim();
-  }
-
-  static async _destroy(doc) {
-    try {
-      await doc.destroy();
-    } catch (_) {}
   }
 }
 

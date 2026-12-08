@@ -11,6 +11,10 @@ class PageNotes {
     return document.rawCut ? '(The page was larger than the download limit, so its end is missing.)' : '';
   }
 
+  static fileCut(document) {
+    return document.file && document.file.cutNote ? `(${document.file.cutNote})` : '';
+  }
+
   static thin() {
     return '(Warning: little readable prose here, mostly navigation or boilerplate, so the main content probably did '
       + 'not load. Reading this URL again will return the same. Use a different source, or open the page with the '
@@ -18,7 +22,7 @@ class PageNotes {
   }
 
   static collect(document, { thin }) {
-    return [PageNotes.redirect(document), PageNotes.rawCut(document), thin ? PageNotes.thin() : '']
+    return [PageNotes.redirect(document), PageNotes.rawCut(document), PageNotes.fileCut(document), thin ? PageNotes.thin() : '']
       .filter(Boolean)
       .join('\n\n');
   }

@@ -65,7 +65,8 @@ normalises its output onto the chat router's hooks.
    not carry), `compactionCheckpoint`
    ([ConversationCheckpoint](ConversationCheckpoint.md), native history
    only), `noBrowser`,
-   `ctxPerSlot`, `screenshotVision`, `onEvent`, `onWorkTab` (the
+   `ctxPerSlot`, `carryReasoning` (the router's `modelCarriesReasoning(modelRef)`; true when the router has
+   no such method), `screenshotVision`, `onEvent`, `onWorkTab` (the
    [TabPreviewSession](TabPreviewSession.md), none for a pinned tab) and
    `shouldAbort`.
 6. The preview ends BEFORE any terminal hook, then [TurnFinisher](turn/TurnFinisher.md);

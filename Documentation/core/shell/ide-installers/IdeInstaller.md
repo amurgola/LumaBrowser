@@ -23,9 +23,10 @@ Implementations: `IdePluginInstaller` (JetBrains), `VscodeExtensionInstaller`
 - `install(ids?)` resolves `{ installed: id[], failed: [{ id, error }], ides }`;
   rejects with the not-bundled message when `available()` is false.
 - `uninstall(ids?)` resolves `{ removed: id[], failed: [{ id, error }], ides }`.
-- `refreshIfInstalled()` resolves the ids refreshed at boot: stale installs, or
-  with the switch on every detected IDE without a current copy. Failures are
-  skipped until the next boot.
+- `refreshIfInstalled()` resolves the ids refreshed at boot: the family's stale
+  installs (`_staleIdes()`), plus, with the switch on, every detected IDE that
+  has no copy. A copy the family does not call stale (one newer than the bundled
+  plugin) is never replaced at boot. Failures are skipped until the next boot.
 
 An empty or missing `ids` means every detected IDE. Failures are reported per
 IDE using the error message, or `INSTALL_FAILED` / `REMOVE_FAILED` when the

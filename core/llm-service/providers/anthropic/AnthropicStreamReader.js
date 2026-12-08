@@ -104,6 +104,8 @@ class AnthropicStreamReader {
 
   _onMessageDelta(frame) {
     if (frame.delta?.stop_reason) this.finishReason = AnthropicResponseMapper.mapStopReason(frame.delta.stop_reason);
+    const refusal = AnthropicResponseMapper.refusalError(frame.delta?.stop_reason, frame.delta?.stop_details);
+    if (refusal) this.error = refusal;
     if (!frame.usage) return;
     this.usage = AnthropicResponseMapper.usageFrom(this._inputUsage, frame.usage);
     this._notify('onUsage', this.usage);

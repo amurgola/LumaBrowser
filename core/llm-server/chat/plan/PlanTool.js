@@ -62,12 +62,12 @@ class PlanTool {
     } catch (_) {}
   }
 
-  watching(hooks) {
+  watching(hooks, awaitsLaterResult = null) {
     const onDone = hooks && hooks.onDone;
     return {
       ...hooks,
       onDone: (summary) => {
-        this._finishLastStep(summary, hooks);
+        this._closeAfterAnswer(summary, hooks, awaitsLaterResult);
         return typeof onDone === 'function' ? onDone(summary) : undefined;
       },
     };
@@ -121,15 +121,23 @@ class PlanTool {
     return plan ? plan.steps : null;
   }
 
-  _finishLastStep(summary, hooks) {
-    if (summary && (summary.aborted || summary.stopReason)) return;
+  _closeAfterAnswer(summary, hooks, awaitsLaterResult) {
+    if (!PlanTool._answered(summary) || PlanTool._awaits(awaitsLaterResult)) return;
     try {
-      const plan = this._plan.read();
-      const progress = plan ? PlanSteps.progress(plan.steps) : null;
-      if (!progress || progress.done || progress.currentIndex !== progress.total - 1) return;
-      const finished = this._plan.save(PlanSteps.complete(plan.steps, progress.total), plan.explanation);
-      PlanTool._tell(hooks && hooks.onAgentEvent, this._conversationId, finished);
+      if (!this._plan.read()) return;
+      this._plan.clear();
+      PlanTool._tell(hooks && hooks.onAgentEvent, this._conversationId, null);
     } catch (_) {}
+  }
+
+  static _answered(summary) {
+    const done = summary || {};
+    return done.answered === true && !done.aborted;
+  }
+
+  static _awaits(awaitsLaterResult) {
+    if (typeof awaitsLaterResult !== 'function') return false;
+    try { return !!awaitsLaterResult(); } catch (_) { return false; }
   }
 
   static _marking(steps, finished) {

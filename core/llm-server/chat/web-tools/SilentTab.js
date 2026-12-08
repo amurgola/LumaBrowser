@@ -6,6 +6,7 @@ class SilentTab {
   static MIN_SETTLE_MS = 3000;
   static POLL_INTERVAL_MS = 400;
   static STABLE_MIN_CHARS = 500;
+  static OUT_OF_TIME = Symbol('out of time');
 
   static make(browserService, options) {
     const tab = new SilentTab(browserService, options);
@@ -19,16 +20,15 @@ class SilentTab {
   }
 
   async render(url, opts = {}) {
-    let tabId = null;
-    try {
-      tabId = await this._open(url);
-      if (tabId == null) return null;
-      return await this._waitForContent(tabId, SilentTab._sourceType(opts), opts.needle || null, SilentTab._settleMs(opts));
-    } catch (_) {
-      return null;
-    } finally {
-      await this._close(tabId);
-    }
+    const deadline = Date.now() + SilentTab._settleMs(opts);
+    const best = { any: '', clean: '' };
+    const opened = { done: false, tabId: null };
+    const opening = this._open(url, opened);
+    const reading = opening.then((tabId) => (tabId == null ? null
+      : this._waitForContent(tabId, SilentTab._sourceType(opts), opts.needle || null, deadline, best)));
+    const content = await this._withinBudget(reading, deadline);
+    await this._closeWhenOpen(opening, opened);
+    return content === SilentTab.OUT_OF_TIME ? SilentTab._bestOf(best) : content;
   }
 
   static _sourceType(opts) {
@@ -39,16 +39,34 @@ class SilentTab {
     return Math.max(Number(opts.timeoutMs) || SilentTab.DEFAULT_SETTLE_MS, SilentTab.MIN_SETTLE_MS);
   }
 
-  async _open(url) {
+  async _open(url, opened) {
     const created = await this._browser.createTab(url, { silent: true, kind: 'user', partition: this._partition });
     const tab = created && created.tab;
-    if (!tab) return null;
-    return tab.id != null ? tab.id : tab.tabId;
+    opened.tabId = tab ? (tab.id != null ? tab.id : tab.tabId) : null;
+    opened.done = true;
+    return opened.tabId;
   }
 
-  async _waitForContent(tabId, type, needle, settleMs) {
-    const deadline = Date.now() + settleMs;
-    const best = { any: '', clean: '' };
+  async _withinBudget(reading, deadline) {
+    let timer = null;
+    const expired = new Promise((resolve) => {
+      const scheduleCheck = () => { timer = setTimeout(check, Math.min(SilentTab.POLL_INTERVAL_MS, deadline - Date.now())); };
+      const check = () => {
+        if (Date.now() >= deadline || this._isAborted()) resolve(SilentTab.OUT_OF_TIME);
+        else scheduleCheck();
+      };
+      scheduleCheck();
+    });
+    try {
+      return await Promise.race([reading, expired]);
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async _waitForContent(tabId, type, needle, deadline, best) {
     let previousLength = -1;
     while (Date.now() < deadline && !this._isAborted()) {
       const source = await this._snapshot(tabId, type);
@@ -58,6 +76,10 @@ class SilentTab {
       if (SilentTab._isSettled(source, needle, previousLength)) return source;
       previousLength = source.length;
     }
+    return SilentTab._bestOf(best);
+  }
+
+  static _bestOf(best) {
     return best.clean || best.any || null;
   }
 
@@ -70,6 +92,14 @@ class SilentTab {
     await new Promise((resolve) => setTimeout(resolve, SilentTab.POLL_INTERVAL_MS));
     const result = await this._browser.getSource(tabId, { type });
     return result && result.success && typeof result.source === 'string' ? result.source : '';
+  }
+
+  async _closeWhenOpen(opening, opened) {
+    if (opened.done) {
+      await this._close(opened.tabId);
+      return;
+    }
+    opening.then((tabId) => this._close(tabId), () => {});
   }
 
   async _close(tabId) {

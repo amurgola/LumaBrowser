@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.WindowManager
 import android.webkit.URLUtil
 import android.webkit.WebView
 import android.widget.Button
@@ -73,6 +74,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         if (::webView.isInitialized && isChatPage(webView.url)) dispatchPageEvent(STOP_VOICE_EVENT, null)
+        if (::webView.isInitialized) showVoiceStage(false)
         super.onStop()
     }
 
@@ -117,6 +119,7 @@ class MainActivity : Activity() {
             conversation != null && onChat -> dispatchPageEvent(OPEN_CONVERSATION_EVENT, JSONObject().put("conversationId", conversation))
             DeepLinks.isVoice(safe) && onChat -> dispatchPageEvent(START_VOICE_EVENT, null)
             else -> {
+                showVoiceStage(false)
                 cover.cover()
                 webView.loadUrl(links.urlFor(safe))
             }
@@ -165,6 +168,16 @@ class MainActivity : Activity() {
             schedule = { delayMs, run -> mainHandler.postDelayed(run, delayMs) },
         )
         webView.addJavascriptInterface(PageReadyBridge(this) { cover.onPageReady() }, PageReadyBridge.BRIDGE_NAME)
+        webView.addJavascriptInterface(VoiceStageBridge(this) { open -> showVoiceStage(open) }, VoiceStageBridge.BRIDGE_NAME)
+    }
+
+    private fun showVoiceStage(open: Boolean) {
+        if (isFinishing) return
+        val visibility = if (open) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.bar).visibility = visibility
+        findViewById<View>(R.id.barDivider).visibility = visibility
+        if (open) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun onPageShown(url: String) {

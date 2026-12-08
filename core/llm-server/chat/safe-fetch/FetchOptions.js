@@ -15,6 +15,7 @@ class FetchOptions {
       method,
       body: FetchOptions._body(method, opts.body),
       extraHeaders: FetchOptions._extraHeaders(opts.headers),
+      raw: !!opts.raw,
     };
   }
 

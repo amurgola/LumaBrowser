@@ -51,6 +51,14 @@ Small building blocks shared by more than one subsystem.
 - [core/shared/content/ContentRootLocator.md](core/shared/content/ContentRootLocator.md): picks main, a lone article, or the body; has `locate`.
 - [core/shared/content/BoilerplatePruner.md](core/shared/content/BoilerplatePruner.md): drops chrome landmarks, roles, widgets and link-dense blocks; has `prune`.
 - [core/shared/content/UrlResolver.md](core/shared/content/UrlResolver.md): href to absolute http(s) URL against the page base; has `forDocument`, `resolve`.
+- [core/shared/content/DocumentKind.md](core/shared/content/DocumentKind.md): PDF, xlsx, xls, CSV or TSV from magic bytes, content type and extension; has `of`, `isDelimited`, `isBinary`.
+- [core/shared/content/DocumentText.md](core/shared/content/DocumentText.md): a fetched or downloaded document to pageable text, or a plain reason it cannot be read; 32 MB and 1,000,000-character caps; has `read`.
+- [core/shared/content/PdfDocument.md](core/shared/content/PdfDocument.md): the one pdfjs loader: page texts in order through a joiner, an optional character cap, always released; has `readPages`, `load`.
+- [core/shared/content/PdfParagraphs.md](core/shared/content/PdfParagraphs.md): one PDF page's text items to lines and paragraphs; has `join`.
+- [core/shared/content/PdfText.md](core/shared/content/PdfText.md): a PDF's bytes to page-marked text, or encrypted, scanned or corrupt; has `read`.
+- [core/shared/content/WorkbookText.md](core/shared/content/WorkbookText.md): an Excel workbook (SheetJS) to a sheet overview plus row-numbered Markdown tables; has `read`, `cellText`.
+- [core/shared/content/ZipSizeGuard.md](core/shared/content/ZipSizeGuard.md): counts an untrusted zip's real unpacked bytes against a cap (zip bombs); has `check`.
+- [core/shared/content/DelimitedText.md](core/shared/content/DelimitedText.md): CSV or TSV to an overview line over the verbatim rows; has `read`, `splitRow`.
 - [core/shared/content/MarkdownWriter.md](core/shared/content/MarkdownWriter.md): Markdown output buffer that owns spacing; has `text`, `lineBreak`, `blockBreak`, `block`.
 - [core/shared/content/MarkdownRenderer.md](core/shared/content/MarkdownRenderer.md): walks the tree and writes Markdown; has `render`, `renderBlocks`, `renderInline`, `renderChildren`.
 - [core/shared/content/BlockRenderer.md](core/shared/content/BlockRenderer.md): base for structured block renderers; has `matches`, `render`.
@@ -194,7 +202,7 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/WindowRaiser.md](core/browser/WindowRaiser.md): brings a window to the front, topmost for a moment on Windows; has `raise`.
 - [core/browser/ChromeOverlay.md](core/browser/ChromeOverlay.md): display-only view layers above the tab views so popups paint over the page; has `show`, `measure`, `setActive`, `hide`, `raiseVisible`, `destroy`.
 - [core/browser/ChromeObjectShim.md](core/browser/ChromeObjectShim.md): page source that fills `window.chrome` like stock Chrome; has `SOURCE`.
-- [core/browser/DataFileRender.md](core/browser/DataFileRender.md): shows CSV/TSV downloads as an inline HTML page; has `isRenderableDataFile`, `buildDataFileHtml`.
+- [core/browser/DataFileRender.md](core/browser/DataFileRender.md): shows CSV/TSV downloads, and a silent tab's extracted documents, as an inline HTML page; has `isRenderableDataFile`, `buildDataFileHtml`, `buildDocumentHtml`.
 - [core/browser/DownloadManager.md](core/browser/DownloadManager.md): follows Chromium downloads for the downloads shelf and the downloads page, and keeps finished ones across restarts; has `track`, `list`, `get`, `cancel`, `open`, `showInFolder`, `copyLink`, `remove`, `clearFinished`.
 - [core/browser/FaviconCache.md](core/browser/FaviconCache.md): LRU cache of one favicon per hostname saved to JSON; has `hostOf`, `get`, `getMany`, `getForUrl`, `record`, `flush`.
 - [core/browser/FaviconFetcher.md](core/browser/FaviconFetcher.md): turns a favicon source into a size-capped data URL; has `toDataUrl`.
@@ -308,7 +316,7 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/tab-view/TabPopupHandler.md](core/browser/tab-view/TabPopupHandler.md): routes window.open to a popup or a new tab, blocking opens the PopupGate refuses; has `wire`, `openBlocked`, `allowSite`.
 - [core/browser/tab-view/PopupGate.md](core/browser/tab-view/PopupGate.md): the popup blocker (user input in the last 5 s or an allowed site); has `wire`, `allows`, `block`, `take`, `allowSite`.
 - [core/browser/tab-view/TabPermissionHook.md](core/browser/tab-view/TabPermissionHook.md): applies the permission policy to tab sessions; has `install`.
-- [core/browser/tab-view/DataFileDownloadHook.md](core/browser/tab-view/DataFileDownloadHook.md): renders CSV and TSV inline and sends other downloads to the shelf; has `install`.
+- [core/browser/tab-view/DataFileDownloadHook.md](core/browser/tab-view/DataFileDownloadHook.md): renders CSV and TSV inline and sends other downloads to the shelf; in an agent's silent tab a PDF (re-fetched when Chromium's viewer opened it), workbook or CSV becomes its text and anything else is refused; has `attach`, `install`.
 - [core/browser/tab-view/TabAcceleratorActions.md](core/browser/tab-view/TabAcceleratorActions.md): main-handled browser shortcuts; has `perform`.
 - [core/browser/tab-view/TabNotificationRelay.md](core/browser/tab-view/TabNotificationRelay.md): relays intercepted web notifications; has `relay`.
 - [core/browser/tab-view/TabSessionCache.md](core/browser/tab-view/TabSessionCache.md): clears every tab session's cache; has `clearAll`.
@@ -640,7 +648,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/chat/SafeFetch.md](core/llm-server/chat/SafeFetch.md): SSRF-hardened fetch for the agent's headless web tools; has `fetch`.
 - [core/llm-server/chat/safe-fetch/AddressGuard.md](core/llm-server/chat/safe-fetch/AddressGuard.md): which addresses SafeFetch may connect to, including IP-literal hosts; has `isBlockedAddress`, `literalRefusal`, `lookup`.
 - [core/llm-server/chat/safe-fetch/FetchOptions.md](core/llm-server/chat/safe-fetch/FetchOptions.md): SafeFetch options and Chrome-identity headers; has `from`, `followsRedirects`, `headers`.
-- [core/llm-server/chat/safe-fetch/CappedBodyReader.md](core/llm-server/chat/safe-fetch/CappedBodyReader.md): reads a response body up to a byte cap; has `read`.
+- [core/llm-server/chat/safe-fetch/CappedBodyReader.md](core/llm-server/chat/safe-fetch/CappedBodyReader.md): reads a response body up to a byte cap, with the raw bytes on request; has `read`.
 - [core/llm-server/chat/safe-fetch/ResponseCharset.md](core/llm-server/chat/safe-fetch/ResponseCharset.md): maps a Content-Type charset to a Buffer encoding; has `encodingFor`.
 - [core/llm-server/chat/ScheduledTaskMode.md](core/llm-server/chat/ScheduledTaskMode.md): the scheduled-task chat mode; has `register`, `unregister`, `descriptor`, `buildTurn`.
 - [core/llm-server/chat/scheduled-task/ScheduledTaskPrompt.md](core/llm-server/chat/scheduled-task/ScheduledTaskPrompt.md): the scheduled-task setup system prompt; has `build`.
@@ -803,9 +811,9 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/chat/web-tools/ResultMemory.md](core/llm-server/chat/web-tools/ResultMemory.md): numbered search results and near-match lookup; has `remember`, `byNumber`, `nearest`.
 - [core/llm-server/chat/web-tools/PageCache.md](core/llm-server/chat/web-tools/PageCache.md): short-lived per-run cache of read pages; has `get`, `put`.
 - [core/llm-server/chat/web-tools/ReadBudget.md](core/llm-server/chat/web-tools/ReadBudget.md): characters per page part from the slot size; has `partChars`.
-- [core/llm-server/chat/web-tools/PageReader.md](core/llm-server/chat/web-tools/PageReader.md): reads one URL headless, then in a silent tab; has `read`.
+- [core/llm-server/chat/web-tools/PageReader.md](core/llm-server/chat/web-tools/PageReader.md): reads one URL headless (a PDF, workbook or CSV from its bytes), then in a silent tab; has `read`.
 - [core/llm-server/chat/web-tools/PageReport.md](core/llm-server/chat/web-tools/PageReport.md): one bounded page reply with parts, find excerpts and continuation; has `render`.
-- [core/llm-server/chat/web-tools/PageNotes.md](core/llm-server/chat/web-tools/PageNotes.md): redirect, cut-download and thin-page caveats; has `collect`.
+- [core/llm-server/chat/web-tools/PageNotes.md](core/llm-server/chat/web-tools/PageNotes.md): redirect, cut-download, partly read document and thin-page caveats; has `collect`.
 - [core/llm-server/chat/web-tools/TextPager.md](core/llm-server/chat/web-tools/TextPager.md): splits text into numbered parts; has `count`, `part`, `partAt`.
 - [core/llm-server/chat/web-tools/MatchExcerpts.md](core/llm-server/chat/web-tools/MatchExcerpts.md): excerpts around term matches; has `extract`.
 - [core/llm-server/chat/web-tools/BoilerplateTrimmer.md](core/llm-server/chat/web-tools/BoilerplateTrimmer.md): trims link-dense menus and footers from page edges; has `trim`, `isFurniture`.
@@ -1510,9 +1518,9 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-service/LlmQueueEventForwarder.md](core/llm-service/LlmQueueEventForwarder.md): forwards LLM queue events to the main window; has `attach`.
 - [core/llm-service/providers/AnthropicProvider.md](core/llm-service/providers/AnthropicProvider.md): Anthropic Messages API provider; has `testConnection`, `fetchModels`, `sendChatCompletion`, `createChatCompletionStreamSession`.
 - [core/llm-service/providers/anthropic/AnthropicModelLimits.md](core/llm-service/providers/anthropic/AnthropicModelLimits.md): Anthropic output ceilings and adaptive thinking per model; has `outputCeilingFor`, `resolveMaxTokens`, `takesAdaptiveThinking`.
-- [core/llm-service/providers/anthropic/AnthropicRequestBody.md](core/llm-service/providers/anthropic/AnthropicRequestBody.md): Anthropic Messages API body builder; has `build`, `effortFromOptions`.
+- [core/llm-service/providers/anthropic/AnthropicRequestBody.md](core/llm-service/providers/anthropic/AnthropicRequestBody.md): Anthropic Messages API body builder (thinking, effort, tools, prompt-cache breakpoints); has `build`, `effortFromOptions`.
 - [core/llm-service/providers/anthropic/AnthropicMessageConverter.md](core/llm-service/providers/anthropic/AnthropicMessageConverter.md): OpenAI messages to Anthropic shape; has `convert`.
-- [core/llm-service/providers/anthropic/AnthropicResponseMapper.md](core/llm-service/providers/anthropic/AnthropicResponseMapper.md): Anthropic responses to OpenAI vocabulary; has `mapStopReason`, `usageFrom`, `textOf`.
+- [core/llm-service/providers/anthropic/AnthropicResponseMapper.md](core/llm-service/providers/anthropic/AnthropicResponseMapper.md): Anthropic responses to OpenAI vocabulary; has `mapStopReason`, `refusalError`, `usageFrom`, `textOf`.
 - [core/llm-service/providers/anthropic/AnthropicStreamReader.md](core/llm-service/providers/anthropic/AnthropicStreamReader.md): reads one Anthropic SSE stream; has `read`.
 - [core/llm-service/providers/SseLineReader.md](core/llm-service/providers/SseLineReader.md): shared SSE line splitter; has `read`.
 - [core/llm-service/providers/StreamedErrorBody.md](core/llm-service/providers/StreamedErrorBody.md): reads a streamed HTTP error body; has `materialize`.
@@ -2718,7 +2726,7 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/rag/DocumentParser.md](core/rag/DocumentParser.md): Markdown, text, HTML/XHTML and PDF to page-tagged text; has `parse`, `isSupported`, `supportedExtensions`.
 - [core/rag/RecursiveTextSplitter.md](core/rag/RecursiveTextSplitter.md): splits on the most semantic separator with exact offsets; has `split`.
 - [core/rag/ChunkMerger.md](core/rag/ChunkMerger.md): greedy chunk merge with bounded overlap; has `merge`.
-- [core/rag/PdfTextExtractor.md](core/rag/PdfTextExtractor.md): per-page PDF text through the pdfjs-dist legacy build; has `extract`.
+- [core/rag/PdfTextExtractor.md](core/rag/PdfTextExtractor.md): per-page PDF text through PdfDocument (pdfjs-dist legacy build); has `extract`.
 - [core/rag/KnowledgeRetriever.md](core/rag/KnowledgeRetriever.md): lexical and optional dense evidence, convex blend, diversity pass; records the retrieval design rationale; has `retrieve`.
 - [core/rag/WordTokenizer.md](core/rag/WordTokenizer.md): Unicode words with offsets and unicode61-style folding; has `words`, `fold`, `foldedSet`.
 - [core/rag/QueryTermExtractor.md](core/rag/QueryTermExtractor.md): query text to terms (function words dropped, term budget, stem prefixes); has `extract`.
@@ -2986,7 +2994,7 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/llm-server/chat/router/LocalStream.md](core/llm-server/chat/router/LocalStream.md): streams one chat request through the managed local server, guarded against a concurrent vision restart.
 - [core/llm-server/chat/router/MessageImages.md](core/llm-server/chat/router/MessageImages.md): puts a turn's attached images in front of the model: OpenAI `image_url` parts on the newest user turn, or a blunt note that the loaded model cannot see; `lift` takes a paired client's inline images back out.
 - [core/llm-server/chat/router/ModeReaction.md](core/llm-server/chat/router/ModeReaction.md): runs a chat mode's optional postProcess reaction after a turn ends.
-- [core/llm-server/chat/router/ModelCapabilities.md](core/llm-server/chat/router/ModelCapabilities.md): what the model behind a chat model ref can do this turn, read from the LIVE launch plan.
+- [core/llm-server/chat/router/ModelCapabilities.md](core/llm-server/chat/router/ModelCapabilities.md): what the model behind a chat model ref can do this turn, read from the LIVE launch plan; has `nativeToolsActive`, `carriesReasoning` (false for remote Claude).
 - [core/llm-server/chat/router/ModelContextWindow.md](core/llm-server/chat/router/ModelContextWindow.md): the context window ONE request gets from the model behind a chat model ref, in tokens.
 - [core/llm-server/chat/router/ModelDispatcher.md](core/llm-server/chat/router/ModelDispatcher.md): the one choke point every chat model call passes through.
 - [core/llm-server/chat/router/PeerModelRef.md](core/llm-server/chat/router/PeerModelRef.md): whether a chat model ref is a paired LumaBrowser host's model (its provider config is `peerManaged`); has `is`.

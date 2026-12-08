@@ -8,8 +8,9 @@ reachable; it never throws for a network or SSRF failure.
 
 ## Methods
 
-- `SafeFetch.fetch(url, { timeoutMs?, maxBytes?, method?, headers?, body? })`
-  resolves `{ ok: true, status, finalUrl, contentType, body, truncated }` or
+- `SafeFetch.fetch(url, { timeoutMs?, maxBytes?, method?, headers?, body?, raw? })`
+  resolves `{ ok: true, status, finalUrl, contentType, body, truncated }` (plus
+  `bytes`, the undecoded body as a Buffer, only with `raw`) or
   `{ ok: false, error }`. Errors: `Invalid URL: <url>`,
   `Unsupported URL scheme "<scheme>" (only http/https).`,
   the bare transport reason (e.g. `ECONNRESET`,

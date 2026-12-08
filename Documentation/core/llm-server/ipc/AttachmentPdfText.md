@@ -2,16 +2,17 @@
 
 `core/llm-server/ipc/AttachmentPdfText.js`
 
-Plain text from a PDF attached to a chat, extracted in this process with pdfjs-dist.
+Plain text from a PDF attached to a chat, extracted in this process with
+pdfjs-dist through [PdfDocument](../../shared/content/PdfDocument.md).
 
 ## Methods
 
 - `AttachmentPdfText.extract(filePath, { load? })` resolves the text: each page's
   items joined with single spaces and whitespace collapsed, pages joined with a
   blank line, empty pages dropped. The document is always released. `load()`
-  defaults to the lazily loaded `MODULE_PATH`.
+  defaults to `PdfDocument.load`.
 - `AttachmentPdfText.pageText(items)`, `AttachmentPdfText.joinPages(pageTexts)`.
-- `MODULE_PATH` `pdfjs-dist/legacy/build/pdf.mjs`.
+- `MODULE_PATH` `pdfjs-dist/legacy/build/pdf.mjs` (PdfDocument's).
 
 ## Why
 

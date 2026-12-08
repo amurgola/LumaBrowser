@@ -20,6 +20,7 @@ type `tool_use` opens a call (to `onToolCallDelta({ index, id, name,
 argsDelta: '' })`, `index` the call's ordinal); `content_block_delta`
 appends `text_delta` (to `onDelta`), `thinking_delta` (to `onReasoning`) or
 `input_json_delta` (to the open call and `onToolCallDelta`);
-`message_delta` sets the finish reason and output usage (to `onUsage`);
+`message_delta` sets the finish reason and output usage (to `onUsage`), and a `refusal` stop sets `error` to
+`AnthropicResponseMapper.refusalError` (anything streamed before it is blocked output, not an answer);
 `error` records `"<type>: <message>"`. Malformed frames are skipped, and a
 handler that throws loses only that frame.

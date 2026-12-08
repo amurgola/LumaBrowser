@@ -12,6 +12,7 @@ import VoicePanels from './VoicePanels.js';
 import ReadAloudReader from './ReadAloudReader.js';
 import VoiceStyles from './VoiceStyles.js';
 import WavEncoder from './WavEncoder.js';
+import LiveStage from './LiveStage.js';
 
 export default class VoiceController {
   static STATE_LABEL = {
@@ -82,6 +83,7 @@ export default class VoiceController {
     this._panels.close();
     if (!(await this._enginesReady(anchor || this._firstLiveButton()))) return;
     this._prewarm();
+    this._stage.open('starting');
     await this._begin();
   }
 
@@ -117,7 +119,7 @@ export default class VoiceController {
     if (this._state !== 'off') return false;
     const chunks = SpeechText.speakableChunks(text);
     if (!chunks.length) return false;
-    let view = null;
+    let view;
     try { view = await this._api.voice.tts.getView(); } catch (_) { return false; }
     if (!VoiceController._ready(view)) { this._panels.openSetup(anchor, { tts: view }, 'read'); return false; }
     if (this._reader.active || this._state !== 'off') return false;
@@ -135,7 +137,13 @@ export default class VoiceController {
     this._playback = new PcmScheduler(audioContext);
     this._chunker = new SpeechStreamChunker();
     this._speech = new LoopSpeech({ api, onChunk: (id, payload) => this._playChunk(id, payload), onSettled: () => this._maybeFinishSpeaking() });
-    this._transcript = new LiveTranscript(() => this._firstLiveButton());
+    this._micLevel = 0;
+    this._stage = new LiveStage({ level: () => this._stageLevel(), onEnd: () => this.stop() });
+    const strip = new LiveTranscript(() => this._firstLiveButton());
+    this._transcript = {
+      show: (text, final) => { strip.show(text, final); this._stage.setCaption(text); },
+      hide: () => strip.hide(),
+    };
     this._partials = new PartialTranscriber({
       api, transcript: this._transcript, sampleRate: () => this._mic.sampleRate,
       frames: () => (this._state === 'capturing' && this._vad.capture ? this._vad.capture.frames : null),
@@ -204,6 +212,7 @@ export default class VoiceController {
   _onFrame(samples) {
     const state = this._state;
     if (state === 'off' || state === 'starting' || state === 'transcribing') return;
+    if (this._stage.isOpen) this._micLevel = WavEncoder.rms(samples);
     const event = this._vad.process(samples, performance.now(), { speaking: state === 'speaking', lastAudioStart: this._lastAudioStart });
     if (event === 'start') {
       if (state === 'speaking') this._bargeIn();
@@ -308,8 +317,17 @@ export default class VoiceController {
     this._setState(next || 'off');
   }
 
+  _stageLevel() {
+    const state = this._state;
+    if (state === 'listening' || state === 'capturing') return this._micLevel;
+    if (state === 'speaking' && this._playback.liveCount > 0) return 0.06 + 0.05 * Math.abs(Math.sin(performance.now() / 140));
+    return 0;
+  }
+
   _setState(next) {
     this._state = next;
+    if (next === 'off') this._stage.close();
+    else this._stage.setState(next);
     if (next === 'waiting') this._idle.start();
     else this._idle.stop();
     if (next === 'capturing') this._partials.start();

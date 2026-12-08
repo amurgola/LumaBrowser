@@ -1,5 +1,6 @@
 class ToolFenceStripper {
   static DSML_TAIL = /<(?:[｜|](?:D(?:S(?:M(?:L(?:[｜|][\s\S]*)?)?)?)?)?)?$/;
+  static PARTIAL_FENCE_TAIL = /```(?:t(?:o(?:o)?)?)?\s*$/;
 
   static stripDebris(text) {
     return String(text || '')
@@ -7,6 +8,7 @@ class ToolFenceStripper {
       .replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/gi, '')
       .replace(/<function\s*(?:=|name\s*=)[\s\S]*?(?:<\/function>|$)/gi, '')
       .replace(ToolFenceStripper.DSML_TAIL, '')
+      .replace(ToolFenceStripper.PARTIAL_FENCE_TAIL, '')
       .replace(/[`\s]+$/, '');
   }
 

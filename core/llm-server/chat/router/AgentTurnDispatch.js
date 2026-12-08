@@ -41,7 +41,7 @@ class AgentTurnDispatch {
       userMessageId: t.userMessageId || null,
       userText: t.userText || null,
       deps,
-      hooks: planTool ? planTool.watching(t.hooks) : t.hooks,
+      hooks: planTool ? planTool.watching(t.hooks, taskTools ? () => taskTools.awaitsLaterResult : null) : t.hooks,
       priorMessages: this._priorMessages(t.convId, t.asstId),
       allowTakeover: !t.evalOverrides,
       systemRole: t.modeTurn ? null : ChatAssistantText.ROLE_TOOLS,

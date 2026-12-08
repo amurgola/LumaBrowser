@@ -509,11 +509,30 @@ Copyright (c) Mozilla and contributors
 
 LumaBrowser uses pdfjs-dist (the official Mozilla PDF.js distribution)
 unmodified as a library to extract plain text from PDF files the user
-attaches to a chat. No source files from the package have been altered;
-no PDF content is uploaded anywhere — extraction runs entirely in the
-local Node process. Released under the Apache License 2.0, the full
+attaches to a chat, adds to a knowledge base, or that the chat's web
+tools read from a web address. No source files from the package have been
+altered; no PDF content is uploaded anywhere: extraction runs entirely in
+the local Node process. Released under the Apache License 2.0, the full
 text of which is reproduced above under the @mlc-ai/web-llm entry.
 Free for commercial and business use.
+
+================================================================================
+
+xlsx (SheetJS Community Edition) - Apache License 2.0
+https://git.sheetjs.com/sheetjs/sheetjs
+
+Copyright (C) 2012-present SheetJS LLC
+
+LumaBrowser uses SheetJS Community Edition 0.20.3 unmodified as a library
+to read Excel workbooks (.xlsx, .xlsm and legacy .xls) that the chat's web
+tools fetch from a web address, turning their sheets into text. No source
+files from the package have been altered; no workbook content is uploaded
+anywhere: reading runs entirely in the local Node process. The package is
+installed from the publisher's own release archive (cdn.sheetjs.com), kept
+in this repository as vendor/xlsx-0.20.3.tgz, because the publisher no
+longer releases to the npm registry. Released under the Apache License
+2.0, the full text of which is reproduced above under the @mlc-ai/web-llm
+entry. Free for commercial and business use.
 
 ================================================================================
 

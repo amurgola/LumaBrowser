@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.3.7
+
+### New features
+- **The agent reads PDFs, Excel workbooks and CSV files on the web.** When the agent opens a link to a document, it now reads the file's contents instead of getting nothing back.
+  - **PDF:** the text of every page, marked by page number so the agent can point you to a page. A password-protected PDF, or a scan with no text in it, is reported as such, so the agent can look for another source instead of answering from a blank read.
+  - **Excel (.xlsx, .xlsm and .xls):** an overview of every sheet first (its name, size and first rows, hidden sheets marked), then each sheet as a table with Excel's row numbers and column letters, so the agent can name a cell. Formulas show their values and dates show as dates.
+  - **CSV and TSV:** the rows as they are, including files saved as "Unicode text" from Excel.
+  - Files up to 32 MB are read. A very long document is read in part, and the agent is told which pages, rows or sheets were left out.
+  - This also works when a site only hands the file to a browser: the agent's background tab turns the download into text. It never leaves a file in your downloads or asks you where to save one.
+- **Voice conversation: a full-screen view.** Starting a voice conversation now opens a calm full-screen view with a glowing circle that moves with your voice and with the assistant's, a status line (Listening, Thinking, Speaking), what was heard so far, and a large **End** button.
+  - In the Android app the view fills the screen, the screen stays on while you talk, and the Back button ends the conversation.
+
+### Changes
+- **The plan panel goes away when the reply is finished.** A task's plan used to stay on screen after the answer, sometimes with a step still shown as in progress. It now clears as soon as the answer arrives. It stays when you press Stop, when the reply fails or runs out of steps (so you can see where the work stopped), and while a background task the agent started has yet to report back.
+- **Claude models: agent tasks no longer end in "the model kept returning an empty reply".** The agent handed Claude its own earlier reasoning as notes, which Anthropic refuses. It no longer does that for Claude models.
+- **Claude models: a refusal is reported as one.** When Anthropic refuses a request, the chat now shows its reason instead of a blank reply.
+- **Claude models: agent tasks cost much less.** Each step of an agent task now reuses the previous step's prompt from Anthropic's prompt cache, so you pay full price only for what is new instead of for the whole conversation at every step.
+- **The agent no longer gets stuck reading a page that turns into a download.** Reading a link that started a download (an .xlsx file, for one) could wait forever. The read now always ends within its time limit.
+- **A stray "```t" no longer shows in the thinking pane** at the end of the agent's commentary just before a tool call.
+- **JetBrains plugin: an older copy of LumaBrowser no longer downgrades it.** With more than one version of LumaBrowser on a computer, starting the older one put its older plugin back over the newer one, bringing back bugs already fixed (the "Index out of bounds" error in commit messages, for one). LumaBrowser now only ever upgrades the plugin. The IDE picks up an upgraded plugin when it next starts.
+
 ## 2.3.6
 
 ### New features

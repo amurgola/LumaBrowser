@@ -84,6 +84,46 @@ export default class VoiceStyles {
         margin: 4px 0 4px;
       }
       .cm-voice-quality { margin-bottom: 10px; }
+      /* The live stage: the full-screen face of a voice conversation. Below the popovers (10000) so setup and the
+         microphone picker still show over it. */
+      .cm-live {
+        position: fixed; inset: 0; z-index: 9999; box-sizing: border-box;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4);
+        padding: 48px 24px calc(32px + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-root); color: var(--text-primary);
+        --cm-live-level: 0; --cm-live-color: var(--accent);
+        animation: cmLiveIn 220ms ease-out;
+      }
+      .cm-live[data-voice-state="speaking"] { --cm-live-color: var(--success); }
+      .cm-live[data-voice-state="starting"],
+      .cm-live[data-voice-state="transcribing"],
+      .cm-live[data-voice-state="waiting"] { --cm-live-color: var(--text-secondary); }
+      .cm-live-orb { position: relative; width: min(56vw, 240px); aspect-ratio: 1; margin-bottom: var(--space-4); }
+      .cm-live-halo, .cm-live-core { position: absolute; inset: 0; border-radius: 50%; transition: background-color 300ms ease; }
+      .cm-live-halo {
+        background: var(--cm-live-color); opacity: calc(.10 + var(--cm-live-level) * .22);
+        transform: scale(calc(.78 + var(--cm-live-level) * .55)); filter: blur(18px);
+      }
+      .cm-live-core {
+        inset: 22%; background: var(--cm-live-color);
+        transform: scale(calc(.9 + var(--cm-live-level) * .5));
+      }
+      .cm-live[data-voice-state="starting"] .cm-live-core,
+      .cm-live[data-voice-state="transcribing"] .cm-live-core,
+      .cm-live[data-voice-state="waiting"] .cm-live-core { animation: cmLiveBreathe 1.5s ease-in-out infinite; }
+      .cm-live-status { font-size: var(--text-xl); font-weight: var(--weight-medium); }
+      .cm-live-caption {
+        min-height: 3em; max-width: 30em; text-align: center; overflow-wrap: anywhere;
+        font-size: var(--text-lg); line-height: var(--leading); color: var(--text-secondary);
+      }
+      .cm-live-end {
+        position: absolute; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+        min-width: 132px; padding: 14px 28px; border: none; border-radius: 999px; cursor: pointer;
+        background: var(--danger); color: var(--on-accent); font: inherit; font-size: var(--text-lg); font-weight: var(--weight-semibold);
+      }
+      @keyframes cmLiveIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes cmLiveBreathe { 0%,100% { opacity: .45; } 50% { opacity: .9; } }
+      @media (prefers-reduced-motion: reduce) { .cm-live, .cm-live-core { animation: none !important; } }
     `;
 
   static ensure(doc = document) {

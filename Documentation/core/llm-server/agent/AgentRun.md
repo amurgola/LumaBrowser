@@ -38,7 +38,9 @@ assistant message, and either review a no-tool reply with the
 [FinalAnswerGate](FinalAnswerGate.md) (given the `finalCheck` and
 `awaitsLaterResult` options) or run the batch with
 [ToolBatchRunner](ToolBatchRunner.md), which answers the dropped calls too. The reasoning tail rides as carried
-notes on the batch's first result.
+notes on the batch's first result (and on an empty reply's nudge), unless the `carryReasoning` option is
+false: then no reasoning is handed back at all, since a remote Claude model refuses a request that carries its
+own thinking ([ModelCapabilities](../chat/router/ModelCapabilities.md)`#carriesReasoning`).
 
 The run keeps its [AgentToolExecutor](AgentToolExecutor.md) and copies its
 `openedTabIds` (the tabs `create_tab` opened) onto the result, so a background

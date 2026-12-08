@@ -56,14 +56,20 @@ class IdeInstaller {
   async refreshIfInstalled() {
     if (!this.available()) return [];
     const done = [];
-    const targets = this.autoInstall() ? this.detectIdes().filter((ide) => !ide.current) : this._staleIdes();
-    for (const ide of targets) {
+    for (const ide of this._refreshTargets()) {
       try {
         await this._installInto(ide);
         done.push(ide.id);
       } catch (_) {}
     }
     return done;
+  }
+
+  _refreshTargets() {
+    const stale = this._staleIdes();
+    if (!this.autoInstall()) return stale;
+    const staleIds = new Set(stale.map((ide) => ide.id));
+    return this.detectIdes().filter((ide) => !ide.installed || staleIds.has(ide.id));
   }
 
   _statusDetails() {

@@ -57,6 +57,7 @@ class RunHealth {
   doneFields(result) {
     return {
       finishReason: 'stop',
+      answered: !!(result && result.finalResponse),
       usage: this.lastUsage || undefined,
       timings: this.lastTimings || undefined,
       turnTimings: this._turnTimings(),

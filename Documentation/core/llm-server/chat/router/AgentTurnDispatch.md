@@ -59,8 +59,11 @@ does:
   while the run works through it;
 - `finalCheck` is `() => planTool.beforeFinalAnswer()`, which holds the final answer
   back once while steps before the last are open;
-- the bridge gets `planTool.watching(hooks)`, so a reply that reaches its final answer
-  completes the plan's last step before `done`.
+- the bridge gets `planTool.watching(hooks, awaitsLaterResult)`, so a reply that
+  reaches its final answer clears the plan (and tells the page) before `done`, unless
+  the turn started a background task that reports back later
+  (`() => taskTools.awaitsLaterResult`, null without the task tools). A stopped
+  or failed reply keeps it; an answer cut for repetition clears it.
 
 Without a plan tool these are null and the hooks are passed through untouched.
 

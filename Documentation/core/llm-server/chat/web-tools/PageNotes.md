@@ -10,6 +10,8 @@ The caveats appended to a page read.
   [UrlIdentity](UrlIdentity.md), says where it led and that the original
   address probably does not exist.
 - `rawCut(document)`: the download hit the byte limit, so the end is missing.
+- `fileCut(document)`: a document read only in part, its `file.cutNote` in
+  parentheses (which pages, rows or sheets were left out).
 - `thin()`: little prose loaded; reading the URL again returns the same; use
   another source or the browser tools (`get_source`).
 - `collect(document, { thin })`: every applicable note, blank-line separated.
