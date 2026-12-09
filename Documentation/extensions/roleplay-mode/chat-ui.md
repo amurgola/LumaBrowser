@@ -103,7 +103,8 @@ roleplay turn never uses them; no `gearKeep`). Under a "Roleplay" heading
 - Tone, a text input (`.rp-gear-tone`), saved trimmed on change; Enter leaves
   the field.
 - One checkbox per option (`input[data-option]`): `prosePolish`,
-  `noSamplers`, `autoImage`, `sceneBackground`, `autoAvatarArt`.
+  `noSamplers`, `autoImage`, `sceneBackground`, `autoAvatarArt`, `pauseWorld`,
+  `verboseLog`.
 - "Edit everything…" (`.rp-gear-edit`): closes the panel and opens the full
   settings dialog.
 
@@ -155,3 +156,16 @@ An app from before the gear hook (2026-11-12) never calls `renderGear`, so on su
 models per family and line ([SelectField](../../core/llm-server/ui/js/chat-ext/fields/SelectField.md)); the Lab's
 edited step values are marked as the person's own (LabService). Version 1.2.4 to 1.2.5 so the packaged app replaces
 a sideloaded copy.
+
+## Pause world updates (2026-12-08, add-on 1.2.6)
+
+The setup options and the gear carry "Pause world updates"
+(`options.pauseWorld`). While it is on, the reaction after each reply skips the
+world update (see [RoleplayPostProcessor](pipeline/RoleplayPostProcessor.md)):
+the story memory, cast, scene and character notes stay as they are, and no
+scene image is drawn. It is a stopgap while setup edits leaking between
+branches were being fixed ([timeline](timeline.md)).
+
+## Hold until the world update ends (2026-12-08, add-on 1.2.7)
+
+The mode registers with `holdUntilReaction: true`, so after each reply the core page holds the conversation until the reply's world update reports `mode:reaction` ([ReactionHold](../../core/llm-server/ui/js/chat/modes/ReactionHold.md)). Meanwhile a message is queued and sent after the update, and regenerate, edit, variant arrows and Continue do nothing. The add-on's own actions check `ctx.busy()` too: removing a turn, Clear story, Edit roleplay settings, regenerating a scene image and generating character art. Its image buttons are dimmed (`.cm-reaction-held` in `roleplay.css`). Reason: the user saw that a reply, regenerate or delete made while the world update ran could save to the wrong timeline point.

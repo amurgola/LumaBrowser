@@ -11,6 +11,7 @@ export default class StreamFinisher {
     if (aborted && state.streamMsg && !state.streamMsg.content) state.streamMsg.error = 'stopped';
     const conversationId = this._end();
     this._ctx.voice.onTurnDone(aborted);
+    this._ctx.reactionHold.afterTurn(conversationId);
     this._ctx.pending.onTurnEnd(conversationId, !aborted);
   }
 

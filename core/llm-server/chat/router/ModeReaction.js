@@ -1,11 +1,17 @@
 class ModeReaction {
   constructor({ chatStore }) {
     this._store = chatStore;
+    this._live = new Map();
+  }
+
+  isReacting(conversationId) {
+    return !!(conversationId && this._live.get(conversationId) > 0);
   }
 
   run(modeDescriptor, { content, conversationId, assistantMessageId, send, aborted = false }) {
     if (!modeDescriptor || typeof modeDescriptor.postProcess !== 'function') return;
     const emit = (type, payload) => { try { send(type, payload); } catch (_) {} };
+    this._began(conversationId);
     Promise.resolve()
       .then(() => modeDescriptor.postProcess({
         content,
@@ -23,7 +29,18 @@ class ModeReaction {
           console.error('[llm-chat] mode postProcess failed:', err && err.message);
           emit('mode:reaction', { messageId: assistantMessageId, status: 'failed', error: (err && err.message) || String(err) });
         },
-      );
+      )
+      .finally(() => this._ended(conversationId));
+  }
+
+  _began(conversationId) {
+    if (conversationId) this._live.set(conversationId, (this._live.get(conversationId) || 0) + 1);
+  }
+
+  _ended(conversationId) {
+    const left = (this._live.get(conversationId) || 0) - 1;
+    if (left > 0) this._live.set(conversationId, left);
+    else this._live.delete(conversationId);
   }
 
   _replaceContent(messageId, text, send) {

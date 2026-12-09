@@ -1,3 +1,4 @@
+import GpuProcessPanel from './GpuProcessPanel.js';
 import PlanExplainerHtml from './PlanExplainerHtml.js';
 
 export default class PlanExplainer {
@@ -7,6 +8,7 @@ export default class PlanExplainer {
     this._ctx = ctx;
     this._startError = null;
     this._lastState = null;
+    this._gpuProcesses = new GpuProcessPanel(ctx);
   }
 
   async refresh() {
@@ -59,6 +61,7 @@ export default class PlanExplainer {
     body.className = '';
     body.innerHTML = PlanExplainerHtml.html(status, { notesOpen, logOpen, startError: this._startError });
     this._wireButtons(doc);
+    this._gpuProcesses.mount(doc.getElementById('planGpuProcs'));
   }
 
   _wireButtons(doc) {

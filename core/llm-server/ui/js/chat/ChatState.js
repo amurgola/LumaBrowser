@@ -14,6 +14,10 @@ export default class ChatState {
     return !!(this.streaming && this.streamMsg && this.messages.includes(this.streamMsg));
   }
 
+  busy() {
+    return !!(this.streaming || (this.activeId && this.heldConversations.has(this.activeId)));
+  }
+
   isNewestMessage(m) {
     return this.messages.length > 0 && this.messages[this.messages.length - 1] === m;
   }
@@ -92,6 +96,7 @@ export default class ChatState {
     this.autoScrollPaused = false;
     this.firstTurn = false;
     this.lastUsage = null;
+    this.heldConversations = new Set();
   }
 
   _initComposer() {

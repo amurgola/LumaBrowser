@@ -32,7 +32,7 @@ export default class ConversationMenu {
   async restart(c) {
     const ctx = this._ctx;
     ctx.popovers.closeAll();
-    if (ctx.state.streaming || !c || !c.id) return;
+    if (ctx.state.streaming || !c || !c.id || ctx.state.heldConversations.has(c.id)) return;
     const ok = await ChatModals.confirm(ctx.root, 'Restart "' + (c.title || 'this scene')
       + '"? This deletes every message and generated image and begins again.', { danger: true, confirmLabel: 'Restart' });
     if (!ok) return;

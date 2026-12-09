@@ -62,7 +62,7 @@ export default class TurnActions {
 
   async navVariant(m, delta) {
     const { api, state } = this._ctx;
-    if (state.streaming) return;
+    if (state.busy()) return;
     const tgt = (m.variantIndex || 1) + delta;
     if (tgt < 1 || tgt > m.variantCount) return;
     let list = [];

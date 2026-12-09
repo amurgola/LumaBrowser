@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.3.8
+
+### New features
+- **See what is using your GPU's memory when a model does not fit.** When a model fails to start because the graphics card ran out of memory, the "How your model is running" card in Setup now lists the programs holding memory on each card, with how much each one uses and how much is free.
+  - When the engine says how much it needed, the card says so: how much more memory it asked for, how much was free, and how much you need to free up (or ask for less).
+  - Each program has an **End process** button, with a confirmation, so you can close something left running (another app, a game, a leftover process) and start the model again. **Refresh** reads the list again.
+  - LumaBrowser itself, the servers it started (stop those from their own card), your desktop session and other users' programs are listed but cannot be ended from here.
+- **Roleplay (add-on 1.2.7): the story finishes updating before the next turn.** After each reply, Roleplay updates the story memory, cast, scene and character notes, which can take a while. Until that update is done, the conversation now waits:
+  - A message you write meanwhile is queued ("Updating the story. Enter queues your message until it is done") and sent as soon as the update finishes.
+  - Regenerate, edit, the reply version arrows, Continue, removing a turn, Clear story, editing the roleplay settings and the scene and character image buttons are paused (and dimmed) until then.
+  - This also holds when you open the story again in the middle of an update, after a reload or coming back from another chat.
+- **Roleplay: Pause world updates.** A new option, in the roleplay settings and in the chat's gear menu, stops the story memory, cast, scene and character notes from being updated after each reply, and no scene images are drawn. Replies are still tidied as usual. The story stays as it is until you turn the option off. The Verbose turn log option is now in the gear menu too.
+
+### Changes
+- **Roleplay: edits to the setup stay on the branch they belong to.** Editing a character or scene used to copy that character's whole current state to every point in the story, so things written by the AI on one branch (a reply you later regenerated, for one) could show up on the others. An edit now carries only the fields you changed.
+- **Roleplay: a setup edit made while the story was updating is no longer lost.**
+- **Basalt Runtime (add-on 1.5.3): the LumaByte build is updated to Basalt 0.7.0** (`v0.7.0-luma.1`), for Windows, Linux and Linux arm64.
+- **Basalt: model packs you copied in yourself run on the right build.** A Basalt pack added to the models folder by hand (or downloaded outside LumaBrowser) is now recognized as the model it is, so it is started on a build that can run it. Before, a Qwen4 35B A3B pack could be started on the upstream build, which cannot read it, and fail.
+- **Clearer errors when Basalt cannot start a model.** Two failures that only said "llama-server exited unexpectedly" now explain themselves:
+  - Not enough GPU memory: says so, with how much was needed and free, and shows the GPU memory list above.
+  - A pack made for a newer engine than the active build: suggests making the LumaByte build the active one, or updating.
+- **A model server error in the middle of a reply is shown as an error.** When the server stopped a reply partway (Basalt does this when it cannot take a picture, for one), the reply ended blank as if it had succeeded, and the agent could go on to describe an image it never saw. The chat now shows "The model server stopped the reply" with the server's reason.
+
 ## 2.3.7
 
 ### New features

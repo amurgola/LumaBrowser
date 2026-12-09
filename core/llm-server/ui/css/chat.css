@@ -2875,6 +2875,8 @@
         .cm-act:hover { color: var(--text-primary); background: var(--surface-hover); }
         .cm-act:focus-visible { outline: none; box-shadow: var(--focus-ring); }
         .cm-act svg { width: 14px; height: 14px; }
+        .cm-reaction-held .cm-act[data-tact="retry"], .cm-reaction-held .cm-act[data-tact="edit"],
+        .cm-reaction-held .cm-act[data-tact="vprev"], .cm-reaction-held .cm-act[data-tact="vnext"] { opacity: 0.35; pointer-events: none; }
         .cm-act.done { color: var(--success); }
         .cm-act:disabled { opacity: 0.3; cursor: default; }
         .cm-act.reading { color: var(--text-primary); background: var(--bg-surface-2); }

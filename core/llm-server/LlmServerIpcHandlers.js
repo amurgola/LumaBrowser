@@ -33,6 +33,7 @@ const ConversationDeletion = require('./ipc/ConversationDeletion');
 const ConversationExporter = require('./ipc/ConversationExporter');
 const DebugLogsView = require('./ipc/DebugLogsView');
 const ExistingLlmModels = require('./ipc/ExistingLlmModels');
+const GpuProcessService = require('./diagnostics/GpuProcessService');
 const FitTestSession = require('./ipc/FitTestSession');
 const HfRepoBrowser = require('./ipc/HfRepoBrowser');
 const HiddenRunConversations = require('./ipc/HiddenRunConversations');
@@ -128,6 +129,7 @@ class LlmServerIpcHandlers {
       drivers: new IntelDriverInstall({ llmServerService: svc }),
       defaults: new LlmDefaultsUpdater(svc),
       localModels: new LocalModelOptions({ llmServerService: svc }),
+      gpuProcesses: new GpuProcessService({ selfPids: () => new Set(app.getAppMetrics().map((metric) => metric.pid)) }),
       quickChat: new QuickChat({ llmServerService: svc, chatRouter: router }),
       side: new SideCompletions(router),
       approval: new ApprovalPolicySetting(svc.settingsDb),
@@ -236,7 +238,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('getHelperModelStatus', () => ({ status: svc.helperModel.getStatus() }));
   }
 
-  static _registerServer(svc, router, { availability, localModels }) {
+  static _registerServer(svc, router, { availability, localModels, gpuProcesses }) {
     LlmServerIpcHandlers._handle('getState', () => availability.safeState());
     LlmServerIpcHandlers._raw('getServerStatus', () => svc.runtimeServer.getStatus());
     LlmServerIpcHandlers._handle('getModelCaps', (_e, modelPath) => ({ caps: svc.getModelCaps(modelPath) }), { caps: null });
@@ -244,6 +246,8 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('startServer', () => ServerLauncher.shared.resolveAndStart(svc));
     LlmServerIpcHandlers._handle('stopServer', async () => ({ status: await svc.runtimeServer.stop() }));
     LlmServerIpcHandlers._handle('getLocalModelOptions', () => localModels.options(), { models: [] });
+    LlmServerIpcHandlers._handle('listGpuProcesses', () => gpuProcesses.list(), { available: false, cards: [] });
+    LlmServerIpcHandlers._handle('endGpuProcess', (_e, pid) => gpuProcesses.end(pid));
   }
 
   static _registerFitTest(svc, { fitTests }) {
@@ -326,6 +330,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('conv.clearMessages', (_e, id) => c.clearMessages(id));
     LlmServerIpcHandlers._handle('conv.search', (_e, q, opts) => c.search(q, opts));
     LlmServerIpcHandlers._handle('conv.autotitle', (_e, id) => router.generateTitle(id));
+    LlmServerIpcHandlers._handle('conv.reacting', (_e, id) => ({ success: true, reacting: !!(router && router.isReacting(id)) }));
     LlmServerBroadcast.relayConversationChanges(router && router.chatStore);
     LlmServerIpcHandlers._handle('conv.setTools', (_e, id, enabled) => c.setTools(id, enabled));
     LlmServerIpcHandlers._handle('conv.setDisabledTools', (_e, id, names) => c.setDisabledTools(id, names));

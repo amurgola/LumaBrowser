@@ -9,6 +9,7 @@ export default class ComposerView {
 
   static REPLY_PLACEHOLDER = 'Reply';
   static QUEUE_PLACEHOLDER = 'Write the next message. Enter queues it until the model is free';
+  static HELD_PLACEHOLDER = 'Updating the story. Enter queues your message until it is done';
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -52,7 +53,7 @@ export default class ComposerView {
     this._ctx.usage.render();
     this._ctx.attachments.render();
     this._ctx.availability.render();
-    this._refreshReplyPlaceholder();
+    this.refreshPlaceholder();
   }
 
   setSendStop(streaming) {
@@ -62,13 +63,15 @@ export default class ComposerView {
       b.title = streaming ? 'Stop (Esc)' : ComposerView.SEND_TITLE;
     });
     this.refreshSendState();
-    this._refreshReplyPlaceholder();
+    this.refreshPlaceholder();
   }
 
-  _refreshReplyPlaceholder() {
+  refreshPlaceholder() {
     const { state, els } = this._ctx;
     const box = els.composerBar && els.composerBar.querySelector('.cm-composer textarea');
-    if (box) box.placeholder = state.streaming ? ComposerView.QUEUE_PLACEHOLDER : ComposerView.REPLY_PLACEHOLDER;
+    if (!box) return;
+    if (state.streaming) box.placeholder = ComposerView.QUEUE_PLACEHOLDER;
+    else box.placeholder = state.busy() ? ComposerView.HELD_PLACEHOLDER : ComposerView.REPLY_PLACEHOLDER;
   }
 
   refreshSendState() {
@@ -110,7 +113,7 @@ export default class ComposerView {
       if (this._ctx.shortcuts.onComposerKey(e, ta)) return;
       if (e.key !== 'Enter' || e.shiftKey) return;
       e.preventDefault();
-      if (this._ctx.state.streaming) { this._ctx.pending.add(ta.value); return; }
+      if (this._ctx.state.busy()) { this._ctx.pending.add(ta.value); return; }
       this._ctx.sender.submit(ta.value);
     });
     setTimeout(() => ta.focus(), 0);
@@ -123,6 +126,7 @@ export default class ComposerView {
     send.addEventListener('click', () => {
       const { state, sender } = this._ctx;
       if (state.streaming) { if (state.streamOnScreen()) sender.abort(); return; }
+      if (state.busy()) { if (ta) this._ctx.pending.add(ta.value); return; }
       if (ta) sender.submit(ta.value);
     });
   }

@@ -12,6 +12,10 @@ frames by message id.
 
 - `streamOnScreen()`: the stream's conversation is the one displayed (the live
   message object is in `messages`). Legacy `streamConvActive`.
+- `busy()`: a turn streams, or the open conversation is in `heldConversations` (its chat mode's post-turn
+  reaction is still running, see [ReactionHold](modes/ReactionHold.md)). Every "can I start a turn" guard (send,
+  regenerate, resend, edit, variant arrows, error-card actions, reply chips, the queue) checks `busy()`, not
+  `streaming`.
 - `isNewestMessage(m)`.
 - `newRequestId(given?)`: sets and returns `reqId` (`req-<ms>-<rand>`), or `given`, the
   id of a turn the host started and this surface follows

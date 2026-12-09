@@ -1103,6 +1103,87 @@
             line-height: 1.5;
             color: var(--text-dim);
         }
+        .plan-error-shortfall {
+            margin-top: 6px;
+            font-size: var(--text-sm);
+            font-weight: 600;
+        }
+        .gpu-procs {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-strong);
+        }
+        .gpu-procs-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .gpu-procs-title {
+            font-size: var(--text-sm);
+            font-weight: 600;
+        }
+        .gpu-procs-card {
+            margin: 6px 0 4px;
+            font-size: var(--text-sm);
+        }
+        .gpu-procs-free,
+        .gpu-procs-empty,
+        .gpu-proc-reason,
+        .gpu-proc-path {
+            color: var(--text-muted);
+            font-size: var(--text-xs);
+        }
+        .gpu-procs-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .gpu-proc {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto);
+            align-items: center;
+            gap: 10px;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .gpu-proc--none {
+            display: block;
+            color: var(--text-muted);
+            font-size: var(--text-xs);
+        }
+        .gpu-proc-who {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .gpu-proc-name {
+            font-size: var(--text-sm);
+        }
+        .gpu-proc-path {
+            font-family: var(--font-mono);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .gpu-proc-mem {
+            font-size: var(--text-sm);
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+        .gpu-proc-action {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .gpu-procs-msg {
+            margin-bottom: 6px;
+            font-size: var(--text-sm);
+        }
+        .gpu-procs-msg--bad {
+            color: var(--danger);
+        }
         .plan-log-details {
             margin-top: 8px;
         }

@@ -202,6 +202,7 @@ export default class ChatEventRouter {
   _modeEvent(evt) {
     const { state } = this._ctx;
     const conversationId = state.conversationOfRequest(evt.requestId);
+    if (evt.type === 'mode:reaction') this._ctx.reactionHold.release(conversationId);
     if (!conversationId || conversationId !== state.activeId) return;
     this._ctx.modeCtx.callHook('onChatEvent', { type: evt.type, payload: evt.payload }, this._ctx.modeCtx.forEvents());
   }

@@ -117,3 +117,7 @@ Component `plan` ([PlanPanel](plan/PlanPanel.md)) shows the open conversation's 
 the step it is on; component `pending` ([PendingMessages](pending/PendingMessages.md))
 holds the messages written while the model was busy and sends each when it is free.
 Both sit above the composer, under the jobs strip.
+
+## Reaction hold (2026-12-08)
+
+Component `reactionHold` ([ReactionHold](modes/ReactionHold.md)) holds a conversation whose mode sets `holdUntilReaction` from the end of each reply until its `mode:reaction`.

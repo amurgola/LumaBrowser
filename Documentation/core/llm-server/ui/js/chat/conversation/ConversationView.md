@@ -47,3 +47,7 @@ hooks. Also New chat.
   on leaving and reads the new conversation's plan from its meta.
 - `open` ends with `pending.sendNext()`: a message queued here may have been waiting
   for a reply that finished while the user was in another conversation.
+
+## Reaction hold (2026-12-08)
+
+`_applyMode` calls [ReactionHold](../modes/ReactionHold.md)`.onOpen(activeId)` for plain chats and mode conversations alike, so a conversation opened while its mode's reaction still runs (a reload, a return from another conversation) is held until the server says it ended, and the held look is cleared when switching to one that is not.

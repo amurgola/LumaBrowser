@@ -26,6 +26,8 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `getGroupRouterStatus()` | invoke `core.llmServer.getGroupRouterStatus` |
 | `startServer()` | invoke `core.llmServer.startServer` |
 | `stopServer()` | invoke `core.llmServer.stopServer` |
+| `listGpuProcesses()` | invoke `core.llmServer.listGpuProcesses` |
+| `endGpuProcess(pid)` | invoke `core.llmServer.endGpuProcess` |
 | `chatAbort()` | invoke `core.llmServer.chatAbort` |
 | `takeoverRespond(action)` | invoke `core.llmServer.chat.takeoverRespond` |
 | `approvalRespond(decision)` | invoke `core.llmServer.chat.approvalRespond` |

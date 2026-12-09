@@ -17,6 +17,7 @@ Build entries are in [BuildScripts](BuildScripts.md).
 | `scripts/summarize-runtime-trace.js` | [RuntimeTraceSummaryCommand](../tools/perf/RuntimeTraceSummaryCommand.md) | `npm run profile:summarize-runtime -- <capture-dir>`; exit 1 with usage when no folder is given |
 | `scripts/crash-repro.js` | [CrashRepro](../tools/crash/CrashRepro.md) | `npm run crash:repro`; `--help`, `--dry-run`; exit 0 clean, 1 reproduced, 2 refused; set `LUMA_DATA_DIR` for an isolated profile |
 | `scripts/crash-repro-interact.ps1` | Win32 input (user32) | `-ProcId <pid> -Seconds N`; started by InteractionDriver for `--interact`; see [CrashScripts](../tools/crash/CrashScripts.md) |
+| `scripts/vm-test.js` | [VmTestRun](../tools/vm-test/VmTestRun.md) | `npm run test:vm -- <windows\|macos> [--unit [pattern ...]] [--e2e suite,...] [--keep] [--timeout MIN] [--out DIR]`; `--help`, `--dry-run`; boots the test VM headless, runs the tests there, results in test-data/vm-test/<vm>-<time>; exit 0 passed, 1 a step failed, 2 refused or broken |
 | `scripts/decode-minidump.py` | `pip install minidump` | `python scripts/decode-minidump.py <file.dmp> [--slots 60]` |
 | `scripts/symbolize-breakpad.py` | stdlib only | `python scripts/symbolize-breakpad.py <file.sym> 0x<offset> ...` |
 | `scripts/build-site-dev-replays.js` | [SiteReplayBuilder](../tools/site-replays/SiteReplayBuilder.md) | `npm run build:site-replays [-- --out <dir>] [--site <LumaByte repo>/www/demo]`; default out `tmp/site-dev-replays/dev` |

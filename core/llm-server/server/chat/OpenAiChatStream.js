@@ -16,6 +16,7 @@ class OpenAiChatStream {
     this._toolCalls = new NativeToolCallAccumulator();
     this._aborted = false;
     this._doneFired = false;
+    this._serverFailed = false;
     this._sawContent = false;
     this._stopReason = null;
     this._finishReason = null;
@@ -45,7 +46,7 @@ class OpenAiChatStream {
   }
 
   fail(error) {
-    if (this._aborted) return;
+    if (this._aborted || this._serverFailed) return;
     OpenAiChatStream._call(this._callbacks.onError, error);
   }
 
@@ -71,6 +72,7 @@ class OpenAiChatStream {
   }
 
   _handleFrame(frame) {
+    if (frame.error) return this._failFromServer(frame.error);
     this._recordMeters(frame);
     const choice = frame.choices && frame.choices[0];
     if (!choice) return false;
@@ -108,6 +110,14 @@ class OpenAiChatStream {
     }
     if (!OpenAiChatStream._opensSlot(fragments) || !this._toolCalls.isLooping()) return false;
     return this._stopForRepetition('tool-calls');
+  }
+
+  _failFromServer(error) {
+    this._serverFailed = true;
+    this._doneFired = true;
+    const message = (error && error.message) || (typeof error === 'string' ? error : 'no reason given');
+    OpenAiChatStream._call(this._callbacks.onError, new Error(`The model server stopped the reply: ${message}`));
+    return true;
   }
 
   _stopForRepetition(where) {

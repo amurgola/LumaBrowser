@@ -38,6 +38,7 @@ class ConversationApi extends PreloadSection {
       export: (conversationId, kind) => ipcRenderer.invoke('core.llmServer.conv.export', conversationId, kind),
       addMessage: (msg) => ipcRenderer.invoke('core.llmServer.conv.addMessage', msg),
       deleteMessage: (id) => ipcRenderer.invoke('core.llmServer.conv.deleteMessage', id),
+      reacting: (conversationId) => ipcRenderer.invoke('core.llmServer.conv.reacting', conversationId),
       updateMessage: (id, patch) => ipcRenderer.invoke('core.llmServer.conv.updateMessage', id, patch),
       clearMessages: (id) => ipcRenderer.invoke('core.llmServer.conv.clearMessages', id),
       search: (q, opts) => ipcRenderer.invoke('core.llmServer.conv.search', q, opts),

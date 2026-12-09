@@ -14,7 +14,7 @@ export default class TurnSender {
   async submit(text) {
     const { state } = this._ctx;
     const v = (text || '').trim();
-    if ((!v && state.attachments.length === 0) || state.streaming) return;
+    if ((!v && state.attachments.length === 0) || state.busy()) return;
     if (!state.modelRef) { Dialogs.alert('Pick a model first.'); return; }
     this._ctx.gear.close();
     const staged = this.takeStaged(v);
@@ -49,7 +49,7 @@ export default class TurnSender {
 
   async regenerate(target) {
     const { state } = this._ctx;
-    if (state.streaming || !state.messages.length) return;
+    if (state.busy() || !state.messages.length) return;
     const idx = TurnSender._targetIndex(state.messages, target);
     if (idx === -1) return;
     const tgt = state.messages[idx];
@@ -67,7 +67,7 @@ export default class TurnSender {
 
   async resend(m, text) {
     const { state } = this._ctx;
-    if (state.streaming) return;
+    if (state.busy()) return;
     if (!state.modelRef) { Dialogs.alert('Pick a model first.'); return; }
     const idx = state.messages.indexOf(m);
     if (idx === -1) return;

@@ -198,9 +198,10 @@ export default class ConversationView {
 
   _applyMode() {
     const { state, modeCtx, theme } = this._ctx;
-    if (state.activeMode === 'chat') { theme.clear(); return; }
+    if (state.activeMode === 'chat') { theme.clear(); this._ctx.reactionHold.onOpen(state.activeId); return; }
     theme.apply();
     modeCtx.callHook('decorateComposer', modeCtx.composerEls(), modeCtx.forHooks());
     modeCtx.callHook('onOpenConversation', state.activeMeta, modeCtx.forHooks());
+    this._ctx.reactionHold.onOpen(state.activeId);
   }
 }

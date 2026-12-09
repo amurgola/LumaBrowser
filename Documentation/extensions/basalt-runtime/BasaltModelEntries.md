@@ -19,11 +19,14 @@ Qwen4 35B A3B, which needs the LumaByte build.
   sha256 are the Hugging Face API's (`/api/models/<repo>/tree/main`, read
   2026-11-22); the packs are upstream's defaults. Each has `kind: 'basalt'`,
   `requiresRuntime` = [BasaltCatalog](BasaltCatalog.md)`.RUNTIME_IDS` (both
-  builds, the LumaByte one first), `dir: 'basalt'`, `file`, `hfRepo`,
+  builds, the LumaByte one first; Qwen4 35B A3B names the LumaByte build only),
+  `filePattern` (the upstream file-name prefix: other quants and repacks copied
+  in by hand are the same model, see core
+  [AddonCatalogMatch](../../core/llm-server/models/AddonCatalogMatch.md)),
+  `dir: 'basalt'`, `file`, `hfRepo`,
   `contextLength` (262,144 for the Qwen packs, 1,048,576 for the others),
   `defaultContextSize` 131,072, a `sidecar` (`quant`, `modelId`, which becomes
   `--alias`) and a `basalt` block:
-  - `packPattern`: the upstream file-name prefix, for other quants copied in by hand;
   - `family`: the core chat family (`qwen38`, `qwen38-flash-next`,
     `deepseek4`, `inkling2`; null for Hy4-flash, which core has no family for);
   - `vision`: the pack carries a projector;
@@ -39,7 +42,7 @@ Qwen4 35B A3B, which needs the LumaByte build.
   the flag. [BasaltActivation](BasaltActivation.md) registers these.
 - `hfUrl(repo, file)`: the `resolve/main` URL.
 - `forModel(model)`: the entry for a scanned model: by `addon.id`, else the
-  weight file name, else `packPattern`; null for a pack of an unknown model.
+  weight file name, else `filePattern`; null for a pack of an unknown model.
 
 ## Why
 
@@ -50,7 +53,14 @@ only when neither is installed (core `AddonModelSetup`).
 Upstream renamed the Inkling 2 Mini pack from `...-NVFP4-q8.basalt` to
 `...-NVFP4-DQ8.basalt` (same bytes and digest) between 2026-11-21 and
 2026-11-22, which turned the old URL into a 404; a copy under the old name
-still matches through `packPattern`.
+still matches through `filePattern`.
+
+`filePattern` is a top-level catalog field (it was `basalt.packPattern` before
+1.5.2) so core can read it: a pack without a sidecar takes its entry's
+`requiresRuntime` from the scanner. Seen 2026-12-08: the Qwen4 35B A3B pack,
+copied in without a sidecar, was launched on upstream's v0.5.5 once that build
+became the active one, and failed with "expert layout: layer 0 blob is ... but
+its formats make ...".
 
 The `basalt` block lives on the entry rather than the sidecar because core's
 `AddonModelBuilder` copies only a fixed set of sidecar fields onto

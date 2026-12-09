@@ -19,7 +19,7 @@ export default class ChatShortcuts {
 
   editLastPrompt() {
     const { state, els } = this._ctx;
-    if (state.streaming || !els.scroll) return false;
+    if (state.busy() || !els.scroll) return false;
     for (let i = state.messages.length - 1; i >= 0; i--) {
       const m = state.messages[i];
       if (m.role !== 'user') continue;

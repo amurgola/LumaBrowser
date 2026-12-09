@@ -167,6 +167,7 @@
   opacity: 0; transition: opacity var(--dur-fast) var(--ease);
 }
 .cm-asst:hover .rp-img-actions, .rp-img-actions:focus-within { opacity: 1; }
+.cm-reaction-held .rp-img-actions .rp-img-btn { opacity: 0.35; pointer-events: none; }
 .rp-img-btn-del:hover { background: var(--danger-dim); color: var(--danger); }
 
 .cm-turn.user:hover .rp-user-actions { opacity: 1; }

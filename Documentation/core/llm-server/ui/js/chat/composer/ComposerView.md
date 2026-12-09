@@ -35,5 +35,9 @@ AI disclaimer under the reply composer.
   `setupNav.go(page)`; the no-model notice and an
   [ErrorCard](../turns/ErrorCard.md)'s [SettingLink](../turns/SettingLink.md)
   use it.
-- `ComposerView.NO_MODEL`, `SEND_TITLE`, `REPLY_PLACEHOLDER`, `QUEUE_PLACEHOLDER`
+- `ComposerView.NO_MODEL`, `SEND_TITLE`, `REPLY_PLACEHOLDER`, `QUEUE_PLACEHOLDER`, `HELD_PLACEHOLDER` (the conversation is held for its mode's reaction: Enter and Send queue the message)
   (the reply box's placeholder is switched by `setSendStop` and `wire`).
+
+## Held conversations (2026-12-08)
+
+`refreshPlaceholder()` (was the private `_refreshReplyPlaceholder`) is public so [ReactionHold](../modes/ReactionHold.md) can repaint it. Enter and the Send button queue instead of sending whenever `state.busy()`, which covers a conversation held for its mode's reaction as well as a streaming turn.

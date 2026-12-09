@@ -7,6 +7,7 @@ animates shut; the last words and images keep fading via `StreamView.settle`), c
 live tab, restores Send, refreshes the sidebar, and, keyed on the conversation
 the stream belonged to, reloads a regenerated thread for its variant pager and
 asks for an AI title after a first exchange. Last of all it tells
+[ReactionHold](../modes/ReactionHold.md)`.afterTurn(conversationId)` (held when the mode asks), then
 [PendingMessages](../pending/PendingMessages.md)`.onTurnEnd(conversationId, finished)`,
 so the next queued message can go out (`finished` is false for a stopped or failed
 reply, which holds the queue). The plan panel is repainted on the way, since its Clear

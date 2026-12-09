@@ -12,7 +12,7 @@ export default class ComposeIntent {
     const { state } = ctx;
     const prompt = String(compose.prompt || '');
     const attachments = Array.isArray(compose.attachments) ? compose.attachments.filter((a) => a && !a.error) : [];
-    const canSend = !!compose.autoSend && !state.streaming;
+    const canSend = !!compose.autoSend && !state.busy();
     if (compose.conversationId && canSend) {
       await ctx.convList.refresh();
       await ctx.conversation.open(compose.conversationId);

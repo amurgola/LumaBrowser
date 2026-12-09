@@ -2,7 +2,7 @@
 
 `core/llm-server/ui/js/setup-ui/plan/PlanExplainer.js`
 
-The "How your model is running" card: the launch planner's decision notes for the current or last start, the interpreted failure, a live server-log tail and Start / Stop. Hidden until a plan exists.
+The "How your model is running" card: the launch planner's decision notes for the current or last start, the interpreted failure (with [GpuProcessPanel](GpuProcessPanel.md) mounted into it after every paint when it ran out of memory), a live server-log tail and Start / Stop. Hidden until a plan exists.
 
 ## Methods
 

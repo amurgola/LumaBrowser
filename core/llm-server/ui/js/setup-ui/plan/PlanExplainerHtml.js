@@ -1,4 +1,5 @@
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import GpuProcessPanelHtml from './GpuProcessPanelHtml.js';
 
 export default class PlanExplainerHtml {
   static PILLS = {
@@ -49,10 +50,18 @@ export default class PlanExplainerHtml {
     if (status.state === 'error') {
       const info = status.lastErrorInfo;
       const fallback = String(status.lastError || '').split('\n')[0];
-      return PlanExplainerHtml._error(esc(info ? info.title : 'The server failed'), esc(info ? info.advice : (fallback || 'See the server log below.')));
+      return PlanExplainerHtml._error(esc(info ? info.title : 'The server failed'), esc(info ? info.advice : (fallback || 'See the server log below.')),
+        PlanExplainerHtml._outOfMemoryExtras(info));
     }
     if (startError) return PlanExplainerHtml._error('Could not start', esc(startError));
     return '';
+  }
+
+  static _outOfMemoryExtras(info) {
+    if (!info || info.kind !== 'oom') return '';
+    const shortfall = GpuProcessPanelHtml.shortfallText(info.shortfall);
+    return (shortfall ? `<div class="plan-error-shortfall">${HtmlEscaper.escape(shortfall)}</div>` : '')
+      + '<div class="gpu-procs" id="planGpuProcs" hidden></div>';
   }
 
   static logHtml(logs) {
@@ -73,11 +82,12 @@ export default class PlanExplainerHtml {
                 </div>`;
   }
 
-  static _error(title, advice) {
+  static _error(title, advice, extras = '') {
     return `
                     <div class="plan-error">
                         <div class="plan-error-title">${title}</div>
                         <div class="plan-error-advice">${advice}</div>
+                        ${extras}
                     </div>`;
   }
 }

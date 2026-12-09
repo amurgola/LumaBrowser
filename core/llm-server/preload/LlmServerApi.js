@@ -33,6 +33,8 @@ class LlmServerApi extends PreloadSection {
       getHelperModelStatus: () => ipcRenderer.invoke('core.llmServer.getHelperModelStatus'),
       startServer: () => ipcRenderer.invoke('core.llmServer.startServer'),
       stopServer: () => ipcRenderer.invoke('core.llmServer.stopServer'),
+      listGpuProcesses: () => ipcRenderer.invoke('core.llmServer.listGpuProcesses'),
+      endGpuProcess: (pid) => ipcRenderer.invoke('core.llmServer.endGpuProcess', pid),
       chatAbort: () => ipcRenderer.invoke('core.llmServer.chatAbort'),
       takeoverRespond: (action) => ipcRenderer.invoke('core.llmServer.chat.takeoverRespond', action),
       approvalRespond: (decision) => ipcRenderer.invoke('core.llmServer.chat.approvalRespond', decision),

@@ -605,6 +605,10 @@
                   options: THINKING_OPTIONS,
                 },
                 {
+                  key: 'pauseWorld', type: 'toggle',
+                  label: 'Pause world updates (no story memory, cast or scene updates after replies, no scene images)',
+                },
+                {
                   key: 'verboseLog', type: 'toggle',
                   label: 'Verbose turn log (every prompt, reply, bookkeeping call and state change, written to a file per story)',
                 },
@@ -1080,6 +1084,7 @@
   }
 
   async function regenerateTurnImage(ctx, msg, turnEl) {
+    if (held(ctx)) return;
     const gen = window.LumaChatExt && window.LumaChatExt.generateImage;
     if (!gen) return;
     const data = (ctx.meta && ctx.meta.data) || {};
@@ -1112,8 +1117,12 @@
     } catch (_) { clearSceneLoading(asst); }
   }
 
+  function held(ctx) {
+    return !!(ctx && typeof ctx.busy === 'function' && ctx.busy());
+  }
+
   async function removeTurn(ctx, msg, turnEl) {
-    if (!msg || !msg.id) return;
+    if (!msg || !msg.id || held(ctx)) return;
     try {
       if (ctx.api && ctx.api.conv && ctx.api.conv.deleteMessage) {
         await ctx.api.conv.deleteMessage(msg.id);
@@ -1161,6 +1170,7 @@
   }
 
   async function clearStoryState(ctx) {
+    if (held(ctx)) return;
     const cur = (await storedData(ctx)) || {};
     let data;
     try { data = JSON.parse(JSON.stringify(cur)); } catch (_) { data = Object.assign({}, cur); }
@@ -1319,6 +1329,7 @@
   }
 
   async function editRoleplaySettings(api, ctx) {
+    if (held(ctx)) return;
     const cur = (ctx.meta && ctx.meta.data) || {};
     const [imgModels, llm] = await Promise.all([fetchImageModels(api), fetchLlmModels(api)]);
     const schema = Object.assign(buildSchema(imgModels, llm), {
@@ -1340,6 +1351,7 @@
     { key: 'autoImage', label: 'Draw the scene as it changes', title: 'Create an image when the visible scene changes.' },
     { key: 'sceneBackground', label: 'Scene art as chat background', title: 'Update the chat background to match the environment.' },
     { key: 'autoAvatarArt', label: 'Draw new characters', title: 'Auto-generate character art as new characters appear.' },
+    { key: 'pauseWorld', label: 'Pause world updates', title: 'Stop updating the story memory, cast, scene and character notes after each reply (no bookkeeping calls, no scene images). The story stays as it is until you turn this off.' },
     { key: 'verboseLog', label: 'Verbose turn log', title: 'Record every turn to a file: the prompt as sent with its size, the reply and reasoning, each bookkeeping call and answer, the state changes, and what edits, regenerations and deletions did to the story.' },
   ];
 
@@ -1562,6 +1574,7 @@
   }
 
   async function generateCharacterArt(api, ctx, charId) {
+    if (held(ctx)) return;
     const data = (ctx.meta && ctx.meta.data) || {};
     const chars = Array.isArray(data.characters) ? data.characters : [];
     const ch = chars.find((c) => c.id === charId);
@@ -1831,6 +1844,7 @@
 
   window.LumaChatExt.registerMode({
     id: 'roleplay',
+    holdUntilReaction: true,
 
     async openSetup(api, ctx) {
       const [imgModels, llm] = await Promise.all([fetchImageModels(api), fetchLlmModels(api)]);

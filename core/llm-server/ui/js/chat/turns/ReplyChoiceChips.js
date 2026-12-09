@@ -17,7 +17,7 @@ export default class ReplyChoiceChips {
     b.textContent = text;
     b.title = 'Send this reply';
     b.addEventListener('click', () => {
-      if (this._ctx.state.streaming) return;
+      if (this._ctx.state.busy()) return;
       this._ctx.sender.submit(text);
     });
     return b;

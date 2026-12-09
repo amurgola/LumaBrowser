@@ -10,7 +10,7 @@ export default class AssistantTurnEditor {
   }
 
   edit(m, turnEl) {
-    if (this._ctx.state.streaming || !turnEl || turnEl.querySelector('.cm-edit-box')) return;
+    if (this._ctx.state.busy() || !turnEl || turnEl.querySelector('.cm-edit-box')) return;
     const asst = turnEl.querySelector('.cm-asst');
     const body = asst && asst.querySelector('.cm-asst-body');
     if (!body) return;

@@ -40,12 +40,17 @@ implementation.
   its reply is on the path, ledger rows and chronicle beats of replies off the
   path dropped. Returns true when the head changed.
 - `forget(data, messageId)`: drops a removed reply's point.
-- `syncDefinitions(data, prev)`: a setup edit reaches every point: each head
-  character's `name`, `description`, `appearance`, `profile`, `seed` and each
-  scene's `name`, `description`; rows the edit added join every point (absent,
-  blank chronicle); rows it deleted leave every point and the vault.
+- `syncDefinitions(data, prev)`: a setup edit reaches every point, but only
+  what it changed against `prev`: each changed definition field of a character
+  (`name`, `description`, `appearance`, `seed`, and each `profile` field on its
+  own) or scene (`name`, `description`); blank, null and absent compare equal.
+  Rows the edit added join every point (absent, blank chronicle); rows it
+  deleted leave every point and the vault. The edit is logged:
+  `timeline.rev` counts edits, `timeline.edits` keeps the last 20
+  (`{ rev, characters, scenes }`, each `{ patches, added, removed }`).
 - `mergeForSave(latest, ours, { ownId, activeIds, liveIds })`: what a server
-  reaction stores: the stored data with the reaction's own point, image,
+  reaction stores: the stored data with the reaction's own point (every logged
+  edit newer than the reaction's copy applied to it), image,
   `pendingArtAudit` and `assetRetry` folded in, assets merged (the reaction's
   renders win per key, wardrobes and cached pose figures are unions), points of
   deleted messages pruned, and the head re-derived for the active path.
@@ -67,3 +72,17 @@ and beats. Points keyed by reply id make each branch's state its own.
 
 `turnLog` (where the verbose turn log is written) is a server-owned key like
 `assetRetry`: a reaction's save keeps its own value over the stored one.
+
+## Regenerate scenario test (2026-12-08)
+
+It checks the narrator's request and the stored state for anything of the replaced reply, including the timing races (regenerating while the replaced reply's world update runs, answering within and after the wait for the new one).
+
+Two cases found by it are fixed (2026-12-08):
+
+- `syncDefinitions` used to copy each head character's whole definition,
+  including AI-written profile fields such as a cleared `hides`, to every
+  point: an edit made while a later-replaced reply was the head spread that
+  reply's changes to every branch. It now copies only the changed fields.
+- An edit saved while a reply's world update ran was lost (that reply's point
+  was built before the edit and became the head). `mergeForSave` now applies
+  the logged edits the reaction had not seen.

@@ -86,6 +86,8 @@ class UnifiedChatRouter {
 
   generateTitle(conversationId) { return this._autoTitle.generate(conversationId); }
 
+  isReacting(conversationId) { return this._turnDeps.reaction.isReacting(conversationId); }
+
   observeDispatch(observer) {
     const d = this._dispatcher;
     return d && typeof d.observe === 'function' ? d.observe(observer) : () => {};

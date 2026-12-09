@@ -6,11 +6,13 @@ Tags a scanned model with preferred and compatible runtimes, and MTP capability.
 
 ## Methods
 
-- `ModelClassifier.classify(model, registry = RuntimeCatalogRegistry.shared)` returns
+- `ModelClassifier.classify(model, registry = RuntimeCatalogRegistry.shared, catalog = ModelCatalogRegistry.shared)` returns
   `{ preferredRuntimes, compatibleRuntimes, mtpCapable }`:
   - `mlx`: only `mlx-lm`;
   - add-on: the runtimes the sidecar's `requiresRuntime` names (one id or a
-    list, `AddonModelSetup.runtimeIdsOf`), else `registry.runtimesForModelKind(kind)`;
+    list, `AddonModelSetup.runtimeIdsOf`), else those of the catalog entry the
+    file is ([AddonCatalogMatch](../models/AddonCatalogMatch.md): file name or
+    `filePattern`), else `registry.runtimesForModelKind(kind)`;
   - `mmproj-only` / `mtp-only`: no runtimes, never MTP-capable;
   - otherwise: preferred = runtimes whose
     `nativeQuantPattern` matches the name, directory and weight file names

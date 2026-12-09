@@ -84,6 +84,10 @@ class RoleplayPostProcessor {
       const worldEmpty = !data.characters.length && !data.scenes.length;
       const before = Timeline.snapshot(data);
       content = await this._polishProse(data, content, replaceContent, turn);
+      if (RoleplayPostProcessor.worldPaused(data)) {
+        this._skipWorld(turn, conversationId, assistantMessageId);
+        return;
+      }
       const { delta, directorShot } = await this._reconcile(data, content, worldEmpty, turn);
       const changes = turn.commit(data, before);
       this._noteJournal(data, conversationId);
@@ -101,6 +105,17 @@ class RoleplayPostProcessor {
       });
       this._failed(err, turn);
     }
+  }
+
+  static worldPaused(data) {
+    return !!(data && data.options && data.options.pauseWorld);
+  }
+
+  _skipWorld(turn, conversationId, messageId) {
+    turn.activity.done([]);
+    if (turn.scope) turn.scope.markReconciled();
+    this._journal.end({ conversationId, messageId, status: 'skipped', detail: 'world updates are paused' });
+    turn.progress.done();
   }
 
   _noteJournal(data, conversationId) {

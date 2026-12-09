@@ -38,6 +38,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `conv.artifacts(conversationId)` | invoke `core.llmServer.conv.artifacts` |
 | `conv.variants(group)` | invoke `core.llmServer.conv.variants` |
 | `conv.setVariant(messageId)` | invoke `core.llmServer.conv.setVariant` |
+| `conv.reacting(conversationId)` | invoke `core.llmServer.conv.reacting`: `{ success, reacting }`, true while a chat mode's post-turn reaction runs there ([ReactionHold](../ui/js/chat/modes/ReactionHold.md)) |
 
 ## Conversation jobs
 

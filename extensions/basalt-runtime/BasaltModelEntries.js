@@ -30,8 +30,8 @@ class BasaltModelEntries {
       contextLength: 262144,
       defaultContextSize: 131072,
       sidecar: { quant: 'NVFP4 (QUASAR QAT)', modelId: 'qwen3.8-27b' },
+      filePattern: '^Qwen3\\.8-27B-',
       basalt: {
-        packPattern: '^Qwen3\\.8-27B-',
         family: 'qwen38',
         vision: true,
         sizing: 'card',
@@ -64,8 +64,8 @@ class BasaltModelEntries {
       contextLength: 1048576,
       defaultContextSize: 131072,
       sidecar: { quant: 'NVFP4 experts, Q6_K dense', modelId: 'qwen4-35b-a3b' },
+      filePattern: '^Qwen4-35B-A3B',
       basalt: {
-        packPattern: '^Qwen4-35B-A3B',
         family: 'qwen38-flash-next',
         vision: true,
         sizing: 'engine',
@@ -93,8 +93,8 @@ class BasaltModelEntries {
       contextLength: 262144,
       defaultContextSize: 131072,
       sidecar: { quant: 'NVFP4 experts, Q6_K dense', modelId: 'qwen3.8-flash-next' },
+      filePattern: '^Qwen3\\.8-FN-',
       basalt: {
-        packPattern: '^Qwen3\\.8-FN-',
         family: 'qwen38-flash-next',
         vision: true,
         sizing: 'engine',
@@ -121,8 +121,8 @@ class BasaltModelEntries {
       contextLength: 1048576,
       defaultContextSize: 131072,
       sidecar: { quant: 'UD-IQ1_M', modelId: 'deepseek-v4.1-flash' },
+      filePattern: '^DeepSeek-V4\\.1-Flash',
       basalt: {
-        packPattern: '^DeepSeek-V4\\.1-Flash',
         family: 'deepseek4',
         vision: true,
         sizing: 'engine',
@@ -149,8 +149,8 @@ class BasaltModelEntries {
       contextLength: 1048576,
       defaultContextSize: 131072,
       sidecar: { quant: 'NVFP4 experts, Q8_0 projections', modelId: 'hy4-flash' },
+      filePattern: '^Hy4-flash',
       basalt: {
-        packPattern: '^Hy4-flash',
         family: null,
         vision: true,
         sizing: 'engine',
@@ -177,8 +177,8 @@ class BasaltModelEntries {
       contextLength: 1048576,
       defaultContextSize: 131072,
       sidecar: { quant: 'NVFP4 experts, Q8_0 projections', modelId: 'inkling-2-mini' },
+      filePattern: '^Inkling-2-Mini',
       basalt: {
-        packPattern: '^Inkling-2-Mini',
         family: 'inkling2',
         vision: true,
         sizing: 'engine',
@@ -202,7 +202,7 @@ class BasaltModelEntries {
     const entries = BasaltModelEntries.ENTRIES;
     return entries.find((e) => addonId && e.id === addonId)
       || entries.find((e) => fileName && e.file.filename === fileName)
-      || entries.find((e) => fileName && new RegExp(e.basalt.packPattern, 'i').test(fileName))
+      || entries.find((e) => fileName && new RegExp(e.filePattern, 'i').test(fileName))
       || null;
   }
 }

@@ -14,6 +14,7 @@ export default class ModeContext {
       get modeId() { return state.activeMode; },
       get meta() { return state.activeMeta; },
       get rootEl() { return ctx.els.main; },
+      busy: () => state.busy(),
       sendTurn: (text) => ctx.sender.submit(text),
       setMeta: (patch) => this._setMeta(patch),
       applyBackground: (b64OrUrl, mime) => ctx.theme.applyBackground(b64OrUrl, mime),

@@ -44,6 +44,7 @@ import SidebarModes from './sidebar/SidebarModes.js';
 import ChatEventRouter from './stream/ChatEventRouter.js';
 import HostTurns from './stream/HostTurns.js';
 import StreamFinisher from './stream/StreamFinisher.js';
+import ReactionHold from './modes/ReactionHold.js';
 import StreamView from './stream/StreamView.js';
 import TurnSender from './stream/TurnSender.js';
 import ScheduledTaskMenu from './tasks/ScheduledTaskMenu.js';
@@ -88,7 +89,7 @@ export default class ChatMode {
     voice: VoiceBridge, sender: TurnSender, hostTurns: HostTurns, stream: StreamView, events: ChatEventRouter, finisher: StreamFinisher,
     conversation: ConversationView, landing: LandingView, convMenu: ConversationMenu, jobsStrip: ConversationJobsStrip,
     taskArtifacts: BackgroundTaskArtifacts,
-    plan: PlanPanel, pending: PendingMessages,
+    plan: PlanPanel, pending: PendingMessages, reactionHold: ReactionHold,
     tasks: ScheduledTaskView, taskMenu: ScheduledTaskMenu, triggers: TriggerView, triggerMenu: TriggerMenu,
     triggerSections: TriggerSections,
     modeCtx: ModeContext, launcher: ModeLauncher, preflight: ModePreflight, theme: ModeTheme, codeSurface: CodeSurfaceReporter,

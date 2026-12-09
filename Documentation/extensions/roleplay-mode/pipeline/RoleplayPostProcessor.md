@@ -81,3 +81,12 @@ was a walk-on is removed again by [CastRename](../world/CastRename.md).
 `_tidy(content, replaceContent, cap)` also runs `ReplyLength.trim` with the
 ceiling the turn stated, stores the result and returns the content the rest of
 the reaction reads (the stored one when the store took it).
+
+## Pause world updates (2026-12-08)
+
+`RoleplayPostProcessor.worldPaused(data)` reads `options.pauseWorld`. When it
+is on, the reaction still tidies (and, when asked, polishes) the reply, then
+ends without the stage, casting, consolidation or pressure call: no point is
+committed, nothing is saved or announced, no image is drawn, the activity ends
+with no changes and the turn journal records the reply as skipped. A turn
+that waits on the reply goes on at once.

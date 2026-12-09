@@ -30,7 +30,7 @@ export default class PendingMessages extends ComposerStrip {
   sendNext() {
     const { state, sender } = this._ctx;
     const conversationId = state.activeId;
-    const ready = conversationId && !state.streaming && state.modelRef && !this._queue.isHeld(conversationId);
+    const ready = conversationId && !state.busy() && state.modelRef && !this._queue.isHeld(conversationId);
     const next = ready ? this._queue.shift(conversationId) : null;
     this.paint();
     if (next) sender.sendStaged(next);
@@ -42,7 +42,7 @@ export default class PendingMessages extends ComposerStrip {
     if (!conversationId) return '';
     return PendingMessagesHtml.build(this._queue.list(conversationId), {
       held: this._queue.isHeld(conversationId),
-      canSend: !state.streaming,
+      canSend: !state.busy(),
     });
   }
 
@@ -58,7 +58,7 @@ export default class PendingMessages extends ComposerStrip {
   }
 
   _carryOn(conversationId) {
-    if (this._ctx.state.streaming) return;
+    if (this._ctx.state.busy()) return;
     this._queue.release(conversationId);
     this.sendNext();
   }

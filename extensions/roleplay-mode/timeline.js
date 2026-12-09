@@ -11,6 +11,7 @@
   const SCENE_DEFINITION = ['name', 'description'];
   const SERVER_KEYS = ['pendingArtAudit', 'assetRetry', 'turnLog'];
   const CHANGES_MAX = 24;
+  const EDITS_MAX = 20;
   const CHANGE_TEXT_MAX = 200;
 
   function list(v) { return Array.isArray(v) ? v : []; }
@@ -188,39 +189,83 @@
     t.entries = entries;
   }
 
-  function syncRows(rows, head, prevIds, defKeys, assetKeys, fresh) {
-    const headById = byId(head);
-    const headIds = new Set(Object.keys(headById));
-    const removed = new Set(Array.from(prevIds).filter((id) => !headIds.has(id)));
-    const out = list(rows).filter((r) => !(r && r.id && removed.has(r.id)))
-      .map((r) => (r && r.id && headById[r.id] ? Object.assign({}, r, clone(only(headById[r.id], defKeys))) : r));
-    const have = new Set(out.map((r) => r && r.id));
-    for (const h of list(head)) {
-      if (h && h.id && !prevIds.has(h.id) && !have.has(h.id)) out.push(fresh(clone(without(h, assetKeys))));
+  function defValue(v) {
+    return v === undefined || v === null || v === '' ? null : JSON.stringify(v);
+  }
+
+  function definitionPatch(before, after, defKeys) {
+    const patch = {};
+    for (const k of defKeys) {
+      if (k === 'profile') {
+        const was = (before && before.profile) || {};
+        const now = (after && after.profile) || {};
+        const fields = {};
+        for (const f of new Set(Object.keys(was).concat(Object.keys(now)))) {
+          if (defValue(was[f]) !== defValue(now[f])) fields[f] = now[f] === undefined ? null : clone(now[f]);
+        }
+        if (Object.keys(fields).length) patch.profile = fields;
+      } else if (defValue(before && before[k]) !== defValue(after && after[k])) {
+        patch[k] = after[k] === undefined ? null : clone(after[k]);
+      }
     }
-    return { rows: out, removed };
+    return patch;
+  }
+
+  function rowEdit(prevRows, headRows, defKeys, assetKeys) {
+    const prevById = byId(prevRows);
+    const headById = byId(headRows);
+    const edit = { patches: {}, added: [], removed: Object.keys(prevById).filter((id) => !headById[id]) };
+    for (const h of list(headRows)) {
+      if (!h || !h.id) continue;
+      if (!prevById[h.id]) { edit.added.push(clone(without(h, assetKeys))); continue; }
+      const patch = definitionPatch(prevById[h.id], h, defKeys);
+      if (Object.keys(patch).length) edit.patches[h.id] = patch;
+    }
+    return edit;
+  }
+
+  function applyPatch(row, patch) {
+    const out = Object.assign({}, row);
+    for (const [k, v] of Object.entries(patch)) {
+      if (k === 'profile') out.profile = Object.assign({}, row.profile || {}, clone(v));
+      else out[k] = clone(v);
+    }
+    return out;
+  }
+
+  function applyRowEdit(rows, edit, fresh) {
+    const removed = new Set(edit.removed);
+    const out = list(rows).filter((r) => !(r && r.id && removed.has(r.id)))
+      .map((r) => (r && r.id && edit.patches[r.id] ? applyPatch(r, edit.patches[r.id]) : r));
+    const have = new Set(out.map((r) => r && r.id));
+    for (const a of edit.added) if (a && a.id && !have.has(a.id)) out.push(fresh(clone(a)));
+    return out;
+  }
+
+  const freshChar = (c) => Object.assign(c, { state: { present: false }, chronicle: { arc: '', beats: [] } });
+
+  function applyEdit(snap, edit) {
+    if (!snap) return snap;
+    return Object.assign({}, snap, {
+      characters: applyRowEdit(snap.characters, edit.characters, freshChar),
+      scenes: applyRowEdit(snap.scenes, edit.scenes, (s) => s),
+    });
   }
 
   function syncDefinitions(data, prev) {
     ensure(data);
     const t = data.timeline;
-    const prevChars = new Set(list(prev && prev.characters).map((c) => c && c.id).filter(Boolean));
-    const prevScenes = new Set(list(prev && prev.scenes).map((s) => s && s.id).filter(Boolean));
-    const freshChar = (c) => Object.assign(c, { state: { present: false }, chronicle: { arc: '', beats: [] } });
-    let removedChars = new Set();
-    let removedScenes = new Set();
-    eachSnapshot(t, (snap) => {
-      if (!snap) return snap;
-      const chars = syncRows(snap.characters, data.characters, prevChars, CHAR_DEFINITION, CHAR_ASSETS, freshChar);
-      const scenes = syncRows(snap.scenes, data.scenes, prevScenes, SCENE_DEFINITION, SCENE_ASSETS, (s) => s);
-      removedChars = chars.removed;
-      removedScenes = scenes.removed;
-      return Object.assign({}, snap, { characters: chars.rows, scenes: scenes.rows });
-    });
+    const edit = {
+      characters: rowEdit(prev && prev.characters, data.characters, CHAR_DEFINITION, CHAR_ASSETS),
+      scenes: rowEdit(prev && prev.scenes, data.scenes, SCENE_DEFINITION, SCENE_ASSETS),
+    };
+    eachSnapshot(t, (snap) => applyEdit(snap, edit));
     const vault = { characters: Object.assign({}, t.vault.characters), scenes: Object.assign({}, t.vault.scenes) };
-    for (const id of removedChars) delete vault.characters[id];
-    for (const id of removedScenes) delete vault.scenes[id];
+    for (const id of edit.characters.removed) delete vault.characters[id];
+    for (const id of edit.scenes.removed) delete vault.scenes[id];
     t.vault = vault;
+    t.rev = (Number(t.rev) || 0) + 1;
+    t.edits = list(t.edits).concat([Object.assign({ rev: t.rev }, edit)]).slice(-EDITS_MAX);
   }
 
   function assetPool(data) {
@@ -258,6 +303,13 @@
     return out;
   }
 
+  function withLaterEdits(point, storedTimeline, oursTimeline) {
+    const since = Number(oursTimeline && oursTimeline.rev) || 0;
+    const later = list(storedTimeline && storedTimeline.edits).filter((e) => e && Number(e.rev) > since);
+    if (!later.length || !point || !point.state) return point;
+    return Object.assign({}, point, { state: later.reduce((snap, e) => applyEdit(snap, e), point.state) });
+  }
+
   function mergeForSave(latest, ours, opts) {
     const o = opts || {};
     const out = Object.assign({}, latest && typeof latest === 'object' ? latest : {});
@@ -267,14 +319,14 @@
     out.images = Object.assign({}, out.images || {});
     if (o.ownId && ours.images && ours.images[o.ownId]) out.images[o.ownId] = ours.images[o.ownId];
     const entries = Object.assign({}, out.timeline.entries);
-    if (o.ownId && ours.timeline.entries[o.ownId]) entries[o.ownId] = ours.timeline.entries[o.ownId];
+    if (o.ownId && ours.timeline.entries[o.ownId]) entries[o.ownId] = withLaterEdits(ours.timeline.entries[o.ownId], out.timeline, ours.timeline);
     if (o.liveIds) for (const id of Object.keys(entries)) if (!o.liveIds.has(id)) delete entries[id];
     const pool = assetPool(out);
     const theirs = assetPool(ours);
     for (const kind of ['characters', 'scenes']) {
       for (const [id, assets] of Object.entries(theirs[kind])) pool[kind][id] = mergeAssets(pool[kind][id], assets);
     }
-    out.timeline = { v: VERSION, base: out.timeline.base, entries, vault: pool };
+    out.timeline = { v: VERSION, base: out.timeline.base, entries, vault: pool, rev: out.timeline.rev || 0, edits: list(out.timeline.edits) };
     out.characters = list(out.characters).map((c) => without(c, CHAR_ASSETS));
     out.scenes = list(out.scenes).map((s) => without(s, SCENE_ASSETS));
     materialize(out, Array.isArray(o.activeIds) ? o.activeIds : (o.ownId ? [o.ownId] : []));

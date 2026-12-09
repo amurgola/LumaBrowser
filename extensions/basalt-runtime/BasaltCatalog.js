@@ -63,7 +63,7 @@ class BasaltCatalog {
         'Cards: an NVIDIA RTX 50, RTX 40 or RTX 30 series card, as the only card, the main card or a second '
         + 'card (measured on an RTX 5090 and an RTX 3090; the RTX 40 path was not run here). An older card reads '
         + 'prompts much slower than an RTX 50: about 1,050 tokens a second on an RTX 3090 against 14,000 on an '
-        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream\'s main after 0.6.2 with code '
+        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.7.0 with code '
         + 'for all three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
         + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer. Loads the same .basalt '
         + 'model packs. On Linux arm64 it runs on the integrated Blackwell GPU of an RTX Spark N1X (compute '
@@ -76,22 +76,22 @@ class BasaltCatalog {
       options: [...BasaltCatalog.BASE_OPTIONS, ...BasaltCatalog.SLEEP_OPTIONS],
       python: { minMinor: 12, maxMinor: 14 },
       release: {
-        tag: 'v0.6.2-luma.1',
+        tag: 'v0.7.0-luma.1',
         assets: {
           'win32-x64': {
-            name: 'basalt-v0.6.2-luma.1-windows-x64.zip',
-            bytes: 282556431,
-            sha256: '19da5b786120834465577cd0d96560a4a841331d15b34278ecf592d10a18746b',
+            name: 'basalt-v0.7.0-luma.1-windows-x64.zip',
+            bytes: 308652273,
+            sha256: 'ec51db51a7b33e738a85621345d619d5d3399f0baa9d3804388a0675db365acc',
           },
           'linux-x64': {
-            name: 'basalt-v0.6.2-luma.1-linux-x64.tar.gz',
-            bytes: 281860237,
-            sha256: 'dcbf989705dc51b10dd12a6609396d320fcd7122c219a7249c33645008b3f18c',
+            name: 'basalt-v0.7.0-luma.1-linux-x64.tar.gz',
+            bytes: 307634637,
+            sha256: '9e858f8451fb10fa37b3bd6872475bcc265b3e27e3a85a961cc46b07738d1b26',
           },
           'linux-arm64': {
-            name: 'basalt-v0.6.2-luma.1-linux-arm64.tar.gz',
-            bytes: 108492326,
-            sha256: 'dd79a534edcb19d6db698885f24f5730e7499dbdbe48b69a46ddf9463d8e618a',
+            name: 'basalt-v0.7.0-luma.1-linux-arm64.tar.gz',
+            bytes: 117742856,
+            sha256: '213b4c5494e6fb3deaab599f943b4835c869614733025a6711ddf059f56dfb87',
           },
         },
       },

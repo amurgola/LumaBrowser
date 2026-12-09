@@ -11,7 +11,7 @@ export default class UserTurnEditor {
   }
 
   edit(m, turnEl) {
-    if (this._ctx.state.streaming || !turnEl || turnEl.querySelector('.cm-edit-box')) return;
+    if (this._ctx.state.busy() || !turnEl || turnEl.querySelector('.cm-edit-box')) return;
     const ui = UserTurnEditor._buildBox(AttachmentParser.parse(m.content).text);
     const hidden = [...turnEl.querySelectorAll('.cm-user-bubble, .cm-actions')];
     hidden.forEach((n) => { n.style.display = 'none'; });

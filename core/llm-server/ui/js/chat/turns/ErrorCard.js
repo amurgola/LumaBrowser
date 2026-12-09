@@ -66,14 +66,14 @@ export default class ErrorCard {
 
   _newest(m) {
     const { state } = this._ctx;
-    return !state.streaming && state.isNewestMessage(m);
+    return !state.busy() && state.isNewestMessage(m);
   }
 
   _wire(card, m, setting) {
     const retry = card.querySelector('[data-err="retry"]');
     if (retry) retry.addEventListener('click', () => this._ctx.sender.regenerate(m));
     const cont = card.querySelector('[data-err="continue"]');
-    if (cont) cont.addEventListener('click', () => { if (!this._ctx.state.streaming) this._ctx.sender.submit(ErrorCard.CONTINUE_TEXT); });
+    if (cont) cont.addEventListener('click', () => { if (!this._ctx.state.busy()) this._ctx.sender.submit(ErrorCard.CONTINUE_TEXT); });
     const edit = card.querySelector('[data-err="setting"]');
     if (edit) edit.addEventListener('click', () => this._ctx.settingLink.open(setting));
   }

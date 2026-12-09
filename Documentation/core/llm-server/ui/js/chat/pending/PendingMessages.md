@@ -50,3 +50,7 @@ Checked 2026-11-17: in the editors that have both, the queue is the part people 
 on and delivery in the middle of a run is where the bug reports are (a queued message
 that interrupts after a tool call, or that the model acts on before it is sent). This
 queue only ever sends at the end of a turn.
+
+## Held conversations (2026-12-08)
+
+`sendNext`, `canSend` and carrying on check `state.busy()`: while the conversation is held for its mode's reaction ([ReactionHold](../modes/ReactionHold.md)) the queue waits, and `ReactionHold.release` sends the next message.

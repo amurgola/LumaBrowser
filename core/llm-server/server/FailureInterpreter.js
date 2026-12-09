@@ -2,11 +2,18 @@ class FailureInterpreter {
   static RULES = [
     {
       kind: 'oom',
-      re: /out of memory|OutOfMemory|ErrorOutOfDeviceMemory|cudaMalloc|failed to allocate|unable to allocate|allocation failed|not enough (?:memory|space)/i,
+      re: /out of memory|OutOfMemory|ErrorOutOfDeviceMemory|cudaMalloc|failed to allocate|unable to allocate|allocation failed|not enough (?:memory|space)|MiB are free/i,
       title: 'The GPU ran out of memory while loading',
       advice: 'Another app may be holding VRAM, or the fit estimate was too optimistic for the moment. '
-        + 'Close other GPU-heavy apps and start again, or lower the context length in Chat defaults or the KV precision in the options of its framework. '
+        + 'End or close what holds VRAM (listed below) and start again, or lower the context length in Chat defaults or the KV precision in the options of its framework. '
         + 'The fit test finds the largest combination that really fits.',
+    },
+    {
+      kind: 'pack-unreadable',
+      re: /expert layout: layer \d+ blob is \d+ B but its formats make/i,
+      title: 'This runtime build cannot read the model pack',
+      advice: 'The pack was made for a newer engine than the active build. '
+        + 'Make a build that reads it the active one in Setup > Frameworks (for Basalt, the LumaByte build), or update the build, then start again.',
     },
     {
       kind: 'unknown-flag',
@@ -50,11 +57,21 @@ class FailureInterpreter {
 
   static UNKNOWN_FLAG_RE = /(?:invalid|unknown|unrecognized|unrecognised)\s+(?:argument|option|flag|parameter)s?:?\s*['"`]?(--?[A-Za-z][\w.-]*)/i;
 
+  static SHORTFALL_RE = /need (\d+) MiB, (\d+) MiB are free/i;
+
   static interpret(text) {
     const s = FailureInterpreter._toText(text);
     if (!s) return null;
     const rule = FailureInterpreter.RULES.find((r) => r.re.test(s));
-    return rule ? { kind: rule.kind, title: rule.title, advice: rule.advice } : null;
+    if (!rule) return null;
+    const shortfall = FailureInterpreter._shortfall(s);
+    return { kind: rule.kind, title: rule.title, advice: rule.advice, ...(shortfall ? { shortfall } : {}) };
+  }
+
+  static _shortfall(s) {
+    const matches = Array.from(s.matchAll(new RegExp(FailureInterpreter.SHORTFALL_RE.source, 'gi')));
+    const last = matches[matches.length - 1];
+    return last ? { neededMiB: Number(last[1]), freeMiB: Number(last[2]) } : null;
   }
 
   static extractUnknownFlag(text) {

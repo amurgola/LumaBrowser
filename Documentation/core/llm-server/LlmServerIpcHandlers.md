@@ -13,7 +13,7 @@ IPC controller for the LLM server and the chat (`core.llmServer.*`, plus
   [UnifiedChatRouter](chat/UnifiedChatRouter.md) (which publishes itself as
   `global.__lumaChatRouter`), wires [LlmServerBroadcast](ipc/LlmServerBroadcast.md)
   and [LlmAvailability](ipc/LlmAvailability.md) to the supervisor, registers the
-  192 channels below on `ipcMain` (190 without `deps.artifactDataStore`) and
+  195 channels below on `ipcMain` (193 without `deps.artifactDataStore`) and
   returns `{ router, conversationDeletion }` (the cascading [ConversationDeletion](ipc/ConversationDeletion.md),
   which CoreIpcRegistrar hands to Network Sharing's conversation mirror).
 - `deps` is what main.js passes, wrapped in [LlmIpcDeps](ipc/LlmIpcDeps.md):
@@ -38,7 +38,7 @@ Every handler is `IpcEnvelope.enveloped` (`{ success: true, ... }`, or
 A few replies also carry fields on failure so the renderer can render without
 a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: false }`,
 `getFitResults` `{ results: {} }`, `getLocalModelOptions`
-`{ models: [] }`, `schedTasks.list` `{ tasks: [] }`, `schedTasks.runs` `{ runs: [] }`,
+`{ models: [] }`, `listGpuProcesses` `{ available: false, cards: [] }`, `schedTasks.list` `{ tasks: [] }`, `schedTasks.runs` `{ runs: [] }`,
 `chat.listModes` `{ modes: [] }`, `chat.agentTools` `{ groups: [], disabled: [] }`,
 `chat.getApprovalPolicy` `{ policy: 'auto' }`, `setup.listTabs` `{ tabs: [] }`.
 
@@ -65,6 +65,7 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `getPeerGpus` | [PeerGpuView](ipc/PeerGpuView.md) |
 | `startServer` | `ServerLauncher.shared.resolveAndStart(service)` |
 | `getLocalModelOptions` | [LocalModelOptions](ipc/LocalModelOptions.md) |
+| `listGpuProcesses`, `endGpuProcess(pid)` | [GpuProcessService](diagnostics/GpuProcessService.md) (the app's own pids from `app.getAppMetrics()`) |
 | `runFitTest`, `cancelFitTest`, `getFitTestStatus` | [FitTestSession](ipc/FitTestSession.md); events on `core.llmServer.fitTestEvent` `{ type, payload }` |
 | `getFitResults` | `{ results }` from the service |
 | `chat`, `chatAbort` | [QuickChat](ipc/QuickChat.md) (`chatAbort` also aborts the router) |
@@ -77,7 +78,8 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `core.debug.getLogs` | [DebugLogsView](ipc/DebugLogsView.md) |
 | `schedTasks.*` | [ScheduledTaskActions](ipc/ScheduledTaskActions.md) |
 | `triggers.*` | [TriggerActions](ipc/TriggerActions.md) ([TriggerDetails](ipc/TriggerDetails.md) for `get`) |
-| `conv.*` except delete, deleteMany, export, autotitle and artifacts | [ConversationActions](ipc/ConversationActions.md) |
+| `conv.reacting(id)` | `{ success, reacting }` from the router's `isReacting` ([ModeReaction](chat/router/ModeReaction.md)); a page opened mid-reaction holds its composer ([ReactionHold](ui/js/chat/modes/ReactionHold.md)) |
+| `conv.*` except delete, deleteMany, export, autotitle, artifacts and reacting | [ConversationActions](ipc/ConversationActions.md) |
 | `conv.delete`, `conv.deleteMany(ids)` (`{ deleted, failed }`, the sidebar's "Delete group" in one call) | [ConversationDeletion](ipc/ConversationDeletion.md) |
 | `conv.export` | [ConversationExporter](ipc/ConversationExporter.md) |
 | `chat.wipeAll` | [ChatDataReset](ipc/ChatDataReset.md) |

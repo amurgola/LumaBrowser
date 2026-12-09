@@ -33,3 +33,7 @@ The `meta` event names the turn's conversation. It becomes the conversation on s
 minted it (a send from the landing, where the stream had no conversation yet). A turn whose conversation was
 known from the start, such as one the host began while a scheduled task or trigger view is up, is tracked
 but never adopted as the open conversation.
+
+## Reaction hold (2026-12-08)
+
+`_modeEvent` hands every `mode:reaction` to [ReactionHold](../modes/ReactionHold.md)`.release(conversationId)` before the active-conversation check, so a reaction ending while another conversation is on screen still ends its hold.

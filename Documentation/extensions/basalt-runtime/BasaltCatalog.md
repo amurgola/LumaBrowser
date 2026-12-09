@@ -9,7 +9,7 @@ row with its pinned release and the cards it runs on.
 
 | Row id | Name | Release | Cards |
 |---|---|---|---|
-| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.6.2-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
+| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.7.0-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
 | `basalt` | Basalt upstream (RTX 50 only) | `jesdga95/basalt` `v0.5.5` | RTX 50 series only, main card and second card |
 
 Each row carries its card series in its name (a collapsed row in the Setup tab

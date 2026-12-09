@@ -108,6 +108,7 @@ Small building blocks shared by more than one subsystem.
 - [core/shared/runtime/FreePort.md](core/shared/runtime/FreePort.md): free loopback ports and the port-window table; has `findFreePort`, `isPortFree`, `ephemeralPort`, `portWindow`.
 - [core/shared/runtime/HotswapRamGate.md](core/shared/runtime/HotswapRamGate.md): decides whether RAM can hold a hotswap pool; has `evaluate`, `ramReserveBytes`.
 - [core/shared/runtime/NvidiaSmi.md](core/shared/runtime/NvidiaSmi.md): resolves and runs nvidia-smi asynchronously; has `setSmiPath`, `onPathChange`, `query`, `streamArgs`, `queryGpus`, `queryComputeApps`.
+- [core/shared/runtime/nvidia-smi/NvidiaSmiProcessParser.md](core/shared/runtime/nvidia-smi/NvidiaSmiProcessParser.md): each NVIDIA card with the processes holding its memory, graphics ones too, from `nvidia-smi -q -x`; has `parse`.
 - [core/shared/runtime/NvidiaSmiOutputParser.md](core/shared/runtime/NvidiaSmiOutputParser.md): pure nvidia-smi output parsers, cards keyed by index and bus id; has `parseGpuCount`, `parseGpuRows`, `parseGpuRow`, `parseComputeApps`.
 - [core/shared/runtime/NvidiaSmiStream.md](core/shared/runtime/NvidiaSmiStream.md): the one long-lived nvidia-smi query loop with cached snapshot, backoff restarts and one-shot fallback; has `start`, `stop`, `snapshot`, `refresh`, `whenReady`, `computeApps`, `cachedComputeApps`, `getState`.
 - [core/shared/runtime/nvidia-smi/NvidiaSmiOutcome.md](core/shared/runtime/nvidia-smi/NvidiaSmiOutcome.md): classifies an nvidia-smi run as ok, missing, timeout, exit or parse; has `fromError`, `fromExit`, `isOk`, `isDegraded`.
@@ -441,6 +442,9 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/diagnostics/WindowsRamModuleParser.md](core/llm-server/diagnostics/WindowsRamModuleParser.md): maps Win32_PhysicalMemory rows; has `parseRows`.
 - [core/llm-server/diagnostics/CudaProbe.md](core/llm-server/diagnostics/CudaProbe.md): finds nvidia-smi and reads CUDA; has `probe`.
 - [core/llm-server/diagnostics/CudaDeviceParser.md](core/llm-server/diagnostics/CudaDeviceParser.md): nvidia-smi CSV and XML parsing; has `parseDevices`, `parsePciDeviceId`, `parseCudaVersion`.
+- [core/llm-server/diagnostics/GpuProcessService.md](core/llm-server/diagnostics/GpuProcessService.md): what holds memory on each NVIDIA card, and ending one at the user's request; has `list`, `end`.
+- [core/llm-server/diagnostics/GpuProcessPolicy.md](core/llm-server/diagnostics/GpuProcessPolicy.md): whether a GPU process may be ended (not the app, its servers, the desktop or another user's); has `judge`, `programName`, `programPath`, `executableName`.
+- [core/llm-server/diagnostics/ProcessFacts.md](core/llm-server/diagnostics/ProcessFacts.md): a process's owner and ancestry from /proc on Linux; has `ownerIsCurrentUser`, `isDescendantOf`.
 - [core/llm-server/diagnostics/GpuProbe.md](core/llm-server/diagnostics/GpuProbe.md): GPU adapters with VRAM (nvidia-smi, Windows registry or Linux sysfs) and PCIe details; has `probe`.
 - [core/llm-server/diagnostics/GpuAdapterMatcher.md](core/llm-server/diagnostics/GpuAdapterMatcher.md): pairs and de-duplicates GPU adapters across sources; has `matchNvidiaByPci`, `matchNvidiaByName`, `matchRegistry`, `dedupe`.
 - [core/llm-server/diagnostics/RegistryVramProbe.md](core/llm-server/diagnostics/RegistryVramProbe.md): Windows 64-bit VRAM from the registry; has `probe`.
@@ -618,6 +622,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/server/chat/TimingsUsage.md](core/llm-server/server/chat/TimingsUsage.md): OpenAI usage from llama.cpp timings; has `fromTimings`.
 - [core/llm-server/validation/CodeValidator.md](core/llm-server/validation/CodeValidator.md): dispatches code to the right language validator; has `validate`, `formatForModel`, `isSupported`, `register`.
 - [core/llm-server/validation/ValidationResult.md](core/llm-server/validation/ValidationResult.md): validation result shape and model-facing block; has `fromDiagnostics`, `formatForModel`.
+- [core/llm-server/models/AddonCatalogMatch.md](core/llm-server/models/AddonCatalogMatch.md): the catalog entry a sidecar-less add-on file is (file name or `filePattern`); has `entryFor`.
 - [core/llm-server/models/AddonModelSetup.md](core/llm-server/models/AddonModelSetup.md): one-click add-on model setup; has `execute`, `isInstalled`, `runtimeIdsOf`, `sha256File`.
 - [core/llm-server/runtimes/LlmRuntimeDetector.md](core/llm-server/runtimes/LlmRuntimeDetector.md): LLM runtime detector, with the backend device check on installed GPU builds; has `shared`, `detectRuntimes`, `parseVersionOutput`, `listBackendDevices`.
 - [core/llm-server/runtimes/LlmRuntimeInstaller.md](core/llm-server/runtimes/LlmRuntimeInstaller.md): LLM runtime installer; has `shared`, `installRuntime`, `uninstallRuntime`, `fetchLatestRelease`.
@@ -1271,6 +1276,8 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/setup-ui/nav/SetupJumpButton.md](core/llm-server/ui/js/setup-ui/nav/SetupJumpButton.md): the "Jump to a setting" button in the Setup title row: opens the search palette and shows the Shift Shift shortcut while it is on.
 - [core/llm-server/ui/js/setup-ui/nav/SetupNavigator.md](core/llm-server/ui/js/setup-ui/nav/SetupNavigator.md): switches the Setup surface's sub-views (LLM, Image, Music, Advanced and extension tabs): the active nav button, the page header, which panes and card groups show, and each view's lazy init.
 - [core/llm-server/ui/js/setup-ui/plan/PlanExplainer.md](core/llm-server/ui/js/setup-ui/plan/PlanExplainer.md): the "How your model is running" card: the launch planner's decision notes for the current or last start, the interpreted failure, a live server-log tail and Start / Stop.
+- [core/llm-server/ui/js/setup-ui/plan/GpuProcessPanel.md](core/llm-server/ui/js/setup-ui/plan/GpuProcessPanel.md): the "What is using GPU memory" panel under an out-of-memory failure, with End process; has `mount`.
+- [core/llm-server/ui/js/setup-ui/plan/GpuProcessPanelHtml.md](core/llm-server/ui/js/setup-ui/plan/GpuProcessPanelHtml.md): the markup of that panel and the shortfall sentence; has `html`, `shortfallText`.
 - [core/llm-server/ui/js/setup-ui/plan/PlanExplainerHtml.md](core/llm-server/ui/js/setup-ui/plan/PlanExplainerHtml.md): the markup of the launch-plan card: headline, promoted decision, failure block, notes, log drawer and the Start or Stop button.
 - [core/llm-server/ui/js/setup-ui/preflight/PreflightBanner.md](core/llm-server/ui/js/setup-ui/preflight/PreflightBanner.md): the LLM tab's boot-time configuration banner.
 - [core/llm-server/ui/js/setup-ui/preflight/PreflightInstall.md](core/llm-server/ui/js/setup-ui/preflight/PreflightInstall.md): runs a preflight "Download and install" fix on the right runtime surface and streams its events into the row's progress bar.
@@ -1352,6 +1359,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/chat/main/MainColumn.md](core/llm-server/ui/js/chat/main/MainColumn.md): the chat column: the top bar (the conversation title, which opens its menu, and the conversation-scoped Artifacts button), the message scroller with its auto-follow, and the "New text" pill that re-pins it after the user scrolls up mid-stream.
 - [core/llm-server/ui/js/chat/modes/CodeSurfaceReporter.md](core/llm-server/ui/js/chat/modes/CodeSurfaceReporter.md): tells the tab page whether the open conversation has a folder on disk (Code mode's project, Game mode's game) so the mode pill shows "Code" and the editor opens over that folder.
 - [core/llm-server/ui/js/chat/modes/ModeContext.md](core/llm-server/ui/js/chat/modes/ModeContext.md): what an extension chat mode's client hooks receive, and the safe way to call them (a throwing hook is swallowed).
+- [core/llm-server/ui/js/chat/modes/ReactionHold.md](core/llm-server/ui/js/chat/modes/ReactionHold.md): holds a conversation from the end of a reply until its chat mode's post-turn reaction ends (`holdUntilReaction`, the roleplay): messages queue, regenerate and edits wait, a page opened mid-reaction polls `conv.reacting`; has `afterTurn`, `release`, `onOpen`, `paint`.
 - [core/llm-server/ui/js/chat/modes/ComposeIntent.md](core/llm-server/ui/js/chat/modes/ComposeIntent.md): applies a `{ compose }` chat intent another surface left (a desktop client handing over text, files or a screenshot): a fresh conversation with the attachments staged and the prompt in the composer, sent when asked; has `is`, `apply`.
 - [core/llm-server/ui/js/chat/modes/ModeLauncher.md](core/llm-server/ui/js/chat/modes/ModeLauncher.md): starts a conversation in an extension chat mode: preflight (the mode's own, else [ModePreflight](core/llm-server/ui/js/chat/modes/ModePreflight.md)), setup (the mode's `openSetup(api, ctx)` with a lazily created inline host, else its schema form through `chatExt.openSchemaInline`, else none; a cancel restores the previous screen), create the conversation and persist its meta up front, render and theme it, then let the mode send its opening turn (marked as a first turn for the AI title).
 - [core/llm-server/ui/js/chat/modes/ModePreflight.md](core/llm-server/ui/js/chat/modes/ModePreflight.md): the built-in requirement check before a mode starts, and the blocking card listing what is missing with Close and Open Setup.
@@ -2993,7 +3001,7 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/llm-server/chat/router/LocalSlotReclaimer.md](core/llm-server/chat/router/LocalSlotReclaimer.md): after a cancelled local turn, makes sure a possibly wedged llama-server slot cannot linger.
 - [core/llm-server/chat/router/LocalStream.md](core/llm-server/chat/router/LocalStream.md): streams one chat request through the managed local server, guarded against a concurrent vision restart.
 - [core/llm-server/chat/router/MessageImages.md](core/llm-server/chat/router/MessageImages.md): puts a turn's attached images in front of the model: OpenAI `image_url` parts on the newest user turn, or a blunt note that the loaded model cannot see; `lift` takes a paired client's inline images back out.
-- [core/llm-server/chat/router/ModeReaction.md](core/llm-server/chat/router/ModeReaction.md): runs a chat mode's optional postProcess reaction after a turn ends.
+- [core/llm-server/chat/router/ModeReaction.md](core/llm-server/chat/router/ModeReaction.md): runs a chat mode's optional postProcess reaction after a turn ends; `isReacting(conversationId)` says whether one is still running (IPC `conv.reacting`).
 - [core/llm-server/chat/router/ModelCapabilities.md](core/llm-server/chat/router/ModelCapabilities.md): what the model behind a chat model ref can do this turn, read from the LIVE launch plan; has `nativeToolsActive`, `carriesReasoning` (false for remote Claude).
 - [core/llm-server/chat/router/ModelContextWindow.md](core/llm-server/chat/router/ModelContextWindow.md): the context window ONE request gets from the model behind a chat model ref, in tokens.
 - [core/llm-server/chat/router/ModelDispatcher.md](core/llm-server/chat/router/ModelDispatcher.md): the one choke point every chat model call passes through.
@@ -3909,7 +3917,7 @@ Turns a signed-in persisted tab into named endpoints: a recorded step script rep
 - [extensions/roleplay-mode/pipeline/ReactionScope.md](extensions/roleplay-mode/pipeline/ReactionScope.md): one running reaction: its reply, whether it is still wanted, its abort signal, carried on the async context.
 - [extensions/roleplay-mode/pipeline/ReactionImageRenderer.md](extensions/roleplay-mode/pipeline/ReactionImageRenderer.md): renders the reaction image inside an open exclusive image window.
 - [extensions/roleplay-mode/pipeline/RenderSignature.md](extensions/roleplay-mode/pipeline/RenderSignature.md): the state-diff signature of what a reaction image would look like.
-- [extensions/roleplay-mode/pipeline/RoleplayPostProcessor.md](extensions/roleplay-mode/pipeline/RoleplayPostProcessor.md): the mode's server-side reaction after each assistant turn.
+- [extensions/roleplay-mode/pipeline/RoleplayPostProcessor.md](extensions/roleplay-mode/pipeline/RoleplayPostProcessor.md): the mode's server-side reaction after each assistant turn (skipped while `options.pauseWorld` is on).
 - [extensions/roleplay-mode/pipeline/SceneArtRenderer.md](extensions/roleplay-mode/pipeline/SceneArtRenderer.md): paints a scene's establishing background.
 - [extensions/roleplay-mode/pipeline/ScopedChat.md](extensions/roleplay-mode/pipeline/ScopedChat.md): context.chat for the reaction pipeline: side completions carry the reaction's abort signal, calls refuse once it is stopped.
 - [extensions/roleplay-mode/pipeline/TurnActivity.md](extensions/roleplay-mode/pipeline/TurnActivity.md): the reply's world-update activity for the page (`mode:activity`): status, steps and changes.
@@ -3961,7 +3969,7 @@ Turns a signed-in persisted tab into named endpoints: a recorded step script rep
 - [extensions/roleplay-mode/renderer.md](extensions/roleplay-mode/renderer.md): roleplay Mode's settings-page renderer.
 - [extensions/roleplay-mode/rp-lab.md](extensions/roleplay-mode/rp-lab.md): the Roleplay Lab (dev): a Setup tab that runs the real roleplay image pipeline for a seeded scenario and lets you tune and regenerate single steps.
 - [extensions/roleplay-mode/shared.md](extensions/roleplay-mode/shared.md): the chat page's copy of the shared roleplay logic, published as `window.RP_SHARED` for [chat-ui](extensions/roleplay-mode/chat-ui.md) and served from `/llm-ui/ext/roleplay-mode/shared.js` (declared in `chatUi.assets`).
-- [extensions/roleplay-mode/timeline.md](extensions/roleplay-mode/timeline.md): the story as a time series over the message tree: one point per reply, the head materialized for the shown branch, global image assets; `window.RP_TIMELINE` on the page and required by the main process.
+- [extensions/roleplay-mode/timeline.md](extensions/roleplay-mode/timeline.md): the story as a time series over the message tree: one point per reply, the head materialized for the shown branch, global image assets, setup edits carried as changed fields only and logged for running reactions; `window.RP_TIMELINE` on the page and required by the main process.
 
 ## extensions/game-mode
 
@@ -4634,6 +4642,22 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [tools/crash/RunningInstanceCheck.md](tools/crash/RunningInstanceCheck.md): read-only check for a running instance before crash-repro launches against the real profile: `tasklist` for `electron.exe` and `LumaBrowser.exe` on Windows, `pgrep -fl "electron|LumaBrowser"` elsewhere (its own pgrep and crash-repro lines filtered out).
 - [tools/crash/TabChurnDriver.md](tools/crash/TabChurnDriver.md): `--drive` for crash-repro: churns tabs over the local REST gateway (`http://127.0.0.1:<port>/api/browser`) while the persisted tabs cold-load.
 - [tools/crash/UserDataLocator.md](tools/crash/UserDataLocator.md): the userData folder of the dev app: `LUMA_DATA_DIR` when set (an isolated run), else `%APPDATA%\<name>` (Windows), `~/Library/Application Support/<name>` (macOS) or `$XDG_CONFIG_HOME/<name>` / `~/.config/<name>`, where `<name>` is package.json `name` (what Electron uses for `electron .`).
+
+## tools/vm-test
+
+- [tools/vm-test/VmTestRun.md](tools/vm-test/VmTestRun.md): runs the tests on the Windows 11 or macOS test VM (`npm run test:vm -- <windows|macos> [--unit [pattern ...]] [--e2e suites] [--keep]`): claims the VMs, boots one headless, sends the working tree, lets the guest install, boot the app once and run the tests, brings the results back to `test-data/vm-test/`, shuts the VM down; exit 0 passed, 1 a step failed, 2 refused or broken.
+- [tools/vm-test/VmTestOptions.md](tools/vm-test/VmTestOptions.md): parses the test:vm command line into `{ vm, unit, e2eSuites, keep, timeoutMinutes, outDir, dryRun, help }`.
+- [tools/vm-test/VmProfiles.md](tools/vm-test/VmProfiles.md): the two test VMs (libvirt domain, guest address, user, work folder, desktop launcher lock); has `all`, `find`.
+- [tools/vm-test/VmLease.md](tools/vm-test/VmLease.md): holds both desktop launchers' locks (`flock --no-fork`) and refuses while either VM runs, since only one can hold the 3090; has `acquire`, `release`.
+- [tools/vm-test/Virsh.md](tools/vm-test/Virsh.md): the libvirt calls of a VM test on `qemu:///system`; has `state`, `isRunning`, `start`, `shutdown`, `agentCommand`.
+- [tools/vm-test/SourceBundle.md](tools/vm-test/SourceBundle.md): packs the working tree git does not ignore, uncommitted changes included, into a .tgz; has `create`.
+- [tools/vm-test/BundleServer.md](tools/vm-test/BundleServer.md): HTTP on the libvirt network: serves the bundle and the runner, relays guest progress lines, receives the results upload; has `start`, `setRunner`, `waitForResults`, `stop`.
+- [tools/vm-test/GuestPlan.md](tools/vm-test/GuestPlan.md): the guest runner's plan: Node version, node_modules cache key, packages to rebuild (declared install scripts only, so nothing compiles), tests; has `build`.
+- [tools/vm-test/GuestRunner.md](tools/vm-test/GuestRunner.md): the guest runner script for an OS: the static runner behind a quoted plan header; has `script`.
+- [tools/vm-test/WindowsGuest.md](tools/vm-test/WindowsGuest.md): drives the Windows VM through the QEMU guest agent: waits for the signed-in session, installs the VC++ runtime, starts the runner as an interactive scheduled task; has `waitUntilReady`, `startRunner`, `shutdown`.
+- [tools/vm-test/MacGuest.md](tools/vm-test/MacGuest.md): drives the macOS VM over SSH: waits for the console user, starts the runner detached, shuts down through sudo; has `waitUntilReady`, `startRunner`, `shutdown`.
+- [tools/vm-test/VmTestReport.md](tools/vm-test/VmTestReport.md): reads a VM test's results folder (steps, smoke summary, jest JSON) into summary lines and a verdict; has `read`.
+- [tools/vm-test/guest/GuestRunners.md](tools/vm-test/guest/GuestRunners.md): `runner.ps1` (Windows PowerShell 5.1) and `runner.sh` (macOS bash 3.2), the in-guest steps: node, source, install (cached by lock hash), smoke boot, unit, e2e, then the results upload.
 
 ## tools/prompt-bench
 
