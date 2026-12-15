@@ -7,21 +7,23 @@ import SettingsScreens from '../settings/SettingsScreens.js';
 import ShellHooks from '../settings/ShellHooks.js';
 import DockPanel from './DockPanel.js';
 import ManifestUi from './ManifestUi.js';
-import ToolbarButton from './ToolbarButton.js';
+import SlotList from './SlotList.js';
 
 export default class UISlotManager {
   static SETTINGS_SLOT = 'settings-tab';
 
-  static TABBED_SLOTS = ['right-sidebar'];
+  static TABBED_SLOTS = SlotList.TABBED_SLOTS;
 
   static TOOLBAR_SLOTS = ['toolbar-button', 'toolbar-buttons-right'];
 
   constructor(options = {}) {
     this.slots = new Map();
     this.containers = new Map();
+    this._lists = new Map();
     this.activeExtensions = new Map();
     this._initialized = false;
     this._hooks = new ShellHooks(options.hooks);
+    this._toolbarGroup = options.toolbarGroup || null;
     this._meta = new ExtensionMetaStore();
     this._settingsEntries = new ExtensionSettingsRegistry();
     this._host = new ExtensionRendererHost({ slotManager: this, meta: this._meta, loader: new RendererScriptLoader(), hooks: this._hooks });
@@ -35,6 +37,8 @@ export default class UISlotManager {
       const slotName = el.getAttribute('data-slot');
       this.containers.set(slotName, el);
       this.slots.set(slotName, new Map());
+      const list = SlotList.mount(el, slotName);
+      if (list) this._lists.set(slotName, list);
     }
     this._initialized = true;
     console.log(`UISlotManager: initialized with ${this.containers.size} slot(s): [${[...this.containers.keys()].join(', ')}]`);
@@ -62,15 +66,14 @@ export default class UISlotManager {
 
   register(slotName, extensionId, content, config = {}) {
     if (slotName === UISlotManager.SETTINGS_SLOT) return this._registerSettingsPage(extensionId, content, config);
-    const container = this.containers.get(slotName);
-    if (!container) {
+    const list = this._lists.get(slotName);
+    if (!list) {
       console.warn(`UISlotManager: slot "${slotName}" not found, skipping registration for "${extensionId}"`);
       return null;
     }
-    const wrapper = UISlotManager._wrapper(slotName, extensionId, content);
-    container.appendChild(wrapper);
+    const wrapper = list.addWrapper(extensionId, content);
     this._track(slotName, extensionId, wrapper, config);
-    if (UISlotManager.TOOLBAR_SLOTS.includes(slotName)) ToolbarButton.create(container, extensionId, config);
+    if (UISlotManager.TOOLBAR_SLOTS.includes(slotName)) this._addToolbarButton(list, extensionId, config);
     if (UISlotManager.TABBED_SLOTS.includes(slotName) && this.slots.get(slotName).size === 1) this.activate(slotName, extensionId);
     console.log(`UISlotManager: registered "${extensionId}" in slot "${slotName}"`);
     return wrapper;
@@ -80,10 +83,8 @@ export default class UISlotManager {
     const slotMap = this.slots.get(slotName);
     if (!slotMap) return;
     if (slotName === UISlotManager.SETTINGS_SLOT) this._settings.unregisterPage(extensionId);
-    const entry = slotMap.get(extensionId);
-    if (entry && entry.element.parentNode) entry.element.parentNode.removeChild(entry.element);
+    this._removeFromPage(slotName, slotMap.get(extensionId), extensionId);
     slotMap.delete(extensionId);
-    this._cleanContainer(slotName, extensionId);
     if (this.activeExtensions.get(slotName) === extensionId) {
       this.activeExtensions.delete(slotName);
       const next = slotMap.keys().next().value;
@@ -97,10 +98,15 @@ export default class UISlotManager {
   }
 
   activate(slotName, extensionId) {
-    const slotMap = this.slots.get(slotName);
-    if (!slotMap) return;
-    for (const [id, entry] of slotMap) entry.element.style.display = (id === extensionId) ? '' : 'none';
+    const list = this._lists.get(slotName);
+    if (!list) return;
+    list.showOnly(extensionId);
     this.activeExtensions.set(slotName, extensionId);
+  }
+
+  togglePanel(slotName, extensionId) {
+    const panels = DockPanel.isToggleSlot(slotName) ? this._lists.get(slotName) : null;
+    if (panels) DockPanel.toggle(panels, extensionId, this._toolbarLists());
   }
 
   getContainer(slotName) {
@@ -118,16 +124,13 @@ export default class UISlotManager {
   }
 
   toggle(slotName) {
-    const container = this.containers.get(slotName);
-    if (!container) return undefined;
-    const isVisible = container.style.display !== 'none';
-    container.style.display = isVisible ? 'none' : '';
-    return !isVisible;
+    const list = this._lists.get(slotName);
+    return list ? list.toggleShown() : undefined;
   }
 
   isVisible(slotName) {
-    const container = this.containers.get(slotName);
-    return container ? container.style.display !== 'none' : false;
+    const list = this._lists.get(slotName);
+    return list ? list.isShown() : false;
   }
 
   autoRegisterFromManifest(ext) {
@@ -159,22 +162,21 @@ export default class UISlotManager {
     this.slots.get(slotName).set(extensionId, { element, config });
   }
 
-  static _wrapper(slotName, extensionId, content) {
-    const wrapper = document.createElement('div');
-    wrapper.setAttribute('data-extension-id', extensionId);
-    wrapper.setAttribute('data-slot-content', slotName);
-    wrapper.className = `slot-content slot-content--${slotName}`;
-    if (typeof content === 'string') wrapper.innerHTML = content;
-    else if (content instanceof HTMLElement) wrapper.appendChild(content);
-    if (UISlotManager.TABBED_SLOTS.includes(slotName)) wrapper.style.display = 'none';
-    if (DockPanel.isToggleSlot(slotName)) wrapper.classList.add(DockPanel.HIDDEN);
-    return wrapper;
+  _addToolbarButton(list, extensionId, config) {
+    list.addButton(extensionId, config);
+    if (this._toolbarGroup) this._toolbarGroup.sync();
   }
 
-  _cleanContainer(slotName, extensionId) {
-    const container = this.containers.get(slotName);
-    if (!container) return;
-    ToolbarButton.remove(container, extensionId);
-    if (DockPanel.isToggleSlot(slotName)) DockPanel.collapseIfEmpty(container);
+  _removeFromPage(slotName, entry, extensionId) {
+    const list = this._lists.get(slotName);
+    if (!list) {
+      if (entry && entry.element.parentNode) entry.element.remove();
+      return;
+    }
+    if (list.remove(extensionId) && this._toolbarGroup) this._toolbarGroup.sync();
+  }
+
+  _toolbarLists() {
+    return UISlotManager.TOOLBAR_SLOTS.map((slotName) => this._lists.get(slotName)).filter(Boolean);
   }
 }

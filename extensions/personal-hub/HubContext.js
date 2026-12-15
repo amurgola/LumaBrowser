@@ -81,7 +81,7 @@ class HubContext {
       lines.push('The board is empty.');
     } else {
       const known = new Set(columns.map((c) => c.key));
-      for (const column of columns) lines.push(...HubContext._lane(column.title, visible.filter((t) => t.columnKey === column.key), now, { done: !!column.isDone }));
+      for (const column of columns) lines.push(...HubContext._lane(HubContext._laneTitle(column), visible.filter((t) => t.columnKey === column.key), now, { done: !!column.isDone || !!column.myPartDone }));
       for (const group of HubContext._pseudoGroups(visible.filter((t) => !known.has(t.columnKey)))) {
         lines.push(...HubContext._lane(`${group.status} (tracker status with no column yet)`, group.tasks, now));
       }
@@ -90,6 +90,10 @@ class HubContext {
     }
     lines.push(HubContext._more('hub_get_task for a task\'s description and messages'));
     return { title: 'Task board', text: HubContext._join(lines) };
+  }
+
+  static _laneTitle(column) {
+    return column.myPartDone ? `${column.title}, the user's part is done` : column.title;
   }
 
   static _lane(title, tasks, now, { done = false } = {}) {

@@ -1,24 +1,28 @@
 import ExtIcons from './ExtIcons.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class SavedBadge {
   static VISIBLE_MS = 1600;
 
+  static HOST = `<span class="luma-saved" res-style="on ? 'is-on' : ''">${ExtIcons.CHECK}<span res="text"></span></span>`;
+
+  static _badges = new WeakMap();
+
   static flash(anchor, text) {
     if (!anchor) return;
     const badge = SavedBadge._badgeAfter(anchor);
-    badge.querySelector('span').textContent = text || 'Saved';
-    badge.classList.add('is-on');
-    clearTimeout(badge._t);
-    badge._t = setTimeout(() => badge.classList.remove('is-on'), SavedBadge.VISIBLE_MS);
+    badge.view.set({ text: text || 'Saved', on: true }).flush();
+    clearTimeout(badge.timer);
+    badge.timer = setTimeout(() => badge.view.set({ on: false }).flush(), SavedBadge.VISIBLE_MS);
   }
 
   static _badgeAfter(anchor) {
     const existing = anchor.nextElementSibling;
-    if (existing && existing.classList && existing.classList.contains('luma-saved')) return existing;
-    const badge = document.createElement('span');
-    badge.className = 'luma-saved';
-    badge.innerHTML = ExtIcons.CHECK + '<span></span>';
-    anchor.insertAdjacentElement('afterend', badge);
+    if (existing && SavedBadge._badges.has(existing)) return SavedBadge._badges.get(existing);
+    anchor.insertAdjacentHTML('afterend', SavedBadge.HOST);
+    const host = anchor.nextElementSibling;
+    const badge = { view: new ResonantView({ state: { text: '', on: false } }).mount(host), timer: null };
+    SavedBadge._badges.set(host, badge);
     return badge;
   }
 }

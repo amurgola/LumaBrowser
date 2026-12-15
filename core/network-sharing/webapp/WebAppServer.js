@@ -7,6 +7,8 @@ const OriginPolicy = require('../OriginPolicy');
 const ShareRouter = require('./ShareRouter');
 const WebMountRegistry = require('./WebMountRegistry');
 const DashboardPageRouter = require('./DashboardPageRouter');
+const McpHttpService = require('./McpHttpService');
+const McpHttpRouter = require('./McpHttpRouter');
 
 class WebAppServer extends SharingListener {
   static BODY_LIMIT = '50mb';
@@ -32,10 +34,11 @@ class WebAppServer extends SharingListener {
     return WebMountRegistry.normalizePrefix(prefix);
   }
 
-  constructor({ hostService, assetDirs = {} } = {}) {
+  constructor({ hostService, mcpAggregator = null, assetDirs = {} } = {}) {
     super();
     if (!hostService) throw new Error('WebAppServer requires a hostService');
     this._hostService = hostService;
+    this._mcpAggregator = mcpAggregator;
     this._dirs = { ...WebAppServer.defaultAssetDirs(), ...assetDirs };
     this._mounts = new WebMountRegistry();
     this._hooksRouter = null;
@@ -99,6 +102,7 @@ class WebAppServer extends SharingListener {
     app.use('/sharing', SharingRouter.create(this._hostService));
     app.use('/share', new ShareRouter(this._hostService, { publicDir: this._dirs.publicDir }).build());
     if (this._hooksRouter) app.use('/hooks', this._hooksRouter);
+    if (this._mcpAggregator) app.use('/mcp', McpHttpRouter.create(new McpHttpService({ hostService: this._hostService, mcpAggregator: this._mcpAggregator })));
   }
 
   _useDashboard(app) {

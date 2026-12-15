@@ -6,7 +6,7 @@ The guided "Download & set up": [LlmSetup](../setup/LlmSetup.md) with the recomm
 
 ## Methods
 
-- `new LlmSetupFlow(wizard).run(body)`.
+- `new LlmSetupFlow(wizard).run()`: reads the pasted URL from the recommendation pane on screen, shows the progress pane (Pause, Cancel) and writes the run's progress into it in place.
 
 ## Globals
 

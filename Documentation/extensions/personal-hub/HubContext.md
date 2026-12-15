@@ -37,7 +37,11 @@ every widget's `context`.
   Assignees are named by `_assigneeNames`: a tracker keeps them as `{ id,
   name }` objects, so each reads as its name, else its email, else its id,
   and a plain string from an older row reads as it is. A past
-  due date in the done column is history, so it is not marked `overdue`. Hidden
+  due date in the done column is history, so it is not marked `overdue`. A
+  column the user marked "My part is done" says so in its lane title
+  (`### Review, the user's part is done (2)`), so the model knows those tasks
+  wait on someone else, and its past due dates are not marked `overdue`
+  either. Hidden
   tasks are only counted (`1 finished task hidden from the board ...`). At
   most 60 tasks per lane.
 - `activity(api, { now })`: title `Activity`. Opens with `ACTIVITY_NOTE` (what

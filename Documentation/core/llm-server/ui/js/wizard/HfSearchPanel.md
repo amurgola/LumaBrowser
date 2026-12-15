@@ -6,7 +6,9 @@ The live Hugging Face search under the recommendation: Search or Enter (`searchM
 
 ## Methods
 
-- `new HfSearchPanel(wizard, host, isMac?).mount()`; `search()`; `HfSearchPanel.override(info, variant)`.
+- `new HfSearchPanel(wizard, live, isMac?)`: `live()` returns the search entry on screen (or null once it is gone).
+- `entry()`: the search entry for the recommendation pane, drawn by [WizardTemplates](WizardTemplates.md)' `wizardSearch`; results, quants and the pick are rows of it.
+- `search()`; `HfSearchPanel.override(info, variant)`.
 
 ## Globals
 

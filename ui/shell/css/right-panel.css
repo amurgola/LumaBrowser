@@ -68,6 +68,3 @@ body.pcd-resizing * {
 .toolbar-btn.is-open:hover {
     background: var(--bg-surface-2) !important;
 }
-
-#webhookStatus, #notificationStatus,
-#webhookStatusText, #notificationStatusText { display: none; }

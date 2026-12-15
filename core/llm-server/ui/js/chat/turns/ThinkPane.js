@@ -1,6 +1,5 @@
 import ThinkingText from './ThinkingText.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import TurnData from './TurnData.js';
 
 export default class ThinkPane {
   static LIVE_MS = 1500;
@@ -22,23 +21,29 @@ export default class ThinkPane {
     return { elapsedMs, tokens: m && Number.isFinite(m.reasoningTokens) ? m.reasoningTokens : null };
   }
 
-  static create(text, open, streaming, facts = {}) {
-    const d = Dom.el('div', 'cm-think' + (open ? ' open' : ''));
-    const sum = Dom.el('button', 'cm-think-sum', HtmlEscaper.escape(ThinkingText.summary(text, streaming, facts)));
-    sum.addEventListener('click', () => d.classList.toggle('open'));
-    const body = Dom.el('div', 'cm-think-body');
-    body.textContent = text;
-    d.appendChild(sum);
-    d.appendChild(body);
-    return d;
+  static MARKUP = '<div class="cm-think" res-display="thinkShown" res-style="thinkOpen ? \'open\' : \'\'">'
+    + '<button class="cm-think-sum" res="thinkSummary" res-onclick="res.toggleThink"></button>'
+    + '<div class="cm-think-body" res="thinkText"></div></div>';
+
+  model(m) {
+    const thinkingNow = this.isThinkingNow(m);
+    const live = !!m && m === this._ctx.state.streamMsg;
+    const fallback = live && !m._tc;
+    return {
+      thinkShown: TurnData.hasReasoning(m.reasoning),
+      thinkOpen: m._thinkOpen !== undefined ? m._thinkOpen === true : fallback,
+      thinkSummary: ThinkingText.summary(m.reasoning, live && thinkingNow, ThinkPane.facts(m, thinkingNow)),
+      thinkText: String(m.reasoning || ''),
+    };
   }
 
-  static update(pane, text, streaming, facts = {}) {
-    pane.querySelector('.cm-think-body').textContent = text;
-    const sum = pane.querySelector('.cm-think-sum');
-    if (!sum) return;
-    const s = ThinkingText.summary(text, streaming, facts);
-    if (sum.textContent !== s) sum.textContent = s;
+  static handlers(m, turn) {
+    return {
+      toggleThink: () => {
+        m._thinkOpen = !turn.state.thinkOpen;
+        turn.set({ thinkOpen: m._thinkOpen });
+      },
+    };
   }
 
   static scrollToEnd(pane) {

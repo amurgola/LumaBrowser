@@ -1,3 +1,5 @@
+import BoundElement from '../app/BoundElement.js';
+
 export default class VaultKeyBadge {
   static WIDTH = 300;
 
@@ -7,6 +9,7 @@ export default class VaultKeyBadge {
     this._openPasswords = openPasswords;
     this._logins = [];
     this._seq = 0;
+    this._badge = new BoundElement('urlBarKey');
     this.el = null;
   }
 
@@ -24,10 +27,8 @@ export default class VaultKeyBadge {
     }
     if (seq !== this._seq) return;
     this._logins = Array.isArray(logins) ? logins : [];
-    this.el.hidden = !this._logins.length;
-    const title = this._logins.length === 1 ? 'Saved password for this site' : `${this._logins.length} saved passwords for this site`;
-    this.el.title = title;
-    this.el.setAttribute('aria-label', title);
+    const count = this._logins.length;
+    this._badge.set({ count, title: count === 1 ? 'Saved password for this site' : `${count} saved passwords for this site` });
   }
 
   openMenu() {

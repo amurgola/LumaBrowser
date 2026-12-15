@@ -16,13 +16,15 @@ detached window ([TabWindows](../../app/window/TabWindows.md)).
   show / set-active / hide requests are this window's; by default only its own
   window's renderer. The main window's accepts every sender that is not a detached
   window's chrome.
-- `show({ id = 'popup', html, x, y, bottom, width, maxHeight, estHeight, focusable = false })` shows or
+- `show({ id = 'popup', surface, x, y, bottom, width, maxHeight, estHeight, focusable = false })` shows or
   updates a layer. `y` anchors the top; `bottom` anchors the bottom edge and derives
   `y` from the height. Initial height is `min(maxHeight || 600, estHeight || 220)`.
   `focusable` lets the layer keep the keyboard for a text box in its content; it holds
   for that content only, and a layer that had the keyboard when it stops being focusable
   (the next `show`, or `hide`) hands it back to the shell.
-  Content is sent on `overlay:content`, or queued until the layer's page loads.
+  `surface` is the data the layer draws (the contract is in
+  [OverlayUi](ui/overlay/OverlayUi.md)); it is sent on `overlay:content` as `{ surface, maxHeight }`, or queued
+  until the layer's page loads.
 - `measure(sender, { height })` resizes the layer whose webContents is `sender` to
   its reported height, clamped to `maxHeight`, keeping a bottom anchor fixed.
 - `setActive({ id, activeIndex })` forwards `overlay:set-active` to a visible layer.
@@ -37,7 +39,7 @@ detached window ([TabWindows](../../app/window/TabWindows.md)).
 
 IPC: `chrome-overlay:show`, `:set-active`, `:hide` (from an accepted sender) and
 `:measure` route to the methods above; `chrome-overlay:action` and `:hover` from one
-of this overlay's layers (others are ignored) are forwarded to its window tagged with `layer` (the layer id) and `id` (the row's own id if the markup
+of this overlay's layers (others are ignored) are forwarded to its window tagged with `layer` (the layer id) and `id` (the row's own id if its data
 carried one, else the layer id).
 
 ## Why

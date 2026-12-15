@@ -6,7 +6,7 @@
 
 ## Methods
 
-- `open()` (ignored while open). IPCs: `getPromptProfiles`, `pickImportFile`, `importModelFromRepo`, `importModelFromUrl`, `importModelFromFile`.
+- `open()` (ignored while open): shows the [ImportModelMarkup](ImportModelMarkup.md) template as a view and loads the prompt profiles. The form's values are the view's variables; the style options follow the picked base. Import shows "Starting…" and goes back to "Import" after a refusal. IPCs: `getPromptProfiles`, `pickImportFile`, `importModelFromRepo`, `importModelFromUrl`, `importModelFromFile`.
 
 ## Globals
 

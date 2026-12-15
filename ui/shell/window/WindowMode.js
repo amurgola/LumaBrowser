@@ -28,8 +28,6 @@ export default class WindowMode {
       body.classList.toggle(WindowMode.BODY_CLASS, detached);
       body.classList.toggle(WindowMode.PRIVATE_CLASS, priv);
     }
-    const badge = typeof document !== 'undefined' ? document.getElementById('privateBadge') : null;
-    if (badge) badge.hidden = !priv;
     return detached;
   }
 

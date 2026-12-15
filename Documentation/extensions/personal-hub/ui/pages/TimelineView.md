@@ -22,8 +22,22 @@ The timeline under a person or a context on the People page, over
   conversation at its source, [ThreadSnapshots](../widgets/ThreadSnapshots.md));
   a task comment opens its task.
 
+## How it is built
+
+A [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md)
+on a host of its own, which the open person or context places in its
+Activity pane. The bar binds the chips (`appChips`, `contextChips`, left
+empty and hidden with one choice), the identity choice and the date; the
+days and their items are one flat keyed list by kind (`day`, `empty`, the
+item itself), so opening an item or reading its conversation redraws only
+that row. An open item's messages, its snapshot
+([HubWidgetTemplates](../widgets/HubWidgetTemplates.md) snapshot templates
+over `ThreadSnapshots.entries()`) and its actions are nested lists. Earlier
+stays in the page, hidden while there is no earlier stretch or a day is
+picked.
+
 ## Methods
 
 - `new TimelineView({ host, contexts, notify })`.
-- `element()`; `show({ contactId } | { contextId })` starts over;
-  `reload()` keeps the filters and the day.
+- `element()` (the host to place); `show({ contactId } | { contextId })`
+  starts over; `reload()` keeps the filters and the day.

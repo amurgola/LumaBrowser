@@ -1,4 +1,5 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import FieldTemplates from '../../../core/llm-server/ui/js/forms/FieldTemplates.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class IntervalPicker {
   static PRESETS = [
@@ -16,27 +17,19 @@ export default class IntervalPicker {
 
   static MINUTE_MS = 60000;
 
-  static markup(id, selectedMs) {
-    const esc = HtmlEscaper.escape;
-    const sel = IntervalPicker._isPreset(selectedMs) ? selectedMs : (selectedMs ? 'custom' : IntervalPicker.DEFAULT_MS);
-    const customMinutes = sel === 'custom' ? Math.max(1, Math.round(selectedMs / IntervalPicker.MINUTE_MS)) : 10;
-    return `<div class="luma-interval${sel === 'custom' ? ' is-custom' : ''}" id="${esc(id)}">`
-      + `<select class="luma-field-select" id="${esc(id)}-select" aria-label="Interval">${IntervalPicker._options(sel)}</select>`
-      + `<span class="luma-interval-custom"><input type="number" class="luma-field-input" id="${esc(id)}-custom" min="1" step="1" value="${customMinutes}" aria-label="Custom interval in minutes"><span>min</span></span>`
-      + '</div>';
-  }
+  static DEFAULT_CUSTOM_MINUTES = 10;
 
-  static bind(root) {
-    if (!root) return { get: () => IntervalPicker.DEFAULT_MS, set: () => {} };
-    const select = root.querySelector('select');
-    const custom = root.querySelector('input[type="number"]');
-    const sync = () => root.classList.toggle('is-custom', select.value === 'custom');
-    select.addEventListener('change', sync);
-    sync();
-    return {
-      get: () => IntervalPicker._read(select, custom),
-      set: (ms) => { IntervalPicker._write(select, custom, ms); sync(); },
-    };
+  static MARKUP = '<div class="luma-interval-slot" style="display: contents" res="pickers" res-use="intervalControl" res-container></div>';
+
+  static mount(host, selectedMs, { id = '' } = {}) {
+    const view = new ResonantView({
+      markup: IntervalPicker.MARKUP,
+      templates: { intervalControl: FieldTemplates.INTERVAL_CONTROL },
+      state: { pickers: [IntervalPicker._row(id, selectedMs)] },
+      handlers: { fieldCommit: () => {} },
+    }).mount(host);
+    view.flush();
+    return IntervalPicker._handle(view);
   }
 
   static format(ms) {
@@ -49,27 +42,43 @@ export default class IntervalPicker {
     return `every ${Number.isInteger(hours) ? hours : hours.toFixed(1)} h`;
   }
 
+  static _row(id, selectedMs) {
+    const row = { key: id || 'interval', controlId: id, inputId: id ? `${id}-select` : null, options: IntervalPicker._options() };
+    return Object.assign(row, IntervalPicker._selection(selectedMs));
+  }
+
+  static _options() {
+    return IntervalPicker.PRESETS.map((p) => ({ value: String(p.value), label: p.label })).concat({ value: 'custom', label: 'Custom' });
+  }
+
+  static _selection(selectedMs) {
+    if (IntervalPicker._isPreset(selectedMs)) return { value: String(selectedMs), minutes: IntervalPicker.DEFAULT_CUSTOM_MINUTES };
+    if (!selectedMs) return { value: String(IntervalPicker.DEFAULT_MS), minutes: IntervalPicker.DEFAULT_CUSTOM_MINUTES };
+    return { value: 'custom', minutes: Math.max(1, Math.round(selectedMs / IntervalPicker.MINUTE_MS)) };
+  }
+
+  static _handle(view) {
+    const picker = () => view.state.pickers[0];
+    return {
+      get: () => IntervalPicker._read(picker()),
+      set: (ms) => {
+        Object.assign(picker(), IntervalPicker._write(ms));
+        view.flush();
+      },
+    };
+  }
+
   static _isPreset(ms) {
     return IntervalPicker.PRESETS.some((p) => p.value === ms);
   }
 
-  static _options(sel) {
-    return IntervalPicker.PRESETS.map((p) =>
-      `<option value="${p.value}"${p.value === sel ? ' selected' : ''}>${HtmlEscaper.escape(p.label)}</option>`).join('')
-      + `<option value="custom"${sel === 'custom' ? ' selected' : ''}>Custom</option>`;
+  static _read(picker) {
+    if (picker.value === 'custom') return Math.max(1, parseInt(picker.minutes, 10) || 1) * IntervalPicker.MINUTE_MS;
+    return parseInt(picker.value, 10) || IntervalPicker.DEFAULT_MS;
   }
 
-  static _read(select, custom) {
-    if (select.value === 'custom') return Math.max(1, parseInt(custom.value, 10) || 1) * IntervalPicker.MINUTE_MS;
-    return parseInt(select.value, 10) || IntervalPicker.DEFAULT_MS;
-  }
-
-  static _write(select, custom, ms) {
-    if (IntervalPicker._isPreset(ms)) {
-      select.value = String(ms);
-      return;
-    }
-    select.value = 'custom';
-    custom.value = String(Math.max(1, Math.round((ms || 600000) / IntervalPicker.MINUTE_MS)));
+  static _write(ms) {
+    if (IntervalPicker._isPreset(ms)) return { value: String(ms) };
+    return { value: 'custom', minutes: Math.max(1, Math.round((ms || IntervalPicker.DEFAULT_CUSTOM_MINUTES * IntervalPicker.MINUTE_MS) / IntervalPicker.MINUTE_MS)) };
   }
 }

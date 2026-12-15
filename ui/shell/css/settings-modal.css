@@ -130,6 +130,8 @@
     margin: var(--space-3) 0 var(--space-2);
     border-top: 1px solid var(--border-soft);
 }
+.settings-nav-more,
+.settings-ext-sections { display: contents; }
 
 .settings-modal .settings-tabs {
     flex: 1;

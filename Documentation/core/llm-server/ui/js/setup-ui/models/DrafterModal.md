@@ -3,9 +3,9 @@
 `core/llm-server/ui/js/setup-ui/models/DrafterModal.js`
 
 The "Drafter" dialog for one installed LLM, opened from the row's Drafter button
-([LlmModelRow.actionsHtml](LlmModelRow.md)). It is the twin of the image
+([LlmModelRow.actions](LlmModelRow.md)). It is the twin of the image
 [LoraModal](../../image-setup/LoraModal.md): it extends the same
-[ImageModal](../../image-setup/ImageModal.md) base and uses the same markup classes.
+[ImageModal](../../image-setup/ImageModal.md) base and uses the same markup classes. It is a view: `ImageModal.show({ markup, templates, state, handlers })` with the state `label`, `curated`, `options`, `choice`, `busy`, `saveLabel`.
 
 ## Methods
 
@@ -29,3 +29,7 @@ progress strip and Cancel live on the row as for the inline offer.
 ## Globals
 
 None.
+
+## Changes (2026-12-14, structured rows)
+
+The dialog became a view (no HTML string, no `#drafterSel` reads): the picker is bound to `choice` with `res-options`, Save disables itself through `busy`, and a refusal goes to the footer error line.

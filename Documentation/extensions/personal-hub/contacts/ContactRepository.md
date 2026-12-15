@@ -13,7 +13,7 @@ app and context. One contact has many identities; an identity is unique per
 
 - `new ContactRepository(db)`: `db` is the extension's DatabaseService.
 - Contacts: `getContact(id)` -> the row or `null`, `insertContact({ id,
-  name })` (stamps both times and returns the row), `renameContact(id,
+  name, addedAt? })` (stamps both times, `addedAt` for a contact the user added by hand, and returns the row), `renameContact(id,
   name)` -> the row, `saveProfile(id, kind, profile)` -> the row (`kind`
   `person` or `general`, `profile` the object
   [ContactProfile](ContactProfile.md) keeps, stored as JSON; stamps
@@ -46,7 +46,7 @@ app and context. One contact has many identities; an identity is unique per
 - `static hydrateContact(row)`, `static hydrateIdentity(row)`.
 
 Contacts hydrate to `{ id, name, kind, profile, contextId, confirmedAt,
-createdAt, updatedAt }` (`kind` `general` when the column is empty, `profile` the
+addedAt, createdAt, updatedAt }` (`kind` `general` when the column is empty, `profile` the
 parsed JSON, `{}` when it does not parse, `contextId` `null` when the
 column is empty), identities to
 `{ id, contactId, app, handle, display, contextId, firstAt, lastAt, count }`.

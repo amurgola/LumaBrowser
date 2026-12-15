@@ -9,4 +9,4 @@ it.
 
 ## Methods
 
-- `create(kind, dir?)`, `rename(path)`, `remove(path, isDir)`, `openMenu(event)`; field `menu`.
+- `create(kind, dir?)`, `rename(path)`, `remove(path, isDir)`, `openMenu(event, row)` (row: the tree row's `{ path, type }`, or null for empty space); field `menu`.

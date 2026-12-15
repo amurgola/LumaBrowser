@@ -2,120 +2,72 @@ import DownloadText from './DownloadText.js';
 import FileKind from './FileKind.js';
 
 export default class DownloadRowView {
-  static SVG = 'http://www.w3.org/2000/svg';
+  static KIND_ICON = '<svg class="dl-kind" aria-hidden="true"><use res-attr="{ href: kindIcon }"></use></svg>';
 
-  static build(doc, d) {
-    const row = doc.createElement('li');
-    row.className = `dl-row is-${d.state}${d.missing ? ' is-missing' : ''}`;
-    row.dataset.id = String(d.id);
-    row.dataset.shape = DownloadRowView._shape(d);
-    row.append(
-      DownloadRowView._icon(doc, `dl-kind-${FileKind.of(DownloadText.name(d))}`, 'dl-kind'),
-      DownloadRowView._main(doc, d),
-      DownloadRowView._actions(doc, d),
-    );
-    return row;
+  static PLAIN_NAME = '<span class="dl-name" res-prop="name" res-attr="{ title: path }"></span>';
+
+  static OPEN_NAME = '<button type="button" class="dl-name" data-action="open" res-prop="name" res-attr="{ title: path }" '
+    + 'res-onclick="res.open"></button>';
+
+  static META = '<div class="dl-meta"><span class="dl-status" res-prop="status"></span>'
+    + '<span class="dl-source" res-prop="source" res-attr="{ hidden: !source }"></span></div>';
+
+  static BAR = '<div class="dl-bar" res-style="sized ? \'\' : \'is-indeterminate\'"><div class="dl-fill" res-attr="{ style: fillStyle }"></div></div>';
+
+  static ACTIONS = '<div class="dl-actions" res-prop="actions" res-use="downloadAction" res-use-by="kind"></div>';
+
+  static ICON_ACTION = '<button type="button" class="dl-act" res-onclick="res.act" '
+    + 'res-attr="{ title: label, \'aria-label\': label, \'data-action\': id }">'
+    + '<svg class="dl-act-icon" aria-hidden="true"><use res-attr="{ href: icon }"></use></svg></button>';
+
+  static CANCEL_ACTION = '<button type="button" class="dl-button" data-action="cancel" res-onclick="res.act">Cancel</button>';
+
+  static TEMPLATES = {
+    downloadRow: DownloadRowView._rowTemplate(DownloadRowView.PLAIN_NAME, ''),
+    'downloadRow:openable': DownloadRowView._rowTemplate(DownloadRowView.OPEN_NAME, ''),
+    'downloadRow:progress': DownloadRowView._rowTemplate(DownloadRowView.PLAIN_NAME, DownloadRowView.BAR),
+    downloadAction: DownloadRowView.ICON_ACTION,
+    'downloadAction:cancel': DownloadRowView.CANCEL_ACTION,
+  };
+
+  static row(d) {
+    const id = String(d.id);
+    return {
+      key: id,
+      id,
+      shape: DownloadRowView._shape(d),
+      stateClass: `is-${d.state}${d.missing ? ' is-missing' : ''}`,
+      kindIcon: `#dl-kind-${FileKind.of(DownloadText.name(d))}`,
+      name: DownloadText.name(d),
+      path: d.savePath || d.url || '',
+      status: DownloadText.pageStatus(d),
+      source: DownloadText.source(d),
+      sized: !!d.total,
+      fillStyle: d.total ? `width: ${DownloadText.percent(d)}%;` : null,
+      actions: DownloadRowView._actions(d, id),
+    };
   }
 
-  static refresh(row, d) {
-    if (row.dataset.shape !== DownloadRowView._shape(d)) return false;
-    row.querySelector('.dl-status').textContent = DownloadText.pageStatus(d);
-    const fill = row.querySelector('.dl-fill');
-    if (fill && d.total) fill.style.width = `${DownloadText.percent(d)}%`;
-    return true;
+  static _rowTemplate(name, bar) {
+    return '<li class="dl-row" res-style="stateClass" res-attr="{ \'data-id\': id }">'
+      + DownloadRowView.KIND_ICON
+      + `<div class="dl-main">${name}${DownloadRowView.META}${bar}</div>`
+      + DownloadRowView.ACTIONS
+      + '</li>';
   }
 
   static _shape(d) {
-    return [d.state, d.missing ? 'missing' : 'present', d.total ? 'sized' : 'unsized', DownloadText.name(d)].join('|');
+    if (d.state === 'progress') return 'progress';
+    return d.state === 'done' && !d.missing ? 'openable' : 'plain';
   }
 
-  static _main(doc, d) {
-    const main = doc.createElement('div');
-    main.className = 'dl-main';
-    main.append(DownloadRowView._name(doc, d), DownloadRowView._meta(doc, d));
-    if (d.state === 'progress') main.append(DownloadRowView._bar(doc, d));
-    return main;
-  }
-
-  static _name(doc, d) {
-    const openable = d.state === 'done' && !d.missing;
-    const name = doc.createElement(openable ? 'button' : 'span');
-    name.className = 'dl-name';
-    name.textContent = DownloadText.name(d);
-    name.title = d.savePath || d.url || '';
-    if (openable) {
-      name.type = 'button';
-      name.dataset.action = 'open';
-    }
-    return name;
-  }
-
-  static _meta(doc, d) {
-    const meta = doc.createElement('div');
-    meta.className = 'dl-meta';
-    meta.append(DownloadRowView._text(doc, 'dl-status', DownloadText.pageStatus(d)));
-    const source = DownloadText.source(d);
-    if (source) meta.append(DownloadRowView._text(doc, 'dl-source', source));
-    return meta;
-  }
-
-  static _bar(doc, d) {
-    const bar = doc.createElement('div');
-    bar.className = `dl-bar${d.total ? '' : ' is-indeterminate'}`;
-    const fill = doc.createElement('div');
-    fill.className = 'dl-fill';
-    if (d.total) fill.style.width = `${DownloadText.percent(d)}%`;
-    bar.append(fill);
-    return bar;
-  }
-
-  static _actions(doc, d) {
-    const actions = doc.createElement('div');
-    actions.className = 'dl-actions';
-    if (d.url) actions.append(DownloadRowView._iconButton(doc, 'copy', 'dl-act-link', 'Copy download link'));
-    if (d.state === 'progress') {
-      actions.append(DownloadRowView._cancelButton(doc));
-      return actions;
-    }
-    if (d.state === 'done' && !d.missing) actions.append(DownloadRowView._iconButton(doc, 'folder', 'dl-act-folder', 'Show in folder'));
-    actions.append(DownloadRowView._iconButton(doc, 'remove', 'dl-act-remove', 'Remove from list'));
+  static _actions(d, downloadId) {
+    const action = (id, kind, label, icon) => ({ key: id, id, kind, label, icon, downloadId });
+    const actions = [];
+    if (d.url) actions.push(action('copy', 'icon', 'Copy download link', '#dl-act-link'));
+    if (d.state === 'progress') return actions.concat(action('cancel', 'cancel', 'Cancel', ''));
+    if (d.state === 'done' && !d.missing) actions.push(action('folder', 'icon', 'Show in folder', '#dl-act-folder'));
+    actions.push(action('remove', 'icon', 'Remove from list', '#dl-act-remove'));
     return actions;
-  }
-
-  static _iconButton(doc, action, iconId, label) {
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.className = 'dl-act';
-    button.dataset.action = action;
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    button.append(DownloadRowView._icon(doc, iconId, 'dl-act-icon'));
-    return button;
-  }
-
-  static _cancelButton(doc) {
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.className = 'dl-button';
-    button.dataset.action = 'cancel';
-    button.textContent = 'Cancel';
-    return button;
-  }
-
-  static _icon(doc, id, className) {
-    const svg = doc.createElementNS(DownloadRowView.SVG, 'svg');
-    svg.setAttribute('class', className);
-    svg.setAttribute('aria-hidden', 'true');
-    const use = doc.createElementNS(DownloadRowView.SVG, 'use');
-    use.setAttribute('href', `#${id}`);
-    svg.append(use);
-    return svg;
-  }
-
-  static _text(doc, className, text) {
-    const span = doc.createElement('span');
-    span.className = className;
-    span.textContent = text;
-    return span;
   }
 }

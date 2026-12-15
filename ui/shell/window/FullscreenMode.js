@@ -40,10 +40,8 @@ export default class FullscreenMode {
     document.body.classList.toggle(FullscreenMode.BODY_CLASS, this._window && !this._page);
   }
 
-  static hintHtml(text) {
-    const safe = String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    return '<style>.bd-fs-hint { padding: 10px 16px; text-align: center; font-size: 13px; color: var(--text); }</style>'
-      + `<div class="bd-context-menu bd-fs-hint">${safe}</div>`;
+  static hintSurface(text) {
+    return { kind: 'hint', key: 'hint', text: String(text) };
   }
 
   _hint(text) {
@@ -52,7 +50,7 @@ export default class FullscreenMode {
     const width = 300;
     clearTimeout(this._hintTimer);
     this._hintTimer = setTimeout(() => {
-      api.show({ id: FullscreenMode.HINT_LAYER, html: FullscreenMode.hintHtml(text), x: Math.round((window.innerWidth - width) / 2), y: 24, width, estHeight: 44, maxHeight: 60 });
+      api.show({ id: FullscreenMode.HINT_LAYER, surface: FullscreenMode.hintSurface(text), x: Math.round((window.innerWidth - width) / 2), y: 24, width, estHeight: 44, maxHeight: 60 });
       this._hintTimer = setTimeout(() => api.hide(FullscreenMode.HINT_LAYER), FullscreenMode.HINT_MS);
     }, FullscreenMode.PLACE_DELAY_MS);
   }

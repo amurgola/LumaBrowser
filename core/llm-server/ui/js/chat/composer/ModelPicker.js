@@ -1,18 +1,30 @@
 import ComposerView from './ComposerView.js';
 import ContextOptionText from './ContextOptionText.js';
 import LocalModelRows from './LocalModelRows.js';
+import ModelPickerTemplates from './ModelPickerTemplates.js';
 import ModelTunePanel from './ModelTunePanel.js';
 import ChatIcons from '../ChatIcons.js';
 import PopoverFit from '../common/PopoverFit.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import ModelTree from '../../models/ModelTree.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class ModelPicker {
   static MIN_POP = 220;
 
+  static LIST = '<div style="display:contents" res="rows" res-use="pickerRow" res-use-by="kind" res-container></div>';
+
+  static LANDING_LINE = '<span res-display="known && !local">Chatting with </span>'
+    + '<button class="cm-landing-model" type="button" title="Change the model or its context length" res-display="known" '
+    + 'res-attr="{ \'data-kind\': local ? \'local\' : \'remote\' }" res-onclick="res.openLandingPicker">'
+    + `<b res="name"></b><span class="cm-caret">${ChatIcons.chevron}</span></button>`
+    + '<span res-display="known && local"> runs on this machine. Nothing you type leaves it.</span>'
+    + '<span res-display="known && !local">.</span>';
+
   constructor(ctx) {
     this._ctx = ctx;
+    this._view = null;
+    this._openRef = null;
+    this._landingViews = new WeakMap();
   }
 
   async refresh() {
@@ -42,7 +54,7 @@ export default class ModelPicker {
 
   renderPill() {
     const label = this.currentLabel();
-    this._ctx.root.querySelectorAll('.cm-model-pill b').forEach((b) => { b.textContent = label; });
+    this._ctx.gear.showModelLabel();
     this._renderLandingContext(label);
     this._ctx.thinkPill.syncToModel();
   }
@@ -50,35 +62,26 @@ export default class ModelPicker {
   _renderLandingContext(label) {
     const { state, root } = this._ctx;
     const lm = this._selectedLocal();
-    const known = !!(lm || state.modelRef);
-    const name = lm ? ModelTree.label(lm) : label;
-    const kind = lm ? 'local' : 'remote';
-    root.querySelectorAll('[data-cm-landing-context]').forEach((el) => {
-      const existing = el.querySelector('.cm-landing-model');
-      if (known && existing && existing.dataset.kind === kind) {
-        existing.querySelector('b').textContent = name;
-        return;
-      }
-      el.textContent = '';
-      if (!known) return;
-      const btn = this._landingButton(name, kind);
-      if (lm) el.append(btn, ' runs on this machine. Nothing you type leaves it.');
-      else el.append('Chatting with ', btn, '.');
+    const values = { known: !!(lm || state.modelRef), local: !!lm, name: lm ? ModelTree.label(lm) : label };
+    root.querySelectorAll('[data-cm-landing-context]').forEach((line) => {
+      if (!this._landingViews.has(line)) this._landingViews.set(line, this._mountLandingLine(line));
+      this._landingViews.get(line).set(values).flush();
     });
   }
 
-  _landingButton(name, kind) {
-    const btn = Dom.el('button', 'cm-landing-model', '<b></b><span class="cm-caret">' + ChatIcons.chevron + '</span>');
-    btn.type = 'button';
-    btn.dataset.kind = kind;
-    btn.title = 'Change the model or its context length';
-    btn.querySelector('b').textContent = name;
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (btn.querySelector('.cm-model-pop')) { this._ctx.popovers.closeAll(); return; }
-      this.openPicker(btn, true, { down: true });
-    });
-    return btn;
+  _mountLandingLine(line) {
+    return new ResonantView({
+      markup: ModelPicker.LANDING_LINE,
+      state: { known: false, local: false, name: '' },
+      handlers: {
+        openLandingPicker: (_, event) => {
+          event.stopPropagation();
+          const button = event.currentTarget;
+          if (button.querySelector('.cm-model-pop')) { this._ctx.popovers.closeAll(); return; }
+          this.openPicker(button, true, { down: true });
+        },
+      },
+    }).mount(line);
   }
 
   currentLabel() {
@@ -160,17 +163,60 @@ export default class ModelPicker {
 
   openPicker(anchor, refresh, opts = {}) {
     this._ctx.popovers.closeAll();
-    const pop = Dom.el('div', 'cm-model-pop' + (opts.down ? ' cm-model-pop--down' : ''));
-    pop.addEventListener('click', (e) => e.stopPropagation());
-    new LocalModelRows(this, this._ctx).render(pop);
-    this._appendGroups(pop);
-    if (!pop.querySelector('.cm-model-opt')) return;
-    anchor.appendChild(pop);
+    this._openRef = null;
+    const rows = this._rows();
+    if (!rows.some((row) => row.kind === 'local' || row.kind === 'remote')) return;
+    const pop = this._mountPicker(anchor, rows, opts.down);
     if (!opts.down) PopoverFit.fitScrolling(pop, this._ctx.root, ModelPicker.MIN_POP);
-    const sel = LocalModelRows.selectedRow(pop);
+    const sel = pop.querySelector('.cm-local-row.sel, .cm-profile-opt.sel');
     if (sel && pop.scrollHeight > pop.clientHeight) pop.scrollTop = Math.max(0, sel.offsetTop - pop.clientHeight / 3);
     if (refresh) this.loadLocal();
     this._ctx.popovers.arm();
+  }
+
+  _mountPicker(anchor, rows, down) {
+    const pop = document.createElement('div');
+    pop.className = 'cm-model-pop' + (down ? ' cm-model-pop--down' : '');
+    pop.setAttribute('res-onclick', 'res.swallow');
+    anchor.appendChild(pop);
+    this._view = new ResonantView({
+      markup: ModelPicker.LIST,
+      templates: ModelPickerTemplates.TEMPLATES,
+      state: { rows },
+      handlers: this._pickerHandlers(),
+    }).mount(pop);
+    this._view.flush();
+    return pop;
+  }
+
+  _pickerHandlers() {
+    const { state } = this._ctx;
+    const local = (ref) => state.localModels.find((m) => m.ref === ref);
+    const listed = (ref) => state.models.find((m) => m.ref === ref);
+    return {
+      swallow: (_, event) => event.stopPropagation(),
+      pickLocal: (row) => { const m = local(row.ref); if (m) this.selectLocal(m, this.chosenCtx(m)); },
+      pickRemote: (row) => { const m = listed(row.ref); if (m) this.selectRemote(m); },
+      pickProfile: (row, event) => { event.stopPropagation(); const p = listed(row.ref); if (p) this.selectProfile(p); },
+      pickContext: (chip, event) => { event.stopPropagation(); const m = local(chip.ref); if (m) this.pickContext(m, chip.tokens); },
+      toggleContexts: (row, event) => { event.stopPropagation(); this._toggleContexts(row, event.currentTarget); },
+      tune: (row, event) => {
+        event.stopPropagation();
+        this._ctx.popovers.closeAll();
+        new ModelTunePanel(this._ctx).open(row.tuneRef, row.tuneLabel);
+      },
+    };
+  }
+
+  _toggleContexts(row, toggle) {
+    this._openRef = this._openRef === row.ref ? null : row.ref;
+    this._view.set({ rows: this._rows() }).flush();
+    const panel = this._openRef && toggle.closest('.cm-local-block').querySelector('.cm-ctx-panel');
+    if (panel && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ block: 'nearest' });
+  }
+
+  _rows() {
+    return new LocalModelRows(this, this._ctx).rows(this._openRef).concat(this._remoteRows());
   }
 
   _applyList(r) {
@@ -202,36 +248,16 @@ export default class ModelPicker {
     return this._ctx.state.models.filter((m) => m.isProfile && m.baseRef === baseRef);
   }
 
-  profileList(profiles) {
-    const list = Dom.el('div', 'cm-profile-list');
-    for (const p of profiles) list.appendChild(this._profileOption(p));
-    return list;
+  profileRows(profiles) {
+    const modelRef = this._ctx.state.modelRef;
+    return profiles.map((p) => ({ key: 'profile:' + p.ref, ref: p.ref, name: p.profileName, title: p.label, sel: p.ref === modelRef, ...this.tuneFields(p.ref, p.label) }));
   }
 
-  _profileOption(p) {
-    const o = Dom.el('div', 'cm-model-opt cm-profile-opt' + (p.ref === this._ctx.state.modelRef ? ' sel' : ''),
-      '<span class="cm-profile-name">' + HtmlEscaper.escape(p.profileName) + '</span><span class="cm-profile-tag">profile</span>');
-    o.title = p.label;
-    o.addEventListener('click', () => this.selectProfile(p));
-    this.addTuneButton(o, p.ref, p.label);
-    return o;
+  tuneFields(ref, label) {
+    return { canTune: ModelTunePanel.available(this._ctx.api), tuneTitle: 'Tune settings for ' + label, tuneRef: ref, tuneLabel: label };
   }
 
-  addTuneButton(row, ref, label) {
-    if (!ModelTunePanel.available(this._ctx.api)) return;
-    const btn = Dom.el('button', 'cm-tune-btn', ChatIcons.sliders);
-    btn.type = 'button';
-    btn.title = 'Tune settings for ' + label;
-    btn.setAttribute('aria-label', btn.title);
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._ctx.popovers.closeAll();
-      new ModelTunePanel(this._ctx).open(ref, label);
-    });
-    row.appendChild(btn);
-  }
-
-  _appendGroups(pop) {
+  _remoteRows() {
     const { state } = this._ctx;
     const groups = {};
     for (const m of state.models) {
@@ -244,22 +270,21 @@ export default class ModelPicker {
         if (m.isLocal) (groups.Local = groups.Local || []).unshift(m);
       }
     }
+    const rows = [];
     for (const g of Object.keys(groups)) {
-      pop.appendChild(Dom.el('div', 'cm-model-group', HtmlEscaper.escape(g)));
-      for (const m of groups[g]) {
-        pop.appendChild(this._remoteOption(m));
-        const profiles = this.profilesOf(m.ref);
-        if (profiles.length && !m.isLocal) pop.appendChild(this.profileList(profiles));
-      }
+      rows.push({ key: 'group:' + g, kind: 'group', label: g });
+      for (const m of groups[g]) rows.push(this._remoteRow(m));
     }
+    return rows;
   }
 
-  _remoteOption(m) {
-    const o = Dom.el('div', 'cm-model-opt' + (m.ref === this._ctx.state.modelRef ? ' sel' : ''),
-      '<span class="cm-dot' + (m.ready ? ' ready' : '') + '"></span><span class="cm-model-label">' + HtmlEscaper.escape(m.label) + '</span>');
-    o.addEventListener('click', () => this.selectRemote(m));
-    if (!m.isLocal) this.addTuneButton(o, m.ref, m.label);
-    return o;
+  _remoteRow(m) {
+    const profiles = m.isLocal ? [] : this.profileRows(this.profilesOf(m.ref));
+    return {
+      key: 'remote:' + m.ref, kind: 'remote', ref: m.ref, label: m.label, ready: !!m.ready, sel: m.ref === this._ctx.state.modelRef,
+      hasProfiles: profiles.length > 0, profiles,
+      ...(m.isLocal ? { canTune: false, tuneTitle: '', tuneRef: m.ref, tuneLabel: m.label } : this.tuneFields(m.ref, m.label)),
+    };
   }
 
   pickContext(model, tokens) {

@@ -1,7 +1,7 @@
 module.exports = {
   id: 'timed-tasks',
   name: 'Timed Tasks',
-  version: '1.1.0',
+  version: '1.1.1',
   description: 'Schedule recurring AI tasks with a prompt, an optional response schema, and an optional webhook for results',
   distributable: true,
   dependencies: {

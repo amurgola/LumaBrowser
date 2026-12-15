@@ -9,6 +9,7 @@ Installs the tab preload: injects the main-world script at document start and st
 - `new TabPreload({ ipcRenderer, webFrame }, window, { chrome, passkey }).install()`:
   `webFrame.executeJavaScript(MainWorldScript.build(...))` (a rejection is
   logged as `webview-preload: main-world injection failed:`), then
-  `NotificationForwarder.listen()` `LoginFormWatcher.install()` and `AddressFormWatcher.install()`.
+  `NotificationForwarder.listen()`, [WebPushBridge](WebPushBridge.md)`.listen()`,
+  `LoginFormWatcher.install()` and `AddressFormWatcher.install()`.
 - `TabPreload.optionalSource(load)`: `load().SOURCE`, or `''` when the module
   cannot load (the identity shims are best-effort).

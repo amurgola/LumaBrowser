@@ -65,6 +65,12 @@ the model comes back.
   conversation's `mediaModels` in that case.
 - `JOBS`, `META_KEY`.
 
+The section is a ResonantView in the holder: the "Media models for this chat"
+heading, then one `.cm-gear-field` row per job (label, a `res-options` select
+grouped per family and line from `ModelTreeOptions.entries`, disabled for a
+paired host's pick, and the [ComposerTemplates](ComposerTemplates.md) Tune
+button).
+
 ## Globals
 
 None.

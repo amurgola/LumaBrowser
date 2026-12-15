@@ -1,36 +1,53 @@
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
+import PlacementTemplates from './PlacementTemplates.js';
+import PlacementText from './PlacementText.js';
 
 export default class PromptPreviewPanel {
+  static MARKUP = '<div class="card-head"><h3 class="card-title">System prompt preview</h3>'
+    + '<div class="adv-head-row"><label class="luma-check"><input type="checkbox" id="advPromptImg" res="withImages" res-onchange="res.imagesChanged"> Image attached</label>'
+    + UiParts.button({ label: 'Show prompt', on: 'show', small: true }).replace('<button ', '<button id="advPromptBtn" ')
+    + '</div></div>'
+    + '<div class="adv-lane-meta">The exact system prompt the LLM receives for a Tools-on chat turn, from your current settings.</div>'
+    + '<div class="adv-status" id="advPromptStatus" res="status"></div>'
+    + '<div class="adv-prompt-segs" id="advPromptSegs" res="segmentGroups" res-use="advSegGroup" res-container></div>'
+    + '<pre class="adv-prompt-out" id="advPromptOut" res="prompt" res-attr="{ hidden: !shown }"></pre>';
+
+  static SEGMENT_GROUP = '<div class="adv-seg-group" res-prop="parts" res-use="advPart" res-use-by="kind"></div>';
+
   constructor(chatApi) {
     this._chatApi = chatApi;
     this._panel = null;
-    this._last = null;
-    this._withImages = false;
   }
 
-  render(body) {
-    const panel = Dom.el('section', 'card adv-test',
-      '<div class="card-head"><h3 class="card-title">System prompt preview</h3>'
-      + '<div class="adv-head-row"><label class="luma-check"><input type="checkbox" id="advPromptImg"> Image attached</label>'
-      + '<button type="button" class="luma-btn luma-btn--sm" id="advPromptBtn">Show prompt</button></div></div>'
-      + '<div class="adv-lane-meta">The exact system prompt the LLM receives for a Tools-on chat turn, from your current settings.</div>'
-      + '<div class="adv-status" id="advPromptStatus"></div>'
-      + '<div class="adv-prompt-segs" id="advPromptSegs"></div>'
-      + '<pre class="adv-prompt-out" id="advPromptOut" hidden></pre>');
-    body.appendChild(panel);
-    this._panel = panel;
-    this._wire(panel);
-    this._restore(panel);
+  mount(host) {
+    this._panel = new ResonantView({
+      markup: PromptPreviewPanel.MARKUP,
+      templates: {
+        advPart: PlacementTemplates.PART,
+        'advPart:tag': PlacementTemplates.PART_TAG,
+        advSegGroup: PromptPreviewPanel.SEGMENT_GROUP,
+      },
+      state: { withImages: false, status: '', segmentGroups: [], prompt: '', shown: false },
+      handlers: {
+        show: () => this.show(),
+        imagesChanged: () => { if (this._panel.state.shown) this.show(); },
+      },
+    }).mount(host);
+    return this;
   }
 
-  async show(panel) {
+  async show() {
     const api = this._chatApi();
-    const parts = PromptPreviewPanel._parts(panel);
-    if (!api || !api.previewSystemPrompt) { parts.status.textContent = 'Preview API unavailable.'; return; }
-    parts.status.textContent = 'Building…';
-    this._last = await PromptPreviewPanel._fetch(api, this._withImages);
-    this._restore(this._panel || panel);
+    if (!api || !api.previewSystemPrompt) { this._panel.set({ status: 'Preview API unavailable.' }); return; }
+    this._panel.set({ status: 'Building…' });
+    const result = await PromptPreviewPanel._fetch(api, this._panel.state.withImages);
+    if (result.response) this._panel.set(PromptPreviewPanel.shown(result.response));
+    else this._panel.set({ shown: false, segmentGroups: [], status: 'Failed: ' + result.error });
+  }
+
+  settled() {
+    return this._panel.settled();
   }
 
   static summary(r) {
@@ -40,20 +57,18 @@ export default class PromptPreviewPanel {
     return '~' + Number(tokens).toLocaleString() + ' tokens · ' + toolBit + extBit;
   }
 
-  _wire(panel) {
-    panel.querySelector('#advPromptBtn').addEventListener('click', () => this.show(panel));
-    panel.querySelector('#advPromptImg').addEventListener('change', (event) => {
-      this._withImages = event.target.checked;
-      if (!panel.querySelector('#advPromptOut').hidden) this.show(panel);
-    });
+  static segmentGroups(segments) {
+    const group = (key, title, list) => (list.length
+      ? [{ key, parts: PlacementText.keyed([PlacementText.part(title), ...list.map((s) => PlacementText.tag(s.label))]) }]
+      : []);
+    return [
+      ...group('present', 'In this prompt', segments.filter((s) => s.present)),
+      ...group('missing', 'Left out', segments.filter((s) => !s.present)),
+    ];
   }
 
-  _restore(panel) {
-    const parts = PromptPreviewPanel._parts(panel);
-    parts.withImages.checked = this._withImages;
-    if (!this._last) return;
-    if (this._last.response) PromptPreviewPanel._paint(parts, this._last.response);
-    else PromptPreviewPanel._fail(parts, this._last.error);
+  static shown(r) {
+    return { shown: true, prompt: r.prompt, status: PromptPreviewPanel.summary(r), segmentGroups: PromptPreviewPanel.segmentGroups(r.segments || []) };
   }
 
   static async _fetch(api, withImages) {
@@ -64,35 +79,5 @@ export default class PromptPreviewPanel {
     } catch (e) {
       return { error: e && e.message };
     }
-  }
-
-  static _parts(panel) {
-    return {
-      status: panel.querySelector('#advPromptStatus'),
-      out: panel.querySelector('#advPromptOut'),
-      segs: panel.querySelector('#advPromptSegs'),
-      withImages: panel.querySelector('#advPromptImg'),
-    };
-  }
-
-  static _paint(parts, r) {
-    parts.out.textContent = r.prompt;
-    parts.out.hidden = false;
-    parts.status.textContent = PromptPreviewPanel.summary(r);
-    parts.segs.innerHTML = PromptPreviewPanel.segmentsHtml(r.segments || []);
-  }
-
-  static segmentsHtml(segments) {
-    const row = (title, list) => (list.length
-      ? '<div class="adv-seg-group"><span>' + title + '</span>'
-        + list.map((s) => '<span class="luma-tag">' + HtmlEscaper.escape(s.label) + '</span>').join('') + '</div>'
-      : '');
-    return row('In this prompt', segments.filter((s) => s.present)) + row('Left out', segments.filter((s) => !s.present));
-  }
-
-  static _fail(parts, message) {
-    parts.out.hidden = true;
-    parts.segs.innerHTML = '';
-    parts.status.textContent = 'Failed: ' + message;
   }
 }

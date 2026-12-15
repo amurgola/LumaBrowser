@@ -4,7 +4,7 @@ export default class RamPinHint extends PollingHint {
   static POLL_MS = 1500;
 
   constructor(ctx, prefs) {
-    super(ctx, 'ramPinHint');
+    super(ctx);
     this._prefs = prefs;
   }
 
@@ -12,16 +12,12 @@ export default class RamPinHint extends PollingHint {
     return ((bytes || 0) / (1024 * 1024 * 1024)).toFixed(1);
   }
 
-  paint(hint, status) {
+  describe(status) {
     const gb = RamPinHint.gb;
-    if (status.state === 'pinning') {
-      hint.textContent = `Pinning ${gb(status.lockedBytes)} / ${gb(status.totalBytes)} GB...`;
-      return RamPinHint.POLL_MS;
-    }
-    if (status.state === 'pinned') { hint.textContent = `Pinned ${gb(status.totalBytes)} GB.`; return 0; }
-    if (status.state === 'error') { hint.textContent = status.error || 'Pin failed.'; return 0; }
-    hint.textContent = '';
-    return status.enabled ? RamPinHint.POLL_MS : 0;
+    if (status.state === 'pinning') return { text: `Pinning ${gb(status.lockedBytes)} / ${gb(status.totalBytes)} GB...`, delay: RamPinHint.POLL_MS };
+    if (status.state === 'pinned') return { text: `Pinned ${gb(status.totalBytes)} GB.`, delay: 0 };
+    if (status.state === 'error') return { text: status.error || 'Pin failed.', delay: 0 };
+    return { text: '', delay: status.enabled ? RamPinHint.POLL_MS : 0 };
   }
 
   _available() {

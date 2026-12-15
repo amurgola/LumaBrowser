@@ -22,22 +22,24 @@
 <body>
   <div id="chatRoot"></div>
 
-  <section id="boot-view" class="boot-view">
+  <div id="pairGate" res-scope>
+  <section id="boot-view" class="boot-view" res-display="booting">
     <img class="pair-logo" src="icon.png" alt="">
     <div class="boot-status luma-muted"><span class="luma-spinner"></span>Connecting…</div>
   </section>
 
-  <section id="pair-view" class="pair-view" style="display:none;">
+  <section id="pair-view" class="pair-view" style="display:none;" res-display="gateShown">
     <div class="pair-card">
       <img class="pair-logo" src="icon.png" alt="">
-      <h1 class="luma-title">Connect to <span id="pair-host">LumaBrowser</span></h1>
+      <h1 class="luma-title">Connect to <span id="pair-host" res="hostName">LumaBrowser</span></h1>
       <p class="pair-sub luma-sub">Enter the PIN from the host's Network Sharing settings, or paste your access key.</p>
-      <input id="pair-pin" class="pair-pin" type="text" inputmode="numeric" maxlength="120" autocomplete="off" spellcheck="false" placeholder="PIN or access key">
-      <button id="pair-btn" class="pair-btn luma-btn primary luma-btn--block">Connect</button>
-      <div id="pair-error" class="pair-error luma-form-err" style="display:none;"></div>
+      <input id="pair-pin" class="pair-pin" type="text" inputmode="numeric" maxlength="120" autocomplete="off" spellcheck="false" placeholder="PIN or access key" res="pin" res-onkeydown="res.pinKey">
+      <button id="pair-btn" class="pair-btn luma-btn primary luma-btn--block" res="connectLabel" res-attr="{ disabled: busy }" res-onclick="res.connect">Connect</button>
+      <div id="pair-error" class="pair-error luma-form-err" style="display:none;" res-display="error" res="error"></div>
     </div>
     <div class="pair-foot luma-muted">Chats are stored on this device. The AI runs on the host.</div>
   </section>
+  </div>
 
   <script src="/llm-ui/luma-modal.js"></script>
   <script src="/llm-ui/resonant.js"></script>

@@ -90,8 +90,7 @@ export default class TriggerCardActions {
   }
 
   _secretValue() {
-    const input = this._card.element && this._card.element.querySelector('.cm-trig-secret');
-    return input ? input.value : '';
+    return this._card.secretText();
   }
 
   _result(r, okText, failText) {
@@ -143,8 +142,7 @@ export default class TriggerCardActions {
 
   async _sendComposed(api, id) {
     const state = this._card.state;
-    const textarea = this._card.element && this._card.element.querySelector('.cm-trig-ta');
-    const text = (textarea && textarea.value.trim()) || TriggerCardButtons.DEFAULT_SAMPLE;
+    const text = this._card.composeText().trim() || TriggerCardButtons.DEFAULT_SAMPLE;
     state.composeText = text;
     this._markRunning();
     const res = await api.triggers.simulate(id, text);

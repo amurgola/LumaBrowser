@@ -8,7 +8,7 @@ The Music section of the LLM tab's Setup view (cards `cardMusicRuntime`, `cardMu
 
 - `new MusicSetupPanel({ getApi?, getChatExt? })`: `getApi` returns llmDiagAPI (uses `.music` and, for AI drafting, `.chat.complete`); `getChatExt` returns the chat-extension contract (default `window.LumaChatExt`).
 - `hideNavIfUnsupported(nav?)`: hides `#navMusic` on a Mac (CUDA only). The page entry calls it once at boot (legacy did it at script load).
-- `open()`: without `music.getView` every card says "Music server is not available in this build."; the first call wires events; every call runs `refreshAll()`.
+- `open()`: without `music.getView` every card says "Music server is not available in this build." (a small view in each card body); a failed `getView()` goes to `runtimeCard.paintLoadError`; the first call wires events; every call runs `refreshAll()`.
 - `refreshAll()`, `refreshStatusOnly()`, `runtimeRow()`; state `view`, `installProgress`, `activeDl`, `genState`.
 
 ## Collaborators

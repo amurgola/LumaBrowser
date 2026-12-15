@@ -1,8 +1,11 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import HubWidgetTemplates from './HubWidgetTemplates.js';
 import WidgetDom from './WidgetDom.js';
 
 export default class ThreadSnapshots {
   static SOURCES = { conversation: 'Read from the conversation', mail: 'Read from the mail' };
   static FALLBACK_SOURCE = 'Read from what its tab is showing';
+  static READING = 'Reading the conversation...';
 
   constructor({ host, repaint, alive = () => true }) {
     this._host = host;
@@ -37,15 +40,24 @@ export default class ThreadSnapshots {
     this._repaint();
   }
 
-  element(threadId) {
+  entries(threadId) {
     const shown = this._shown.get(threadId);
-    if (!shown) return null;
-    if (shown.loading) return WidgetDom.el('div', { class: 'hub-snapshot is-note', text: 'Reading the conversation...' });
-    if (shown.note) return WidgetDom.el('div', { class: 'hub-snapshot is-note', text: shown.note });
+    if (!shown) return [];
+    if (shown.loading) return [{ key: threadId, kind: 'note', from: '', text: ThreadSnapshots.READING }];
+    if (shown.note) return [{ key: threadId, kind: 'note', from: '', text: shown.note }];
     const from = ThreadSnapshots.SOURCES[shown.scope] || ThreadSnapshots.FALLBACK_SOURCE;
-    return WidgetDom.el('div', { class: 'hub-snapshot' }, [
-      WidgetDom.el('div', { class: 'hub-snapshot-from', text: `${from}, ${WidgetDom.relativeTime(shown.takenAt)}` }),
-      WidgetDom.el('div', { class: 'hub-snapshot-text', text: shown.text }),
-    ]);
+    return [{ key: threadId, kind: 'text', from: `${from}, ${WidgetDom.relativeTime(shown.takenAt)}`, text: shown.text }];
+  }
+
+  element(threadId) {
+    const snapshot = this.entries(threadId);
+    if (!snapshot.length) return null;
+    const holder = document.createElement('div');
+    new ResonantView({
+      markup: '<div res="snapshot" res-use="snapshot" res-use-by="kind"></div>',
+      templates: HubWidgetTemplates.SNAPSHOT_TEMPLATES,
+      state: { snapshot },
+    }).mount(holder).flush();
+    return holder;
   }
 }

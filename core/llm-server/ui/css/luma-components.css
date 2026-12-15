@@ -366,3 +366,39 @@ details[open] > summary .luma-caret::before, .luma-caret.open::before { transfor
   .luma-dot.busy, .luma-spinner, .luma-progress.indeterminate .luma-progress-fill { animation-duration: 2.4s; }
   .luma-switch-track, .luma-switch-track::before, .luma-disclosure-body, .luma-progress-fill { transition: none; }
 }
+
+@property --luma-rim-spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.luma-rim::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; box-sizing: border-box;
+  pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--luma-rim-spin), transparent 0 55%, rgba(245, 144, 52, .7) 72%, #ffe2c2 80%, transparent 88%);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  opacity: 0; transition: opacity .3s var(--ease);
+}
+.luma-rim.is-working::before { opacity: 1; animation: luma-rim 3.2s linear infinite; }
+@keyframes luma-rim { to { --luma-rim-spin: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .luma-rim.is-working::before { animation-duration: 12s; } }
+
+.cm-cmd-pop {
+  background: var(--surface-pop);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  padding: var(--space-1);
+  box-shadow: var(--shadow-pop);
+  z-index: var(--z-dropdown);
+}
+.cm-cmd-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+.cm-cmd-row.on, .cm-cmd-row:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.cm-cmd-ic { display: inline-flex; color: var(--text-muted); }
+.cm-cmd-ic svg { width: 14px; height: 14px; }
+.cm-cmd-label { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.cm-cmd-hint { color: var(--text-muted); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

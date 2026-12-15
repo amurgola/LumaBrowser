@@ -4,6 +4,7 @@ import EditorFiles from './EditorFiles.js';
 import EditorMonaco from './EditorMonaco.js';
 import EditorStatus from './EditorStatus.js';
 import FileTree from './FileTree.js';
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 
 export default class ExtensionEditor {
   constructor(win, doc, parts = {}) {
@@ -14,14 +15,15 @@ export default class ExtensionEditor {
     this._extensionId = params.get('id') || 'unknown';
     this._bridge = parts.bridge || EditorBridge.fromWindow(win);
     this._loadMonaco = parts.loadMonaco || (() => EditorMonaco.load(win));
-    this._status = new EditorStatus(doc.getElementById('statusText'));
+    this._toolbar = this._mountToolbar(doc.querySelector('.editor-toolbar'));
+    this._status = new EditorStatus(this._toolbar);
     this._tree = new FileTree(doc.getElementById('fileTree'));
     this._files = null;
   }
 
   async start() {
-    this._doc.getElementById('extName').textContent = this._extensionId;
-    this._wireSaving();
+    this._toolbar.set({ extensionName: this._extensionId }).flush();
+    this._wireShortcut();
     const monaco = await this._loadMonaco();
     this._createEditor(monaco);
     await Promise.all([this.loadFileTree(), this.loadAutocomplete(monaco)]);
@@ -83,13 +85,18 @@ export default class ExtensionEditor {
     this._files = new EditorFiles({ monaco, editor, bridge: this._bridge, extensionDir: this._extensionDir });
   }
 
-  _wireSaving() {
-    this._doc.getElementById('saveBtn').addEventListener('click', () => this.save());
-    this._doc.getElementById('saveAllBtn').addEventListener('click', () => this.saveAll());
+  _mountToolbar(host) {
+    return new ResonantView({
+      state: { extensionName: 'Extension', statusText: '', statusError: false },
+      handlers: { save: () => this.save(), saveAll: () => this.saveAll() },
+    }).mount(host);
+  }
+
+  _wireShortcut() {
     this._win.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
-        this._doc.getElementById('saveBtn').click();
+        this.save();
       }
     });
   }

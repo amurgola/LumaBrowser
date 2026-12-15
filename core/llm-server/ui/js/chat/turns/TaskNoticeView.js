@@ -1,12 +1,29 @@
 import ChatIcons from '../ChatIcons.js';
+import ArtifactChips from './ArtifactChips.js';
 import TurnData from './TurnData.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import TurnView from './TurnView.js';
 
 export default class TaskNoticeView {
   static PROVIDER = 'background-task';
   static STATE_WORDS = { done: 'finished', failed: 'failed', canceled: 'stopped' };
   static NOUNS = { image: 'image', video: 'video', audio: 'audio clip' };
+
+  static HOST = '<div class="cm-turn task-notice" res-style="continues ? \'is-continuation\' : \'\'" '
+    + 'res-attr="{ \'data-msg-id\': msgId || null }"></div>';
+
+  static MARKUP = '<details class="cm-task-notice"><summary>'
+    + '<span class="cm-task-notice-head" res-style="failed ? \'is-failed\' : \'\'" res="headline"></span>'
+    + `<span class="cm-task-notice-detail" res="detail"></span><span class="cm-task-notice-chevron">${ChatIcons.chevron}</span></summary>`
+    + '<div class="cm-task-notice-body"><div style="display:contents" res="taskRows" res-use="taskNoticeRow" res-container></div>'
+    + '<div class="cm-task-notice-label">What the model was told</div><pre class="cm-task-notice-text" res="told"></pre></div></details>'
+    + ArtifactChips.MARKUP
+    + '<button type="button" class="cm-task-notice-back" title="Show them in the conversation" res-display="backLabel" res="backLabel" '
+    + 'res-onclick="res.revealShown"></button>';
+
+  static ROW = '<div class="cm-task-notice-row"><span class="cm-task-notice-title" res-prop="title"></span>'
+    + '<span class="cm-task-notice-state" res-prop="outcome"></span></div>';
+
+  static TEMPLATES = { ...ArtifactChips.TEMPLATES, taskNoticeRow: TaskNoticeView.ROW };
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -17,31 +34,43 @@ export default class TaskNoticeView {
   }
 
   render(m) {
-    const continues = this._continuesReply(m);
-    const turn = Dom.el('div', 'cm-turn task-notice' + (continues ? ' is-continuation' : ''));
-    if (m.id) turn.dataset.msgId = m.id;
-    const tasks = TaskNoticeView.tasks(m);
-    turn.innerHTML = '<details class="cm-task-notice">'
-      + `<summary>${TaskNoticeView._summary(tasks)}</summary>`
-      + `<div class="cm-task-notice-body">${TaskNoticeView._rows(tasks)}`
-      + '<div class="cm-task-notice-label">What the model was told</div>'
-      + `<pre class="cm-task-notice-text">${HtmlEscaper.escape(m.content || '')}</pre></div>`
-      + '</details>';
-    const made = this._ctx.artifactChips.create(m);
-    if (made) turn.appendChild(made);
-    const back = continues ? null : this._backToShown(m);
-    if (back) turn.appendChild(back);
-    return turn;
+    const ctx = this._ctx;
+    const turn = new TurnView({
+      message: m,
+      host: TaskNoticeView.HOST,
+      markup: TaskNoticeView.MARKUP,
+      templates: TaskNoticeView.TEMPLATES,
+      model: (message, view) => this._model(message, view),
+      handlers: () => ({
+        ...ctx.artifactChips.handlers(m),
+        revealShown: () => ctx.main.revealMessage(this._holderOf(m, TaskNoticeView.shownEarlier(m))),
+      }),
+      afterDraw: (view) => ctx.artifactChips.place(view, m),
+    });
+    turn.onMediaLoaded = () => turn.set(ctx.artifactChips.model(m, turn));
+    turn.draw();
+    return turn.element;
   }
 
-  _backToShown(m) {
+  _model(m, turn) {
+    const tasks = TaskNoticeView.tasks(m);
+    const continues = this._continuesReply(m);
     const shown = TaskNoticeView.shownEarlier(m);
-    if (!shown.length) return null;
-    const link = Dom.el('button', 'cm-task-notice-back', HtmlEscaper.escape(TaskNoticeView.shownLabel(shown)));
-    link.type = 'button';
-    link.title = 'Show them in the conversation';
-    link.addEventListener('click', () => this._ctx.main.revealMessage(this._holderOf(m, shown)));
-    return link;
+    return {
+      msgId: m.id || null,
+      continues,
+      failed: tasks.some((task) => task.state === 'failed'),
+      headline: TaskNoticeView.headline(tasks),
+      detail: TaskNoticeView.detail(tasks),
+      taskRows: tasks.map((task, index) => ({
+        key: index + ':' + task.title,
+        title: task.title,
+        outcome: [TaskNoticeView.STATE_WORDS[task.state] || task.state, TaskNoticeView.duration(task.durationMs)].filter(Boolean).join(' · '),
+      })),
+      told: m.content || '',
+      ...this._ctx.artifactChips.model(m, turn),
+      backLabel: !continues && shown.length ? TaskNoticeView.shownLabel(shown) : '',
+    };
   }
 
   _holderOf(m, shown) {
@@ -96,21 +125,5 @@ export default class TaskNoticeView {
     if (minutes < 60) return `${minutes} min`;
     const rest = minutes % 60;
     return `${Math.floor(minutes / 60)} h ${rest < 10 ? '0' : ''}${rest} min`;
-  }
-
-  static _summary(tasks) {
-    const esc = HtmlEscaper.escape;
-    const failed = tasks.some((task) => task.state === 'failed');
-    return `<span class="cm-task-notice-head${failed ? ' is-failed' : ''}">${esc(TaskNoticeView.headline(tasks))}</span>`
-      + `<span class="cm-task-notice-detail">${esc(TaskNoticeView.detail(tasks))}</span>`
-      + `<span class="cm-task-notice-chevron">${ChatIcons.chevron}</span>`;
-  }
-
-  static _rows(tasks) {
-    const esc = HtmlEscaper.escape;
-    return tasks.map((task) => '<div class="cm-task-notice-row">'
-      + `<span class="cm-task-notice-title">${esc(task.title)}</span>`
-      + `<span class="cm-task-notice-state">${esc([TaskNoticeView.STATE_WORDS[task.state] || task.state, TaskNoticeView.duration(task.durationMs)].filter(Boolean).join(' · '))}</span>`
-      + '</div>').join('');
   }
 }

@@ -18,8 +18,8 @@ do not follow a model that loads while the canvas is left open. Marks are hidden
 ## Methods
 
 - `new PlacementRunningMarks(view)`: the [AdvancedView](AdvancedView.md).
-- `distribute(root)`: adds the marks to the lanes under `root`.
-- `mark(item)`: one mark element (`.adv-running`, `data-running` is the item key).
+- `distribute(lanes)`: adds the mark rows to the `chips` lists of the lane rows.
+- `mark(item)`: one mark row (`kind: 'running'`, drawn as `.adv-running` with `data-running` the item key).
 
 ## Globals
 

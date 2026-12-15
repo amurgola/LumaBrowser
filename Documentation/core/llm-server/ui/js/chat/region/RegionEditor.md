@@ -12,6 +12,8 @@ undo, invert and clear, a note on what should change there, and Edit now /
 Add to message / Cancel. The same pattern as ComfyUI's mask editor and Krita's
 selection, reduced to what a chat needs.
 
+The dialog's chrome is a view on its `.cm-region-overlay` (`MARKUP`, the `regionTool` row template): the title, the loading line, the tool buttons (`is-active`), the view's `data-tool`, `can-pan` and `is-panning`, the size readout and `is-idle`, Undo, Fit, the coverage and close-up readouts, the note, and the enabled state and words of Add to message and Edit now. The image, the paint and guide canvases and the pointer, wheel (not passive, so it can stop the page scrolling) and keyboard work stay in code, with the painter, viewport and overlay. Every `data-region-*` hook is kept.
+
 ## Methods
 
 - `RegionEditor.supported()`: false where the page has no 2D canvas (jsdom),

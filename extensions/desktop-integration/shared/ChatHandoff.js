@@ -124,7 +124,7 @@ class ChatHandoff {
 
   static _name(item, kind) {
     const raw = item.name || (item.path ? path.basename(String(item.path)) : '');
-    const clean = path.basename(String(raw)).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 120);
+    const clean = path.win32.basename(String(raw)).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 120);
     return clean || (kind === 'image' ? 'image.png' : kind === 'text' ? 'text.txt' : 'file');
   }
 

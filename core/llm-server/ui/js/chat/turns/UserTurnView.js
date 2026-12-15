@@ -1,88 +1,95 @@
+import ArtifactChips from './ArtifactChips.js';
 import AttachmentCard from './AttachmentCard.js';
+import EditBox from './EditBox.js';
+import TurnActions from './TurnActions.js';
+import TurnView from './TurnView.js';
+import UserTurnEditor from './UserTurnEditor.js';
 import AttachmentStrip from '../composer/AttachmentStrip.js';
-import RegionStaging from '../region/RegionStaging.js';
 import ChatIcons from '../ChatIcons.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-import Dom from '../../dom/Dom.js';
+import RegionStaging from '../region/RegionStaging.js';
 import AttachmentParser from '../../markdown/AttachmentParser.js';
 
 export default class UserTurnView {
+  static HOST = '<div class="cm-turn user" res-attr="{ \'data-msg-id\': msgId || null }"></div>';
+
+  static MARKUP = '<div style="display:contents" res="attachmentCards" res-use="attachmentCard" res-use-by="kind" res-container></div>'
+    + '<div class="cm-user-bubble" res-display="bubbleShown && !editing" res="bubble"></div>'
+    + '<div class="cm-attachments cm-user-context" res-display="contextChips.length" res="contextChips" res-use="contextChip" res-container></div>'
+    + '<div class="cm-user-images" res-display="images.length" res="images" res-use="artifact" res-use-by="kind" res-container></div>'
+    + '<div class="cm-user-regions" res-display="regions.length" res="regions" res-use="sentRegion" res-container></div>'
+    + TurnActions.USER_MARKUP + EditBox.markup('cm-user-edit');
+
+  static CONTEXT_CHIP = '<span class="cm-att" res-attr="{ title: item.path }">'
+    + `<span class="cm-att-ic">${ChatIcons.doc}</span><span class="cm-att-name" res-prop="label"></span></span>`;
+
+  static TEMPLATES = {
+    ...AttachmentCard.TEMPLATES,
+    ...ArtifactChips.TEMPLATES,
+    contextChip: UserTurnView.CONTEXT_CHIP,
+    sentRegion: RegionStaging.SENT_CHIP,
+    ...TurnActions.TEMPLATES,
+  };
+
   constructor(ctx) {
     this._ctx = ctx;
   }
 
   render(m) {
-    const t = Dom.el('div', 'cm-turn user');
-    if (m.id) t.dataset.msgId = m.id;
-    this._appendTextAndCards(t, m);
-    this._appendContext(t, m);
-    this._appendImages(t, m);
-    UserTurnView.appendRegions(t, m);
-    t.insertAdjacentHTML('beforeend', this._ctx.turnActions.userActionRowHtml(m));
-    this._ctx.turns.applyModeExtras(t, m);
-    return t;
+    const ctx = this._ctx;
+    const turn = new TurnView({
+      message: m,
+      host: UserTurnView.HOST,
+      markup: UserTurnView.MARKUP,
+      templates: UserTurnView.TEMPLATES,
+      model: (message, view) => this._model(message, view),
+      resting: { ...UserTurnEditor.closed(), ...TurnActions.resting() },
+      handlers: (view) => ({
+        ...AttachmentCard.handlers(() => view.draw()),
+        ...ctx.artifactChips.handlers(m),
+        ...ctx.turnActions.handlers(m, view, ctx.userEditor),
+        ...ctx.userEditor.handlers(m, view),
+      }),
+    });
+    turn.onMediaLoaded = () => turn.set({ images: ctx.artifactChips.userImages(m, turn) });
+    turn.draw();
+    ctx.turns.applyModeExtras(turn.element, m);
+    return turn.element;
   }
 
   adoptId(m) {
     const scroll = this._ctx.els.scroll;
     const turns = scroll ? [...scroll.querySelectorAll('.cm-turn.user:not([data-msg-id])')] : [];
-    const t = turns[turns.length - 1];
-    if (!t || !m.id) return;
-    t.dataset.msgId = m.id;
-    const row = t.querySelector(':scope > .cm-actions');
-    if (row) row.outerHTML = this._ctx.turnActions.userActionRowHtml(m);
+    const turn = TurnView.of(turns[turns.length - 1]);
+    if (turn && m.id) turn.refresh();
   }
 
-  _appendTextAndCards(t, m) {
+  _model(m, turn) {
     const parsed = AttachmentParser.parse(m.content);
-    for (const att of parsed.attachments) {
-      if (att.kind !== 'image' && att.kind !== 'region') t.appendChild(AttachmentCard.create(att));
-    }
-    if (parsed.text.trim() || !parsed.attachments.length) {
-      const b = Dom.el('div', 'cm-user-bubble');
-      b.textContent = parsed.text;
-      t.appendChild(b);
-    }
+    const cards = parsed.attachments.filter((att) => att.kind !== 'image' && att.kind !== 'region');
+    return {
+      msgId: m.id || null,
+      attachmentCards: UserTurnView._cards(cards, turn),
+      bubbleShown: !!parsed.text.trim() || !parsed.attachments.length,
+      bubble: parsed.text,
+      contextChips: (Array.isArray(m.context) ? m.context : []).map((c, index) => ({
+        key: index + ':' + (c.path || ''), path: c.path || '', label: AttachmentStrip.contextLabel(c),
+      })),
+      images: this._ctx.artifactChips.userImages(m, turn),
+      regions: UserTurnView._regions(m).map((r, index) => RegionStaging.sentChip(r, index)),
+      ...TurnActions.userModel(m),
+    };
   }
 
-  _appendContext(t, m) {
-    if (!Array.isArray(m.context) || !m.context.length) return;
-    const strip = Dom.el('div', 'cm-attachments cm-user-context');
-    strip.innerHTML = m.context.map((c) => AttachmentStrip.contextChipHtml(c, false)).join('');
-    t.appendChild(strip);
+  static _cards(attachments, turn) {
+    const drawn = new Map(((turn.view && turn.view.isMounted && turn.state.attachmentCards) || []).map((row) => [row.key, row.bodyHtml]));
+    return attachments.map((att, index) => {
+      const row = AttachmentCard.row(att, index);
+      return { ...row, bodyHtml: drawn.get(row.key) || '' };
+    });
   }
 
-  static appendRegions(t, m) {
-    const rows = (Array.isArray(m.regions) && m.regions.length) ? m.regions
-      : ((m.toolCalls && Array.isArray(m.toolCalls.editRegions)) ? m.toolCalls.editRegions : []);
-    if (!rows.length) return;
-    const box = Dom.el('div', 'cm-user-regions');
-    box.innerHTML = rows.map(UserTurnView.regionChipHtml).join('');
-    t.appendChild(box);
-  }
-
-  static regionChipHtml(r) {
-    const esc = HtmlEscaper.escape;
-    const src = UserTurnView._thumbSrc(r);
-    return '<span class="cm-att cm-att-region' + (src ? ' has-preview' : '') + '" tabindex="0" title="' + esc(RegionStaging.describe(r)) + '">'
-      + (src ? '<img class="cm-att-thumb" src="' + src + '" alt=""><span class="cm-att-preview" aria-hidden="true"><img src="' + src + '" alt=""></span>' : '')
-      + '<span class="cm-att-ic">' + ChatIcons.brush + '</span>'
-      + '<span class="cm-att-name">' + esc(RegionStaging.CHIP_PREFIX + (r.title || 'Image')) + (r.note ? ': ' + esc(r.note) : '') + '</span>'
-      + '<span class="cm-att-sz">' + esc(RegionStaging.share(r.coverage)) + '</span>'
-      + '</span>';
-  }
-
-  static _thumbSrc(r) {
-    if (typeof r.preview === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(r.preview)) return r.preview;
-    if (typeof r.mask === 'string' && /^[A-Za-z0-9+/=]+$/.test(r.mask)) return 'data:image/png;base64,' + r.mask;
-    return '';
-  }
-
-  _appendImages(t, m) {
-    const imgs = this._ctx.artifactChips.userImages(m);
-    if (!imgs.length) return;
-    const box = Dom.el('div', 'cm-user-images');
-    for (const im of imgs) box.appendChild(im);
-    t.appendChild(box);
+  static _regions(m) {
+    if (Array.isArray(m.regions) && m.regions.length) return m.regions;
+    return (m.toolCalls && Array.isArray(m.toolCalls.editRegions)) ? m.toolCalls.editRegions : [];
   }
 }

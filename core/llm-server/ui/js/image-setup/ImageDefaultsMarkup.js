@@ -1,19 +1,65 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import ModelTreeOptions from '../models/ModelTreeOptions.js';
-import FoldMemory from '../setup/FoldMemory.js';
 
 export default class ImageDefaultsMarkup {
+  static switchInput(id, prop, handler) {
+    return `<span class="luma-switch"><input type="checkbox" id="${id}" res="${prop}" res-onchange="res.${handler}"/>`
+      + '<span class="luma-switch-track"></span></span>';
+  }
+
+  static modelCell(cap, id, prop, titleAttr = '') {
+    return `<label class="defaults-trio-cell"${titleAttr}><span class="defaults-trio-cap">${cap}</span>`
+      + `<select id="${id}" res="${prop}" res-options="${prop}Options" res-onchange="res.${prop}Picked" `
+      + `res-attr="{ disabled: ${prop}Options.length < 2 }"></select></label>`;
+  }
+
+  static MARKUP = '<div class="img-toggle-row"><label class="img-toggle">'
+    + ImageDefaultsMarkup.switchInput('imgEnabled', 'enabled', 'toggleEnabled')
+    + '<span class="img-toggle-label" res="enabledLabel"></span></label></div>'
+    + '<div class="defaults-row"><label for="imgRuntimeSel">Runtime</label>'
+    + '<select id="imgRuntimeSel" res="runtimeId" res-options="runtimeOptions" res-onchange="res.pickRuntime" '
+    + 'res-attr="{ disabled: runtimeOptions.length < 2 }"></select></div>'
+    + '<div class="defaults-row defaults-row--top"><label>Models</label><div class="defaults-trio">'
+    + ImageDefaultsMarkup.modelCell('Generation', 'imgModelSel', 'modelId')
+    + ImageDefaultsMarkup.modelCell('Edit', 'imgEditModelSel', 'editModelId', ' title="With none picked, edits use img2img on the generation model"')
+    + ImageDefaultsMarkup.modelCell('Video', 'imgVideoModelSel', 'videoModelId')
+    + '</div></div>'
+    + '<details class="setup-fold" data-fold-key="image.more" res-attr="{ open: moreOpen }">'
+    + '<summary><span class="setup-fold-title">More settings</span>'
+    + '<span class="setup-fold-meta" res="moreChips" res-use="foldChip" res-container></span></summary>'
+    + '<div class="setup-fold-body"><div class="defaults-opt-grid">'
+    + '<div class="defaults-opt" res-display="pinSupported"><label class="defaults-opt-main" for="imgRamPin">'
+    + ImageDefaultsMarkup.switchInput('imgRamPin', 'ramPin', 'toggleRamPin')
+    + '<span class="defaults-opt-text"><span class="defaults-opt-name">RAM pin</span>'
+    + '<span class="defaults-opt-cap">Keep the generation + edit models locked in RAM '
+    + '<span id="imgRamPinHint" class="defaults-caption-hint" res="ramPinHint"></span></span></span></label></div>'
+    + '<div class="defaults-opt"><label class="defaults-opt-main" for="imgAutoUnload">'
+    + ImageDefaultsMarkup.switchInput('imgAutoUnload', 'autoUnload', 'toggleAutoUnload')
+    + '<span class="defaults-opt-text"><span class="defaults-opt-name">Auto-unload</span>'
+    + '<span class="defaults-opt-cap">Stop the image server after 15&nbsp;minutes of no generations (frees VRAM)</span>'
+    + '</span></label></div>'
+    + '</div></div></details>'
+    + '<div class="img-action-row">'
+    + '<button class="luma-btn luma-btn--sm danger" id="imgStopBtn" res="stopLabel" res-display="running" res-onclick="res.stop" '
+    + 'res-attr="{ disabled: stopping }"></button>'
+    + '<button class="luma-btn primary luma-btn--sm" id="imgStartBtn" res="startLabel" res-display="!running" res-onclick="res.start" '
+    + 'res-attr="{ disabled: !canStart || starting }"></button> '
+    + '<span class="fit-note bad" res="errorText" res-display="errorText"></span> '
+    + '<span class="fit-note" res="hintText" res-display="hintText"></span>'
+    + '</div>';
+
+  static TEMPLATES = { foldChip: '<span class="fold-chip" res-prop=""></span>' };
+
   static pill(enabled, state, port) {
     const text = !enabled ? 'off'
       : state === 'ready' ? `ready · :${port}`
         : state === 'starting' ? 'starting…'
           : state === 'error' ? 'error'
             : 'stopped';
-    const className = !enabled || state === 'idle' ? 'luma-badge muted'
-      : state === 'ready' ? 'luma-badge ok'
-        : state === 'error' ? 'luma-badge bad'
-          : 'luma-badge warn';
-    return { text, className };
+    const tone = !enabled || state === 'idle' ? 'muted'
+      : state === 'ready' ? 'ok'
+        : state === 'error' ? 'bad'
+          : 'warn';
+    return { text, tone };
   }
 
   static modelGroups(models) {
@@ -24,127 +70,50 @@ export default class ImageDefaultsMarkup {
     };
   }
 
-  static html(v) {
+  static modelOptions(models, emptyChoice) {
+    const groups = ModelTreeOptions.groups(models, ModelTreeOptions.FULL_NAMES).flatMap((group) => {
+      const options = group.items.map(({ item, name }) => ({ value: item.id, label: name }));
+      return group.heading === null ? options : [{ label: group.heading, options }];
+    });
+    return [{ value: '', label: models.length ? emptyChoice : 'Download one first' }, ...groups];
+  }
+
+  static runtimeOptions(runtimes) {
+    return [{ value: '', label: runtimes.length ? 'Pick a runtime' : 'install a runtime first' }]
+      .concat(runtimes.map((r) => ({ value: r.id, label: r.name })));
+  }
+
+  static state(v) {
     const defaults = v.defaults;
-    const canStart = !!(defaults.runtimeId && defaults.modelId && v.enabled);
-    const isRunning = v.state === 'ready' || v.state === 'starting';
-    return ImageDefaultsMarkup._toggle(v.enabled)
-      + ImageDefaultsMarkup._runtimeRow(v.installedRuntimes, defaults)
-      + ImageDefaultsMarkup._modelsRow(ImageDefaultsMarkup.modelGroups(v.models), defaults)
-      + ImageDefaultsMarkup._moreFold(v)
-      + ImageDefaultsMarkup._actionRow(v, canStart, isRunning);
-  }
-
-  static _toggle(enabled) {
-    return `
-      <div class="img-toggle-row">
-        <label class="img-toggle">
-          <span class="luma-switch">
-            <input type="checkbox" id="imgEnabled"${enabled ? ' checked' : ''}/>
-            <span class="luma-switch-track"></span>
-          </span>
-          <span class="img-toggle-label">${enabled ? 'Image server enabled' : 'Image server disabled'}</span>
-        </label>
-      </div>`;
-  }
-
-  static _runtimeRow(runtimes, defaults) {
-    const esc = HtmlEscaper.escape;
-    const options = runtimes
-      .map((r) => `<option value="${esc(r.id)}"${r.id === defaults.runtimeId ? ' selected' : ''}>${esc(r.name)}</option>`)
-      .join('');
-    return `
-      <div class="defaults-row">
-        <label for="imgRuntimeSel">Runtime</label>
-        <select id="imgRuntimeSel"${runtimes.length ? '' : ' disabled'}>
-          <option value="">${runtimes.length ? 'Pick a runtime' : 'install a runtime first'}</option>
-          ${options}
-        </select>
-      </div>`;
-  }
-
-  static optionsHtml(models, selectedId) {
-    const esc = HtmlEscaper.escape;
-    const option = (m, name) => `<option value="${esc(m.id)}"${m.id === selectedId ? ' selected' : ''}>${esc(name)}</option>`;
-    return ModelTreeOptions.html(models, option, ModelTreeOptions.FULL_NAMES);
-  }
-
-  static _modelsRow(groups, defaults) {
-    const cell = (cap, id, list, selectedId, emptyChoice, extra) => `
-          <label class="defaults-trio-cell"${extra}>
-            <span class="defaults-trio-cap">${cap}</span>
-            <select id="${id}"${list.length ? '' : ' disabled'}>
-              <option value="">${list.length ? emptyChoice : 'Download one first'}</option>
-              ${ImageDefaultsMarkup.optionsHtml(list, selectedId)}
-            </select>
-          </label>`;
-    return `
-      <div class="defaults-row defaults-row--top">
-        <label>Models</label>
-        <div class="defaults-trio">`
-      + cell('Generation', 'imgModelSel', groups.gen, defaults.modelId, 'Pick a model', '')
-      + cell('Edit', 'imgEditModelSel', groups.edit, defaults.editModelId, 'None (img2img)',
-        ' title="With none picked, edits use img2img on the generation model"')
-      + cell('Video', 'imgVideoModelSel', groups.video, defaults.videoModelId, 'None', '')
-      + `
-        </div>
-      </div>`;
-  }
-
-  static _moreFold(v) {
+    const groups = ImageDefaultsMarkup.modelGroups(v.models);
     const pinSupported = !!(v.ramPinStatus && v.ramPinStatus.supported);
-    const chips = [(v.defaults.pinModelRam && pinSupported) ? 'RAM pin' : '', v.autoUnloadMs > 0 ? 'Auto-unload' : '']
-      .filter(Boolean).map((c) => `<span class="fold-chip">${c}</span>`).join('');
-    return `
-      <details class="setup-fold" data-fold-key="image.more" ${FoldMemory.attr('image.more')}>
-        <summary><span class="setup-fold-title">More settings</span><span class="setup-fold-meta">${chips}</span></summary>
-        <div class="setup-fold-body">
-          <div class="defaults-opt-grid">
-            ${pinSupported ? ImageDefaultsMarkup._ramPinOption(v.defaults.pinModelRam) : ''}
-            <div class="defaults-opt">
-              <label class="defaults-opt-main" for="imgAutoUnload">
-                <span class="luma-switch"><input type="checkbox" id="imgAutoUnload"${v.autoUnloadMs > 0 ? ' checked' : ''}/><span class="luma-switch-track"></span></span>
-                <span class="defaults-opt-text">
-                  <span class="defaults-opt-name">Auto-unload</span>
-                  <span class="defaults-opt-cap">Stop the image server after 15&nbsp;minutes of no generations (frees VRAM)</span>
-                </span>
-              </label>
-            </div>
-          </div>
-        </div>
-      </details>`;
+    const canStart = !!(defaults.runtimeId && defaults.modelId && v.enabled);
+    const running = v.state === 'ready' || v.state === 'starting';
+    return {
+      enabled: v.enabled,
+      enabledLabel: v.enabled ? 'Image server enabled' : 'Image server disabled',
+      runtimeId: defaults.runtimeId || '',
+      runtimeOptions: ImageDefaultsMarkup.runtimeOptions(v.installedRuntimes),
+      modelId: defaults.modelId || '',
+      modelIdOptions: ImageDefaultsMarkup.modelOptions(groups.gen, 'Pick a model'),
+      editModelId: defaults.editModelId || '',
+      editModelIdOptions: ImageDefaultsMarkup.modelOptions(groups.edit, 'None (img2img)'),
+      videoModelId: defaults.videoModelId || '',
+      videoModelIdOptions: ImageDefaultsMarkup.modelOptions(groups.video, 'None'),
+      pinSupported,
+      ramPin: !!defaults.pinModelRam,
+      autoUnload: v.autoUnloadMs > 0,
+      moreChips: [(defaults.pinModelRam && pinSupported) ? 'RAM pin' : '', v.autoUnloadMs > 0 ? 'Auto-unload' : ''].filter(Boolean),
+      running,
+      canStart,
+      errorText: v.state === 'error' && v.server && v.server.lastError ? v.server.lastError : '',
+      hintText: !canStart && !running ? ImageDefaultsMarkup._hint(v.enabled, defaults) : '',
+    };
   }
 
-  static _ramPinOption(pinned) {
-    return `<div class="defaults-opt">
-              <label class="defaults-opt-main" for="imgRamPin">
-                <span class="luma-switch"><input type="checkbox" id="imgRamPin"${pinned ? ' checked' : ''}/><span class="luma-switch-track"></span></span>
-                <span class="defaults-opt-text">
-                  <span class="defaults-opt-name">RAM pin</span>
-                  <span class="defaults-opt-cap">Keep the generation + edit models locked in RAM <span id="imgRamPinHint" class="defaults-caption-hint"></span></span>
-                </span>
-              </label>
-            </div>`;
-  }
-
-  static _actionRow(v, canStart, isRunning) {
-    const defaults = v.defaults;
-    const button = isRunning
-      ? '<button class="luma-btn luma-btn--sm danger" id="imgStopBtn">Stop server</button>'
-      : `<button class="luma-btn primary luma-btn--sm" id="imgStartBtn"${canStart ? '' : ' disabled'}>Start server</button>`;
-    const error = v.state === 'error' && v.server && v.server.lastError
-      ? `<span class="fit-note bad">${HtmlEscaper.escape(v.server.lastError)}</span>` : '';
-    const hint = !canStart && !isRunning
-      ? `<span class="fit-note">${!v.enabled ? 'Enable the image server above.'
-        : !defaults.runtimeId ? 'Install + pick a runtime.'
-          : 'Download + pick a model.'}</span>`
-      : '';
-    return `
-      <div class="img-action-row">
-        ${button}
-        ${error}
-        ${hint}
-      </div>
-    `;
+  static _hint(enabled, defaults) {
+    if (!enabled) return 'Enable the image server above.';
+    if (!defaults.runtimeId) return 'Install + pick a runtime.';
+    return 'Download + pick a model.';
   }
 }

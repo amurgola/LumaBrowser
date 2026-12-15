@@ -1,10 +1,10 @@
 const express = require('express');
-const AiChatAgentFactory = require('./AiChatAgentFactory');
+const AiChatBridgeRunner = require('./AiChatBridgeRunner');
 const AiChatRunRequest = require('./AiChatRunRequest');
 
 module.exports = function createRoutes(context) {
   const router = express.Router();
-  const runner = AiChatAgentFactory.create(context);
+  const runner = new AiChatBridgeRunner({ llm: context.llm });
 
   router.post('/run', async (req, res) => {
     const body = req.body || {};

@@ -24,8 +24,8 @@ only.
   (`siteSetupAPI.state(tabId)`): a window that just loaded has heard nothing.
 - `current()`: the active tab's state, or `null` when there is none or its
   offer was dismissed.
-- `render()`: shows `current()` through `chromeOverlayAPI.show` with the markup
-  from [SiteSetupIslandHtml](SiteSetupIslandHtml.md), centred at the top of the
+- `render()`: shows `current()` through `chromeOverlayAPI.show` with the surface
+  from [SiteSetupIslandSurface](SiteSetupIslandSurface.md), centred at the top of the
   page rectangle (`TOP_GAP` is 0: the island's own top margin sets it off from
   the toolbar), or hides the layer. The page's height is passed on as the room
   the plan card may use. The

@@ -17,6 +17,7 @@ relative `.js` imports. Start here, then open the class doc.
 | `js/dom/` | [Dom](js/dom/Dom.md), [Clipboard](js/dom/Clipboard.md) | `format.js` `el`, `shared.js` `$` and `copyText` |
 | `js/dialogs/` | [Dialogs](js/dialogs/Dialogs.md) | `window.LumaModal` calls with native fallback |
 | `js/markdown/` | [MarkdownRenderer](js/markdown/MarkdownRenderer.md), [MarkdownBlocks](js/markdown/MarkdownBlocks.md), [MarkdownInline](js/markdown/MarkdownInline.md), [CodeHighlighter](js/markdown/CodeHighlighter.md), [AttachmentParser](js/markdown/AttachmentParser.md) | `markdown.js` |
+| `js/forms/` | [FieldForm](js/forms/FieldForm.md), [FieldTemplates](js/forms/FieldTemplates.md) | per-screen field builders (`DesktopSettingsTab`, `RunForm`) |
 | `js/resonant/` | [ResonantRuntime](js/resonant/ResonantRuntime.md), [ResonantTemplates](js/resonant/ResonantTemplates.md) | page inline script, `resonant-templates.js` |
 | `js/artifacts/` | [ArtifactDataStore](js/artifacts/ArtifactDataStore.md), [ArtifactDataTransport](js/artifacts/ArtifactDataTransport.md), [IpcDataTransport](js/artifacts/IpcDataTransport.md), [HttpDataTransport](js/artifacts/HttpDataTransport.md), [ArtifactDataCache](js/artifacts/ArtifactDataCache.md) | `artifact-data-client.js` |
 | `js/live/` | [LiveModuleMounter](js/live/LiveModuleMounter.md), [ChartLoader](js/live/ChartLoader.md), [LiveModuleSource](js/live/LiveModuleSource.md), [LumaBridge](js/live/LumaBridge.md) | `live-mount.js` |
@@ -48,13 +49,19 @@ a parity test runs one behaviour table against both copies, so a drift fails.
 1. Classic scripts first, in the page HTML, before the module entry (classic
    scripts without `defer` run before any module script):
    `<script src="/llm-ui/luma-modal.js"></script>`, then
-   `<script src="/llm-ui/resonant.js"></script>` where ResonantJs is used.
+   `<script src="/llm-ui/resonant.js"></script>` where ResonantJs is used. The shell window (`index.html`)
+   loads it too, as `core/llm-server/ui/resonant.js`, so settings tabs and extension renderers can use it.
+   A `luma:` page loads `llm-ui/resonant.js` and the shared modules from its own host
+   ([SharedUiRoute](../../browser/SharedUiRoute.md)); the framework needs no eval, so those pages keep their policy.
+   An extension's Dashboard widget file imports the shared modules by file path (the Dashboard's import map,
+   [DashboardUi](../../dashboard/ui/DashboardUi.md)).
 2. One `<script type="module" src=".../entry.js">`. The entry imports classes
    and does what legacy load-time side effects did:
    - `ResonantTemplates.registerAll(ResonantRuntime.shared())` (was the
      `resonant-templates.js` load plus the inline `new Resonant()`).
-   - `FoldMemory.install(document)` and `SegmentedPicker.install(document)` on
-     every page that renders Setup cards (was the `shared.js` load).
+   - `FoldMemory.install(document)` on every page that renders Setup cards (was
+     the `shared.js` load). Segmented pickers are drawn by their views
+     (`DefaultsTemplates` `setting:segmented`), so they need no page listener.
 
 ## Served URLs and imports across mounts
 

@@ -1,10 +1,5 @@
-import ChatIcons from '../../chat/ChatIcons.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import PlacementText from './PlacementText.js';
 import RemoteRefs from './RemoteRefs.js';
-import DropTargets from './DropTargets.js';
-import PlacementButtons from './PlacementButtons.js';
 
 export default class PlacementLanes {
   constructor(view) {
@@ -13,82 +8,74 @@ export default class PlacementLanes {
 
   build() {
     const model = this._view.model;
-    const lanes = Dom.el('div', 'adv-lanes');
     const grouped = model.groupedDevices();
-    for (const r of model.layout.resources) if (r.kind === 'gpu-group') lanes.appendChild(this.groupLane(r));
-    for (const dev of (model.snapshot.devices || [])) if (!grouped.has(dev.index)) lanes.appendChild(this.gpuLane(dev));
-    for (const rd of (model.snapshot.remoteDevices || [])) if (!grouped.has(rd.ref)) lanes.appendChild(this.remoteLane(rd));
-    for (const rd of this._unpairedRemotes(grouped)) lanes.appendChild(this.remoteLane(rd));
-    lanes.appendChild(this.ramLane());
+    const lanes = [];
+    for (const r of model.layout.resources) if (r.kind === 'gpu-group') lanes.push(this.groupLane(r));
+    for (const dev of (model.snapshot.devices || [])) if (!grouped.has(dev.index)) lanes.push(this.gpuLane(dev));
+    for (const rd of (model.snapshot.remoteDevices || [])) if (!grouped.has(rd.ref)) lanes.push(this.remoteLane(rd));
+    for (const rd of this._unpairedRemotes(grouped)) lanes.push(this.remoteLane(rd));
+    lanes.push(this.ramLane());
     return lanes;
   }
 
   gpuLane(d) {
     const resId = 'g' + d.index;
-    const lane = this._lane('adv-lane gpu', resId);
-    lane.appendChild(Dom.el('div', 'adv-lane-head', '<span class="adv-lane-name">GPU ' + d.index + '</span>'
-      + '<span class="adv-lane-meta">' + HtmlEscaper.escape(PlacementText.shortName(d.name)) + '</span>'));
-    lane.appendChild(Dom.el('div', 'adv-lane-meta adv-lane-free', PlacementText.gb(d.freeBytes) + ' free / ' + PlacementText.gb(d.totalBytes)));
-    lane.appendChild(this.planBar(resId, this._view.model.resource(resId)));
-    lane.appendChild(this._singularityActions(resId));
-    lane.appendChild(Dom.el('div', 'adv-lane-chips'));
-    this._wireDrop(lane, { kind: 'resource', id: resId });
-    this._appendSingularities(lane, resId);
-    return lane;
+    return this._lane(resId, 'gpu', {
+      name: 'GPU ' + d.index,
+      meta: [PlacementText.part(PlacementText.shortName(d.name))],
+      freeText: PlacementText.gb(d.freeBytes) + ' free / ' + PlacementText.gb(d.totalBytes),
+      freeClass: 'adv-lane-free',
+      ...this.planBar(resId, this._view.model.resource(resId)),
+      canAddSingularity: true,
+      singularities: this._singularities(resId),
+    });
   }
 
   remoteLane(rd) {
-    const lane = this._lane('adv-lane gpu remote', rd.ref);
-    lane.appendChild(Dom.el('div', 'adv-lane-head',
-      '<span class="adv-lane-name">' + HtmlEscaper.escape(rd.peerName || 'Peer') + ' GPU ' + rd.index + '</span>'
-      + '<span class="adv-lane-meta">' + HtmlEscaper.escape(PlacementText.shortName(rd.name || '')) + ' ' + PlacementText.remoteTag(rd) + '</span>'));
-    lane.appendChild(Dom.el('div', 'adv-lane-meta adv-lane-free',
-      (rd.totalBytes ? PlacementText.gb(rd.freeBytes) + ' free / ' + PlacementText.gb(rd.totalBytes) : 'not reachable')
-      + ' · LLM only'
-      + (rd.online === false ? ' · skipped at launch' : '')));
-    lane.appendChild(this.planBar(rd.ref, this._view.model.resource(rd.ref)));
-    lane.appendChild(Dom.el('div', 'adv-lane-chips'));
-    this._wireDrop(lane, { kind: 'resource', id: rd.ref });
-    return lane;
+    return this._lane(rd.ref, 'gpu remote', {
+      name: (rd.peerName || 'Peer') + ' GPU ' + rd.index,
+      meta: [PlacementText.part(PlacementText.shortName(rd.name || '') + ' '), PlacementText.remoteTag(rd)],
+      freeText: (rd.totalBytes ? PlacementText.gb(rd.freeBytes) + ' free / ' + PlacementText.gb(rd.totalBytes) : 'not reachable')
+        + ' · LLM only'
+        + (rd.online === false ? ' · skipped at launch' : ''),
+      freeClass: 'adv-lane-free',
+      ...this.planBar(rd.ref, this._view.model.resource(rd.ref)),
+    });
   }
 
   groupLane(r) {
     const hasRemote = RemoteRefs.resourceHasRemote(r);
-    const lane = this._lane('adv-lane gpu group' + (hasRemote ? ' remote' : ''), r.id);
-    lane.appendChild(this._groupHead(r, hasRemote));
-    lane.appendChild(this._groupOrder(r));
-    lane.appendChild(this.planBar(r.id, r));
-    if (!hasRemote) lane.appendChild(this._singularityActions(r.id));
-    lane.appendChild(Dom.el('div', 'adv-lane-chips'));
-    this._wireDrop(lane, { kind: 'resource', id: r.id });
-    this._appendSingularities(lane, r.id);
-    return lane;
+    return this._lane(r.id, 'gpu group' + (hasRemote ? ' remote' : ''), {
+      name: 'GPU group',
+      meta: hasRemote ? [PlacementText.tag('includes remote'), PlacementText.part(' LLM only')] : [],
+      canUngroup: true,
+      order: r.devices.map((idx, i) => ({ key: 'o' + i, parts: PlacementText.keyed(this._orderParts(r.id, idx, i)) })),
+      ...this.planBar(r.id, r),
+      canAddSingularity: !hasRemote,
+      singularities: this._singularities(r.id),
+    });
   }
 
   ramLane() {
-    const lane = this._lane('adv-lane ram', 'ram');
-    lane.appendChild(Dom.el('div', 'adv-lane-head', '<span class="adv-lane-name">System RAM</span><span class="adv-lane-meta">CPU offload</span>'));
     const plan = this._view.fit.lanePlanned('ram');
-    lane.appendChild(Dom.el('div', 'adv-lane-meta', 'Weights/context stream from RAM: slower, no VRAM'
-      + (plan.bytes ? ' · planned ' + PlacementText.gb(plan.bytes) : '')));
-    lane.appendChild(Dom.el('div', 'adv-lane-chips'));
-    this._wireDrop(lane, { kind: 'resource', id: 'ram' });
-    return lane;
+    return this._lane('ram', 'ram', {
+      name: 'System RAM',
+      meta: [PlacementText.part('CPU offload')],
+      freeText: 'Weights/context stream from RAM: slower, no VRAM' + (plan.bytes ? ' · planned ' + PlacementText.gb(plan.bytes) : ''),
+    });
   }
 
   planBar(resId, resource) {
     const cap = this._view.fit.capacity(resource);
     const plan = this._view.fit.lanePlanned(resId);
-    const wrap = Dom.el('div', 'adv-plan');
-    const fill = Dom.el('i');
     const pct = (cap && plan.bytes != null) ? (plan.bytes / cap) * 100 : 0;
-    fill.style.width = Math.min(100, Math.max(0, pct)).toFixed(1) + '%';
-    if (pct > 100) wrap.classList.add('over');
-    wrap.appendChild(fill);
-    const label = (plan.bytes ? PlacementText.gb(plan.bytes) : '0 GB') + (cap ? ' / ' + PlacementText.gb(cap) : '')
-      + (plan.anyMissing ? ' · needs test' : '');
-    wrap.appendChild(Dom.el('div', 'adv-plan-cap', label));
-    return wrap;
+    return {
+      hasPlan: true,
+      planOver: pct > 100,
+      planWidth: Math.min(100, Math.max(0, pct)).toFixed(1) + '%',
+      planText: (plan.bytes ? PlacementText.gb(plan.bytes) : '0 GB') + (cap ? ' / ' + PlacementText.gb(cap) : '')
+        + (plan.anyMissing ? ' · needs test' : ''),
+    };
   }
 
   _unpairedRemotes(grouped) {
@@ -104,82 +91,64 @@ export default class PlacementLanes {
     return out;
   }
 
-  _lane(cls, id) {
-    const lane = Dom.el('div', cls);
-    lane.dataset.lane = id;
-    return lane;
+  _lane(id, kindClass, own) {
+    return {
+      key: id,
+      id,
+      kindClass,
+      name: '',
+      meta: [],
+      canUngroup: false,
+      order: [],
+      freeText: '',
+      freeClass: '',
+      hasPlan: false,
+      planOver: false,
+      planWidth: '0%',
+      planText: '',
+      canAddSingularity: false,
+      chips: [],
+      singularities: [],
+      dropping: false,
+      target: { kind: 'resource', id },
+      ...own,
+      meta: PlacementText.keyed(own.meta || []),
+    };
   }
 
-  _groupHead(r, hasRemote) {
-    const head = Dom.el('div', 'adv-lane-head', '<span class="adv-lane-name">GPU group</span>'
-      + (hasRemote ? '<span class="adv-lane-meta">' + PlacementText.tag('includes remote') + ' LLM only</span>' : ''));
-    const actions = Dom.el('div', 'adv-lane-actions');
-    const un = PlacementButtons.small('Ungroup', 'ghost');
-    un.onclick = () => this._view.ungroup(r.id);
-    actions.appendChild(un);
-    head.appendChild(actions);
-    return head;
+  _orderParts(resId, idx, i) {
+    return [
+      ...this._orderLabel(idx, i + 1),
+      { kind: 'earlier', text: '', resId, from: i, to: i - 1 },
+      { kind: 'later', text: '', resId, from: i, to: i + 1 },
+    ];
   }
 
-  _groupOrder(r) {
-    const order = Dom.el('div', 'adv-order');
-    r.devices.forEach((idx, i) => {
-      const ord = Dom.el('span', 'ord', (i + 1) + '. ' + this._orderLabel(idx) + ' ');
-      const up = PlacementButtons.icon(ChatIcons.chevronLeft, 'Fill earlier');
-      up.onclick = () => this._view.reorder(r.id, i, i - 1);
-      const dn = PlacementButtons.icon(ChatIcons.chevronRight, 'Fill later');
-      dn.onclick = () => this._view.reorder(r.id, i, i + 1);
-      ord.appendChild(up);
-      ord.appendChild(dn);
-      order.appendChild(ord);
-    });
-    return order;
-  }
-
-  _orderLabel(idx) {
-    const esc = HtmlEscaper.escape;
+  _orderLabel(idx, position) {
     if (RemoteRefs.isRemote(idx)) {
       const rd = RemoteRefs.find(this._view.model.snapshot, idx);
       return rd
-        ? esc(rd.peerName || 'Peer') + ' GPU ' + rd.index + ' ' + PlacementText.remoteTag(rd)
-        : 'Remote GPU ' + PlacementText.tag('unpaired', true);
+        ? [PlacementText.part(position + '. ' + (rd.peerName || 'Peer') + ' GPU ' + rd.index + ' '), PlacementText.remoteTag(rd)]
+        : [PlacementText.part(position + '. Remote GPU '), PlacementText.tag('unpaired', true)];
     }
     const dev = this._view.model.device(idx);
-    const missing = !dev ? ' ' + PlacementText.tag('missing', true) : '';
-    return 'GPU ' + idx + ' <span class="adv-lane-meta">' + esc(PlacementText.shortName(dev ? dev.name : '')) + '</span>' + missing;
+    const label = [PlacementText.part(position + '. GPU ' + idx + ' '), PlacementText.part(PlacementText.shortName(dev ? dev.name : ''), 'meta')];
+    return dev ? label : label.concat(PlacementText.tag('missing', true));
   }
 
-  _singularityActions(resId) {
-    const wrap = Dom.el('div', 'adv-lane-actions');
-    const b = PlacementButtons.small('Add singularity', '', ChatIcons.plus);
-    b.title = 'Members share this card: one loaded at a time';
-    b.onclick = () => this._view.addSingularity(resId);
-    wrap.appendChild(b);
-    return wrap;
+  _singularities(resId) {
+    return this._view.model.layout.singularities.filter((s) => s.resource === resId).map((s) => this._singularity(s));
   }
 
-  _appendSingularities(lane, resId) {
-    for (const s of this._view.model.layout.singularities) {
-      if (s.resource === resId) lane.appendChild(this._singularityBox(s));
-    }
-  }
-
-  _singularityBox(s) {
-    const box = Dom.el('div', 'adv-sing');
-    box.dataset.sing = s.id;
+  _singularity(s) {
     const mm = this._view.fit.singularityMax(s);
-    const head = Dom.el('div', 'adv-sing-head', '<span>One at a time · max '
-      + (mm.bytes != null ? PlacementText.gb(mm.bytes) : 'n/a') + (mm.anyMissing ? ' · needs test' : '') + '</span>');
-    const rm = PlacementButtons.small('Remove', 'ghost');
-    rm.onclick = () => this._view.removeSingularity(s.id);
-    head.appendChild(rm);
-    box.appendChild(head);
-    box.appendChild(Dom.el('div', 'adv-sing-chips'));
-    this._wireDrop(box, { kind: 'singularity', id: s.id });
-    return box;
-  }
-
-  _wireDrop(target, descriptor) {
-    DropTargets.wire(target, descriptor, (itemKey, d) => this._view.drop(itemKey, d));
+    return {
+      key: s.id,
+      id: s.id,
+      headText: 'One at a time · max ' + (mm.bytes != null ? PlacementText.gb(mm.bytes) : 'n/a') + (mm.anyMissing ? ' · needs test' : ''),
+      dropping: false,
+      chips: [],
+      target: { kind: 'singularity', id: s.id },
+    };
   }
 }

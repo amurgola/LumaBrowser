@@ -136,19 +136,21 @@ class HubService {
 
   async snapshotThread(threadId, opts) {
     if (!this._reader) return { snapshot: null, reason: 'Snapshots are not available.' };
-    const item = this._feedItem(threadId);
+    const item = this.feedItem(threadId);
     if (!item) return { snapshot: null, reason: 'Activity item not found.' };
     return this._reader.read(item, { force: !!(opts && opts.force) });
   }
 
+  readsMail(threadId) { return !!this._reader && this._reader.readsMail(this.feedItem(threadId)); }
+
   async openThread(threadId) {
     if (!this._opener) return { success: false, error: 'The browser is not available.' };
-    const item = this._feedItem(threadId);
+    const item = this.feedItem(threadId);
     if (!item) return { success: false, error: 'Activity item not found.' };
     return this._opener.open(item);
   }
 
-  _feedItem(threadId) {
+  feedItem(threadId) {
     const found = this._inbox.getThread(threadId);
     if (!found) return null;
     const last = found.notifications[0] || null;

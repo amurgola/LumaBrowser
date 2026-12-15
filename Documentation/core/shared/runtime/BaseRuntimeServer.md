@@ -79,5 +79,5 @@ engine running with the model in VRAM after the app quit.
 
 Before a tree-killed launcher starts, the helpers an earlier session left running from the same runtime folder are
 ended ([OrphanedRuntimeProcesses](server/OrphanedRuntimeProcesses.md), through the `_sweepOrphans` seam) and logged as
-"ended N process(es) left running by an earlier session". Only such a launch waits on the sweep; every other start
+"ended N process(es) left running by an earlier session" (on Windows and Linux). Only such a launch waits on the sweep; every other start
 spawns in the same tick as before.

@@ -1,0 +1,15 @@
+.bd-dl-menu { padding: var(--space-2); }
+.bd-dl-title { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-primary); padding: 2px 6px var(--space-2); }
+.bd-dl-row { display: flex; align-items: center; gap: var(--space-3); padding: 6px; border-radius: var(--radius-md); }
+.bd-dl-row:hover { background: var(--bg-elevated); }
+.bd-dl-main { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: var(--space-1); }
+.bd-dl-name { color: var(--text-primary); font-size: var(--text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-dl-status { color: var(--text-muted); font-size: var(--text-xs); }
+.bd-dl-row.failed .bd-dl-status { color: var(--danger); }
+.bd-dl-bar { display: block; height: 3px; border-radius: 2px; background: var(--border-strong); overflow: hidden; }
+.bd-dl-fill { display: block; height: 100%; background: var(--accent); transition: width var(--dur) var(--ease); }
+.bd-dl-bar.indeterminate .bd-dl-fill { width: 40% !important; animation: bd-dl-slide 1.2s linear infinite; }
+@keyframes bd-dl-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.bd-dl-actions { display: flex; gap: var(--space-1); flex: none; }
+.bd-context-menu button.bd-dl-act { width: auto; height: 24px; padding: 0 var(--space-2); font-size: var(--text-xs); background: var(--bg-surface-2); border-radius: var(--radius-md); color: var(--text-secondary); }
+.bd-context-menu button.bd-dl-act:hover { background: var(--bg-elevated); color: var(--text-primary); }

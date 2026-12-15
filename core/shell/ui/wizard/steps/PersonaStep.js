@@ -1,36 +1,25 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 import WizardPersonas from '../WizardPersonas.js';
 import WizardStepView from './WizardStepView.js';
 
 export default class PersonaStep extends WizardStepView {
+  static ID = 'persona';
+
+  static DESC = 'Pick the one closest to you. It only decides how much we ask; everything can be changed later in Settings.';
+
   render() {
-    this._body.innerHTML = `
-        <div class="setup-wizard__panel">
-          <h2 class="setup-wizard__step-title">What do you want to do?</h2>
-          <p class="setup-wizard__step-desc">
-            Pick the one closest to you. It only decides how much we ask; everything
-            can be changed later in Settings.
-          </p>
-          <div class="setup-wizard__card-grid">${this._cardsHtml()}</div>
-        </div>
-      `;
-    this._body.querySelectorAll('[data-persona]').forEach((el) => {
-      el.addEventListener('click', () => {
-        this._w.applyPersona(el.getAttribute('data-persona'));
-        this._w.render();
-        this._w.goNext();
-      });
+    const picked = this._state.persona;
+    this._show({
+      title: 'What do you want to do?',
+      desc: PersonaStep.DESC,
+      cards: WizardPersonas.PERSONAS.map((persona) => WizardPanes.choice(persona.id, persona.title, persona.desc,
+        () => this._pick(persona.id), { selected: picked === persona.id })),
     });
   }
 
-  _cardsHtml() {
-    const esc = HtmlEscaper.escape;
-    const picked = this._state.persona;
-    return WizardPersonas.PERSONAS.map((p) => `
-            <button class="setup-wizard__card${picked === p.id ? ' setup-wizard__card--selected' : ''}"
-                    type="button" data-persona="${p.id}">
-              <div class="setup-wizard__card-title">${esc(p.title)}</div>
-              <div class="setup-wizard__card-desc">${esc(p.desc)}</div>
-            </button>`).join('');
+  _pick(id) {
+    this._w.applyPersona(id);
+    this._w.render();
+    this._w.goNext();
   }
 }

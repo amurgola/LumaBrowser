@@ -1,15 +1,32 @@
 import ChatIcons from '../ChatIcons.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import CodeHighlighter from '../../markdown/CodeHighlighter.js';
 
 export default class AttachmentCard {
-  static create(att) {
-    const headHtml = ChatIcons.paperclip
-      + '<span class="cm-attach-name">' + HtmlEscaper.escape(att.name) + '</span>'
-      + '<span class="cm-attach-meta">' + HtmlEscaper.escape(AttachmentCard.metaText(att)) + '</span>';
-    if (att.kind !== 'file') return AttachmentCard._static(att, headHtml);
-    return AttachmentCard._expandable(att, headHtml);
+  static HEAD = `${ChatIcons.paperclip}<span class="cm-attach-name" res-prop="name"></span><span class="cm-attach-meta" res-prop="meta"></span>`;
+
+  static TEMPLATES = {
+    attachmentCard: '<div class="cm-attach-card cm-attach-static" res-style="item.failed ? \'cm-attach-failed\' : \'\'">'
+      + `<span class="cm-attach-head">${AttachmentCard.HEAD}</span></div>`,
+    'attachmentCard:file': '<details class="cm-attach-card" res-ontoggle="res.fillAttachment">'
+      + `<summary class="cm-attach-head">${AttachmentCard.HEAD}<span class="cm-attach-chev">${ChatIcons.chevron}</span></summary>`
+      + '<div class="cm-attach-body" res-prop="bodyHtml" res-html></div></details>',
+  };
+
+  static row(att, index) {
+    return {
+      key: index + ':' + att.name, kind: att.kind === 'file' ? 'file' : 'static', failed: att.kind === 'failed',
+      name: att.name, meta: AttachmentCard.metaText(att), content: att.content || '', bodyHtml: '',
+    };
+  }
+
+  static handlers(drawNow) {
+    return {
+      fillAttachment: (row, event) => {
+        if (!event.target.open || row.bodyHtml) return;
+        row.bodyHtml = '<pre><code>' + CodeHighlighter.highlight(row.content) + '</code></pre>';
+        drawNow();
+      },
+    };
   }
 
   static metaText(att) {
@@ -17,25 +34,5 @@ export default class AttachmentCard {
     if (att.kind === 'failed') return 'failed' + (att.meta ? ': ' + att.meta : '');
     if (att.kind === 'binary') return att.meta ? att.meta + ' · not embedded' : 'not embedded';
     return att.meta || '';
-  }
-
-  static _static(att, headHtml) {
-    const chip = Dom.el('div', 'cm-attach-card cm-attach-static' + (att.kind === 'failed' ? ' cm-attach-failed' : ''));
-    chip.innerHTML = '<span class="cm-attach-head">' + headHtml + '</span>';
-    return chip;
-  }
-
-  static _expandable(att, headHtml) {
-    const card = Dom.el('details', 'cm-attach-card');
-    const head = Dom.el('summary', 'cm-attach-head', headHtml + '<span class="cm-attach-chev">' + ChatIcons.chevron + '</span>');
-    const body = Dom.el('div', 'cm-attach-body');
-    card.appendChild(head);
-    card.appendChild(body);
-    card.addEventListener('toggle', () => {
-      if (!card.open || body.dataset.filled) return;
-      body.dataset.filled = '1';
-      body.innerHTML = '<pre><code>' + CodeHighlighter.highlight(att.content) + '</code></pre>';
-    });
-    return card;
   }
 }

@@ -4,7 +4,10 @@
 
 Plain queries over `hub_task_messages`: the conversation on a task, both
 comments pulled from the remote tracker (`direction = 'remote'`) and messages
-written here (`direction = 'local'`) that are pushed back to it.
+written here (`direction = 'local'`) that are pushed back to it, and notes
+written here that stay in the Hub (`direction = 'note'`, the session notes of
+[BoardService.addNote](BoardService.md)): `unsyncedForSource` reads only
+`local` rows, so a note is never retried to a tracker.
 
 ## Methods
 

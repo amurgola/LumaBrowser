@@ -26,6 +26,7 @@ export default class MonacoEditorHost {
     this.monaco = await this._loader.ensureLoaded();
     this.editor = this.monaco.editor.create(this._host, { ...MonacoEditorHost.OPTIONS });
     this._bindCommands(this.monaco, this.editor);
+    if (this._handlers.onCreated) this._handlers.onCreated(this.monaco, this.editor);
     return this.editor;
   }
 

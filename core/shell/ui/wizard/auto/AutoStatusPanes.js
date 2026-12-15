@@ -1,89 +1,48 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
-import Clipboard from '../../../../llm-server/ui/js/dom/Clipboard.js';
+import AutoResultViews from '../../../../llm-server/ui/js/wizard/AutoResultViews.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 import PlanText from '../PlanText.js';
-import ProgressPane from '../ProgressPane.js';
 import WizardApis from '../WizardApis.js';
 
 export default class AutoStatusPanes {
+  static CONTINUE_LINE = 'Click Continue, then Finish setup, and you will land right in the chat.';
+
   constructor(wizard, step) {
     this._w = wizard;
     this._step = step;
   }
 
-  progress(pane) {
-    ProgressPane.render(pane, 'auto', () => {
-      this._w.state.auto.canceled = true;
-      WizardApis.cancelDownload('llmServer');
-      WizardApis.cancelDownload('imageServer');
+  progress() {
+    return WizardPanes.progress({
+      actions: [WizardPanes.action('cancel', 'Cancel', () => this._cancel(), { cls: 'wz-cancel' })],
     });
   }
 
-  done(pane) {
-    const A = this._w.state.auto;
-    pane.innerHTML = `
-        <div class="setup-wizard__rec">
-          <div class="setup-wizard__rec-head">Local AI ready</div>
-          <div class="setup-wizard__rec-name">${HtmlEscaper.escape(A.modelName || 'Your local model')}</div>
-          <p class="setup-wizard__rec-why">
-            Downloaded and running. Click <strong>Continue</strong>, then
-            <strong>Finish setup</strong>, and you will land right in the chat.
-          </p>
-          ${AutoStatusPanes._imageLine(A)}
-        </div>
-      `;
+  _cancel() {
+    this._w.state.auto.canceled = true;
+    WizardApis.cancelDownload('llmServer');
+    WizardApis.cancelDownload('imageServer');
+    WizardPanes.busyAction(this._step.livePane('progress'), 'cancel', 'Canceling…');
   }
 
-  static _imageLine(A) {
-    if (!A.plan || !A.plan.image) {
-      return `<p class="setup-wizard__rec-why">Images: not installed. Add them later from the Image tab, or when you first ask for one in chat.</p>`;
-    }
-    if (A.imageDone) return `<p class="setup-wizard__rec-why">Images: ready.</p>`;
-    return `<div class="setup-wizard__status setup-wizard__status--info" style="margin-top:10px;">
-               Images: failed (${HtmlEscaper.escape(A.imageError || 'unknown error')}). Chat works; retry from the Image tab.
-             </div>`;
+  done() {
+    return AutoResultViews.donePane(this._w.state.auto, { lines: [{ text: AutoStatusPanes.CONTINUE_LINE }] });
   }
 
-  error(pane) {
+  error() {
     const A = this._w.state.auto;
     const sys = A.sysdeps;
-    const hint = sys ? '' : PlanText.failureHint(A.error, A.failedStep);
-    const canDropImages = !!(A.plan && A.plan.image);
-    pane.innerHTML = `
-        <div class="setup-wizard__status setup-wizard__status--err" style="margin-bottom:${hint ? '6px' : '14px'};">${HtmlEscaper.escape(A.error || 'Automatic setup failed.')}</div>
-        ${hint ? `<p class="setup-wizard__step-desc" style="margin-bottom:14px;">${HtmlEscaper.escape(hint)}</p>` : ''}
-        ${AutoStatusPanes._sysdepsHtml(sys)}
-        <div style="display:flex; gap:10px; margin-top:${sys ? '14px' : '0'}; flex-wrap:wrap;">
-          <button class="setup-wizard__btn setup-wizard__btn--primary" id="autoRetry" type="button">${sys ? 'Check again' : 'Fix and retry'}</button>
-          <button class="setup-wizard__btn setup-wizard__btn--secondary" id="autoSmaller" type="button">Choose a smaller setup</button>
-          ${canDropImages ? `<button class="setup-wizard__btn setup-wizard__btn--secondary" id="autoNoImages" type="button">Chat without images</button>` : ''}
-        </div>
-      `;
-    this._wireError(pane, sys);
-  }
-
-  static _sysdepsHtml(sys) {
-    if (!sys) return '';
-    const esc = HtmlEscaper.escape;
-    const unmapped = (sys.missing || []).filter((m) => !m.pkg).map((m) => m.soname);
-    return `
-        ${sys.aptLine ? `<div class="setup-wizard__cmd"><code id="autoAptLine">${esc(sys.aptLine)}</code>
-          <button class="setup-wizard__btn setup-wizard__btn--secondary" id="autoAptCopy" type="button">Copy</button></div>` : ''}
-        ${unmapped.length ? `<div class="setup-wizard__help">Also needed but not in a known package: ${esc(unmapped.join(', '))}</div>` : ''}`;
-  }
-
-  _wireError(pane, sys) {
-    const copyBtn = pane.querySelector('#autoAptCopy');
-    if (copyBtn) copyBtn.addEventListener('click', () => AutoStatusPanes._copy(copyBtn, sys.aptLine || ''));
-    pane.querySelector('#autoRetry').addEventListener('click', () => this._retry());
-    pane.querySelector('#autoSmaller').addEventListener('click', () => this._smaller());
-    const noImg = pane.querySelector('#autoNoImages');
-    if (noImg) noImg.addEventListener('click', () => this._withoutImages());
-  }
-
-  static async _copy(btn, text) {
-    if (!(await Clipboard.copyText(text))) return;
-    btn.textContent = 'Copied';
-    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    const actions = [
+      WizardPanes.action('retry', sys ? 'Check again' : 'Fix and retry', () => this._retry(), { tone: 'primary' }),
+      WizardPanes.action('smaller', 'Choose a smaller setup', () => this._smaller()),
+    ];
+    if (A.plan && A.plan.image) actions.push(WizardPanes.action('noImages', 'Chat without images', () => this._withoutImages()));
+    return WizardPanes.error('autoError', {
+      message: A.error || 'Automatic setup failed.',
+      hint: sys ? '' : PlanText.failureHint(A.error, A.failedStep),
+      sysdeps: sys,
+      onCopy: (pane) => AutoResultViews.copy(pane),
+      actions,
+    });
   }
 
   _retry() {

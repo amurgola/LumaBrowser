@@ -17,6 +17,7 @@ class ReadyPhase {
     const sessions = new SessionSetup(this._ctx, { log: this._log });
     sessions.applyPolicies();
     await this._openSecretStores();
+    this._startWebPush();
     await this._initChromeExtensions();
     const setupComplete = Boolean(this._s.db.get('core.setupComplete', null));
     this._ctx.boot.log(`setup gate: core.setupComplete=${setupComplete}`);
@@ -47,6 +48,11 @@ class ReadyPhase {
       try { await store.open(); } catch (err) { this._log.error(`[secrets] the ${name} could not be opened:`, err && err.message); }
     }
     this._ctx.boot.log('secret stores opened');
+  }
+
+  _startWebPush() {
+    if (!this._s.webPushService) return;
+    this._s.webPushService.start().catch((err) => this._log.error('[web-push] could not start:', err && err.message));
   }
 
   async _initChromeExtensions() {

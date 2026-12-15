@@ -1,5 +1,6 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import McpServerCard from './McpServerCard.js';
 import McpServerForm from './McpServerForm.js';
 
@@ -12,47 +13,62 @@ export default class McpServersTab {
     + 'servers. Their tools are discovered live and added to LumaBrowser’s own MCP surface and the chat agent’s '
     + 'tool catalog. Enable each tool for chat under the Tools menu; toggle it for external clients in Settings → MCP.</p></div>';
 
-  static EMPTY_HTML = '<div class="luma-empty">No servers yet. Click “Add a server” to connect one '
+  static EMPTY_HTML = '<div class="luma-empty" res-display="!formOpen">No servers yet. Click “Add a server” to connect one '
     + '(e.g. a stdio command like <code>npx -y @modelcontextprotocol/server-filesystem /path</code>, '
     + 'or an HTTP endpoint URL).</div>';
+
+  static MARKUP = '<div class="luma-error" res="loadError" res-display="loadError"></div>'
+    + '<div res-display="!loadError">'
+    + '<div class="luma-head">' + McpServersTab.HEAD_HTML + UiParts.button({ label: 'Add a server', on: 'add', tone: 'primary' }) + '</div>'
+    + McpServerForm.TEMPLATE
+    + '<div class="luma-list" res="servers" res-use="mcpServer" res-empty="noServers" res-container></div>'
+    + '</div>';
 
   constructor(el, api) {
     this._el = el;
     this._api = api;
-    this._servers = [];
-    this._editing = null;
-    this._formOpen = false;
-    this._formTransport = 'stdio';
+    this._view = new ResonantView({
+      markup: McpServersTab.MARKUP,
+      templates: { ...McpServerCard.TEMPLATES, noServers: McpServersTab.EMPTY_HTML },
+      state: { loadError: '', formOpen: false, form: McpServerForm.draft(null), servers: [] },
+      handlers: {
+        add: () => this.openForm(null),
+        toggle: (row) => this.toggleServer(row.id, !row.enabled),
+        reconnect: (row) => this.reconnect(row.id),
+        edit: (row) => this.openForm(row.server),
+        remove: (row) => this.deleteServer(row.id, row.name),
+        cancel: () => this.closeForm(),
+        save: (_none, event) => { event.preventDefault(); this.saveForm(this._view.state.form); },
+      },
+    });
   }
 
   mount() {
     McpServersTab._injectCss();
     this._el.classList.add('luma-setup');
+    this._view.mount(this._el);
     return this.refresh();
+  }
+
+  settled() {
+    return this._view.settled();
   }
 
   async refresh() {
     try {
-      const r = await this._inv('list');
-      this._servers = (r && r.servers) || [];
+      const result = await this._inv('list');
+      this._view.set({ loadError: '', servers: ((result && result.servers) || []).map((server) => McpServerCard.row(server)) });
     } catch (e) {
-      this._el.innerHTML = '<div class="luma-error">Failed to load servers: ' + HtmlEscaper.escape(e.message) + '</div>';
-      return;
+      this._view.set({ loadError: 'Failed to load servers: ' + e.message });
     }
-    this._render();
   }
 
   openForm(server) {
-    this._editing = server || null;
-    this._formTransport = (server && server.transport) || 'stdio';
-    this._formOpen = true;
-    this._render();
+    this._view.set({ formOpen: true, form: McpServerForm.draft(server) });
   }
 
   closeForm() {
-    this._editing = null;
-    this._formOpen = false;
-    this._render();
+    this._view.set({ formOpen: false });
   }
 
   async toggleServer(id, enabled) {
@@ -68,28 +84,25 @@ export default class McpServersTab {
     await this._act(() => this._inv('delete', { id }), 'Delete failed: ');
   }
 
-  async saveForm(form) {
-    const errBox = form.querySelector('.luma-form-err');
-    errBox.textContent = '';
-    const { patch, error } = McpServerForm.collect(form);
-    if (error) { errBox.textContent = error; return; }
-    const saveBtn = form.querySelector('[data-save]');
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Connecting…';
+  async saveForm(draft) {
+    const { patch, error } = McpServerForm.collect(draft);
+    draft.error = error || '';
+    if (error) return;
+    McpServersTab._saving(draft, true);
     try {
-      if (this._isEdit()) await this._inv('update', { id: this._editing.id, patch });
+      if (draft.id) await this._inv('update', { id: draft.id, patch });
       else await this._inv('create', patch);
       this.closeForm();
       await this.refresh();
     } catch (e) {
-      errBox.textContent = e.message;
-      saveBtn.disabled = false;
-      saveBtn.textContent = McpServerForm.saveLabel(this._editing);
+      draft.error = e.message;
+      McpServersTab._saving(draft, false);
     }
   }
 
-  _isEdit() {
-    return !!(this._editing && this._editing.id);
+  static _saving(draft, saving) {
+    draft.saving = saving;
+    draft.saveLabel = saving ? 'Connecting…' : McpServerForm.saveLabel(draft);
   }
 
   async _act(fn, failurePrefix) {
@@ -105,51 +118,6 @@ export default class McpServersTab {
     const r = await this._api.invoke(action, payload);
     if (!r || !r.success) throw new Error((r && r.error) || (action + ' failed'));
     return r.result;
-  }
-
-  _render() {
-    this._el.innerHTML = '';
-    this._el.appendChild(this._head());
-    if (this._formOpen) this._el.appendChild(this._form());
-    this._el.appendChild(this._list());
-  }
-
-  _head() {
-    const head = document.createElement('div');
-    head.className = 'luma-head';
-    head.innerHTML = McpServersTab.HEAD_HTML;
-    const addBtn = document.createElement('button');
-    addBtn.className = 'luma-btn primary';
-    addBtn.textContent = 'Add a server';
-    addBtn.addEventListener('click', () => this.openForm(null));
-    head.appendChild(addBtn);
-    return head;
-  }
-
-  _form() {
-    return McpServerForm.render(this._editing, this._formTransport, {
-      transportChanged: ({ name, enabled, transport }) => {
-        this._formTransport = transport;
-        this._editing = { ...(this._editing || {}), name, enabled, transport };
-        this._render();
-      },
-      cancel: () => this.closeForm(),
-      submit: (form) => this.saveForm(form),
-    });
-  }
-
-  _list() {
-    const list = document.createElement('div');
-    list.className = 'luma-list';
-    if (!this._servers.length && !this._formOpen) list.innerHTML = McpServersTab.EMPTY_HTML;
-    const on = {
-      toggle: (id, enabled) => this.toggleServer(id, enabled),
-      reconnect: (id) => this.reconnect(id),
-      edit: (server) => this.openForm(server),
-      remove: (id, name) => this.deleteServer(id, name),
-    };
-    for (const s of this._servers) list.appendChild(McpServerCard.render(s, on));
-    return list;
   }
 
   static _injectCss() {

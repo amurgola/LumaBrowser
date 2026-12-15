@@ -6,8 +6,8 @@ The caption on the image "RAM pin" row: pin progress, the pinned size, or the fa
 
 ## Methods
 
-- `refresh()`; `RamPinHint.describe(status)` returns `{ text, poll }`.
+- `new RamPinHint(store, getApi, onText)`; `refresh(shown)` hands the caption to `onText` (the Defaults card writes it into its view) and keeps polling while it should; `RamPinHint.describe(status)` returns `{ text, poll }`.
 
 ## Globals
 
-None (looks up `#imgRamPinHint`).
+None.

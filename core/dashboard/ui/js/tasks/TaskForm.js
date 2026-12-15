@@ -1,3 +1,5 @@
+import ResonantView from '../../../../llm-server/ui/js/resonant/ResonantView.js';
+
 export default class TaskForm {
   static INTERVALS = [
     { label: 'Every 15 minutes', minutes: 15 },
@@ -7,64 +9,75 @@ export default class TaskForm {
     { label: 'Every 24 hours', minutes: 1440 },
   ];
 
+  static CUSTOM = 'custom';
   static DEFAULT_MINUTES = 30;
   static MIN_CUSTOM_MINUTES = 5;
   static DEFAULT_CUSTOM_MINUTES = 45;
+  static DEFAULT_TITLE = 'Scheduled update';
 
-  constructor(api, doc, rootId, onCreated) {
+  static MARKUP = '<h3>New scheduled update</h3>'
+    + '<input class="f-title" type="text" placeholder="Name (e.g. BTC price refresh)" res="form.title">'
+    + '<textarea class="f-prompt" rows="3" placeholder="What should each run do? Name the data keys the widget reads and where to get the values." res="form.prompt"></textarea>'
+    + '<div class="db-task-form-row">'
+    + '<select class="f-interval" res="form.interval" res-options="intervals"></select>'
+    + '<input class="f-custom-min" type="number" min="5" step="5" title="Interval in minutes (min 5)" res="form.customMinutes" '
+    + 'res-attr="{ hidden: form.interval !== \'custom\' }">'
+    + '<button class="db-primary f-create" type="button" res-onclick="res.create">Schedule</button>'
+    + '</div>'
+    + '<p class="db-muted">Runs wait for active chats to finish before using the model.</p>';
+
+  constructor(api, rootId, onCreated) {
     this._api = api;
-    this._doc = doc;
     this._rootId = rootId;
     this._onCreated = onCreated;
+    this._host = null;
+    this._view = new ResonantView({
+      markup: TaskForm.MARKUP,
+      state: { form: TaskForm._blank(), intervals: TaskForm._options() },
+      handlers: { create: () => this._create() },
+    });
   }
 
-  build() {
-    const form = this._doc.createElement('div');
-    form.className = 'db-task-form';
-    form.innerHTML = TaskForm._html();
-    this._form = form;
-    this._wire();
-    return form;
+  mount(host) {
+    this._host = host;
+    this._view.mount(host);
+    this._view.flush();
+    return this;
   }
 
   static minutesFrom(selectValue, customValue) {
-    if (selectValue !== 'custom') return parseInt(selectValue, 10);
+    if (selectValue !== TaskForm.CUSTOM) return parseInt(selectValue, 10);
     return Math.max(TaskForm.MIN_CUSTOM_MINUTES, parseInt(customValue, 10) || TaskForm.DEFAULT_CUSTOM_MINUTES);
   }
 
-  _wire() {
-    const intervalSel = this._form.querySelector('.f-interval');
-    const customMin = this._form.querySelector('.f-custom-min');
-    intervalSel.addEventListener('change', () => { customMin.hidden = intervalSel.value !== 'custom'; });
-    this._form.querySelector('.f-create').addEventListener('click', () => this._create());
-  }
-
   async _create() {
-    const promptEl = this._form.querySelector('.f-prompt');
-    const prompt = promptEl.value.trim();
-    if (!prompt) { promptEl.focus(); return; }
-    const minutes = TaskForm.minutesFrom(this._form.querySelector('.f-interval').value, this._form.querySelector('.f-custom-min').value);
+    const form = this._view.state.form;
+    const prompt = String(form.prompt || '').trim();
+    if (!prompt) return this._focusPrompt();
     const r = await this._api.tasks.create({
       rootId: this._rootId,
-      title: this._form.querySelector('.f-title').value.trim() || 'Scheduled update',
+      title: String(form.title || '').trim() || TaskForm.DEFAULT_TITLE,
       prompt,
-      intervalMs: minutes * 60000,
+      intervalMs: TaskForm.minutesFrom(String(form.interval), form.customMinutes) * 60000,
     });
-    if (r && r.success) this._onCreated();
+    if (!r || !r.success || !this._view.isMounted) return undefined;
+    this._view.set({ form: TaskForm._blank() });
+    this._onCreated();
+    return undefined;
   }
 
-  static _html() {
-    const options = TaskForm.INTERVALS
-      .map((i) => '<option value="' + i.minutes + '"' + (i.minutes === TaskForm.DEFAULT_MINUTES ? ' selected' : '') + '>' + i.label + '</option>')
-      .join('');
-    return '<h3>New scheduled update</h3>'
-      + '<input class="f-title" type="text" placeholder="Name (e.g. BTC price refresh)">'
-      + '<textarea class="f-prompt" rows="3" placeholder="What should each run do? Name the data keys the widget reads and where to get the values."></textarea>'
-      + '<div class="db-task-form-row">'
-      + '<select class="f-interval">' + options + '<option value="custom">Custom…</option></select>'
-      + '<input class="f-custom-min" type="number" min="5" step="5" value="45" title="Interval in minutes (min 5)" hidden>'
-      + '<button class="db-primary f-create" type="button">Schedule</button>'
-      + '</div>'
-      + '<p class="db-muted">Runs wait for active chats to finish before using the model.</p>';
+  async _focusPrompt() {
+    await this._view.settled();
+    const prompt = this._host && this._host.querySelector('.f-prompt');
+    if (prompt) prompt.focus();
+  }
+
+  static _blank() {
+    return { title: '', prompt: '', interval: String(TaskForm.DEFAULT_MINUTES), customMinutes: String(TaskForm.DEFAULT_CUSTOM_MINUTES) };
+  }
+
+  static _options() {
+    return TaskForm.INTERVALS.map((interval) => ({ value: String(interval.minutes), label: interval.label }))
+      .concat([{ value: TaskForm.CUSTOM, label: 'Custom…' }]);
   }
 }

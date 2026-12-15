@@ -2,14 +2,14 @@
 
 `extensions/network-watcher/ui/WatcherListView.js`
 
-The Network Watcher list of watcher cards.
+The Network Watcher list of watcher cards, drawn as the settings view's
+`watchers` rows with [NetworkWatcherTemplates](NetworkWatcherTemplates.md)'
+`nwWatcher` card (`nwEmpty` when there are none).
 
 ## Methods
 
-- `new WatcherListView(listEl, { onToggle(id, enabled), onDelete(id) })`.
-- `render(watchers)`: one `.watcher-item` card per watcher: status dot
-  (`Active` / `Paused`), pattern, a `Paused` badge, optional note, method
-  (`Any method` for `*`), `to <target>`, and `N capture(s), last <relative
-  time>` or `No captures yet`; a `.nw-toggle` switch and a `.nw-delete`
-  button wired to the handlers. Every value is escaped. No watchers: the
-  "No watchers yet" empty state.
+- `WatcherListView.rows(watchers)`: one row per watcher, keyed by id: `enabled`,
+  pattern, note, method text (`Any method` for `*`), `to <target>`, and
+  `N capture(s), last <relative time>` or `No captures yet`.
+- `WatcherListView.handlers({ onToggle(id, enabled), onDelete(id) })`: the
+  view's `toggleWatcher` (the switch's checked state) and `deleteWatcher`.

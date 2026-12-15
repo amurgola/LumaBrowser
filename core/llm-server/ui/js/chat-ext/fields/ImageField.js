@@ -1,4 +1,3 @@
-import Dom from '../../dom/Dom.js';
 import SchemaField from './SchemaField.js';
 import ImageGenerator from '../ImageGenerator.js';
 import FileBase64 from '../FileBase64.js';
@@ -9,59 +8,37 @@ export default class ImageField extends SchemaField {
     return ['image'];
   }
 
-  render(wrap, spec) {
-    const { field, model } = spec;
-    const row = Dom.el('div', 'cm-ximg');
-    const preview = Dom.el('img', 'cm-ximg-prev');
+  field({ field, model }) {
     const current = model[field.key];
-    if (current && current.b64) preview.src = 'data:' + (current.mime || 'image/png') + ';base64,' + current.b64;
-    const actions = Dom.el('div', 'cm-ximg-actions');
-    ImageField._appendUpload(actions, preview, field, model);
-    if (field.generate !== false) actions.appendChild(ImageField._generateButton(wrap, preview, spec));
-    row.appendChild(preview);
-    row.appendChild(actions);
-    wrap.appendChild(row);
+    return { src: current && current.b64 ? ImageGenerator.dataUri(current) : '', canGenerate: field.generate !== false };
   }
 
-  static _appendUpload(actions, preview, field, model) {
-    const upload = Dom.el('button', 'luma-btn', 'Upload');
-    upload.type = 'button';
-    const fileInput = Dom.el('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'image/*';
-    fileInput.style.display = 'none';
-    upload.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      const read = await FileBase64.read(file);
-      if (read) { model[field.key] = read; preview.src = 'data:' + read.mime + ';base64,' + read.b64; }
-    });
-    actions.appendChild(upload);
-    actions.appendChild(fileInput);
+  async fieldUpload(row, { field, model }, event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const read = await FileBase64.read(file);
+    if (!read) return;
+    model[field.key] = read;
+    row.src = ImageGenerator.dataUri(read);
   }
 
-  static _generateButton(wrap, preview, spec) {
-    const button = Dom.el('button', 'luma-btn', 'Generate');
-    button.type = 'button';
-    button.addEventListener('click', () => ImageField._generate(button, wrap, preview, spec));
-    return button;
-  }
-
-  static async _generate(button, wrap, preview, { field, model, api, siblingModel, rootModel }) {
+  async fieldGenerate(row, { field, model, api, siblingModel, rootModel }) {
     const subject = await ImageField._subject(field, siblingModel);
     if (subject == null) return;
-    button.disabled = true;
-    button.textContent = 'Generating…';
-    const res = await ImageGenerator.generate(api, ImageField._request(field, rootModel, subject));
-    button.disabled = false;
-    if (res && res.b64) {
-      model[field.key] = { b64: res.b64, mime: res.mime };
-      preview.src = ImageGenerator.dataUri(res);
-      button.textContent = 'Regenerate';
-    } else {
-      ImageField._showError(button, wrap, res);
+    row.busy = true;
+    row.generateLabel = 'Generating…';
+    const result = await ImageGenerator.generate(api, ImageField._request(field, rootModel, subject));
+    row.busy = false;
+    if (result && result.b64) {
+      model[field.key] = { b64: result.b64, mime: result.mime };
+      row.src = ImageGenerator.dataUri(result);
+      row.generateLabel = 'Regenerate';
+      return;
     }
+    const reason = (result && result.error) || '';
+    row.generateLabel = 'Generate';
+    row.generateTitle = reason || 'Generation failed';
+    row.error = reason || 'Generation failed.';
   }
 
   static async _subject(field, siblingModel) {
@@ -80,16 +57,5 @@ export default class ImageField extends SchemaField {
       height: field.height || 512,
       steps: field.steps || 24,
     };
-  }
-
-  static _showError(button, wrap, res) {
-    button.textContent = 'Generate';
-    button.title = (res && res.error) || 'Generation failed';
-    let line = wrap.querySelector('.cm-ximg-err');
-    if (!line) {
-      line = Dom.el('div', 'luma-form-err cm-ximg-err');
-      wrap.appendChild(line);
-    }
-    line.textContent = (res && res.error) || 'Generation failed.';
   }
 }

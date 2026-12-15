@@ -15,9 +15,13 @@ stateless inference backend. Native ES modules, one class per file.
 | Page | Served at | Entry | Styles |
 |---|---|---|---|
 | `index.html` | `/` (and the SPA fallback) | `js/web/entry.js` after the classic `/llm-ui/luma-modal.js` and `/llm-ui/resonant.js` | `/llm-ui/css/{base,chat,live-module,luma-components}.css`, `web-overrides.css`, `pair.css` |
-| `share-view.html` | `/share/<token>` ([ShareRouter](../ShareRouter.md)) | `/js/share/entry.js` | `/llm-ui/css/base.css`, `/llm-ui/css/chat.css`, `/share-view.css` (was its inline `<style>`) |
+| `share-view.html` | `/share/<token>` ([ShareRouter](../ShareRouter.md)) | `/js/share/entry.js` after the classic `/llm-ui/resonant.js` | `/llm-ui/css/base.css`, `/llm-ui/css/chat.css`, `/share-view.css` (was its inline `<style>`) |
 
 `share-view.html` uses absolute URLs because it is served under `/share/<token>`.
+Both pages draw with ResonantJs: the sign-in card is a view over `#pairGate` in
+`index.html` ([PairingGate](js/web/PairingGate.md)), and the shared conversation is
+a view over `.sv-wrap` ([ShareView](js/share/ShareView.md)). The web backend sends
+no Content-Security-Policy; the bindings use only the eval-free expression forms.
 The LLM tab's PDF/PNG export inlines the same page
 ([ConversationExportHtml](../../../llm-server/chat/ConversationExportHtml.md)).
 

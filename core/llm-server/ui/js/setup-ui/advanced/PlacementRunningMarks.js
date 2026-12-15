@@ -1,21 +1,18 @@
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import PlacementChips from './PlacementChips.js';
 import PlacementItems from './PlacementItems.js';
 
 export default class PlacementRunningMarks {
   static LOADING_STATES = ['starting', 'loading'];
-  static TITLE = 'Where this model is loaded right now. Drag its chip onto a card to keep it there.';
 
   constructor(view) {
     this._view = view;
   }
 
-  distribute(root) {
+  distribute(lanes) {
     for (const item of PlacementItems.ITEMS) {
       for (const laneId of this._lanesToMark(item.key)) {
-        const lane = PlacementChips.container(root, { kind: 'resource', id: laneId });
-        if (lane) lane.appendChild(this.mark(item));
+        const chips = PlacementChips.container(lanes, { kind: 'resource', id: laneId });
+        if (chips) chips.push(this.mark(item));
       }
     }
   }
@@ -23,12 +20,14 @@ export default class PlacementRunningMarks {
   mark(item) {
     const slot = this._slot(item.key);
     const loading = PlacementRunningMarks.LOADING_STATES.includes(slot.state);
-    const mark = Dom.el('span', 'adv-running ' + item.cls,
-      '<span>' + HtmlEscaper.escape(item.label) + '</span>'
-      + '<span class="sz">' + (loading ? 'loading here' : 'running here') + (slot.offloadToCpu ? ', partly in RAM' : '') + '</span>');
-    mark.dataset.running = item.key;
-    mark.title = PlacementRunningMarks.TITLE;
-    return mark;
+    return {
+      key: 'running-' + item.key,
+      kind: 'running',
+      slot: item.key,
+      cls: item.cls,
+      label: item.label,
+      where: (loading ? 'loading here' : 'running here') + (slot.offloadToCpu ? ', partly in RAM' : ''),
+    };
   }
 
   _lanesToMark(itemKey) {

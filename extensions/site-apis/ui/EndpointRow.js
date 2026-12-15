@@ -1,131 +1,81 @@
-import Dom from '../../../core/llm-server/ui/js/dom/Dom.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import Clipboard from '../../../core/llm-server/ui/js/dom/Clipboard.js';
 import StatusText from './StatusText.js';
-import RunForm from './RunForm.js';
 import RunList from './RunList.js';
 
 export default class EndpointRow {
   static COPY_RESET_MS = 1500;
 
-  constructor({ site, endpoint, invoke, reload, openDetails, runList }) {
-    this._site = site;
-    this._endpoint = endpoint;
+  static LLM_TITLE = 'A step rewrites the result with a model, so the output may vary between calls.';
+
+  static ROW = '<div class="sapi-endpoint" res-attr="{ \'data-endpoint-id\': id }">'
+    + '<div class="sapi-endpoint-head">'
+    + '<span class="sapi-endpoint-name" res-prop="name"></span>'
+    + UiParts.badge('pillLabel', 'pillTone')
+    + `<span class="luma-badge warn" title="${EndpointRow.LLM_TITLE}" res-display="usesLlm">uses LLM</span>`
+    + '<button type="button" class="sapi-tool" title="Copy the tool name" res-display="toolName" res-prop="toolLabel" res-onclick="res.copyTool"></button>'
+    + '</div>'
+    + '<div class="sapi-meta" res-display="description" res-prop="description"></div>'
+    + '<div class="sapi-meta" res-prop="metaText"></div>'
+    + '<div class="sapi-actions">'
+    + UiParts.button({ label: 'Run', on: 'toggleRun', small: true, cls: 'sapi-run-btn' })
+    + UiParts.button({ label: 'Runs', on: 'toggleRuns', small: true, cls: 'sapi-runs-btn' })
+    + UiParts.button({ label: 'Delete', on: 'deleteEndpoint', small: true, tone: 'danger', cls: 'sapi-delete-endpoint-btn' })
+    + '</div>'
+    + '<div class="sapi-detail" res-display="detail">'
+    + '<div class="sapi-run-slot" res-display="detail === \'run\'"></div>'
+    + '<div res-display="detail === \'runs\'">'
+    + '<div class="luma-error" res-display="runsState === \'error\'">Could not load runs.</div>'
+    + '<div class="luma-empty luma-empty--plain" res-display="runsState === \'shown\' && !runs.length">No runs yet. Click Run to try it now.</div>'
+    + '<div class="sapi-runs" res-display="runs.length" res-prop="runs" res-use="sapiRun"></div>'
+    + '</div>'
+    + '</div>'
+    + '</div>';
+
+  static TEMPLATES = { sapiEndpoint: EndpointRow.ROW, ...RunList.TEMPLATES };
+
+  constructor({ invoke, reload }) {
     this._invoke = invoke;
     this._reload = reload;
-    this._openDetails = openDetails;
-    this._runList = runList || new RunList(invoke);
-    this._detail = null;
-    this._open = null;
   }
 
-  get endpoint() { return this._endpoint; }
-
-  render() {
-    const e = this._endpoint;
-    const row = Dom.el('div', 'sapi-endpoint');
-    row.dataset.endpointId = e.id;
-    row.appendChild(this._head());
-    if (e.description) row.appendChild(Dom.el('div', 'sapi-meta', null)).textContent = e.description;
-    const meta = Dom.el('div', 'sapi-meta');
-    meta.textContent = `Params: ${StatusText.params(e.params)}. Last run: ${StatusText.lastRun(e.lastRun)}.`;
-    row.appendChild(meta);
-    row.appendChild(this._actions());
-    this._detail = Dom.el('div', 'sapi-detail ext-hidden');
-    row.appendChild(this._detail);
-    this._restoreDetail();
-    return row;
+  static row(site, endpoint, detail) {
+    const pill = StatusText.endpointPill(endpoint.status);
+    return {
+      key: endpoint.id,
+      id: endpoint.id,
+      siteId: site.id,
+      name: endpoint.name || '',
+      pillLabel: pill.label,
+      pillTone: pill.cls,
+      usesLlm: !!endpoint.usesLlm,
+      toolName: endpoint.toolName || '',
+      toolLabel: endpoint.toolName || '',
+      description: endpoint.description || '',
+      metaText: `Params: ${StatusText.params(endpoint.params)}. Last run: ${StatusText.lastRun(endpoint.lastRun)}.`,
+      detail: detail || null,
+      runsState: '',
+      runs: [],
+    };
   }
 
-  toggle(which) {
-    if (this._open === which) { this._close(); return; }
-    this._openDetails.open(this._endpoint, which);
-    this._show(which, null);
+  async copyTool(row) {
+    const ok = await EndpointRow._copy(row.toolName);
+    row.toolLabel = ok ? 'Copied' : 'Copy failed';
+    setTimeout(() => { row.toolLabel = row.toolName; }, EndpointRow.COPY_RESET_MS);
   }
 
-  _restoreDetail() {
-    const saved = this._openDetails.restore(this._endpoint);
-    if (saved) this._show(saved.which, saved);
-  }
-
-  _show(which, saved) {
-    this._open = which;
-    this._detail.textContent = '';
-    this._detail.classList.remove('ext-hidden');
-    if (which === 'run') {
-      const form = new RunForm({ site: this._site, endpoint: this._endpoint, invoke: this._invoke, onRan: (result, values) => this._ran(result, values) });
-      this._detail.appendChild(form.render());
-      if (saved) form.restore(saved);
-      return;
-    }
-    this._runList.load(this._endpoint.id, this._detail);
-  }
-
-  _ran(result, values) {
-    this._openDetails.ran(this._endpoint.id, values, result);
-    this._reload();
-  }
-
-  _close() {
-    this._openDetails.close(this._endpoint.id);
-    this._open = null;
-    this._detail.textContent = '';
-    this._detail.classList.add('ext-hidden');
-  }
-
-  _head() {
-    const e = this._endpoint;
-    const head = Dom.el('div', 'sapi-endpoint-head');
-    head.appendChild(Dom.el('span', 'sapi-endpoint-name', null)).textContent = e.name;
-    const pill = StatusText.endpointPill(e.status);
-    head.appendChild(Dom.el('span', `luma-badge ${pill.cls}`, pill.label));
-    if (e.usesLlm) {
-      const llm = Dom.el('span', 'luma-badge warn', 'uses LLM');
-      llm.title = 'A step rewrites the result with a model, so the output may vary between calls.';
-      head.appendChild(llm);
-    }
-    if (e.toolName) head.appendChild(this._toolName(e.toolName));
-    return head;
-  }
-
-  _toolName(name) {
-    const btn = Dom.el('button', 'sapi-tool');
-    btn.type = 'button';
-    btn.textContent = name;
-    btn.title = 'Copy the tool name';
-    btn.addEventListener('click', async () => {
-      const ok = await EndpointRow._copy(name);
-      btn.textContent = ok ? 'Copied' : 'Copy failed';
-      setTimeout(() => { btn.textContent = name; }, EndpointRow.COPY_RESET_MS);
-    });
-    return btn;
-  }
-
-  _actions() {
-    const actions = Dom.el('div', 'sapi-actions');
-    actions.appendChild(EndpointRow._button('Run', 'sapi-run-btn', () => this.toggle('run')));
-    actions.appendChild(EndpointRow._button('Runs', 'sapi-runs-btn', () => this.toggle('runs')));
-    actions.appendChild(EndpointRow._button('Delete', 'sapi-delete-endpoint-btn danger', () => this._delete()));
-    return actions;
-  }
-
-  async _delete() {
-    const ok = await Dialogs.confirm(`Delete endpoint "${this._endpoint.name}" and its run history?`, { okLabel: 'Delete', danger: true });
+  async remove(row) {
+    const ok = await Dialogs.confirm(`Delete endpoint "${row.name}" and its run history?`, { okLabel: 'Delete', danger: true });
     if (!ok) return;
     try {
-      const result = await this._invoke('deleteEndpoint', this._endpoint.id);
+      const result = await this._invoke('deleteEndpoint', row.id);
       if (result && result.success === false) await Dialogs.alert(`Could not delete the endpoint: ${result.error || 'unknown error'}`);
     } catch (err) {
       console.error('site-apis: delete endpoint failed:', err);
     }
     await this._reload();
-  }
-
-  static _button(label, cls, onClick) {
-    const btn = Dom.el('button', `luma-btn luma-btn--sm ${cls}`, label);
-    btn.type = 'button';
-    btn.addEventListener('click', (e) => { e.preventDefault(); onClick(); });
-    return btn;
   }
 
   static _copy(text) {

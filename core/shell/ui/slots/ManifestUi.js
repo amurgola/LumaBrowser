@@ -1,5 +1,3 @@
-import DockPanel from './DockPanel.js';
-
 export default class ManifestUi {
   static LOCATION_ALIASES = { bottom: 'bottom-bar', right: 'right-sidebar' };
 
@@ -40,9 +38,6 @@ export default class ManifestUi {
   }
 
   static _panelToggler(slotManager, panelSlot, extensionId) {
-    return (event) => {
-      const container = slotManager.getContainer(panelSlot);
-      if (container) DockPanel.toggle(container, extensionId, event && event.currentTarget);
-    };
+    return () => slotManager.togglePanel(panelSlot, extensionId);
   }
 }

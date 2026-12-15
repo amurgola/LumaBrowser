@@ -1,19 +1,27 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SettingsListTemplates from '../SettingsListTemplates.js';
 import FoldGroups from '../general/FoldGroups.js';
 
 export default class SharingTokensList {
+  static FOLD_KEY = 'share-clients';
+  static USAGE_TITLE = 'Total consumed by this client';
+
   constructor({ sharingApi, reload }) {
     this._api = sharingApi;
     this._reload = reload;
-    this._wrap = document.getElementById('gsShareTokens');
+    this._host = document.getElementById('gsShareClients');
+    this._view = new ResonantView({
+      templates: { ...SettingsListTemplates.TEMPLATES, noTokens: SettingsListTemplates.empty('No clients paired yet.') },
+      state: { tokens: [] },
+      handlers: {
+        action: (entry) => this._act(entry),
+        revokeAll: () => this._revokeAll(),
+      },
+    });
   }
 
   install() {
-    this._wrap.addEventListener('click', (e) => this._onClick(e));
-    document.getElementById('gsShareRevokeAll').addEventListener('click', async () => {
-      await this._api.revokeAllTokens();
-      this._reload();
-    });
+    if (this._host) this._view.mount(this._host);
   }
 
   static countText(tokens) {
@@ -25,13 +33,9 @@ export default class SharingTokensList {
   }
 
   render(tokens) {
-    if (!this._wrap) return;
-    FoldGroups.summarize('share-clients', SharingTokensList.countText(tokens));
-    if (!tokens.length) {
-      this._wrap.innerHTML = '<div class="gs-list-empty">No clients paired yet.</div>';
-      return;
-    }
-    this._wrap.innerHTML = tokens.map((t) => SharingTokensList.rowHtml(t)).join('');
+    if (!this._view.isMounted) return;
+    FoldGroups.summarize(SharingTokensList.FOLD_KEY, SharingTokensList.countText(tokens));
+    this._view.set({ tokens: (tokens || []).map((token) => SharingTokensList._row(token)) });
   }
 
   static compact(n) {
@@ -49,23 +53,32 @@ export default class SharingTokensList {
     return parts.join(', ');
   }
 
-  static rowHtml(t) {
-    const esc = HtmlEscaper.escape;
-    const usage = SharingTokensList.usageLine(t.usage);
-    return `
-      <div class="gs-item-card gs-item-row${t.revoked ? ' is-revoked' : ''}">
-        <span class="gs-item-main">${esc(t.label)}${t.revoked ? ' (revoked)' : ''}</span>
-        ${usage ? `<span class="gs-item-meta" title="Total consumed by this client">${esc(usage)}</span>` : ''}
-        <span class="gs-item-meta">${t.lastUsedAt ? 'used ' + esc(new Date(t.lastUsedAt).toLocaleDateString()) : 'never used'}</span>
-        ${t.revoked ? '' : `<button class="gs-copy-btn" data-share-revoke="${esc(t.id)}">Revoke</button>`}
-        <button class="gs-copy-btn" data-share-remove="${esc(t.id)}">Remove</button>
-      </div>`;
+  static _row(token) {
+    const usage = SharingTokensList.usageLine(token.usage);
+    const metas = [];
+    if (usage) metas.push(SettingsListTemplates.meta(usage, SharingTokensList.USAGE_TITLE));
+    metas.push(SettingsListTemplates.meta(token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleDateString()}` : 'never used'));
+    const actions = [];
+    if (!token.revoked) actions.push(SettingsListTemplates.action('revoke', 'Revoke', token.id));
+    actions.push(SettingsListTemplates.action('remove', 'Remove', token.id));
+    return {
+      key: token.id,
+      title: `${token.label}${token.revoked ? ' (revoked)' : ''}`,
+      dim: token.revoked === true,
+      metas,
+      actions,
+    };
   }
 
-  async _onClick(e) {
-    const rev = e.target.getAttribute && e.target.getAttribute('data-share-revoke');
-    const rem = e.target.getAttribute && e.target.getAttribute('data-share-remove');
-    if (rev) { await this._api.revokeToken(rev); this._reload(); }
-    else if (rem) { await this._api.removeToken(rem); this._reload(); }
+  async _act(entry) {
+    if (entry.id === 'revoke') await this._api.revokeToken(entry.target);
+    else if (entry.id === 'remove') await this._api.removeToken(entry.target);
+    else return;
+    this._reload();
+  }
+
+  async _revokeAll() {
+    await this._api.revokeAllTokens();
+    this._reload();
   }
 }

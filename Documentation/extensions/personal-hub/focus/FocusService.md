@@ -20,7 +20,8 @@ purpose. Emits `focus.changed` when the working task changes.
   - `now`: the working task, or `null`. A task that was finished (moved to a
     done column), hidden or archived since is no longer the working task.
   - `needs`: at most `MAX_NEEDS` = 5 lines, the rest counted in `more`.
-    Tasks come first: open tasks with a due date before the end of today,
+    Tasks come first: open tasks (not in the done column, nor in a column
+    marked "My part is done") with a due date before the end of today,
     oldest first, so overdue ones lead (`{ kind: 'task', id, taskId, title,
     url, reason: 'Overdue' | 'Due today', where }`, `where` being the source
     and list; the working task is left out). Then, per summary card: a card

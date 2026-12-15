@@ -8,6 +8,7 @@ export default class ChromeOverlayHost {
   constructor() {
     this.mode = null;
     this._blurTimer = null;
+    this._tipShown = false;
     this._hideHooks = [];
     this._exemptions = [];
     this._onOutside = (e) => this._outsideMousedown(e);
@@ -25,10 +26,28 @@ export default class ChromeOverlayHost {
     return ChromeOverlayHost.MENU_MODES.includes(this.mode);
   }
 
-  show(mode, { html, x, y, width, estHeight }) {
+  show(mode, { surface, x, y, width, estHeight }) {
     if (!window.chromeOverlayAPI) return;
     this.mode = mode;
-    window.chromeOverlayAPI.show({ id: 'popup', html, ...ChromeOverlayHost.place({ x, y, width, estHeight }) });
+    this._tipShown = false;
+    window.chromeOverlayAPI.show({ id: 'popup', surface, ...ChromeOverlayHost.place({ x, y, width, estHeight }) });
+  }
+
+  showTip({ surface, x, y, width, estHeight }) {
+    if (this.mode || !window.chromeOverlayAPI) return false;
+    this._tipShown = true;
+    window.chromeOverlayAPI.show({ id: 'popup', surface, ...ChromeOverlayHost.place({ x, y, width, estHeight }) });
+    return true;
+  }
+
+  isTipShown() {
+    return this._tipShown;
+  }
+
+  hideTip() {
+    if (!this._tipShown) return;
+    this._tipShown = false;
+    if (!this.mode && window.chromeOverlayAPI) window.chromeOverlayAPI.hide();
   }
 
   static place({ x, y, width, estHeight }) {
@@ -43,6 +62,7 @@ export default class ChromeOverlayHost {
   hide() {
     this.cancelBlurHide();
     this.mode = null;
+    this._tipShown = false;
     for (const fn of this._hideHooks) fn();
     if (window.chromeOverlayAPI) window.chromeOverlayAPI.hide();
     document.removeEventListener('mousedown', this._onOutside, true);
@@ -60,6 +80,7 @@ export default class ChromeOverlayHost {
     window.addEventListener('blur', () => this._onWindowBlur());
     window.addEventListener('resize', () => {
       if (this.mode) this.hide();
+      this.hideTip();
       if (onResize) onResize();
     });
   }

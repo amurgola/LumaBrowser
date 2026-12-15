@@ -6,8 +6,10 @@ The Server Info "Disks" card: each volume's free space, filesystem and a usage b
 
 ## Methods
 
-- `DiskCard.render(doc, data)` paints the card's pill and body by their fixed ids.
+A view on the card body through [DiagnosticsCardView](DiagnosticsCardView.md); the pill is the card head's ([CardHead](../CardHead.md)). A refresh sets fresh values, so unchanged rows keep their elements.
+
+- `new DiskCard(doc)`; `render(disks)`; `DiskCard.volumeRow(volume, index)`. No volumes shows the list's empty state; a probe that found nothing shows its error.
 
 ## Globals
 
-Reads `document` by id.
+Reads the card's elements by id.

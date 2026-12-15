@@ -1,3 +1,5 @@
+import BoundElement from '../app/BoundElement.js';
+
 export default class BookmarkStar {
   static FILLED = 'i-star-filled';
 
@@ -7,6 +9,8 @@ export default class BookmarkStar {
     this._tree = tree;
     this._store = store;
     this._editBar = editBar;
+    this._star = new BoundElement('bookmarkStarBtn');
+    this._pressed = false;
     this.btn = null;
   }
 
@@ -24,15 +28,12 @@ export default class BookmarkStar {
     const active = this._store.active();
     const target = url || (active && active.url) || '';
     if (!BookmarkStar.isWebUrl(target)) {
-      this._setPressed(false);
-      this.btn.disabled = true;
+      this._show(false, false);
       return;
     }
-    this.btn.disabled = false;
+    this._show(true, this._pressed);
     try {
-      const on = await window.bookmarksAPI.isBookmarked(target);
-      this._setPressed(!!on);
-      this._setIcon(on ? BookmarkStar.FILLED : BookmarkStar.EMPTY);
+      this._show(true, !!(await window.bookmarksAPI.isBookmarked(target)));
     } catch (_) {}
   }
 
@@ -55,17 +56,8 @@ export default class BookmarkStar {
     this._editBar.open(node, tab, added);
   }
 
-  _setIcon(id) {
-    let use = this.btn.querySelector('use');
-    if (!use) {
-      this.btn.innerHTML = '<svg class="icon" aria-hidden="true"><use/></svg>';
-      use = this.btn.querySelector('use');
-    }
-    use.setAttribute('href', `#${id}`);
-  }
-
-  _setPressed(on) {
-    this.btn.classList.toggle('bd-active', on);
-    this.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  _show(web, pressed) {
+    this._pressed = pressed;
+    this._star.set({ web, pressed, glyph: `#${pressed ? BookmarkStar.FILLED : BookmarkStar.EMPTY}` });
   }
 }

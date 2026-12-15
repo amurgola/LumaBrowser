@@ -6,8 +6,8 @@
       Each monitor loads its page on a schedule, compares the text (or just the elements you picked), and alerts you when something changed.
     </div>
     <div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">
-      <button class="luma-btn luma-btn--sm primary" id="ext-pcd-openPanelBtn">Open Page Monitors panel</button>
-      <span class="luma-field-help ext-mt-0" id="ext-pcd-settingsSummary"></span>
+      <button class="luma-btn luma-btn--sm primary" id="ext-pcd-openPanelBtn" res-onclick="res.openPanel">Open Page Monitors panel</button>
+      <span class="luma-field-help ext-mt-0" id="ext-pcd-settingsSummary" res="summaryText"></span>
     </div>
   </div>
 
@@ -16,15 +16,22 @@
   <div class="luma-field">
     <label class="luma-field-label">Check history</label>
     <div class="ext-layout-inline ext-layout-inline--gap-sm">
-      <select class="luma-field-select" id="ext-pcd-historyMonitor" aria-label="Monitor"></select>
+      <select class="luma-field-select" id="ext-pcd-historyMonitor" aria-label="Monitor" res="monitorId" res-options="monitorOptions" res-onchange="res.pickMonitor"></select>
       <div class="luma-segmented" id="ext-pcd-historyMode">
-        <button class="luma-segmented-btn active" data-mode="changed" type="button">Changes only</button>
-        <button class="luma-segmented-btn" data-mode="all" type="button">All checks</button>
+        <button class="luma-segmented-btn" data-mode="changed" type="button" res-style="changedOnly ? 'active' : ''" res-onclick="res.changesOnly">Changes only</button>
+        <button class="luma-segmented-btn" data-mode="all" type="button" res-style="changedOnly ? '' : 'active'" res-onclick="res.allChecks">All checks</button>
       </div>
     </div>
-    <div class="luma-field-help" id="ext-pcd-historyStats"></div>
-    <div id="ext-pcd-historyList" class="ext-mt-8"></div>
-    <div id="ext-pcd-historyPager" class="pcd-history-pager"></div>
+    <div class="luma-field-help" id="ext-pcd-historyStats" res="statsText"></div>
+    <div id="ext-pcd-historyList" class="ext-mt-8">
+      <div res="listMessage" res-display="listMessage" res-style="listMessageClass"></div>
+      <div res="historyItems" res-use="pcdHistory" res-use-by="kind" res-container></div>
+    </div>
+    <div id="ext-pcd-historyPager" class="pcd-history-pager">
+      <button class="luma-btn luma-btn--sm pcd-pager-prev" res-display="pagerShown" res-attr="{ disabled: page === 0 }" res-onclick="res.newer">Newer</button>
+      <span class="luma-muted" res-display="pagerShown" res="pageText"></span>
+      <button class="luma-btn luma-btn--sm pcd-pager-next" res-display="pagerShown" res-attr="{ disabled: page >= totalPages - 1 }" res-onclick="res.older">Older</button>
+    </div>
   </div>
 
   <hr class="ext-divider">

@@ -23,6 +23,8 @@
     .sapi-settings .sapi-picker { display: flex; flex-direction: column; gap: 4px; }
     .sapi-settings .sapi-picker-tab { text-align: left; }
     .sapi-settings .sapi-picker-url { color: var(--text-muted); font-size: var(--text-xs); margin-left: var(--space-2); }
+    .sapi-settings .sapi-endpoint-list,
+    .sapi-settings .sapi-picker-tabs { display: contents; }
   </style>
 
   <div class="luma-field">
@@ -32,15 +34,21 @@
       call them with parameters from chat, from MCP clients as siteapi_* tools, or over /api/site-apis.
     </div>
     <div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">
-      <button class="luma-btn luma-btn--sm primary" id="ext-sapi-newBtn">New site API</button>
-      <span class="luma-field-help ext-mt-0" id="ext-sapi-summary"></span>
+      <button class="luma-btn luma-btn--sm primary" id="ext-sapi-newBtn" res-onclick="res.newSite">New site API</button>
+      <span class="luma-field-help ext-mt-0" id="ext-sapi-summary" res="summaryText"></span>
     </div>
-    <div class="luma-card ext-hidden ext-mt-8" id="ext-sapi-picker"></div>
+    <div class="luma-card ext-mt-8" id="ext-sapi-picker" res-display="pickerOpen">
+      <div class="sapi-picker">
+        <div class="luma-field-help ext-mt-0" res="pickerIntro"></div>
+        <div class="sapi-picker-tabs" res="pickerTabs" res-use="sapiPickerTab" res-container></div>
+        <button type="button" class="luma-btn luma-btn--sm sapi-picker-cancel" res-onclick="res.closePicker">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <hr class="ext-divider">
 
-  <div class="luma-list" id="ext-sapi-sites"></div>
+  <div class="luma-list" id="ext-sapi-sites" res="sites" res-use="sapiSite" res-empty="sapiNoSites" res-container></div>
 
   <hr class="ext-divider">
 

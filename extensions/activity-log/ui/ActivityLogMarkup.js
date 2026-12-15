@@ -9,7 +9,7 @@ export default class ActivityLogMarkup {
             <div class="luma-field-help al-lead">Records timed spans of actions performed by extensions and core services. All writes are off when the master toggle is off, so leaving it disabled costs nothing.</div>
           </div>
           <label class="luma-switch" title="Master enable">
-            <input type="checkbox" id="al-master-toggle">
+            <input type="checkbox" id="al-master-toggle" res="enabled" res-onchange="res.saveSettings">
             <span class="luma-switch-track"></span>
           </label>
         </div>
@@ -17,40 +17,40 @@ export default class ActivityLogMarkup {
         <div class="ext-form-row-inline al-retention">
           <div class="luma-field al-retention-field">
             <label class="luma-field-label">Retention (days)</label>
-            <input type="number" min="0" step="1" class="luma-field-input" id="al-retention-days">
+            <input type="number" min="0" step="1" class="luma-field-input" id="al-retention-days" res="retentionDays" res-oninput="res.saveSoon" res-onchange="res.saveSettings">
             <div class="luma-field-help">Entries older than this are pruned automatically. 0 keeps them forever.</div>
           </div>
           <div class="luma-field al-retention-field">
             <label class="luma-field-label">Max entries</label>
-            <input type="number" min="0" step="100" class="luma-field-input" id="al-retention-rows">
+            <input type="number" min="0" step="100" class="luma-field-input" id="al-retention-rows" res="retentionRows" res-oninput="res.saveSoon" res-onchange="res.saveSettings">
             <div class="luma-field-help">The oldest entries are dropped once this count is exceeded. 0 is unlimited.</div>
           </div>
         </div>
 
         <div class="luma-form-actions ext-form-buttons--start ext-mt-12 al-actions">
-          <button class="luma-btn" id="al-refresh-callers-btn">Refresh callers</button>
-          <button class="luma-btn danger al-push-right" id="al-clear-btn">Clear all logs</button>
+          <button class="luma-btn" id="al-refresh-callers-btn" res-onclick="res.refreshCallers">Refresh callers</button>
+          <button class="luma-btn danger al-push-right" id="al-clear-btn" res-onclick="res.clearAll">Clear all logs</button>
         </div>
-        <div id="al-save-status" class="al-save-status">Changes save automatically.</div>
+        <div id="al-save-status" class="al-save-status" res="statusText"></div>
       </section>
 
       <section class="al-section">
         <div class="al-head">
           <div class="al-title">Per-caller toggles</div>
-          <div class="al-count" id="al-caller-count">0 callers</div>
+          <div class="al-count" id="al-caller-count" res="callerCountText"></div>
         </div>
         <div class="luma-field-help al-lead al-lead--gap">Individual extensions and core services. Turn one off to silence a noisy caller while keeping the rest enabled. Callers appear here automatically when they register with the logger.</div>
-        <div id="al-caller-list" class="al-caller-list"></div>
+        <div id="al-caller-list" class="al-caller-list" res="callers" res-use="alCallerRow" res-empty="alNoCallers" res-container></div>
       </section>
 
       <section class="al-section">
         <div class="al-head al-head--gap">
           <div class="al-title">Log viewer</div>
           <div class="al-filters">
-            <select id="al-filter-caller" class="luma-field-input al-filter al-filter--caller">
+            <select id="al-filter-caller" class="luma-field-input al-filter al-filter--caller" res="filterCaller" res-options="callerOptions" res-onchange="res.loadEntries">
               <option value="">All callers</option>
             </select>
-            <select id="al-filter-result" class="luma-field-input al-filter">
+            <select id="al-filter-result" class="luma-field-input al-filter" res="filterResult" res-onchange="res.loadEntries">
               <option value="">All results</option>
               <option value="success">success</option>
               <option value="failure">failure</option>
@@ -58,15 +58,40 @@ export default class ActivityLogMarkup {
               <option value="info">info</option>
               <option value="in_progress">in_progress</option>
             </select>
-            <input type="text" id="al-filter-search" class="luma-field-input al-filter al-filter--search" placeholder="Search summary or details">
-            <button class="luma-btn luma-btn--sm" id="al-refresh-entries-btn">Refresh</button>
+            <input type="text" id="al-filter-search" class="luma-field-input al-filter al-filter--search" placeholder="Search summary or details" res="filterSearch" res-oninput="res.searchSoon">
+            <button class="luma-btn luma-btn--sm" id="al-refresh-entries-btn" res-onclick="res.loadEntries">Refresh</button>
           </div>
         </div>
 
         <div class="al-viewer">
-          <div class="al-list" id="al-entry-list"></div>
-          <div class="al-detail" id="al-entry-detail">
-            <div class="al-placeholder">Select an entry to see the full details.</div>
+          <div class="al-list" id="al-entry-list">
+            <div res="entries" res-use="alEntryRow"></div>
+            <div class="luma-empty" res-display="listError" res="listErrorText"></div>
+            <div class="luma-empty al-empty-pad" res-display="!listError && !entries.length">
+              No entries yet.<span res-display="!enabled"><br><small>Logging is off. Turn on the master switch above to start recording.</small></span>
+            </div>
+          </div>
+          <div class="al-detail" id="al-entry-detail" res="detail">
+            <div class="al-placeholder" res-display="detail.mode === 'none'">Select an entry to see the full details.</div>
+            <div class="al-placeholder" res-display="detail.mode === 'loading'">Loading...</div>
+            <div class="luma-error" res-display="detail.mode === 'error'">Failed to load entry.</div>
+            <div res-display="detail.mode === 'entry'">
+              <div class="al-detail-head">
+                <span class="al-entry-result" res-prop="result" res-style="detail.resultClass"></span>
+                <strong class="al-detail-title" res-prop="action"></strong>
+              </div>
+              <div class="al-detail-meta" res-prop="meta"></div>
+              <div res-prop="sections" res-use="alDetailSection"></div>
+              <div class="al-detail-section">
+                <div class="al-detail-label" res-prop="childrenLabel"></div>
+                <div res-prop="children" res-use="alDetailChild"></div>
+                <div class="al-placeholder" res-display="!detail.children.length">No child entries.</div>
+              </div>
+              <div class="al-detail-section">
+                <div class="al-detail-label">Details</div>
+                <pre res-prop="detailsText"></pre>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -164,7 +189,6 @@ export default class ActivityLogMarkup {
       .al-detail-section { margin-top: var(--space-3); }
       .al-detail-label { margin-bottom: 2px; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--text-secondary); }
       .al-detail-child { margin-bottom: 2px; padding: var(--space-1) 0; border-top: 1px solid var(--border-soft); font-size: var(--text-sm); }
-      .al-detail-child:first-of-type { border-top: 0; }
       .al-detail-child .al-entry-result { margin-right: var(--space-2); }
       .al-detail-child-dur { font-variant-numeric: tabular-nums; color: var(--text-muted); }
       .al-detail-child-summary { margin-top: 2px; color: var(--text-secondary); }

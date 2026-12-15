@@ -1,110 +1,119 @@
-import Clipboard from '../../dom/Clipboard.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import CopyFlash from '../CopyFlash.js';
 import StatusLine from '../StatusLine.js';
 
 export default class DriverInstallPanel {
   static ID = 'driverInstallPanel';
-  static HOST_ID = 'gpuBody';
-  static COPIED_MS = 1500;
+  static SLOT = '#gpuBody .driver-install-slot';
+  static COPY_LABEL = 'Copy command';
   static WAITING = 'A terminal window is opening. Enter your sudo password there and wait for it to finish; this page updates when it is done.';
+
+  static MARKUP = `<div id="${DriverInstallPanel.ID}" class="gpu-item driver-install" res-display="shown">`
+    + '<div class="gpu-head"><span class="gpu-name">Intel compute drivers</span><span class="luma-badge warn">missing</span></div>'
+    + '<div class="kv-list">'
+    + '<p>LumaBrowser found Intel hardware whose compute drivers are not installed. This is what it would install, and why. Nothing runs until you click Install.</p>'
+    + '<ul res="pieces" res-use="driverPiece" res-container></ul>'
+    + '<p res-display="command"><strong>What will happen:</strong> a terminal window opens on <span res="distro"></span> and runs the command '
+    + 'below with <span res="manager"></span>. sudo asks for your password in that window; LumaBrowser never sees it. The host is re-probed when it finishes.</p>'
+    + '<pre data-driver-command res="command" res-display="command"></pre>'
+    + '<ul class="driver-notes" res="notes" res-use="driverNote" res-container res-display="notes.length"></ul>'
+    + '<div class="gpu-health-actions">'
+    + '<button type="button" class="luma-btn primary luma-btn--sm" data-install-drivers res-display="command" res-onclick="res.install" '
+    + 'res-attr="{ disabled: busy }">Install in a terminal</button>'
+    + '<button type="button" class="luma-btn luma-btn--sm" data-copy-driver-cmd res-display="command" res-onclick="res.copy" res="copyLabel"></button>'
+    + '<span class="gpu-health-status" data-driver-status res="statusText" res-style="statusLineTone"></span>'
+    + '</div></div></div>';
+
+  static PIECE = '<li><strong res-prop="label"></strong>: <span res-prop="why"></span> '
+    + '<span class="muted-inline" res-display="packagesText"><span res-prop="packagesLabel"></span>: <code res-prop="packagesText"></code></span>'
+    + '<span class="muted-inline" res-display="!packagesText">No package on this distribution; see the notes below.</span></li>';
+
+  static NOTE = '<li res-prop="text"></li>';
 
   constructor({ api, doc = document, reload }) {
     this._api = api || null;
     this._doc = doc;
     this._reload = reload || (() => {});
+    this._view = null;
   }
 
   async render() {
-    this._remove();
-    if (!this._api || typeof this._api.getDriverInstallPlan !== 'function') return;
+    if (!this._api || typeof this._api.getDriverInstallPlan !== 'function') { this._hide(); return; }
     let res;
-    try { res = await this._api.getDriverInstallPlan(); } catch (_) { return; }
+    try { res = await this._api.getDriverInstallPlan(); } catch (_) { this._hide(); return; }
     const plan = res && res.success ? res.plan : null;
-    const host = this._doc.getElementById(DriverInstallPanel.HOST_ID);
-    if (!plan || !plan.applicable || !host) return;
-    this._remove();
-    const el = this._doc.createElement('div');
-    el.id = DriverInstallPanel.ID;
-    el.className = 'gpu-item driver-install';
-    el.innerHTML = DriverInstallPanel.html(plan);
-    host.appendChild(el);
+    if (!plan || !plan.applicable) { this._hide(); return; }
+    const view = this._mounted();
+    if (!view) return;
+    view.set(DriverInstallPanel.state(plan));
+    await view.settled();
   }
 
-  static html(plan) {
-    const esc = HtmlEscaper.escape;
-    const pieces = plan.pieces.map((p) => `
-                        <li><strong>${esc(p.label)}</strong>: ${esc(p.why)}
-                            ${p.packages ? `<span class="muted-inline">Package${p.packages.length === 1 ? '' : 's'}: <code>${esc(p.packages.join(' '))}</code></span>` : '<span class="muted-inline">No package on this distribution; see the notes below.</span>'}
-                        </li>`).join('');
-    const notes = plan.notes.map((n) => `<li>${esc(n)}</li>`).join('');
-    return `
-                    <div class="gpu-head">
-                        <span class="gpu-name">Intel compute drivers</span>
-                        <span class="luma-badge warn">missing</span>
-                    </div>
-                    <div class="kv-list">
-                        <p>LumaBrowser found Intel hardware whose compute drivers are not installed. This is what it would install, and why. Nothing runs until you click Install.</p>
-                        <ul>${pieces}
-                        </ul>
-                        ${DriverInstallPanel._commandHtml(plan)}
-                        ${notes ? `<ul class="driver-notes">${notes}</ul>` : ''}
-                        ${DriverInstallPanel._actionsHtml(plan)}
-                    </div>
-                `;
+  static state(plan) {
+    return {
+      shown: true,
+      distro: plan.distro || 'this host',
+      manager: plan.manager || '',
+      command: plan.command || '',
+      pieces: (plan.pieces || []).map((piece, index) => ({
+        key: `${index}:${piece.label}`,
+        label: piece.label,
+        why: piece.why,
+        packagesLabel: piece.packages && piece.packages.length === 1 ? 'Package' : 'Packages',
+        packagesText: piece.packages ? piece.packages.join(' ') : '',
+      })),
+      notes: (plan.notes || []).map((text, index) => ({ key: String(index), text })),
+      copyLabel: DriverInstallPanel.COPY_LABEL,
+      statusText: '',
+      statusLineTone: '',
+      busy: false,
+    };
   }
 
-  static _commandHtml(plan) {
-    const esc = HtmlEscaper.escape;
-    if (!plan.command) return '';
-    return `
-                        <p><strong>What will happen:</strong> a terminal window opens on ${esc(plan.distro || 'this host')} and runs the command below with ${esc(plan.manager)}. sudo asks for your password in that window; LumaBrowser never sees it. The host is re-probed when it finishes.</p>
-                        <pre data-driver-command>${esc(plan.command)}</pre>`;
-  }
-
-  static _actionsHtml(plan) {
-    const install = plan.command ? '<button class="luma-btn primary luma-btn--sm" data-install-drivers>Install in a terminal</button>' : '';
-    const copy = plan.command ? '<button class="luma-btn luma-btn--sm" data-copy-driver-cmd>Copy command</button>' : '';
-    return `
-                        <div class="gpu-health-actions">${install}${copy}<span class="gpu-health-status" data-driver-status></span></div>`;
-  }
-
-  async install(button) {
-    const status = this._status(button);
+  async install() {
+    const state = this._view.state;
+    const status = StatusLine.on(state);
     if (!this._api || typeof this._api.installDrivers !== 'function') { status('bad', 'installDrivers is unavailable.'); return; }
-    button.disabled = true;
+    state.busy = true;
     status('working', DriverInstallPanel.WAITING);
     try {
       const res = await this._api.installDrivers();
       if (!res || !res.success || !res.ok) {
         status('bad', (res && res.error) || 'The install did not finish.');
-        button.disabled = false;
+        state.busy = false;
         return;
       }
       status('ok', 'Installed: re-probing the host…');
       await this._reload();
     } catch (err) {
       status('bad', err.message || 'Unexpected failure');
-      button.disabled = false;
+      state.busy = false;
     }
   }
 
-  async copy(button) {
-    const container = button.closest(`#${DriverInstallPanel.ID}`);
-    const pre = container && container.querySelector('[data-driver-command]');
-    if (!pre) return;
-    const ok = await Clipboard.copyText(pre.textContent);
-    const original = button.textContent;
-    button.textContent = ok ? 'Copied' : 'Copy failed';
-    setTimeout(() => { button.textContent = original; }, DriverInstallPanel.COPIED_MS);
+  copy() {
+    const state = this._view.state;
+    return CopyFlash.copy(state, 'copyLabel', state.command);
   }
 
-  _status(button) {
-    const container = button.closest(`#${DriverInstallPanel.ID}`);
-    return StatusLine.for(container && container.querySelector('[data-driver-status]'), 'gpu-health-status');
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
   }
 
-  _remove() {
-    const existing = this._doc.getElementById(DriverInstallPanel.ID);
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+  _hide() {
+    if (this._view) this._view.set({ shown: false });
+  }
+
+  _mounted() {
+    if (this._view) return this._view;
+    const slot = this._doc.querySelector(DriverInstallPanel.SLOT);
+    if (!slot) return null;
+    this._view = new ResonantView({
+      markup: DriverInstallPanel.MARKUP,
+      templates: { driverPiece: DriverInstallPanel.PIECE, driverNote: DriverInstallPanel.NOTE },
+      state: { ...DriverInstallPanel.state({ pieces: [], notes: [] }), shown: false },
+      handlers: { install: () => this.install(), copy: () => this.copy() },
+    }).mount(slot);
+    return this._view;
   }
 }

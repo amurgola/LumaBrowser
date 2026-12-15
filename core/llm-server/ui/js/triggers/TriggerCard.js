@@ -1,6 +1,8 @@
 import TriggerCardData from './TriggerCardData.js';
-import TriggerCardHtml from './TriggerCardHtml.js';
 import TriggerCardActions from './TriggerCardActions.js';
+import TriggerCardButtons from './TriggerCardButtons.js';
+import TriggerCardRows from './TriggerCardRows.js';
+import ResonantView from '../resonant/ResonantView.js';
 
 export default class TriggerCard {
   static NOTE_MS = 6000;
@@ -13,6 +15,8 @@ export default class TriggerCard {
   constructor({ chatMode = null } = {}) {
     this.state = TriggerCard._freshState();
     this.element = null;
+    this._view = null;
+    this._opened = { secret: false, composer: false };
     this._subscribed = false;
     this._actions = new TriggerCardActions(this, { openRuns: (id) => this._openRuns(id) });
     this._chatMode = chatMode;
@@ -51,13 +55,24 @@ export default class TriggerCard {
     if (!trigger) { this.unmount(); return; }
     if (!this.element) this._createElement();
     this.element.dataset.status = this.state.running ? 'running' : trigger.status;
-    this.element.innerHTML = TriggerCardHtml.build(trigger, this.state);
+    this._view.set(this._viewState(trigger)).flush();
     this._place(bar);
   }
 
   unmount() {
     if (this.element && this.element.parentNode) this.element.parentNode.removeChild(this.element);
+    if (this._view) this._view.unmount();
     this.element = null;
+    this._view = null;
+    this._opened = { secret: false, composer: false };
+  }
+
+  secretText() {
+    return this._view ? String(this._view.state.secretValue || '') : '';
+  }
+
+  composeText() {
+    return this._view ? String(this._view.state.composeText || '') : '';
   }
 
   setNote(text, cls) {
@@ -72,6 +87,20 @@ export default class TriggerCard {
     this.element = document.createElement('div');
     this.element.className = 'cm-trig-card';
     this.element.addEventListener('click', (e) => this._actions.handle(e));
+    this._view = new ResonantView({
+      markup: TriggerCardRows.MARKUP,
+      templates: TriggerCardRows.TEMPLATES,
+      transforms: TriggerCardRows.TRANSFORMS,
+      state: { secretValue: '', composeText: '' },
+    }).mount(this.element);
+  }
+
+  _viewState(trigger) {
+    const values = TriggerCardRows.state(trigger, this.state);
+    if (values.secretOpen && !this._opened.secret) values.secretValue = '';
+    if (values.composerOpen && !this._opened.composer) values.composeText = this.state.composeText || TriggerCardButtons.DEFAULT_SAMPLE;
+    this._opened = { secret: values.secretOpen, composer: values.composerOpen };
+    return values;
   }
 
   _place(bar) {

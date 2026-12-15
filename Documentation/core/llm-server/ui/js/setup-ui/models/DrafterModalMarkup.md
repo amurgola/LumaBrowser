@@ -8,14 +8,16 @@ control.
 
 ## Methods
 
-- `html({ label, offer, options })`: the dialog: intro, the catalog slot, the
-  `#drafterSel` picker, notes, and the Cancel and Save footer.
-- `curatedHtml(offer)`: the catalog drafter row (`In library` when installed,
-  `Needs llama.cpp` when no runtime can run it, else a `data-act="dl-drafter"`
-  Download button); empty without an offer.
-- `options(model, library)`: `Automatic: <autoText>`, `Built-in MTP head (no drafter
-  file)` when the weights carry one, `None: no speculative decoding`, then every library
-  drafter; the current choice is selected. Values are `AUTO`, `MTP`, `OFF` or the file path.
+- `MARKUP`: the dialog: intro, the catalog slot (`curated`, template `drafterCurated`), the
+  `#drafterSel` picker (`res="choice" res-options="options"`), notes, and the Cancel and Save
+  footer with the error line. `TEMPLATES`: `drafterCurated`.
+- `curated(offer)`: the catalog drafter as a list of none or one `{ key, text, blurb,
+  buttonLabel, title, disabled }`: `In library` when installed, `Needs llama.cpp` when no
+  runtime can run it, else an enabled `Download` (`data-act="dl-drafter"`).
+- `options(model, library)`: `{ value, label }` entries: `Automatic: <autoText>`, `Built-in
+  MTP head (no drafter file)` when the weights carry one, `None: no speculative decoding`,
+  then every library drafter. Values are `AUTO`, `MTP`, `OFF` or the file path.
+- `selectedValue(model)`: the value of the model's current choice.
 - `autoText(model)`: the folder's drafter, else `built-in MTP head`, else `none in this folder`.
 - `fileText(d)`: `name · size · block N · folder`, with `folderText` naming a file in
   the root `models folder` (its relative folder is `''` or `.`).
@@ -23,3 +25,7 @@ control.
 ## Globals
 
 None.
+
+## Changes (2026-12-14, structured rows)
+
+`html` and `curatedHtml` (strings) became `MARKUP`, `TEMPLATES` and `curated` (data); `selectedValue` is new (the option list no longer marks the selected entry).

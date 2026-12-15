@@ -8,5 +8,6 @@ then sets it as default and pre-warms. Hidden on a remote client.
 
 ## Methods
 
-- `new SttChoice(api)`; `render(pop, note)`; `SttChoice.installedFor(entry, view)`
+- `new SttChoice(api)`; `render(view)` writes the panel view's `sttRows`
+  (a heading, then radio rows, `GROUP` `cm-voice-stt-sel`); `pick(row)`; `SttChoice.installedFor(entry, view)`
   (sherpa by id, whisper by file name).

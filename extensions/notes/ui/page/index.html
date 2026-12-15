@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<link rel="stylesheet" href="/llm-ui/css/base.css">
+<link rel="stylesheet" href="/llm-ui/css/luma-components.css">
+<link rel="stylesheet" href="/llm-ui/css/text-editor.css">
+<link rel="stylesheet" href="/llm-ui/css/block-document.css">
+<link rel="stylesheet" href="page.css">
+<script src="/llm-ui/resonant.js"></script>
+</head>
+<body>
+<div class="nt-body">
+  <aside class="nt-side" id="nt-side" aria-label="Notes">
+    <input type="search" class="luma-field-input nt-search" id="nt-search" placeholder="Search notes" aria-label="Search notes" spellcheck="false" res="searchQuery" res-onkeydown="res.searchKey">
+    <div class="nt-side-actions">
+      <button type="button" class="luma-btn luma-btn--sm" id="nt-new-note" res-onclick="res.newNote">New note</button>
+      <button type="button" class="luma-btn luma-btn--sm" id="nt-new-folder" res-onclick="res.newFolder">New folder</button>
+    </div>
+    <form class="nt-folder-form" id="nt-folder-form" hidden res-attr="{ hidden: !folderFormOpen }" res-onsubmit="res.submitFolder">
+      <input class="luma-field-input" id="nt-folder-name" type="text" placeholder="Folder name" aria-label="Folder name" spellcheck="false" res="folderName" res-onkeydown="res.folderKey">
+    </form>
+    <div class="nt-tree" id="nt-tree" role="tree" res-attr="{ hidden: searching }">
+      <div class="nt-row" role="treeitem" res="treeRows" res-onclick="res.pickRow" res-style="classes">
+        <span class="nt-row-mark" aria-hidden="true"></span>
+        <span class="nt-row-name" res-prop="name"></span>
+      </div>
+    </div>
+    <div class="nt-results" id="nt-results" hidden res-attr="{ hidden: !searching }">
+      <div class="nt-result" res="searchRows" res-onclick="res.openResult">
+        <span class="nt-result-title" res-prop="title"></span>
+        <span class="nt-result-detail" res-prop="detail"></span>
+      </div>
+      <p class="luma-empty luma-empty--plain nt-results-empty" hidden res-attr="{ hidden: !noMatches }">No notes match.</p>
+    </div>
+  </aside>
+  <main class="nt-main">
+    <div class="nt-note" id="nt-note" hidden res-attr="{ hidden: shown !== 'note' }">
+      <div class="nt-note-head">
+        <input class="nt-title" id="nt-title" type="text" aria-label="Note title" placeholder="Untitled" spellcheck="false" res="title" res-onchange="res.rename" res-onkeydown="res.titleKey">
+        <button type="button" class="luma-btn luma-btn--sm nt-delete" id="nt-delete" res-onclick="res.deleteNote">Delete</button>
+      </div>
+      <div class="nt-doc" id="nt-doc"></div>
+    </div>
+    <p class="luma-empty nt-empty" id="nt-empty" hidden res-attr="{ hidden: shown !== 'empty' }">No notes yet. Make one with New note.</p>
+  </main>
+  <aside class="nt-backlinks" id="nt-backlinks" aria-label="Linked from">
+    <h2 class="nt-side-title">Linked from <span class="nt-count" res="backlinkCount"></span></h2>
+    <div class="nt-backlink" res="backlinkRows" res-onclick="res.openBacklink">
+      <span class="nt-backlink-title" res-prop="title"></span>
+      <span class="nt-backlink-line" res-prop="line"></span>
+    </div>
+    <p class="luma-empty luma-empty--plain nt-backlinks-empty" res-attr="{ hidden: hasBacklinks }">No other note links here yet.</p>
+  </aside>
+</div>
+<footer class="nt-foot">
+  <span class="luma-muted" id="nt-status" res="statusText" role="status" aria-live="polite"></span>
+  <span class="luma-muted nt-vault" res="vaultText"></span>
+</footer>
+<script type="module" src="NotesPage.js"></script>
+</body>
+</html>

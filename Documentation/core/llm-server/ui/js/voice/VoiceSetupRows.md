@@ -9,5 +9,7 @@ missing and points at the host (or says the host is not sharing voice).
 
 ## Methods
 
-- `new VoiceSetupRows(api)`; `render(rows, note, views, purpose)`;
+- `new VoiceSetupRows(api)`; `render(view, views, purpose)` fills the setup
+  panel's view (`setupItems`, `installLabel`, `note`); `install()` (the
+  panel's button) runs each item in order, the button disabled meanwhile;
   `missingItems(stt, tts, ttsOnly)` returns `[{ label, run }]`.

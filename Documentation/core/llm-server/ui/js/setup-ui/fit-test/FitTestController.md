@@ -6,7 +6,7 @@ Runs the measured fit test from a model row: start, cancel, events, rehydration,
 
 ## Methods
 
-- Fields `state`, `view`; `bindEvents()`, `refresh()` (patches every row's fit block), `start(path)`, `cancel()`, `use(path, ctx, kv)`, `hydrate()`.
+- Fields `state`, `view`; `bindEvents()`, `refresh()` (gives every weights row its fit-block slot, mounts views on new slots under `#modelsBody` and redraws them all), `start(path)`, `cancel()`, `use(path, ctx, kv)`, `hydrate()`.
 
 ## Globals
 

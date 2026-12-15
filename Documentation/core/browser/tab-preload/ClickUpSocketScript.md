@@ -29,5 +29,14 @@ its service worker. Electron's content layer has no push service, so
 notification settings show "Received notification" and "Notification shown"
 as failing. The same notifications also reach the page over its main
 websocket: the web client tracks them as received and then, outside the
-ClickUp desktop app, does nothing with them. Sniffing that stream is the
+ClickUp desktop app, does nothing with them. Sniffing that stream was the
 only page-side source for them.
+
+## Status
+
+The app now has Web Push ([WebPushService](../../web-push/WebPushService.md)),
+so ClickUp can subscribe and notify the standard way. On 2026-12-11 ClickUp's
+client (4.34.2) was also seen to no longer send the `notification` frame this
+script listens for: it announces inbox items with a contentless
+`inboxMessageToUser` frame. This script is kept until the push route has been
+seen working on ClickUp.

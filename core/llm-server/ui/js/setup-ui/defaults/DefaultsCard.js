@@ -1,23 +1,44 @@
+import ResonantView from '../../resonant/ResonantView.js';
+import CardHead from '../CardHead.js';
+import TuneOpener from '../TuneOpener.js';
+import FoldMemory from '../../setup/FoldMemory.js';
 import DefaultModelServing from './DefaultModelServing.js';
-import DefaultsCardHtml from './DefaultsCardHtml.js';
+import DefaultsCardRows from './DefaultsCardRows.js';
 import DefaultsForm from './DefaultsForm.js';
 import DefaultsOptions from './DefaultsOptions.js';
 import DefaultsPrefs from './DefaultsPrefs.js';
+import DefaultsRows from './DefaultsRows.js';
+import DefaultsTemplates from './DefaultsTemplates.js';
 import GroupRouterHint from './GroupRouterHint.js';
 import HelperModelHint from './HelperModelHint.js';
+import MoreSettingsChips from './MoreSettingsChips.js';
 import SaveNote from './SaveNote.js';
+import WritingHelpRows from './WritingHelpRows.js';
 
 export default class DefaultsCard {
+  static MARKUP = '<div class="luma-error" res="error" res-display="error"></div>'
+    + `<div class="defaults-save-note stopped" role="status" res-display="stopped">${SaveNote.STOPPED_TEXT}</div>`
+    + '<div class="setting-list" res="topRows" res-use="setting" res-use-by="kind" res-container></div>'
+    + '<details class="setup-fold" data-fold-key="llm.more" res-display="!error" res-attr="{ open: moreOpen }">'
+    + '<summary><span class="setup-fold-title">More settings</span><span class="setup-fold-meta" res="moreChips" res-use="foldChip" res-container></span></summary>'
+    + '<div class="setup-fold-body" res="moreRows" res-use="setting" res-use-by="kind" res-container></div></details>';
+
   static SHARED_CONTROLS = ['defaultModelSelect', 'defaultContextSelect', 'defaultReasoningEffort', 'defaultGroupRouter',
     'defaultGroupRouterPin', 'defaultHelperModel', 'defaultHelperModelSelect', 'defaultHelperContext'];
 
-  constructor(ctx) {
+  static HINT_ROWS = { defaultGroupRouter: 'router', defaultHelperModel: 'helper' };
+
+  constructor(ctx, { writingHelp = new WritingHelpRows() } = {}) {
     this._ctx = ctx;
     this.rows = ctx.rows;
     this.prefs = ctx.prefs;
-    this._routerHint = new GroupRouterHint(ctx);
-    this._helperHint = new HelperModelHint(ctx);
-    this._saveNote = new SaveNote(ctx.doc, { noteId: 'defaultsSaveNote', bodyId: 'defaultsBody', pillId: 'defaultsPill' });
+    this._hints = { router: new GroupRouterHint(ctx), helper: new HelperModelHint(ctx) };
+    this._hintText = {};
+    this._writingHelp = writingHelp;
+    this._head = new CardHead(ctx.doc, 'defaultsPill');
+    this._saveNote = new SaveNote(this._head, (shown) => this._set({ stopped: shown }));
+    this._tune = new TuneOpener(ctx);
+    this._view = null;
     this._renderedForm = null;
     this._followOutsideChanges();
   }
@@ -28,17 +49,17 @@ export default class DefaultsCard {
     const defaults = await api.getDefaults();
     await this._ensureScan();
     await this.prefs.load(api);
+    await this._writingHelp.load();
     this.renderView(defaults);
   }
 
   renderView(defaults) {
     this._ctx.lastDefaults = defaults;
-    const view = this._view(defaults);
+    const view = this._cardView(defaults);
     this._paintPill(view);
-    const body = this._body();
-    body.className = '';
-    body.innerHTML = DefaultsCardHtml.html(this.rows, view);
-    this._wire();
+    this._draw(view);
+    this._refreshHints();
+    this._renderedForm = DefaultsForm.read(this._values());
     this._ctx.cards.fitTest.refresh();
     this._ctx.cards.models.updateInstalledSummary();
     const runtimes = this._ctx.cards.runtimes;
@@ -46,7 +67,7 @@ export default class DefaultsCard {
   }
 
   async onChange() {
-    const patch = DefaultsForm.changes(this._renderedForm, DefaultsForm.read(this._ctx.doc));
+    const patch = DefaultsForm.changes(this._renderedForm, DefaultsForm.read(this._values()));
     if (!Object.keys(patch).length) return;
     const res = await this._ctx.api.setDefaults(patch);
     if (!(res && res.success)) return;
@@ -59,22 +80,153 @@ export default class DefaultsCard {
     this._saveNote.show(serverStopped);
   }
 
-  _view(defaults) {
+  settled() {
+    this._head.flush();
+    if (!this._view) return Promise.resolve();
+    this._view.flush();
+    return this._view.settled();
+  }
+
+  _cardView(defaults) {
     const ctx = this._ctx;
-    const models = ctx.library.choices();
-    const fit = (path) => ctx.ctxFit.summary(path);
     const serving = DefaultModelServing.of(defaults, ctx.frameworks, ctx.runtimes);
     return {
       defaults,
       prefs: this.prefs,
-      modelOptions: DefaultsOptions.modelOptionsHtml({ models }, defaults.modelPath, fit),
-      hasModel: models.length > 0,
+      models: ctx.library.choices(),
+      fit: (path) => ctx.ctxFit.summary(path),
       runsOn: serving.runsOn,
       ready: !!(defaults.modelPath && serving.runtimeId),
       routerAvailable: !!ctx.api.getGroupRouterStatus,
       helperAvailable: !!ctx.api.getHelperModelStatus,
-      helperModelOptions: DefaultsOptions.modelOptionsHtml({ models }, (defaults.helperModel && defaults.helperModel.modelPath) || '', fit),
+      writingHelp: this._writingHelp,
     };
+  }
+
+  _draw(view) {
+    const moreRows = DefaultsCardRows.more(this.rows, view);
+    this._carryHints(moreRows);
+    this._mounted().set({
+      error: '',
+      stopped: false,
+      topRows: DefaultsCardRows.top(this.rows, view),
+      moreChips: MoreSettingsChips.labels(view.defaults, view.prefs),
+      moreRows,
+    });
+  }
+
+  _mounted() {
+    if (this._view) return this._view;
+    const body = this._ctx.doc.getElementById('defaultsBody');
+    body.className = '';
+    this._view = new ResonantView({
+      markup: DefaultsCard.MARKUP,
+      templates: DefaultsTemplates.TEMPLATES,
+      state: { error: '', stopped: false, topRows: [], moreOpen: FoldMemory.isOpen('llm.more'), moreChips: [], moreRows: [] },
+      handlers: this.rows.handlers({
+        find: (id) => DefaultsRows.find(this._lists(), id),
+        onChange: (row) => this._onRowChange(row),
+        onTune: (row) => this._tune.open(row.tuneRef, this._modelLabel()),
+      }),
+    }).mount(body);
+    return this._view;
+  }
+
+  _set(values) {
+    if (this._view) this._view.set(values);
+  }
+
+  _lists() {
+    return this._view ? [this._view.state.topRows, this._view.state.moreRows] : [];
+  }
+
+  _values() {
+    return DefaultsRows.values(this._lists());
+  }
+
+  _modelLabel() {
+    const row = DefaultsRows.find(this._lists(), 'defaultModelSelect');
+    if (!row) return '';
+    const flat = row.options.flatMap((option) => option.options || [option]);
+    const picked = flat.find((option) => option.value === row.value);
+    return picked ? picked.label : '';
+  }
+
+  _onRowChange(row) {
+    if (DefaultsCard.SHARED_CONTROLS.includes(row.id)) { this.onChange(); return; }
+    if (this._writingHelp.owns(row)) {
+      this._writingHelp.change(row, (saved) => {
+        this.renderView(this._ctx.lastDefaults);
+        if (saved) this.showSaveNote(false);
+      });
+      return;
+    }
+    const own = this._ownSaves()[row.id];
+    if (own) own(row);
+  }
+
+  _ownSaves() {
+    const api = this._ctx.api;
+    const prefs = this.prefs;
+    const redraw = () => this.renderView(this._ctx.lastDefaults);
+    return {
+      defaultVramWarning: async (row) => {
+        if (!api.setVramWarning) return;
+        prefs.vramWarning = row.checked === true;
+        try { await api.setVramWarning(prefs.vramWarning); } catch (_) {}
+        redraw();
+      },
+      defaultUnloadOnVramPressure: async (row) => {
+        if (!api.setUnloadOnVramPressure) return;
+        prefs.unloadOnVramPressure = row.checked === true;
+        try { await api.setUnloadOnVramPressure(prefs.unloadOnVramPressure); } catch (_) {}
+        redraw();
+      },
+      defaultGpuHeadroom: async (row) => {
+        const gib = Number(row.value);
+        if (!api.setGpuHeadroom || !(gib > 0)) return;
+        try {
+          const r = await api.setGpuHeadroom(gib * DefaultsOptions.GIB);
+          if (r && r.success) prefs.gpuHeadroomBytes = Number(r.bytes);
+        } catch (_) {}
+        redraw();
+      },
+      defaultAutoUnload: async (row) => {
+        if (!api.setAutoUnloadMs) return;
+        prefs.autoUnloadMs = row.checked ? DefaultsPrefs.AUTO_UNLOAD_MS : 0;
+        try { await api.setAutoUnloadMs(prefs.autoUnloadMs); } catch (_) {}
+        redraw();
+      },
+      defaultToolApproval: async (row) => {
+        if (!api.setApprovalPolicy) return;
+        prefs.approvalPolicy = row.value;
+        try {
+          await api.setApprovalPolicy(row.value);
+          redraw();
+          this.showSaveNote(false);
+        } catch (_) {}
+      },
+    };
+  }
+
+  _carryHints(moreRows) {
+    for (const id of Object.keys(DefaultsCard.HINT_ROWS)) {
+      const row = DefaultsRows.find([moreRows], id);
+      if (row && this._hintText[id]) row.hint = this._hintText[id];
+    }
+  }
+
+  _refreshHints() {
+    for (const [id, name] of Object.entries(DefaultsCard.HINT_ROWS)) {
+      const drawn = !!DefaultsRows.find(this._lists(), id);
+      this._hints[name].refresh(drawn ? (text) => this._writeHint(id, text) : null);
+    }
+  }
+
+  _writeHint(id, text) {
+    this._hintText[id] = text;
+    const row = DefaultsRows.find(this._lists(), id);
+    if (row) row.hint = text;
   }
 
   async _ensureScan() {
@@ -104,84 +256,12 @@ export default class DefaultsCard {
     try { return await runtimes.refreshFrameworks(); } catch (_) { return false; }
   }
 
-  _wire() {
-    const doc = this._ctx.doc;
-    for (const id of DefaultsCard.SHARED_CONTROLS) {
-      const el = doc.getElementById(id);
-      if (el) el.addEventListener('change', () => this.onChange());
-    }
-    this._routerHint.refresh();
-    this._helperHint.refresh();
-    this._wireOwnSaves();
-    this._renderedForm = DefaultsForm.read(doc);
-  }
-
-  _wireOwnSaves() {
-    const api = this._ctx.api;
-    const doc = this._ctx.doc;
-    const warning = doc.getElementById('defaultVramWarning');
-    if (warning && api.setVramWarning) {
-      warning.addEventListener('change', async () => {
-        this.prefs.vramWarning = !!warning.checked;
-        try { await api.setVramWarning(this.prefs.vramWarning); } catch (_) {}
-        this.renderView(this._ctx.lastDefaults);
-      });
-    }
-    const pressure = doc.getElementById('defaultUnloadOnVramPressure');
-    if (pressure && api.setUnloadOnVramPressure) {
-      pressure.addEventListener('change', async () => {
-        this.prefs.unloadOnVramPressure = !!pressure.checked;
-        try { await api.setUnloadOnVramPressure(this.prefs.unloadOnVramPressure); } catch (_) {}
-        this.renderView(this._ctx.lastDefaults);
-      });
-    }
-    const headroom = doc.getElementById('defaultGpuHeadroom');
-    if (headroom && api.setGpuHeadroom) {
-      headroom.addEventListener('change', async () => {
-        const gib = Number(headroom.value);
-        if (!(gib > 0)) return;
-        try {
-          const r = await api.setGpuHeadroom(gib * DefaultsOptions.GIB);
-          if (r && r.success) this.prefs.gpuHeadroomBytes = Number(r.bytes);
-        } catch (_) {}
-        this.renderView(this._ctx.lastDefaults);
-      });
-    }
-    const autoUnload = doc.getElementById('defaultAutoUnload');
-    if (autoUnload && api.setAutoUnloadMs) {
-      autoUnload.addEventListener('change', async () => {
-        this.prefs.autoUnloadMs = autoUnload.checked ? DefaultsPrefs.AUTO_UNLOAD_MS : 0;
-        try { await api.setAutoUnloadMs(this.prefs.autoUnloadMs); } catch (_) {}
-        this.renderView(this._ctx.lastDefaults);
-      });
-    }
-    const approval = doc.getElementById('defaultToolApproval');
-    if (approval && api.setApprovalPolicy) {
-      approval.addEventListener('change', async () => {
-        this.prefs.approvalPolicy = approval.value;
-        try {
-          await api.setApprovalPolicy(approval.value);
-          this.renderView(this._ctx.lastDefaults);
-          this.showSaveNote(false);
-        } catch (_) {}
-      });
-    }
-  }
-
   _paintPill(view) {
-    const pill = this._ctx.doc.getElementById('defaultsPill');
-    pill.className = 'luma-badge ' + (view.ready ? 'ok' : 'warn');
-    if (view.ready) pill.textContent = 'Ready';
-    else pill.textContent = view.runsOn && view.runsOn.missing ? 'Framework not installed' : 'Set defaults to enable chat';
-  }
-
-  _body() {
-    return this._ctx.doc.getElementById('defaultsBody');
+    if (view.ready) { this._head.pill('Ready', 'ok'); return; }
+    this._head.pill(view.runsOn && view.runsOn.missing ? 'Framework not installed' : 'Set defaults to enable chat', 'warn');
   }
 
   _error(text) {
-    const body = this._body();
-    body.className = 'luma-error';
-    body.textContent = text;
+    this._mounted().set({ error: text, topRows: [], moreRows: [], moreChips: [] });
   }
 }

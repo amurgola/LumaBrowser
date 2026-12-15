@@ -19,19 +19,20 @@ export default class ConversationList {
     ctx.state.showBackground = ConversationList._storedShowBackground();
   }
 
-  registerTemplates() {
-    const R = this._ctx.resonant;
-    R.transform('cmConvTitle', (title, item) =>
-      (item.pinned ? '<span class="cm-pin-dot">&#9679;</span> ' : '') + HtmlEscaper.escape(title));
-    R.registerTemplate('cmConvRow', ConversationList.ROW_TEMPLATE);
-    R.registerTemplate('cmEmptyChats', '<div class="cm-empty">No conversations yet</div>');
-    R.handler('open', (item) => this._open(item));
-    R.handler('menu', (item, e) => this._menu(item, e));
-    R.handler('groupdel', (item, e) => { e.stopPropagation(); this.deleteGroup(item._head); });
+  static MARKUP = '<div res="convRows" res-use="cmConvRow" res-empty="cmEmptyChats" res-container></div>';
+
+  transforms() {
+    return {
+      cmConvTitle: (title, item) => (item.pinned ? '<span class="cm-pin-dot">&#9679;</span> ' : '') + HtmlEscaper.escape(title),
+    };
   }
 
-  registerList() {
-    this._ctx.resonant.add('cm', { visible: [] });
+  handlers() {
+    return {
+      open: (item) => this._open(item),
+      menu: (item, e) => this._menu(item, e),
+      groupdel: (item, e) => { e.stopPropagation(); this.deleteGroup(item._head); },
+    };
   }
 
   render(list) {
@@ -42,8 +43,7 @@ export default class ConversationList {
 
   rebuild() {
     const rows = this._ctx.state.searchOn ? [] : this._taskRows().concat(this._triggerRows());
-    const all = rows.concat(this._conversationRows());
-    try { this._ctx.resonant.data.cm.visible.update(all); } catch (_) {}
+    this._ctx.sidebar.showConversations(rows.concat(this._conversationRows()));
     this._applyBackgroundToggle();
     this._ctx.sideModes.applyActive();
   }
@@ -189,6 +189,11 @@ export default class ConversationList {
     +   '</div>'
     + '</div>';
 
+  static TEMPLATES = {
+    cmConvRow: ConversationList.ROW_TEMPLATE,
+    cmEmptyChats: '<div class="cm-empty">No conversations yet</div>',
+  };
+
   static async _listed(call, key) {
     try {
       const r = await call();
@@ -208,13 +213,8 @@ export default class ConversationList {
   }
 
   _applyBackgroundToggle() {
-    const { els, state } = this._ctx;
-    const button = els.backgroundToggle;
-    if (!button) return;
-    const label = ConversationList.backgroundLabel(state.backgroundCount, state.showBackground);
-    button.textContent = label;
-    button.hidden = !label;
-    button.setAttribute('aria-pressed', state.showBackground ? 'true' : 'false');
+    const { state } = this._ctx;
+    this._ctx.sidebar.showBackgroundToggle(ConversationList.backgroundLabel(state.backgroundCount, state.showBackground), state.showBackground);
   }
 
   static _storedShowBackground() {
@@ -231,7 +231,7 @@ export default class ConversationList {
   _taskRows() {
     const { state } = this._ctx;
     return state.schedTasks.map((t, i) => ({
-      id: 'stask:' + t.id, taskId: t.id, _task: true,
+      key: 'stask:' + t.id, id: 'stask:' + t.id, taskId: t.id, _task: true,
       title: t.title + (t.enabled ? '' : ' (paused)'),
       pinned: false, badge: String(t.runCount || 0), tag: '',
       active: t.id === state.activeTaskId,
@@ -242,7 +242,7 @@ export default class ConversationList {
   _triggerRows() {
     const { state } = this._ctx;
     return state.triggers.map((t, i) => ({
-      id: 'trig:' + t.id, triggerId: t.id, _trigger: true,
+      key: 'trig:' + t.id, id: 'trig:' + t.id, triggerId: t.id, _trigger: true,
       title: t.title + TriggerText.suffix(t),
       pinned: false, badge: String(t.enabled ? (t.fireCount || 0) : (t.runCount || 0)), tag: '',
       active: t.id === state.activeTriggerId,
@@ -271,7 +271,7 @@ export default class ConversationList {
 
   _row(c, extra) {
     return {
-      id: c.id, title: c.title, pinned: !!c.pinned, badge: '', tag: c.localOnly ? ConversationList.LOCAL_ONLY_TAG : this.modeTag(c.mode),
+      key: String(c.id), id: c.id, title: c.title, pinned: !!c.pinned, badge: '', tag: c.localOnly ? ConversationList.LOCAL_ONLY_TAG : this.modeTag(c.mode),
       active: c.id === this._ctx.state.activeId,
       ...extra,
     };

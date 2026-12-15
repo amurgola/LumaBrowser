@@ -57,7 +57,7 @@ export default class TabEventSync {
   onClosed({ id }) {
     const { store, strip, closedTabs, persistedMenu } = this._d;
     const entry = store.get(id);
-    if (entry && entry.tabElement) entry.tabElement.remove();
+    if (entry && entry.tabElement) strip.remove(entry);
     closedTabs.remember(entry);
     store.delete(id);
     strip.updateDensity();
@@ -68,7 +68,7 @@ export default class TabEventSync {
   onTransferred({ id }) {
     const { store, strip, persistedMenu } = this._d;
     const entry = store.get(id);
-    if (entry && entry.tabElement) entry.tabElement.remove();
+    if (entry && entry.tabElement) strip.remove(entry);
     store.delete(id);
     strip.updateDensity();
     this._emit('tabClosed', id);
@@ -78,7 +78,7 @@ export default class TabEventSync {
   onHidden({ id }) {
     const entry = this._d.store.get(id);
     if (entry) {
-      if (entry.tabElement) { entry.tabElement.remove(); entry.tabElement = null; }
+      if (entry.tabElement) this._d.strip.remove(entry);
       entry.hidden = true;
     }
     this._d.persistedMenu.refreshButton();

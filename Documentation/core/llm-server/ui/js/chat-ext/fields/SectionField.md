@@ -10,8 +10,7 @@ with a `.cm-xsection-title` button (caret, `aria-expanded`), the hint, and a
 
 ## Methods
 
-- `render(wrap, spec)` recurses through `spec.renderer` with the same model;
-  clicking the title toggles `is-collapsed`.
+- `field(spec)`: the `section` template with the sub-fields (through the renderer) writing into the same model; `collapsed` from the schema. The title (`fieldFold`) toggles `is-collapsed`.
 
 ## Why
 

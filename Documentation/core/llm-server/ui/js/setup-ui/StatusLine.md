@@ -2,11 +2,11 @@
 
 `core/llm-server/ui/js/setup-ui/StatusLine.js`
 
-Sets an inline status span's state class and text. Every Setup action that reports next to its button uses it.
+Sets an inline status's state and text on the view entry the status is drawn from. Every Setup action that reports next to its button uses it.
 
 ## Methods
 
-- `StatusLine.for(element, baseClass)` returns `(cls, text) => void`; it sets `className = baseClass + (cls ? " " + cls : "")` and `textContent`. A missing element makes it a no-op.
+- `StatusLine.on(target)` returns `(tone, text) => void` writing `target.statusLineTone` and `target.statusText`: the same report for a view's live entry (the host fixes, the driver panel).
 
 ## Globals
 

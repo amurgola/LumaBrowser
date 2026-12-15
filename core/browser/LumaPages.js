@@ -1,4 +1,6 @@
+const { pathToFileURL } = require('url');
 const NewTabPage = require('./newtab/NewTabPage');
+const SharedUiRoute = require('./SharedUiRoute');
 const TerminalPage = require('../terminal/TerminalPage');
 const DownloadsPage = require('./downloads/DownloadsPage');
 
@@ -18,14 +20,16 @@ class LumaPages {
   }
 
   static source() {
-    return { routes: LumaPages.PAGES.flatMap((page) => page.routes()) };
+    return { routes: LumaPages.PAGES.flatMap((page) => [...page.routes(), SharedUiRoute.routeFor(page.HOST)]) };
   }
 
   static serve(url, fetchFile) {
     let host = null;
     try { host = new URL(url).hostname; } catch (_) {}
     const page = LumaPages.PAGES.find((candidate) => candidate.HOST === host);
-    return page ? page.serve(url, fetchFile) : new Response('Not found', { status: 404 });
+    if (!page) return new Response('Not found', { status: 404 });
+    const shared = SharedUiRoute.fileFor(url);
+    return shared ? fetchFile(pathToFileURL(shared).href) : page.serve(url, fetchFile);
   }
 }
 

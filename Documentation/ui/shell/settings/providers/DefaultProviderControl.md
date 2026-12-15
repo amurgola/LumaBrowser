@@ -2,12 +2,7 @@
 
 `ui/shell/settings/providers/DefaultProviderControl.js`
 
-The Defaults control: default LLM provider and default image generation / editor / video generation servers, each with the model it runs (a shared server's model, or a local slot's model via `imageServersAPI.setLocalServerModel(field, modelId)`, the same image default Setup's Image page edits). Each is a standard settings row (`.provider-default-row.gs-row`): label and help on the left, the select right-aligned; the model row is nested under its server.
-
-## Methods
-
-- `render(listEl, { configs, activeKey, imageCfg })`.
-- `DefaultProviderControl.html(options, activeKey, imageCfg)`.
+The Defaults control: a ResonantView drawn into `#providerDefaults` on the first `render(host, { configs, activeKey, imageCfg })` and given new values after. The Default LLM select is bound to `activeKey` with its options from [DefaultProviderOptions](DefaultProviderOptions.md) behind the static None option, and the "Now:" words to `activeLabel`; the image roles are a `roles` list drawn from `ImageDefaultRows.TEMPLATE` (registered as `imageRole`). A pick saves at once: the default provider (saved tick on the select), the active image server (then the whole list is drawn again), a shared server's model (empty is Host default) or a local slot's model.
 
 ## Globals
 

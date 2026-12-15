@@ -1,18 +1,20 @@
 export default class VoiceRadioRow {
-  static create({ group, text, checked, title, onChange }) {
-    const row = document.createElement('label');
-    row.className = 'cm-voice-mic-row';
-    if (title) row.title = title;
-    const radio = document.createElement('input');
-    radio.type = 'radio';
-    radio.name = group;
-    radio.checked = !!checked;
-    radio.addEventListener('change', onChange);
-    const span = document.createElement('span');
-    span.textContent = text;
-    row.appendChild(radio);
-    row.appendChild(span);
-    return { row, radio, span };
+  static TEMPLATE = '<label class="cm-voice-mic-row" res-attr="{ title: title || null }">'
+    + '<input type="radio" res-attr="{ name: group, checked: checked }" res-onchange="res.pickRadio">'
+    + '<span res-prop="text"></span></label>';
+
+  static HEADING = '<div class="cm-voice-sec" res-prop="text"></div>';
+
+  static row({ key, group, text, checked, title }) {
+    return { key, kind: 'choice', group, text, checked: !!checked, title: title || '' };
+  }
+
+  static heading(key, text) {
+    return { key, kind: 'sec', group: '', text, checked: false, title: '' };
+  }
+
+  static choose(rows, picked) {
+    for (const row of rows) if (row.kind === 'choice') row.checked = row.key === picked.key;
   }
 
   static tooltip(entry) {

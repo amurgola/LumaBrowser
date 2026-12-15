@@ -28,6 +28,8 @@ class SessionSetup {
     this._bearer.attach(session.fromPartition(SessionSetup.MAIN_PARTITION));
     this._serveLumaPages(session.fromPartition(SessionSetup.MAIN_PARTITION));
     this._offerLocalModel(session.fromPartition(SessionSetup.MAIN_PARTITION));
+    this._relayPushNotifications();
+    this._offerWebPush(session.fromPartition(SessionSetup.MAIN_PARTITION));
     this._attachShimBridge(session.defaultSession);
     this._attachShimBridge(session.fromPartition(SessionSetup.MAIN_PARTITION));
   }
@@ -48,6 +50,7 @@ class SessionSetup {
       getMainWindow: () => this._ctx.mainWindow,
       windowForTab: (tabId) => (this._ctx.tabViewManager ? this._ctx.tabViewManager.windowOfTab(tabId) : null),
       resolveTab: (wc) => (this._ctx.tabViewManager ? this._ctx.tabViewManager.tabForWebContents(wc) : null),
+      tabShowing: (origin) => (this._ctx.tabViewManager ? this._ctx.tabViewManager.tabShowingOrigin(origin) : null),
     });
     PermissionManager.install(permissions);
     permissions.attachSession(session.defaultSession);
@@ -65,6 +68,18 @@ class SessionSetup {
     this._bearer.attach(sess);
     this._serveLumaPages(sess);
     this._offerLocalModel(sess);
+    this._offerWebPush(sess);
+  }
+
+  _offerWebPush(sess) {
+    if (this._s.webPushService) this._s.webPushService.attachSession(sess);
+  }
+
+  _relayPushNotifications() {
+    if (!this._s.webPushService) return;
+    this._s.webPushService.on('notification', ({ session, scope, notification }) => {
+      if (this._ctx.tabViewManager) this._ctx.tabViewManager.relayWorkerNotification(session, scope, notification);
+    });
   }
 
   _offerLocalModel(sess) {

@@ -6,8 +6,8 @@
       Each task runs its prompt on a schedule, stores every run, and can POST the result to a webhook.
     </div>
     <div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">
-      <button class="luma-btn luma-btn--sm primary" id="ext-tt-openPanelBtn">Open Timed Tasks panel</button>
-      <span class="luma-field-help ext-mt-0" id="ext-tt-settingsSummary"></span>
+      <button class="luma-btn luma-btn--sm primary" id="ext-tt-openPanelBtn" res-onclick="res.openPanel">Open Timed Tasks panel</button>
+      <span class="luma-field-help ext-mt-0" id="ext-tt-settingsSummary" res="summaryText"></span>
     </div>
   </div>
 
@@ -18,7 +18,7 @@
     <div class="luma-kv">
       <div class="luma-kv-row">
         <span class="luma-kv-key">Navigator model</span>
-        <span class="luma-kv-val" id="ext-tt-modelLabel">Checking...</span>
+        <span class="luma-kv-val" id="ext-tt-modelLabel" res="modelLabel"></span>
       </div>
     </div>
     <div class="luma-field-help">

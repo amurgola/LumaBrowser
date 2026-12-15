@@ -1,7 +1,6 @@
 import ResonantRuntime from '../resonant/ResonantRuntime.js';
 import ResonantTemplates from '../resonant/ResonantTemplates.js';
 import FoldMemory from '../setup/FoldMemory.js';
-import SegmentedPicker from '../setup/SegmentedPicker.js';
 import ModeToggle from '../mode/ModeToggle.js';
 import PreflightBanner from '../setup-ui/preflight/PreflightBanner.js';
 import ChatWiring from './ChatWiring.js';
@@ -33,7 +32,6 @@ export default class LlmTabPage {
   _installSharedLibrary() {
     ResonantTemplates.registerAll(ResonantRuntime.shared());
     FoldMemory.install(this._doc);
-    SegmentedPicker.install(this._doc);
   }
 
   _buildSurfaces() {

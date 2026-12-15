@@ -1,24 +1,31 @@
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ExtCard from './ExtCard.js';
 
 export default class ExtensionsListView {
   static CONSTRAINTS_CHANNEL = 'core.shell.getToggleConstraints';
+
+  static ERRORS_CHANNEL = 'core.shell.getExtensionErrors';
 
   static INTRO = {
     active: 'Extensions add features to LumaBrowser. Clear the checkbox to turn one off; it moves to Inactive.',
     inactive: 'Extensions that are turned off. Check one to turn it back on.',
   };
 
-  static ERRORS_CHANNEL = 'core.shell.getExtensionErrors';
+  static MARKUP = '<div class="ext-pane-section" res-display="shown"><p class="ext-pane-intro ext-pane-head" res="intro"></p>'
+    + '<div class="ext-item-list ext-list-view" res="cards" res-use="extCard" res-container></div>'
+    + '<div class="luma-empty" res-display="cards.length === 0" res="emptyText"></div></div>';
 
-  constructor({ panes, meta, rowFactory }) {
-    this._activePane = panes.extensions;
-    this._inactivePane = panes.inactive || null;
+  constructor({ panes, meta, rowFactory, onCount = () => {} }) {
+    this._activeHost = panes.extensionsList || null;
     this._meta = meta;
     this._rowFactory = rowFactory;
+    this._onCount = onCount;
+    this._active = this._mountPane(this._activeHost, ExtensionsListView.INTRO.active);
+    this._inactive = this._mountPane(panes.inactive || null, ExtensionsListView.INTRO.inactive);
   }
 
   isVisible() {
-    return !!this._activePane && this._activePane.offsetParent !== null;
+    return !!this._active && this._active.state.shown === true && this._activeHost.offsetParent !== null;
   }
 
   refreshIfVisible() {
@@ -26,25 +33,52 @@ export default class ExtensionsListView {
   }
 
   async show() {
-    if (!this._activePane) return;
-    this._clearPanes();
+    if (!this._active) return;
+    this._active.set({ shown: true });
     const constraints = await this._constraints();
     const errors = await this._errors();
+    this._fill(constraints, errors);
+  }
+
+  hide() {
+    if (this._active) this._active.set({ shown: false }).flush();
+  }
+
+  _mountPane(host, intro) {
+    if (!host) return null;
+    return new ResonantView({
+      markup: ExtensionsListView.MARKUP,
+      templates: ExtCard.TEMPLATES,
+      state: { shown: true, intro, emptyText: '', cards: [] },
+      handlers: this._handlers(() => this._viewOf(host)),
+    }).mount(host);
+  }
+
+  _viewOf(host) {
+    return host === this._activeHost ? this._active : this._inactive;
+  }
+
+  _handlers(view) {
+    return {
+      cardFold: (card) => ExtCard.toggle(card),
+      cardCheck: (card) => this._rowFactory.toggle(card),
+      cardPrimary: (card) => this._rowFactory.run(card.primaryAction, card),
+      cardAction: (entry) => {
+        const card = view().state.cards.find((row) => row.key === entry.target);
+        if (card) this._rowFactory.run(entry.id, card);
+      },
+    };
+  }
+
+  _fill(constraints, errors) {
     const entries = this._sortedEntries();
     const isEnabled = (ext) => (constraints[ext.id] ? constraints[ext.id].enabled : ext.enabled !== false);
     const active = entries.filter(isEnabled);
     const inactive = entries.filter((ext) => !isEnabled(ext));
-    this._setCount(active.length);
-    const build = (list, intro, emptyMessage) => this._listView(list, intro, emptyMessage, constraints, errors);
-    this._swapPanes(
-      build(active, ExtensionsListView.INTRO.active, entries.length === 0 ? 'No extensions installed' : 'No active extensions'),
-      build(inactive, ExtensionsListView.INTRO.inactive, 'No inactive extensions'),
-    );
-  }
-
-  _clearPanes() {
-    this._activePane.innerHTML = '';
-    if (this._inactivePane) this._inactivePane.innerHTML = '';
+    this._onCount(active.length);
+    const rows = (list) => list.map((ext) => this._rowFactory.card(ext, constraints, errors.get(ext.id) || []));
+    this._active.set({ cards: rows(active), emptyText: entries.length === 0 ? 'No extensions installed' : 'No active extensions' });
+    if (this._inactive) this._inactive.set({ cards: rows(inactive), emptyText: 'No inactive extensions' });
   }
 
   async _constraints() {
@@ -77,41 +111,5 @@ export default class ExtensionsListView {
       if (!a.enabled && b.enabled) return 1;
       return (a.loadOrder || 0) - (b.loadOrder || 0);
     });
-  }
-
-  _setCount(count) {
-    const badge = document.getElementById('extActiveCountBadge');
-    if (badge) badge.textContent = String(count);
-  }
-
-  _listView(list, intro, emptyMessage, constraints, errors) {
-    const pane = document.createElement('div');
-    pane.className = 'ext-pane-section';
-    const head = document.createElement('p');
-    head.className = 'ext-pane-intro ext-pane-head';
-    head.textContent = intro;
-    pane.appendChild(head);
-    if (list.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'luma-empty';
-      empty.textContent = emptyMessage;
-      pane.appendChild(empty);
-      return pane;
-    }
-    const view = document.createElement('div');
-    view.className = 'ext-item-list ext-list-view';
-    for (const ext of list) view.appendChild(this._rowFactory.build(ext, constraints, errors.get(ext.id) || []));
-    ExtCard.wireFolding(view);
-    pane.appendChild(view);
-    return pane;
-  }
-
-  _swapPanes(activeView, inactiveView) {
-    this._activePane.innerHTML = '';
-    this._activePane.appendChild(activeView);
-    if (this._inactivePane) {
-      this._inactivePane.innerHTML = '';
-      this._inactivePane.appendChild(inactiveView);
-    }
   }
 }

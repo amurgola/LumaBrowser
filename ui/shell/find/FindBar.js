@@ -1,3 +1,5 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+
 export default class FindBar {
   static DEBOUNCE_MS = 80;
 
@@ -6,28 +8,29 @@ export default class FindBar {
     this._bounds = bounds;
     this._closeEditBar = closeEditBar;
     this._debounce = null;
+    this._view = null;
   }
 
   install() {
-    const bar = document.getElementById('findBar');
-    const input = document.getElementById('findInput');
-    if (!bar || !input) return;
-    input.addEventListener('input', () => {
-      clearTimeout(this._debounce);
-      this._debounce = setTimeout(() => this.run(input.value, { forward: true, findNext: false }), FindBar.DEBOUNCE_MS);
-    });
-    input.addEventListener('keydown', (e) => this._onKeydown(e));
-    document.getElementById('findPrev')?.addEventListener('click', () => this.step(false));
-    document.getElementById('findNext')?.addEventListener('click', () => this.step(true));
-    document.getElementById('findClose')?.addEventListener('click', () => this.close(true));
+    const bar = FindBar._bar();
+    if (!bar) return;
+    this._view = new ResonantView({
+      state: { open: false, query: '', count: '', noMatch: false },
+      handlers: {
+        typed: () => this._onTyped(),
+        keys: (item, event) => this._onKeydown(event),
+        previous: () => this.step(false),
+        next: () => this.step(true),
+        close: () => this.close(true),
+      },
+    }).mount(bar);
     if (window.tabAPI && typeof window.tabAPI.onFoundInPage === 'function') {
       window.tabAPI.onFoundInPage((res) => this._onFound(res));
     }
   }
 
   isOpen() {
-    const bar = document.getElementById('findBar');
-    return !!bar && !bar.hidden;
+    return !!this._view && this._view.state.open;
   }
 
   static supported() {
@@ -35,23 +38,21 @@ export default class FindBar {
   }
 
   open() {
-    const bar = document.getElementById('findBar');
-    const input = document.getElementById('findInput');
     const tab = this._store.active();
-    if (!bar || !input || !FindBar.supported()) return;
+    if (!this._view || !FindBar.supported()) return;
     if (!tab || (tab.kind || 'user') !== 'user') return;
     this._closeEditBar();
-    bar.hidden = false;
+    this._view.state.open = true;
+    this._view.flush();
     this._bounds.queue();
-    input.focus();
-    input.select();
-    if (input.value.trim()) this.run(input.value, { findNext: false, forward: true });
+    FindBar._focusInput();
+    const query = this._query();
+    if (query.trim()) this.run(query, { findNext: false, forward: true });
   }
 
   close(clearSelection) {
-    const bar = document.getElementById('findBar');
-    if (!bar || bar.hidden) return;
-    bar.hidden = true;
+    if (!this.isOpen()) return;
+    this._view.state.open = false;
     this.setCount(null);
     const id = this._store.activeTabId;
     if (id != null && window.tabAPI && typeof window.tabAPI.stopFindInPage === 'function') {
@@ -61,10 +62,10 @@ export default class FindBar {
   }
 
   step(forward) {
-    const input = document.getElementById('findInput');
     if (!this.isOpen()) { this.open(); return; }
-    if (!input || !input.value.trim()) return;
-    this.run(input.value, { forward, findNext: true });
+    const query = this._query();
+    if (!query.trim()) return;
+    this.run(query, { forward, findNext: true });
   }
 
   run(text, { forward = true, findNext = false } = {}) {
@@ -80,13 +81,33 @@ export default class FindBar {
   }
 
   setCount(res) {
-    const el = document.getElementById('findCount');
-    const bar = document.getElementById('findBar');
-    if (!el) return;
-    if (!res) { el.textContent = ''; if (bar) bar.classList.remove('no-match'); return; }
-    const matches = res.matches || 0;
-    el.textContent = matches ? `${res.activeMatchOrdinal || 0} of ${matches}` : 'No matches';
-    if (bar) bar.classList.toggle('no-match', matches === 0);
+    if (!this._view) return;
+    const matches = res ? (res.matches || 0) : null;
+    this._view.set({ count: FindBar._countText(res, matches), noMatch: matches === 0 });
+    this._view.flush();
+  }
+
+  static _countText(res, matches) {
+    if (!res) return '';
+    return matches ? `${res.activeMatchOrdinal || 0} of ${matches}` : 'No matches';
+  }
+
+  static _bar() {
+    return document.getElementById('findBar');
+  }
+
+  static _focusInput() {
+    const input = document.getElementById('findInput');
+    if (input) { input.focus(); input.select(); }
+  }
+
+  _query() {
+    return this._view ? String(this._view.state.query || '') : '';
+  }
+
+  _onTyped() {
+    clearTimeout(this._debounce);
+    this._debounce = setTimeout(() => this.run(this._query(), { forward: true, findNext: false }), FindBar.DEBOUNCE_MS);
   }
 
   _onKeydown(e) {

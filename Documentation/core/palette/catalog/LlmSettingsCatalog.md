@@ -27,8 +27,8 @@ only where it is certain. Two target shapes:
 
 ## Adding an entry
 
-1. Add the control in its builder (for Chat defaults, `DefaultsCardHtml` through
-   `DefaultsRows`).
+1. Add the control in its builder (for Chat defaults, `DefaultsCardRows` through
+   `DefaultsRows`; the test draws those rows with `DefaultsTemplates`).
 2. Add an entry here with the control id as the selector and the right page.
 4. An element only an instance method renders goes in the test's `RUNTIME`
    allowlist with the reason.

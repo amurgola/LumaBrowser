@@ -11,7 +11,7 @@ with its summary and Save / Not now. Only the active tab's offer is on screen.
 
 - `new VaultSavePrompt({ store, addressBar, onAnswered })`, `install()`, `current()`, `render()`,
   `handleAction(payload)` (routed by OverlayActionRouter for `layer: 'vault'`), `size`.
-- `VaultSavePrompt.html(p)`.
+- `VaultSavePrompt.surface(p)`: the bubble as a `vault` surface (title, user, dots, buttons), see [OverlayUi](../../../core/browser/ui/overlay/OverlayUi.md).
 
 ## Globals
 

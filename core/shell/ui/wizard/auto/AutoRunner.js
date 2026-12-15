@@ -1,5 +1,5 @@
 import AutoSetup from '../../../../llm-server/ui/js/setup/AutoSetup.js';
-import ProgressPane from '../ProgressPane.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 import WizardApis from '../WizardApis.js';
 
 export default class AutoRunner {
@@ -20,7 +20,7 @@ export default class AutoRunner {
       isCanceled: () => A.canceled,
       resumeFrom,
       priorFile: A.modelFile || null,
-      ...ProgressPane.hooks(this._step.pane(), 'auto'),
+      ...WizardPanes.progressHooks(() => this._step.livePane('progress')),
     });
     A.busy = false;
     if (!r.ok) this._failed(r);
@@ -43,6 +43,8 @@ export default class AutoRunner {
     A.modelName = (A.modelFile || '').replace(/\.[^.]+$/, '') || 'local-model';
     A.imageDone = !!(r.image && r.image.ok);
     A.imageError = r.image && !r.image.ok ? (r.image.message || null) : null;
+    A.musicDone = !!(r.music && r.music.ok);
+    A.musicError = r.music && !r.music.ok ? (r.music.message || null) : null;
     A.done = true;
     A.view = 'done';
     this._mirrorIntoGuidedState(A);

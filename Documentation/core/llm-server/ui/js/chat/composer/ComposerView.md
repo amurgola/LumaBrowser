@@ -17,6 +17,20 @@ browser), thinking pill and mic on the left (28px ghost icon buttons,
 line with a secondary Open Setup button) and the attachment strip above, and the
 AI disclaimer under the reply composer.
 
+Each composer (the landing's and the reply box) is a ResonantView over its
+`.cm-composer-wrap`, drawn from one set of variables: the chips
+(`chips`, `chipsShown`, rows by `kind` from [ComposerTemplates](ComposerTemplates.md)),
+the thinking dial (`effortShown`, `effortSegments`, ...), the meter (`usage*`),
+the Send button (`sendIcon`, `sendClass`, `sendTitle`, `sendDisabled`), the
+placeholder, `noModel`/`noModelText`, `micShown` and `tabsShown`. The parts that
+own each piece ([AttachmentStrip](AttachmentStrip.md), [ThinkPill](ThinkPill.md),
+[UsageMeter](UsageMeter.md), [Availability](Availability.md)) call `draw(values)`,
+which sets them on every live composer and flushes at once, so the screen is right
+as soon as the call returns. The textarea itself is a TextSurface for the editor
+and is only bound for its placeholder and its input, paste and keydown events.
+
+The textarea also carries the app's text editor ([ComposerEditor](ComposerEditor.md)): `wire` attaches it after the composer's own listeners, so the menus and Enter take their keys first.
+
 ## Methods
 
 - `ComposerView.html(big)`: `big` is the landing's centred composer ("Ask
@@ -27,8 +41,12 @@ AI disclaimer under the reply composer.
   availability.
 - `setSendStop(streaming)`, `refreshSendState()`: disabled with nothing to send
   or no model; while streaming, disabled except in the conversation that is
-  streaming (one stream at a time). An enabled Send (not Stop) gets
+  streaming (one stream at a time), where the button reads Stop; another
+  conversation opened meanwhile shows a greyed Send. An enabled Send (not Stop) gets
   `cm-send-ready`, the only state with the accent fill.
+- `draw(values)`: sets view variables on every composer on screen and flushes.
+- `putBack(text)`: puts text into the reply box ahead of what is typed there and
+  focuses it ([PendingMessages](../pending/PendingMessages.md)' Edit uses it).
 - `focus()`, `text()` (what is typed in the composer on screen, the one
   `focus()` lands in; the region editor's Edit now sends it), `clearReplyBox()`.
 - `openSetup(page = 'settings')`: switches to Setup and asks

@@ -1,32 +1,80 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../llm-server/ui/js/resonant/ResonantView.js';
 import TaskForm from './TaskForm.js';
 
 export default class TaskPanel {
   static DELETE_ARM_MS = 3000;
+  static RUN_LABEL = 'Run now';
+  static RUNNING_LABEL = 'Running…';
+  static DELETE_LABEL = 'Delete';
+  static ARMED_LABEL = 'Really delete?';
 
-  constructor({ api, doc, modal, badges, history }) {
+  static MARKUP = '<div class="db-modal-list" res="tasks" res-use="dbTaskRow" res-empty="dbNoTasks" res-container></div>'
+    + '<div class="db-task-form" res-scope></div>';
+
+  static ROW = '<div class="db-task-row">'
+    + '<div class="db-task-main">'
+    + '<b res-prop="title"></b>'
+    + '<span class="db-muted" res-prop="meta"></span>'
+    + '<div class="db-task-prompt" res-prop="prompt"></div>'
+    + '<span class="db-muted t-status" res-prop="status"></span>'
+    + '</div>'
+    + '<div class="db-task-actions">'
+    + '<button class="db-ghost t-run" type="button" res-prop="runLabel" res-attr="{ disabled: running }" res-onclick="res.runNow"></button>'
+    + '<button class="db-ghost t-toggle" type="button" res-prop="toggleLabel" res-onclick="res.toggle"></button>'
+    + '<button class="db-ghost t-history" type="button" res-onclick="res.history">History</button>'
+    + '<button class="db-ghost t-delete" type="button" res-prop="deleteLabel" res-onclick="res.remove"></button>'
+    + '</div>'
+    + '</div>';
+
+  static EMPTY = '<p class="db-muted">No scheduled updates for this widget yet.</p>';
+
+  constructor({ api, modal, badges, history }) {
     this._api = api;
-    this._doc = doc;
     this._modal = modal;
     this._badges = badges;
     this._history = history;
+    this._rootId = null;
+    this._view = null;
   }
 
   async open(rootId, widgetTitle) {
-    const body = this._doc.createElement('div');
-    body.className = 'db-modal-body';
-    await this.render(body, rootId);
-    this._modal.open('Scheduled updates: ' + (widgetTitle || 'Live module'), body);
+    const tasks = await this._tasks(rootId);
+    this._rootId = rootId;
+    this._view = this._buildView(tasks.map((task) => TaskPanel._row(task)));
+    this._modal.open('Scheduled updates: ' + (widgetTitle || 'Live module'), this);
+    this._badges.refresh();
   }
 
-  async render(el, rootId) {
-    el.innerHTML = '';
-    const tasks = await this._tasks(rootId);
-    const rerender = () => this.render(el, rootId);
-    for (const t of tasks) el.appendChild(this._row(t, rerender));
-    if (!tasks.length) el.appendChild(this._emptyNote());
-    el.appendChild(new TaskForm(this._api, this._doc, rootId, rerender).build());
+  mount(host) {
+    this._view.mount(host);
+    this._view.flush();
+    new TaskForm(this._api, this._rootId, () => this.refresh()).mount(host.querySelector('.db-task-form'));
+  }
+
+  unmount() {
+    if (this._view && this._view.isMounted) this._view.unmount();
+  }
+
+  async refresh() {
+    const view = this._view;
+    const tasks = await this._tasks(this._rootId);
+    if (!view.isMounted) return;
+    view.set({ tasks: tasks.map((task) => TaskPanel._row(task)) });
     this._badges.refresh();
+  }
+
+  _buildView(rows) {
+    return new ResonantView({
+      markup: TaskPanel.MARKUP,
+      templates: { dbTaskRow: TaskPanel.ROW, dbNoTasks: TaskPanel.EMPTY },
+      state: { tasks: rows },
+      handlers: {
+        runNow: (row) => this._runNow(row),
+        toggle: (row) => this._toggle(row),
+        history: (row) => this._history.open(row.task),
+        remove: (row) => this._delete(row),
+      },
+    });
   }
 
   async _tasks(rootId) {
@@ -37,65 +85,49 @@ export default class TaskPanel {
     return [];
   }
 
-  _emptyNote() {
-    const p = this._doc.createElement('p');
-    p.className = 'db-muted';
-    p.textContent = 'No scheduled updates for this widget yet.';
-    return p;
-  }
-
-  _row(t, rerender) {
-    const row = this._doc.createElement('div');
-    row.className = 'db-task-row';
-    row.innerHTML = TaskPanel._rowHtml(t);
-    row.querySelector('.t-run').addEventListener('click', (e) => this._runNow(t, e.currentTarget, row.querySelector('.t-status')));
-    row.querySelector('.t-toggle').addEventListener('click', async () => {
-      await this._api.tasks.setEnabled(t.id, !t.enabled);
-      rerender();
-    });
-    row.querySelector('.t-delete').addEventListener('click', (e) => this._delete(t, e.currentTarget, rerender));
-    row.querySelector('.t-history').addEventListener('click', () => this._history.open(t));
-    return row;
-  }
-
-  async _runNow(t, btn, status) {
-    btn.textContent = 'Running…';
-    btn.disabled = true;
-    const r = await this._api.tasks.runNow(t.id);
-    btn.disabled = false;
-    btn.textContent = 'Run now';
-    if (!status) return;
-    status.textContent = (r && r.success)
+  async _runNow(row) {
+    row.running = true;
+    row.runLabel = TaskPanel.RUNNING_LABEL;
+    const r = await this._api.tasks.runNow(row.id);
+    row.running = false;
+    row.runLabel = TaskPanel.RUN_LABEL;
+    row.status = (r && r.success)
       ? 'Run finished. Widget data is up to date.'
       : 'Run failed: ' + ((r && r.error) || 'unknown error');
   }
 
-  async _delete(t, btn, rerender) {
-    if (btn.dataset.armed !== '1') {
-      btn.dataset.armed = '1';
-      btn.textContent = 'Really delete?';
-      setTimeout(() => { btn.dataset.armed = ''; btn.textContent = 'Delete'; }, TaskPanel.DELETE_ARM_MS);
-      return;
-    }
-    await this._api.tasks.delete(t.id);
-    rerender();
+  async _toggle(row) {
+    await this._api.tasks.setEnabled(row.id, !row.task.enabled);
+    await this.refresh();
   }
 
-  static _rowHtml(t) {
-    const esc = HtmlEscaper.escape;
-    return '<div class="db-task-main">'
-      + '<b>' + esc(t.title) + '</b>'
-      + '<span class="db-muted">' + Math.round(t.intervalMs / 60000) + ' min'
-      + (t.lastStatus ? ' · last run ' + esc(t.lastStatus) : '')
-      + (t.enabled ? '' : ' · paused') + '</span>'
-      + '<div class="db-task-prompt">' + esc(t.prompt) + '</div>'
-      + '<span class="db-muted t-status"></span>'
-      + '</div>'
-      + '<div class="db-task-actions">'
-      + '<button class="db-ghost t-run" type="button">Run now</button>'
-      + '<button class="db-ghost t-toggle" type="button">' + (t.enabled ? 'Pause' : 'Resume') + '</button>'
-      + '<button class="db-ghost t-history" type="button">History</button>'
-      + '<button class="db-ghost t-delete" type="button">Delete</button>'
-      + '</div>';
+  async _delete(row) {
+    if (!row.armed) {
+      row.armed = true;
+      row.deleteLabel = TaskPanel.ARMED_LABEL;
+      setTimeout(() => { row.armed = false; row.deleteLabel = TaskPanel.DELETE_LABEL; }, TaskPanel.DELETE_ARM_MS);
+      return;
+    }
+    await this._api.tasks.delete(row.id);
+    await this.refresh();
+  }
+
+  static _row(task) {
+    return {
+      key: task.id,
+      id: task.id,
+      task,
+      title: task.title,
+      meta: Math.round(task.intervalMs / 60000) + ' min'
+        + (task.lastStatus ? ' · last run ' + task.lastStatus : '')
+        + (task.enabled ? '' : ' · paused'),
+      prompt: task.prompt,
+      status: '',
+      running: false,
+      runLabel: TaskPanel.RUN_LABEL,
+      toggleLabel: task.enabled ? 'Pause' : 'Resume',
+      armed: false,
+      deleteLabel: TaskPanel.DELETE_LABEL,
+    };
   }
 }

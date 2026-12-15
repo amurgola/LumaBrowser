@@ -1,24 +1,49 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
-import PageDom from './PageDom.js';
-import PageIcons from './PageIcons.js';
 import ContextChips from './ContextChips.js';
 
 export default class Transcript {
   static STICK_DISTANCE_PX = 40;
 
-  constructor(el, grammar) {
+  static initialState() {
+    return { blocks: [], liveStatus: [] };
+  }
+
+  static handlers(page) {
+    return {
+      openFile: (row) => page.host.send('openFile', { path: row.path }),
+      stepAction: (action) => page.host.send(action.message, { path: action.path }),
+      toggleReasoning: (row) => { row.open = !row.open; },
+      scrolled: () => page.transcript.trackScroll(),
+    };
+  }
+
+  constructor(view, el, grammar) {
+    this._view = view;
     this._el = el;
     this._grammar = grammar;
     this._stickToBottom = true;
     this._scrollQueued = false;
+    this._lastKey = 0;
     this.status = null;
-    el.scroller.addEventListener('scroll', () => this._trackScroll());
   }
 
-  push(node) {
-    this._el.transcript.appendChild(node);
+  push(row) {
+    const blocks = this._view.state.blocks;
+    this._lastKey += 1;
+    row.key = this._lastKey;
+    blocks.push(row);
     this.autoscroll();
-    return node;
+    return blocks[blocks.length - 1];
+  }
+
+  remove(row) {
+    const blocks = this._view.state.blocks;
+    const index = blocks.findIndex((block) => block.key === row.key);
+    if (index !== -1) blocks.splice(index, 1);
+  }
+
+  elementOf(row) {
+    this._view.flush();
+    return this._el.scroller.querySelector(`[data-block="${row.key}"]`);
   }
 
   autoscroll() {
@@ -26,38 +51,34 @@ export default class Transcript {
     this._scrollQueued = true;
     requestAnimationFrame(() => {
       this._scrollQueued = false;
+      this._view.flush();
       this._el.scroller.scrollTop = this._el.scroller.scrollHeight;
     });
   }
 
   hasBlocks() {
-    return this._el.transcript.childElementCount > 0;
+    return this._view.state.blocks.length > 0;
   }
 
   clear() {
-    this._el.transcript.innerHTML = '';
-    this._el.live.innerHTML = '';
+    this._view.set({ blocks: [], liveStatus: [] });
   }
 
   user(text, context) {
-    const d = PageDom.div('block user');
-    d.textContent = text;
-    if (context && context.length) d.appendChild(this._contextLine(context));
-    return this.push(d);
+    const contextText = context && context.length ? context.map((item) => ContextChips.label(item)).join('  ') : '';
+    return this.push({ kind: 'user', text, contextText });
   }
 
   error(message) {
-    return this.push(PageDom.div('block errblock', HtmlEscaper.escapeKeepingApostrophes(message || 'unknown error')));
+    return this.push({ kind: 'error', text: message || 'unknown error' });
   }
 
   note(text, level) {
-    return this.push(PageDom.div('block note' + (level ? ' ' + level : ''), HtmlEscaper.escapeKeepingApostrophes(text)));
+    return this.push({ kind: 'note', text, level: level || '' });
   }
 
   artifact(title, type) {
-    const esc = HtmlEscaper.escapeKeepingApostrophes;
-    const label = esc(title || 'artifact') + (type ? ' <span class="l">(' + esc(type) + ')</span>' : '');
-    this.push(PageDom.div('block', '<span class="artifact"><span class="g">' + PageIcons.ICONS.artifact + '</span>' + label + '</span>'));
+    return this.push({ kind: 'artifact', title: title || 'artifact', typeText: type ? '(' + type + ')' : '' });
   }
 
   summary({ aborted, iterations, tokens, secs, tps }) {
@@ -66,27 +87,17 @@ export default class Transcript {
     if (tokens) bits.push(this._grammar.fmtTokens(tokens) + ' tokens');
     if (tps) bits.push(tps.toFixed(0) + ' tok/s');
     if (secs != null) bits.push(secs.toFixed(1) + 's');
-    const html = '<span class="g">' + PageIcons.ICONS.done + '</span>' + HtmlEscaper.escapeKeepingApostrophes(bits.join(' · '));
-    this.push(PageDom.div('block summary' + (aborted ? ' stopped' : ''), html));
+    return this.push({ kind: 'summary', stopped: !!aborted, text: bits.join(' · ') });
   }
 
   setStatus(text) {
     this.status = text || null;
-    this._el.live.innerHTML = text
-      ? '<span class="status"><span class="spin"></span>' + HtmlEscaper.escapeKeepingApostrophes(text) + '</span>'
-      : '';
+    this._view.state.liveStatus = this.status ? [{ key: 'status', text: this.status }] : [];
     this.autoscroll();
   }
 
-  _trackScroll() {
-    const s = this._el.scroller;
-    this._stickToBottom = s.scrollHeight - s.scrollTop - s.clientHeight < Transcript.STICK_DISTANCE_PX;
-  }
-
-  _contextLine(context) {
-    const c = document.createElement('span');
-    c.className = 'ctx';
-    c.textContent = context.map((i) => ContextChips.label(i)).join('  ');
-    return c;
+  trackScroll() {
+    const scroller = this._el.scroller;
+    this._stickToBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < Transcript.STICK_DISTANCE_PX;
   }
 }

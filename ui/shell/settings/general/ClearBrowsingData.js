@@ -1,33 +1,31 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+
 export default class ClearBrowsingData {
   static ANCHOR = 'gsClearData';
 
   static TAB = 'privacy';
 
+  static DEFAULTS = { range: 'all', history: true, cookies: false, cache: true, downloads: false };
+
   constructor({ feedback, historyModal = null }) {
     this._feedback = feedback;
     this._history = historyModal;
+    this._view = new ResonantView({
+      state: { ...ClearBrowsingData.DEFAULTS, busy: false },
+      handlers: { clear: () => this.clear() },
+    });
   }
 
   install() {
-    const $ = (id) => document.getElementById(id);
-    this._el = {
-      range: $('gsClearRange'), history: $('gsClearHistory'), cookies: $('gsClearCookies'), cache: $('gsClearCache'),
-      downloads: $('gsClearDownloads'), btn: $('gsClearDataBtn'),
-    };
-    if (!this._el.btn || !window.ipcBridge) return false;
-    this._el.btn.addEventListener('click', () => this.clear());
+    const host = document.getElementById(ClearBrowsingData.ANCHOR);
+    if (!host || !window.ipcBridge) return false;
+    this._view.mount(host);
     return true;
   }
 
   selection() {
-    const e = this._el;
-    return {
-      range: e.range.value,
-      history: e.history.checked,
-      cookies: e.cookies.checked,
-      cache: e.cache.checked,
-      downloads: e.downloads.checked,
-    };
+    const state = this._view.state;
+    return { range: state.range, history: state.history, cookies: state.cookies, cache: state.cache, downloads: state.downloads };
   }
 
   static summary(cleared) {
@@ -39,7 +37,7 @@ export default class ClearBrowsingData {
   async clear() {
     const what = this.selection();
     if (!what.history && !what.cookies && !what.cache && !what.downloads) { this._feedback.toast('Pick what to clear', 'bad'); return; }
-    this._el.btn.disabled = true;
+    this._view.state.busy = true;
     try {
       const res = await window.ipcBridge.invoke('core.browsingData.clear', what);
       if (res && res.success) {
@@ -49,7 +47,7 @@ export default class ClearBrowsingData {
         this._feedback.toast((res && res.error) || 'Could not clear', 'bad');
       }
     } finally {
-      this._el.btn.disabled = false;
+      this._view.state.busy = false;
     }
   }
 

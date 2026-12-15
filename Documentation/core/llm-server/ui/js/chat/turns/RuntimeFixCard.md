@@ -8,5 +8,8 @@ A runtime with no installable build gets a pointer to Advanced / Setup instead.
 
 ## Methods
 
-- `create(message)`: `null` without that hint.
+- `RuntimeFixCard.MARKUP`: the card in a turn's markup, shown only with that hint.
+- `RuntimeFixCard.model(message)`: the card's variables; the busy state and status line live on the
+  message (`_fixBusy`, `_fixStatus`), so a redraw keeps them.
+- `handlers(message, turn)`: `installRuntime`.
 - `RuntimeFixCard.progressText(type, payload)`: the status line per install event.

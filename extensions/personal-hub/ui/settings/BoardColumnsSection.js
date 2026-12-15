@@ -1,30 +1,62 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
 import HubSection from './HubSection.js';
+import HubSettingsTemplates from './HubSettingsTemplates.js';
 
 export default class BoardColumnsSection extends HubSection {
+  static MY_PART_TITLE = 'A task here is someone else\'s now (in review, say). The assistant stops offering it and counts it as finished for you.';
+
+  static MARKUP = HubSettingsTemplates.heading('Board columns')
+    + '<div class="luma-field-help">The lanes of the task board. The key is what agents and trackers refer to; mark the column finished tasks land in as done. Tick "My part is done" on a column where a task is someone else\'s now (in review, say): the assistant stops offering those tasks and counts them as finished for you.</div>'
+    + '<div class="ext-mt-8" id="ext-hub-colList" res="columns" res-use="colRow" res-empty="colEmpty" res-container></div>'
+    + HubSettingsTemplates.buttons(HubSettingsTemplates.button('Add column', 'addRow', { id: 'ext-hub-colAddBtn' })
+      + HubSettingsTemplates.button('Save columns', 'save', { id: 'ext-hub-colSaveBtn', small: false }));
+
+  static ROW = '<div class="ext-form-row-inline ext-mb-8" res-attr="{ \'data-index\': index }">'
+    + '<input type="text" class="luma-field-input" data-field="title" placeholder="Title" aria-label="Column title" res-prop="title" res-oninput="res.titleTyped">'
+    + '<input type="text" class="luma-field-input" data-field="key" placeholder="key" aria-label="Column key" style="max-width:140px" res-prop="columnKey" res-attr="{ value: columnKey }" res-oninput="res.keyTyped">'
+    + '<label class="luma-check"><input type="checkbox" data-field="isDone" res-prop="isDone"> Done</label>'
+    + `<label class="luma-check" style="white-space:nowrap" title="${BoardColumnsSection.MY_PART_TITLE}"><input type="checkbox" data-field="myPartDone" res-prop="myPartDone"> My part is done</label>`
+    + HubSettingsTemplates.button('Up', 'up', { action: 'up', title: 'Move up', attrs: 'disabled: first' })
+    + HubSettingsTemplates.button('Down', 'down', { action: 'down', title: 'Move down', attrs: 'disabled: last' })
+    + HubSettingsTemplates.button('Remove', 'remove', { action: 'remove', title: 'Remove column' })
+    + '</div>';
+
+  static TEMPLATES = { colRow: BoardColumnsSection.ROW, colEmpty: UiParts.empty('No columns. Add one.', { plain: true }) };
+
   constructor(tab, { onSaved = () => {} } = {}) {
     super(tab);
     this._onSaved = onSaved;
     this._columns = [];
+    this._view = null;
+    this._nextRowKey = 0;
   }
 
   html() {
-    return `
-    <h4 class="luma-section-label">Board columns</h4>
-    <div class="luma-field-help">The lanes of the task board. The key is what agents and trackers refer to; mark the column finished tasks land in as done.</div>
-    <div class="ext-mt-8" id="ext-hub-colList"></div>
-    <div class="luma-form-actions ext-form-buttons--start ext-mt-8">
-      <button class="luma-btn luma-btn--sm" id="ext-hub-colAddBtn">Add column</button>
-      <button class="luma-btn" id="ext-hub-colSaveBtn">Save columns</button>
-    </div>`;
+    return HubSettingsTemplates.host('colSection');
   }
 
   bind(container) {
     super.bind(container);
-    this.$('colAddBtn').addEventListener('click', () => this._addRow());
-    this.$('colSaveBtn').addEventListener('click', () => this._save());
-    this.$('colList').addEventListener('click', (e) => this._onRowAction(e));
-    this.$('colList').addEventListener('input', (e) => this._onTitleInput(e));
+    this._view = new ResonantView({
+      markup: BoardColumnsSection.MARKUP,
+      templates: BoardColumnsSection.TEMPLATES,
+      state: { columns: [] },
+      handlers: {
+        addRow: () => this._addRow(),
+        save: () => this._save(),
+        titleTyped: (row) => this._titleTyped(row),
+        keyTyped: (row) => { row.keyTouched = true; },
+        up: (row) => this._move(row, -1),
+        down: (row) => this._move(row, 1),
+        remove: (row) => this._remove(row),
+      },
+    }).mount(this.$('colSection'));
+  }
+
+  unbind() {
+    this._view = null;
+    super.unbind();
   }
 
   columns() {
@@ -35,81 +67,78 @@ export default class BoardColumnsSection extends HubSection {
     if (!this._root) return;
     const { columns } = await this.call('listColumns');
     this._columns = (columns || []).map((c) => ({ ...c }));
-    this._render();
+    if (!this._view) return;
+    this._view.set({ columns: this._columns.map((c) => this._row(c)) });
+    this._renumber();
   }
 
   static slug(title) {
     return String(title || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
 
-  _render() {
-    const esc = HtmlEscaper.escape;
-    this.$('colList').innerHTML = this._columns.map((c, i) => `
-      <div class="ext-form-row-inline ext-mb-8" data-index="${i}">
-        <input type="text" class="luma-field-input" data-field="title" value="${esc(c.title)}" placeholder="Title" aria-label="Column title">
-        <input type="text" class="luma-field-input" data-field="key" value="${esc(c.key)}" placeholder="key" aria-label="Column key" style="max-width:140px">
-        <label class="luma-check"><input type="checkbox" data-field="isDone"${c.isDone ? ' checked' : ''}> Done</label>
-        <button class="luma-btn luma-btn--sm" data-action="up" title="Move up"${i === 0 ? ' disabled' : ''}>Up</button>
-        <button class="luma-btn luma-btn--sm" data-action="down" title="Move down"${i === this._columns.length - 1 ? ' disabled' : ''}>Down</button>
-        <button class="luma-btn luma-btn--sm" data-action="remove" title="Remove column">Remove</button>
-      </div>`).join('') || '<div class="luma-empty luma-empty--plain">No columns. Add one.</div>';
+  _row(column) {
+    this._nextRowKey += 1;
+    return {
+      key: `col-${this._nextRowKey}`,
+      id: column.id,
+      title: column.title || '',
+      columnKey: column.key || '',
+      isDone: !!column.isDone,
+      myPartDone: !!column.myPartDone,
+      keyTouched: false,
+      index: 0,
+      first: false,
+      last: false,
+    };
   }
 
-  _readRows() {
-    return this.$$('#ext-hub-colList [data-index]').map((row) => ({
-      id: this._columns[Number(row.dataset.index)] ? this._columns[Number(row.dataset.index)].id : undefined,
-      title: row.querySelector('[data-field="title"]').value.trim(),
-      key: row.querySelector('[data-field="key"]').value.trim(),
-      isDone: row.querySelector('[data-field="isDone"]').checked,
-    }));
+  _rows() {
+    return this._view.state.columns;
   }
 
-  _onTitleInput(e) {
-    const row = e.target.closest('[data-index]');
-    if (!row) return;
-    const keyInput = row.querySelector('[data-field="key"]');
-    if (e.target === keyInput) {
-      keyInput.dataset.touched = '1';
-      return;
-    }
-    if (e.target.matches('[data-field="title"]') && !keyInput.dataset.touched) keyInput.value = BoardColumnsSection.slug(e.target.value);
+  _renumber() {
+    const rows = this._rows();
+    rows.forEach((row, index) => Object.assign(row, { index, first: index === 0, last: index === rows.length - 1 }));
+    this._view.flush();
   }
 
-  _onRowAction(e) {
-    const button = e.target.closest('button[data-action]');
-    if (!button) return;
-    const row = button.closest('[data-index]');
-    const index = Number(row.dataset.index);
-    this._columns = this._readRows();
-    if (button.dataset.action === 'remove') this._columns.splice(index, 1);
-    if (button.dataset.action === 'up' && index > 0) BoardColumnsSection._swap(this._columns, index, index - 1);
-    if (button.dataset.action === 'down' && index < this._columns.length - 1) BoardColumnsSection._swap(this._columns, index, index + 1);
-    this._render();
+  _titleTyped(row) {
+    if (!row.keyTouched) row.columnKey = BoardColumnsSection.slug(row.title);
+  }
+
+  _move(row, step) {
+    const rows = this._rows();
+    const index = rows.indexOf(row);
+    const other = index + step;
+    if (index < 0 || other < 0 || other >= rows.length) return;
+    const moved = rows.slice();
+    [moved[index], moved[other]] = [moved[other], moved[index]];
+    this._view.set({ columns: moved });
+    this._renumber();
+  }
+
+  _remove(row) {
+    this._view.set({ columns: this._rows().filter((candidate) => candidate !== row) });
+    this._renumber();
   }
 
   _addRow() {
-    this._columns = this._readRows();
-    this._columns.push({ title: '', key: '', isDone: false });
-    this._render();
-    const rows = this.$$('#ext-hub-colList [data-index]');
-    const last = rows[rows.length - 1];
-    if (last) last.querySelector('[data-field="title"]').focus();
-  }
-
-  static _swap(list, a, b) {
-    [list[a], list[b]] = [list[b], list[a]];
+    this._rows().push(this._row({ title: '', key: '', isDone: false, myPartDone: false }));
+    this._renumber();
+    const titles = this.$$('#ext-hub-colList [data-field="title"]');
+    if (titles.length) titles[titles.length - 1].focus();
   }
 
   _payload() {
     const seen = new Set();
     const columns = [];
-    for (const c of this._readRows()) {
-      const title = c.title || c.key;
+    for (const row of this._rows()) {
+      const title = String(row.title || '').trim() || String(row.columnKey || '').trim();
       if (!title) continue;
-      const key = BoardColumnsSection.slug(c.key || title);
+      const key = BoardColumnsSection.slug(String(row.columnKey || '').trim() || title);
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      columns.push({ id: c.id, key, title, sortOrder: columns.length, isDone: !!c.isDone });
+      columns.push({ id: row.id, key, title, sortOrder: columns.length, isDone: !!row.isDone, myPartDone: !!row.myPartDone });
     }
     return columns;
   }

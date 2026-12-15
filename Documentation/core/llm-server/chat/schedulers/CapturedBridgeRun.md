@@ -11,7 +11,9 @@ hard timeout, so the run always settles exactly once.
 - `new CapturedBridgeRun({ timeoutMs, onToolEvent? })`. `onToolEvent(ev)` gets
   the bridge's tool events until the run settles.
 - `run(bridge, options)`: calls `bridge.run({ ...options, hooks })` and
-  resolves `{ finalResponse, toolTrace, error }`; never rejects. Settles on
+  resolves `{ finalResponse, toolTrace, error, runResult }`; never rejects.
+  `runResult` is the AgentRunner result the bridge reports through
+  `onRunResult` (null when the run never produced one). Settles on
   `onDone`, `onError`, the handle's `done` settling (a run that rejects without
   a terminal hook), a throwing `run()`, or the timeout (which aborts the handle
   and reports `run timed out after N minutes`).
@@ -20,4 +22,5 @@ hard timeout, so the run always settles exactly once.
 - `settled` (getter).
 
 Hooks wired: `onDelta` appends, `onContentRollback(n)` removes the last `n`
-characters, `onToolTrace({ tools })` keeps the latest list.
+characters, `onToolTrace({ tools })` keeps the latest list, `onRunResult(result)`
+keeps the loop's own result.

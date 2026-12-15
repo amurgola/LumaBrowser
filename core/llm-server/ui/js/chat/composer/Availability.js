@@ -16,11 +16,7 @@ export default class Availability {
   render() {
     const { state, root } = this._ctx;
     const ok = state.aiAvailable;
-    root.querySelectorAll('[data-cm-nomodel]').forEach((c) => {
-      c.hidden = ok;
-      const t = c.querySelector('.cm-nomodel-text');
-      if (t) t.textContent = state.aiUnavailableReason || ComposerView.NO_MODEL;
-    });
+    this._ctx.composer.draw({ noModel: !ok, noModelText: state.aiUnavailableReason || ComposerView.NO_MODEL });
     root.querySelectorAll('.cm-chip[data-seed]').forEach((b) => { b.disabled = !ok; });
     this._ctx.composer.refreshSendState();
   }

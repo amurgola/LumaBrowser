@@ -1,4 +1,3 @@
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import PlacementItems from './PlacementItems.js';
 import PlacementText from './PlacementText.js';
 
@@ -7,88 +6,82 @@ export default class TestRenderTables {
     return ms == null ? null : (ms / 1000).toFixed(1) + 's';
   }
 
-  static timingHtml(tm) {
-    if (!tm) return '';
+  static timing(tm) {
+    if (!tm) return [];
     const secs = TestRenderTables.secs;
-    const parts = [];
-    if (tm.llmDecisionMs != null) parts.push('<span><b>LLM decide</b> ' + secs(tm.llmDecisionMs) + '</span>');
-    if (tm.imageLoadMs != null) parts.push('<span><b>img load</b> ' + secs(tm.imageLoadMs) + '</span>');
-    if (tm.diffusionMs != null) parts.push(TestRenderTables._diffusion(tm));
-    if (tm.tailMs != null) parts.push('<span><b>decode+reply</b> ' + secs(tm.tailMs) + '</span>');
-    if (!parts.length) return '';
-    return '<div class="adv-timing">' + parts.join('') + '</div>';
+    const chips = [];
+    if (tm.llmDecisionMs != null) chips.push({ key: 'llm', name: 'LLM decide', value: ' ' + secs(tm.llmDecisionMs) });
+    if (tm.imageLoadMs != null) chips.push({ key: 'load', name: 'img load', value: ' ' + secs(tm.imageLoadMs) });
+    if (tm.diffusionMs != null) chips.push({ key: 'diffusion', name: 'diffusion', value: ' ' + TestRenderTables._diffusion(tm) });
+    if (tm.tailMs != null) chips.push({ key: 'tail', name: 'decode+reply', value: ' ' + secs(tm.tailMs) });
+    return chips;
   }
 
-  static placementHtml(placement, isAvailable) {
-    if (!placement) return '';
-    let html = '<div class="adv-test-heading">Where each model ran</div>';
-    html += '<table class="luma-table"><tbody>';
+  static placementRows(placement, isAvailable) {
+    if (!placement) return [];
+    const rows = [];
     for (const item of PlacementItems.ITEMS) {
       const s = placement[item.key];
       if (!s || !isAvailable(item.key)) continue;
-      html += TestRenderTables._placementRow(item, s);
+      rows.push({
+        key: item.key,
+        label: item.label,
+        modelId: s.modelId || 'unset',
+        where: PlacementText.keyed(TestRenderTables._where(s)),
+        note: s.vaeTiling ? '· VAE tiling' : '',
+      });
     }
-    return html + '</tbody></table>';
+    return rows;
   }
 
-  static vramHtml(vram, isAvailable) {
-    if (!vram) return '';
-    let html = '<div class="adv-test-heading">Peak VRAM / RAM during this run (saved as the model’s footprint)</div>';
-    html += '<table class="luma-table"><tbody>';
-    for (const item of PlacementItems.ITEMS) {
-      if (isAvailable(item.key)) html += TestRenderTables._vramRow(item, vram.servers && vram.servers[item.key]);
-    }
-    html += '</tbody></table>';
-    if (!vram.perProcessAvailable) {
-      html += '<div class="adv-grid-note">Per-model VRAM unavailable on this GPU/driver (WDDM hides per-process memory): per-GPU peaks below.</div>';
-    }
-    return html + TestRenderTables._devicesHtml(vram.devices);
+  static vramRows(vram, isAvailable) {
+    if (!vram) return [];
+    return PlacementItems.ITEMS.filter((item) => isAvailable(item.key)).map((item) => {
+      const srv = vram.servers && vram.servers[item.key];
+      const peak = srv && srv.peakBytes;
+      const ram = srv && srv.peakRamBytes;
+      return {
+        key: item.key,
+        cls: item.cls,
+        label: item.label,
+        vram: (peak != null ? PlacementText.gb(peak) : 'n/a') + ' VRAM',
+        ram: (ram != null ? PlacementText.gb(ram) : 'n/a') + ' RAM',
+      };
+    });
+  }
+
+  static deviceRows(devices) {
+    if (!Array.isArray(devices)) return [];
+    return devices.map((d) => {
+      const delta = (d.baselineUsedBytes != null) ? Math.max(0, d.peakUsedBytes - d.baselineUsedBytes) : null;
+      return {
+        key: 'g' + d.index,
+        name: 'GPU ' + d.index,
+        model: PlacementText.shortName(d.name),
+        peak: 'peak ' + PlacementText.gb(d.peakUsedBytes) + ' / ' + PlacementText.gb(d.totalBytes),
+        overBaseline: delta != null ? '(+' + PlacementText.gb(delta) + ' over baseline)' : '',
+      };
+    });
   }
 
   static _diffusion(tm) {
-    let d = '<span><b>diffusion</b> ' + TestRenderTables.secs(tm.diffusionMs);
-    if (tm.itPerSec != null) d += ' (' + tm.itPerSec.toFixed(1) + ' it/s' + (tm.steps ? ', ' + tm.steps + ' steps' : '') + ')';
-    return d + '</span>';
-  }
-
-  static _placementRow(item, s) {
-    const esc = HtmlEscaper.escape;
-    const tags = s.vaeTiling ? ['VAE tiling'] : [];
-    return '<tr><td>' + esc(item.label) + '<div class="adv-lane-meta">' + esc(s.modelId || 'unset') + '</div></td>'
-      + '<td>' + TestRenderTables._where(s) + (tags.length ? ' <span class="adv-lane-meta">· ' + tags.join(' · ') + '</span>' : '') + '</td></tr>';
+    let text = TestRenderTables.secs(tm.diffusionMs);
+    if (tm.itPerSec != null) text += ' (' + tm.itPerSec.toFixed(1) + ' it/s' + (tm.steps ? ', ' + tm.steps + ' steps' : '') + ')';
+    return text;
   }
 
   static _where(s) {
-    const esc = HtmlEscaper.escape;
     if (s.offloadToCpu) {
-      let where = '<span class="adv-offload">System RAM (weights offloaded)</span>';
-      if (s.devices && s.devices.length) where += ' · compute on GPU ' + s.devices.join(',');
+      const where = [PlacementText.part('System RAM (weights offloaded)', 'offload')];
+      if (s.devices && s.devices.length) where.push(PlacementText.part(' · compute on GPU ' + s.devices.join(',')));
       return where;
     }
     if (s.devices && s.devices.length) {
-      return 'GPU ' + s.devices.join(',') + ' <span class="adv-lane-meta">'
-        + esc((s.deviceNames || []).filter(Boolean).map(PlacementText.shortName).join(', ')) + '</span>';
+      return [
+        PlacementText.part('GPU ' + s.devices.join(',') + ' '),
+        PlacementText.part((s.deviceNames || []).filter(Boolean).map(PlacementText.shortName).join(', '), 'meta'),
+      ];
     }
-    return '<span class="adv-lane-meta">' + esc(s.state || 'idle') + '</span>';
-  }
-
-  static _vramRow(item, srv) {
-    const peak = srv && srv.peakBytes;
-    const ram = srv && srv.peakRamBytes;
-    return '<tr><td><span class="adv-leg-item ' + item.cls + '"></span>' + HtmlEscaper.escape(item.label) + '</td>'
-      + '<td class="num">' + (peak != null ? PlacementText.gb(peak) : 'n/a') + ' VRAM</td>'
-      + '<td class="num">' + (ram != null ? PlacementText.gb(ram) : 'n/a') + ' RAM</td></tr>';
-  }
-
-  static _devicesHtml(devices) {
-    if (!Array.isArray(devices) || !devices.length) return '';
-    let html = '<table class="luma-table"><tbody>';
-    for (const d of devices) {
-      const delta = (d.baselineUsedBytes != null) ? Math.max(0, d.peakUsedBytes - d.baselineUsedBytes) : null;
-      html += '<tr><td>GPU ' + d.index + ' <span class="adv-lane-meta">' + HtmlEscaper.escape(PlacementText.shortName(d.name)) + '</span></td>'
-        + '<td class="num" colspan="2">peak ' + PlacementText.gb(d.peakUsedBytes) + ' / ' + PlacementText.gb(d.totalBytes)
-        + (delta != null ? ' <span class="adv-lane-meta">(+' + PlacementText.gb(delta) + ' over baseline)</span>' : '') + '</td></tr>';
-    }
-    return html + '</tbody></table>';
+    return [PlacementText.part(s.state || 'idle', 'meta')];
   }
 }

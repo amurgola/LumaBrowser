@@ -7,26 +7,43 @@
 <link rel="stylesheet" href="../../llm-server/ui/css/tokens.css">
 <link rel="stylesheet" href="css/palette.css">
 </head>
-<body>
-<div class="pal-scrim" id="scrim"></div>
+<body res-style="open ? 'is-open' : ''">
+<svg class="pal-sprite" aria-hidden="true">
+  <symbol id="pal-icon-setting" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+  <symbol id="pal-icon-page" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></symbol>
+  <symbol id="pal-icon-conversation" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="pal-icon-artifact" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="pal-icon-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="pal-icon-tab" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/><path d="M6 4v4"/></symbol>
+  <symbol id="pal-icon-action" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+  <symbol id="pal-icon-dig" viewBox="0 0 24 24"><path d="M21 6H3"/><path d="M10 12H3"/><path d="M10 18H3"/><circle cx="17" cy="15" r="3"/><path d="m21 19-1.9-1.9"/></symbol>
+</svg>
+<div class="pal-scrim" id="scrim" res-onmousedown="res.scrimDown"></div>
 <div class="pal-card" id="card" role="dialog" aria-label="Search LumaBrowser">
   <div class="pal-input-row">
     <svg class="pal-input-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-    <input id="input" class="pal-input" type="text" spellcheck="false" autocomplete="off"
+    <input id="input" class="pal-input" res="query" res-oninput="res.typed" res-attr="{ 'aria-activedescendant': activeId }" type="text" spellcheck="false" autocomplete="off"
            placeholder="Search settings, chats, tabs and commands" aria-label="Search" aria-controls="list" aria-autocomplete="list">
-    <span class="pal-private" id="privateBadge" hidden>Private window</span>
+    <span class="pal-private" id="privateBadge" res-attr="{ hidden: !privateWindow }" hidden>Private window</span>
   </div>
   <div class="pal-body" id="body">
-    <div class="pal-list" id="list" role="listbox" aria-label="Results"></div>
-    <div class="pal-dig" id="dig" hidden></div>
+    <div class="pal-list" id="list" role="listbox" aria-label="Results" res="entries" res-use="paletteEntry" res-use-by="type" res-container res-attr="{ hidden: digging }"></div>
+    <div class="pal-dig" id="dig" res-attr="{ hidden: !digging }" hidden>
+      <div class="pal-dig-head"><span class="pal-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pal-icon-dig"></use></svg></span><span>Digging into</span><span class="pal-dig-q" res="digQuery"></span></div>
+      <div class="pal-answer" id="answer" res="answer" res-use="answerPart" res-use-by="type" res-container res-style="answerState"></div>
+      <div class="pal-sources-label" res-attr="{ hidden: !sources.length }" hidden>Places it looked at</div>
+      <div id="sources" res="sources" res-use="paletteEntry" res-container></div>
+      <div class="pal-dig-actions"><button class="pal-btn" res-onclick="res.digChat">Continue in chat</button><button class="pal-btn" res-onclick="res.digBack">Back to results</button></div>
+    </div>
   </div>
   <div class="pal-foot" id="foot">
-    <span data-list-hint><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span>
-    <span data-list-hint><kbd>Enter</kbd> open</span>
-    <span id="footDig"><kbd>Tab</kbd> dig deeper</span>
-    <span class="pal-foot-end"><kbd>Esc</kbd> <span id="footEsc">close</span></span>
+    <span data-list-hint res-attr="{ hidden: digging }"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span>
+    <span data-list-hint res-attr="{ hidden: digging }"><kbd>Enter</kbd> open</span>
+    <span id="footDig" res-attr="{ hidden: digging || !canDig }"><kbd>Tab</kbd> dig deeper</span>
+    <span class="pal-foot-end"><kbd>Esc</kbd> <span id="footEsc" res="escWord">close</span></span>
   </div>
 </div>
+<script src="../../llm-server/ui/resonant.js"></script>
 <script type="module" src="js/entry.js"></script>
 </body>
 </html>

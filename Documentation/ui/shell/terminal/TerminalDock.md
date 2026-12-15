@@ -22,6 +22,14 @@ page: the session's `LUMA_TAB_ID` never goes stale, and `luma` started there wor
 - `keepsKey(event, action)`: inside the dock the shell owns unshifted chords (Ctrl+R, Ctrl+W, Escape...), except the
   dock's own, tab switching, zoom, fullscreen and devtools. `ChromeKeyboard` asks before running a shortcut.
 
+## How it is drawn
+
+`PANEL_HTML` is inserted once before the Settings modal; a
+[ResonantView](../../../core/llm-server/ui/js/resonant/ResonantView.md) made without markup binds its header: the
+title text and tooltip (`title`), the profile picker (`pick` with `res-options="profiles"`, the "New terminal..."
+prompt first) and the Open in tab and hide buttons. The panel's `active` class comes from the view's `open`
+(`res-style` on the panel). The xterm stage stays outside Resonant.
+
 ## Methods
 
 - `new TerminalDock({ ipc, store, loadXterm, tabEvents, doc })`, `install()`, `isOpen()`, `toggle()`, `show()`,

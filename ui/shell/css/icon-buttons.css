@@ -111,6 +111,7 @@
     gap: var(--space-1);
 }
 .chrome-ext-buttons[hidden] { display: none; }
+.chrome-ext-list { display: contents; }
 .chrome-ext-btn-icon {
     width: 16px;
     height: 16px;

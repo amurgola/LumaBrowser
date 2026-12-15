@@ -8,6 +8,7 @@ class RemoteDashboardPolicy {
   static ARRANGE_ON_HOST = 'Arrange the Dashboard on the host computer.';
   static NOT_REMOTE = 'This is not available from a remote device.';
   static TASKS_ON_HOST = 'Write or change a scheduled update on the host computer.';
+  static SETUP_ON_HOST = 'Set up the Hub assistant on the host computer: it decides what is sent in your name.';
   static EXT_CALL_CHANNELS = ['core.dashboard.ext.call', 'core.llmServer.liveApi.extCall'];
 
   static CHANNELS = {
@@ -45,9 +46,11 @@ class RemoteDashboardPolicy {
         'addRelation', 'removeRelation', 'setContactIdentity', 'moveContactIdentity', 'splitContactIdentity',
         'mergeContacts', 'undoContactMerge', 'keepContactsApart', 'renameContact', 'confirmContact',
         'saveContactProfile', 'learnContact', 'resolveContactSuggestion',
+        'assistant',
       ],
       redirect: { openUrl: 0 },
-      refuse: ['openThread', 'showConnectionTab'],
+      refuse: ['openThread', 'showConnectionTab', 'assistantSetup'],
+      refuseReasons: { assistantSetup: RemoteDashboardPolicy.SETUP_ON_HOST },
     },
   };
 
@@ -72,7 +75,7 @@ class RemoteDashboardPolicy {
     if (Object.prototype.hasOwnProperty.call(rules.redirect, method)) {
       return RemoteDashboardPolicy._redirectTo(Array.isArray(args) ? args[rules.redirect[method]] : null);
     }
-    if (rules.refuse.includes(method)) return RemoteDashboardPolicy._refused(RemoteDashboardPolicy.HOST_ONLY);
+    if (rules.refuse.includes(method)) return RemoteDashboardPolicy._refused((rules.refuseReasons || {})[method] || RemoteDashboardPolicy.HOST_ONLY);
     return RemoteDashboardPolicy._refused(RemoteDashboardPolicy.NOT_REMOTE);
   }
 

@@ -13,7 +13,7 @@ A finish or failure is announced once, when its live event arrives through `onEv
 ## Methods
 
 - `install()`, `onEvent(p)`, `openPage()`, `refreshButton()`, `toggleMenu()`, `showMenu()`, `handleAction(payload)`, `menuOpen`, `size`.
-- `Downloads.supported()`.
+- `Downloads.supported()`, `Downloads.buttonLook(list)` -> `{ shown, active, ring, title }`: the toolbar button's look, drawn by a [BoundElement](../app/BoundElement.md) bound in index.html (`ring` is the `--dl-pct` style).
 
 ## Globals
 

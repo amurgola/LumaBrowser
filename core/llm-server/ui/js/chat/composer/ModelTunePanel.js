@@ -1,6 +1,5 @@
 import DefaultsOptions from '../../setup-ui/defaults/DefaultsOptions.js';
 import ChatModals from '../common/ChatModals.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import TuneDialog from './TuneDialog.js';
 
 export default class ModelTunePanel extends TuneDialog {
@@ -33,6 +32,8 @@ export default class ModelTunePanel extends TuneDialog {
     ] },
   ];
 
+  static FLAGS_FIELD = { id: 'launchFlags', label: 'Extra flags', kind: 'text', placeholder: 'none, e.g. --mlock' };
+
   constructor(ctx) {
     super();
     this._ctx = ctx;
@@ -48,59 +49,61 @@ export default class ModelTunePanel extends TuneDialog {
     if (!(r && r.success && r.view)) return;
     this._view = r.view;
     this._label = label || ref;
-    const card = this._show(this._ctx.root, this._cardHtml());
-    if (r.view.profile) card.querySelector('[data-tune-name]').value = r.view.profile.name;
-    const flags = card.querySelector('[data-field="launchFlags"]');
-    if (flags) flags.value = r.view.model.launchFlags || '';
-    if (highlight) this._outline(highlight);
+    await this._showCard(this._ctx.root, this._cardSpec());
+    if (highlight) await this._outline(highlight);
   }
 
-  _cardHtml() {
-    return this._headHtml()
-      + '<div class="cm-tune-rows">' + ModelTunePanel.REQUEST_FIELDS.map((f) => this._rowHtml(f, this._ownValue(f.id))).join('') + '</div>'
-      + this._sourceHtml()
-      + (this._showsLaunch() ? this._launchHtml() : '')
-      + this._footHtml();
-  }
-
-  _sourceHtml() {
+  _cardSpec() {
     const v = this._view;
-    const source = !v.profile && v.model && v.model.overrides ? v.model.overrides.settingsSource : '';
-    if (!source) return '';
-    return '<div class="cm-tune-source" data-tune-source>Some values here were filled in from ' + HtmlEscaper.escape(source)
-      + '. Change or clear any of them.</div>';
+    return {
+      ...this._head(),
+      sections: [
+        { note: this._sourceNote(), fields: ModelTunePanel.REQUEST_FIELDS.map((f) => ({ field: f, value: this._ownValue(f.id) })) },
+        ...(this._showsLaunch() ? [this._launchSection()] : []),
+      ],
+      left: v.profile
+        ? { act: 'delete', label: 'Delete profile' }
+        : { act: 'profile', label: 'Save as profile…', title: 'Save these values as a separate named profile; this model stays as it is' },
+    };
   }
 
-  _headHtml() {
-    const esc = HtmlEscaper.escape;
+  _sourceNote() {
+    const source = this._settingsSource();
+    return source ? 'Some values here were filled in from ' + source + '. Change or clear any of them.' : '';
+  }
+
+  _settingsSource() {
+    const v = this._view;
+    return !v.profile && v.model && v.model.overrides ? v.model.overrides.settingsSource || '' : '';
+  }
+
+  _head() {
     const v = this._view;
     if (v.profile) {
-      return '<div class="cm-modal-title">Profile</div>'
-        + '<input class="cm-modal-input cm-tune-name" data-tune-name maxlength="60" aria-label="Profile name" />'
-        + '<p class="cm-tune-intro">A named variant of <b>' + esc(this._baseLabel()) + '</b>. Pick it anywhere a model is picked, '
-        + 'agents included. Fields left on Inherit use that model\'s settings.</p>';
+      return {
+        title: 'Profile',
+        isProfile: true,
+        profileName: v.profile.name,
+        intro: { lead: 'A named variant of ', bold: this._baseLabel(), tail: '. Pick it anywhere a model is picked, '
+          + 'agents included. Fields left on Inherit use that model\'s settings.' },
+      };
     }
-    return '<div class="cm-modal-title">Tune <span class="cm-tune-model">' + esc(this._label) + '</span></div>'
-      + '<p class="cm-tune-intro">Applies wherever this model is used. Fields left on Inherit follow your defaults.</p>';
+    return {
+      title: 'Tune',
+      model: this._label,
+      intro: { lead: 'Applies wherever this model is used. Fields left on Inherit follow your defaults.' },
+    };
   }
 
-  _launchHtml() {
-    const launch = ModelTunePanel.LAUNCH_FIELDS.map((f) => this._rowHtml(f, this._ownValue(f.id))).join('');
-    const flags = '<div class="cm-tune-row' + (this._view.model.launchFlags ? ' set' : '') + '">'
-      + '<label class="cm-tune-label" for="cm-tune-flags">Extra flags</label>'
-      + '<input id="cm-tune-flags" class="cm-modal-input" data-field="launchFlags" spellcheck="false" placeholder="none, e.g. --mlock" />'
-      + '</div>';
-    return '<div class="cm-tune-section">When this model loads <span>applies on its next load</span></div>'
-      + '<div class="cm-tune-rows">' + launch + flags + '</div>';
-  }
-
-  _footHtml() {
-    const left = this._view.profile
-      ? '<button class="cm-modal-btn cm-tune-left" data-act="delete">Delete profile</button>'
-      : '<button class="cm-modal-btn cm-tune-left" data-act="profile" title="Save these values as a separate named profile; this model stays as it is">Save as profile…</button>';
-    return '<div class="cm-modal-actions">' + left
-      + '<button class="cm-modal-btn" data-act="cancel">Cancel</button>'
-      + '<button class="cm-modal-btn primary" data-act="save">Save</button></div>';
+  _launchSection() {
+    return {
+      label: 'When this model loads',
+      help: 'applies on its next load',
+      fields: [
+        ...ModelTunePanel.LAUNCH_FIELDS.map((f) => ({ field: f, value: this._ownValue(f.id) })),
+        { field: ModelTunePanel.FLAGS_FIELD, value: this._view.model.launchFlags || null },
+      ],
+    };
   }
 
   _inheritText(field) {
@@ -150,18 +153,18 @@ export default class ModelTunePanel extends TuneDialog {
     const { api } = this._ctx;
     const v = this._view;
     const overrides = this._formOverrides(ModelTunePanel.REQUEST_FIELDS);
-    const source = !v.profile && v.model && v.model.overrides ? v.model.overrides.settingsSource : '';
+    const source = this._settingsSource();
     if (source && ['temperature', ...ModelTunePanel.SAMPLER_IDS].some((id) => overrides[id] !== undefined)) overrides.settingsSource = source;
     let r;
     if (v.profile) {
-      const name = this._back.querySelector('[data-tune-name]').value.trim();
+      const name = String(this._card.state.profileName || '').trim();
       r = await api.modelSettings.saveProfile({ id: v.profile.id, name, baseRef: v.baseRef, overrides });
     } else {
       const launch = this._showsLaunch() ? this._formOverrides(ModelTunePanel.LAUNCH_FIELDS) : {};
-      const flags = this._back.querySelector('[data-field="launchFlags"]');
+      const flags = this._fieldValue('launchFlags');
       r = await api.modelSettings.setModel(v.baseRef, {
         overrides: { ...overrides, ...launch },
-        ...(flags ? { launchFlags: flags.value } : {}),
+        ...(flags !== undefined ? { launchFlags: String(flags) } : {}),
       });
     }
     if (!(r && r.success)) { this._showError(r && r.error); return; }

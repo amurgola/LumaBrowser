@@ -1,54 +1,70 @@
 import ByteFormatter from '../../../../llm-server/ui/js/format/ByteFormatter.js';
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
 import ImageModelBudget from '../../../../llm-server/ui/js/setup/ImageModelBudget.js';
 import ImageRuntimePicker from '../../../../llm-server/ui/js/setup/ImageRuntimePicker.js';
+import ImageStep from '../../../../llm-server/ui/js/wizard/ImageStep.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 
 export default class ImageRecommendPane {
+  static RESOLVING = 'Reading your hardware & choosing an image model…';
+
   constructor(wizard, step) {
     this._w = wizard;
     this._step = step;
+    this._resolving = false;
   }
 
-  async render(pane) {
+  pane() {
     const I = this._w.state.image;
-    if (!I.rec && !(await this._resolve(pane))) return;
-    pane.innerHTML = ImageRecommendPane._html(I.rec, I.found);
-    pane.querySelector('#imgBackAsk').addEventListener('click', () => {
-      I.view = 'ask';
-      this._step.render();
-      this._w.renderFooter();
-    });
-    pane.querySelector('#imgGoBtn').addEventListener('click', () => this._step.runner.run());
+    if (!I.rec) {
+      this._resolve();
+      return WizardPanes.questions('imageResolving', { callout: ImageRecommendPane.RESOLVING });
+    }
+    const actions = [
+      WizardPanes.action('go', I.found ? 'Link & set up' : 'Download & set up', () => this._step.runner.run(), { tone: 'primary' }),
+      WizardPanes.action('back', 'Back', () => this._back()),
+    ];
+    return I.found
+      ? ImageRecommendPane._foundPane(I.rec, I.found, actions)
+      : ImageStep.offerPane(I.rec.runtime, I.rec.model, actions, { head: 'Recommended image setup' });
   }
 
-  async _resolve(pane) {
-    pane.innerHTML = `<div class="setup-wizard__callout">Reading your hardware & choosing an image model…</div>`;
+  _back() {
+    this._w.state.image.view = 'ask';
+    this._step.render();
+    this._w.renderFooter();
+  }
+
+  async _resolve() {
+    if (this._resolving) return;
+    this._resolving = true;
     let view = null;
     let catalog = [];
+    let failure = null;
     try {
       const rv = await window.ipcBridge.invoke('core.imageServer.getRuntimesView');
       view = (rv && rv.view) || null;
       const cat = await window.ipcBridge.invoke('core.imageServer.modelCatalog');
       catalog = (cat && cat.models) || [];
     } catch (e) {
-      return this._fail('Image server is not available on this build: ' + ((e && e.message) || e));
+      failure = 'Image server is not available on this build: ' + ((e && e.message) || e);
     }
-    if (!this._stillRecommending()) return false;
-    if (!view || (catalog.length === 0 && !this._w.state.image.found)) {
-      return this._fail('Couldn’t load the image catalog. You can set this up later from the Image tab.');
+    if (!failure && this._stillRecommending() && (!view || (catalog.length === 0 && !this._w.state.image.found))) {
+      failure = 'Couldn’t load the image catalog. You can set this up later from the Image tab.';
     }
-    return this._pick(view, catalog);
+    if (!failure && this._stillRecommending()) failure = await this._pick(view, catalog);
+    this._resolving = false;
+    if (!this._stillRecommending()) return;
+    if (failure) Object.assign(this._w.state.image, { error: failure, view: 'error' });
+    this._step.render();
   }
 
   async _pick(view, catalog) {
     const I = this._w.state.image;
     const runtime = ImageRuntimePicker.pick(view);
     const hw = await ImageRecommendPane._hardware();
-    if (!this._stillRecommending()) return false;
-    const model = I.found ? null : (ImageModelBudget.pickImageModel(catalog, hw) || catalog[0]);
-    if (!runtime) return this._fail('No compatible image runtime for this platform.');
-    I.rec = { runtime, model };
-    return true;
+    if (!runtime) return 'No compatible image runtime for this platform.';
+    I.rec = { runtime, model: I.found ? null : (ImageModelBudget.pickImageModel(catalog, hw) || catalog[0]) };
+    return null;
   }
 
   static async _hardware() {
@@ -62,52 +78,16 @@ export default class ImageRecommendPane {
     return this._w.currentStepId() === 'image' && this._w.state.image.view === 'recommend';
   }
 
-  _fail(message) {
-    const I = this._w.state.image;
-    I.error = message;
-    I.view = 'error';
-    this._step.render();
-    return false;
-  }
-
-  static _html(rec, found) {
-    return `
-        <div class="setup-wizard__rec">${found ? ImageRecommendPane._foundCard(rec, found) : ImageRecommendPane._catalogCard(rec)}
-          ${ImageRecommendPane._hardwareNote(rec.runtime)}
-        </div>
-        <div class="setup-wizard__actions">
-          <button class="setup-wizard__btn setup-wizard__btn--primary" id="imgGoBtn" type="button">${found ? 'Link &amp; set up' : 'Download &amp; set up'}</button>
-          <button class="setup-wizard__btn setup-wizard__btn--secondary" id="imgBackAsk" type="button">Back</button>
-        </div>
-      `;
-  }
-
-  static _foundCard(rec, found) {
-    const esc = HtmlEscaper.escape;
-    return `
-          <div class="setup-wizard__rec-head">Your existing image model</div>
-          <div class="setup-wizard__rec-name">${esc(found.name)}</div>
-          <div class="setup-wizard__rec-meta">${esc(found.archLabel || '')} · ${ByteFormatter.gb(found.bytes)} · no model download · ${esc(rec.runtime.name || rec.runtime.id)}</div>
-          <p class="setup-wizard__rec-why">Linked from ${esc(found.sourceLabel)}. The file stays where it is and takes no extra disk space.${rec.runtime.installed ? '' : ' Only the image runtime is downloaded.'}</p>`;
-  }
-
-  static _catalogCard(rec) {
-    const esc = HtmlEscaper.escape;
-    return `
-          <div class="setup-wizard__rec-head">Recommended image setup</div>
-          <div class="setup-wizard__rec-name">${esc(rec.model.label || rec.model.id)}</div>
-          <div class="setup-wizard__rec-meta">~${ByteFormatter.gb(ImageRecommendPane._approxBytes(rec.model))} download · ${esc(rec.runtime.name || rec.runtime.id)}</div>
-          <p class="setup-wizard__rec-why">${esc(rec.model.blurb || 'Local text-to-image generation.')}</p>`;
-  }
-
-  static _approxBytes(model) {
-    if (!model || !model.files) return 0;
-    return Object.keys(model.files).reduce((s, k) => s + ((model.files[k] && model.files[k].approxBytes) || 0), 0);
-  }
-
-  static _hardwareNote(runtime) {
-    if (!runtime.hardware || runtime.hardware.ready) return '';
-    return `<div class="setup-wizard__status setup-wizard__status--info" style="margin-top:10px;">${
-      HtmlEscaper.escape(runtime.hardware.note || 'Selected runtime reports hardware not ready. It may run slowly or fail to start.')}</div>`;
+  static _foundPane(rec, found, actions) {
+    const runtimeName = rec.runtime.name || rec.runtime.id;
+    return WizardPanes.rec('imageFound', {
+      head: 'Your existing image model',
+      name: found.name,
+      metaLines: WizardPanes.lines([`${found.archLabel || ''} · ${ByteFormatter.gb(found.bytes)} · no model download · ${runtimeName}`]),
+      why: `Linked from ${found.sourceLabel}. The file stays where it is and takes no extra disk space.`
+        + (rec.runtime.installed ? '' : ' Only the image runtime is downloaded.'),
+      warnings: ImageStep.hardwareWarnings(rec.runtime),
+      actions,
+    });
   }
 }

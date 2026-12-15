@@ -19,7 +19,10 @@ Everything that waits for Electron's ready event.
      they are decrypted into memory before any window, page or webhook asks for
      one. A store that fails to open is logged (`[secrets] the <name> could not be
      opened:`), reads as empty, and the app still starts. Boot log
-     `secret stores opened`.
+     `secret stores opened`. Then `_startWebPush()` starts
+     [WebPushService](../../core/web-push/WebPushService.md) in the background
+     (its store is sealed the same way); a failure is logged
+     `[web-push] could not start:`.
   4. `chromeExtensionService.init()`.
   5. The setup gate: `core.setupComplete`.
   6. `SessionSetup.hookSessions()`.

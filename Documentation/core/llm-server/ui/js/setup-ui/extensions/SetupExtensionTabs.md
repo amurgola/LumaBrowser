@@ -14,7 +14,8 @@ engines, Integrations, Developer; panes), [ExtensionScriptLoader](ExtensionScrip
 
 ## Methods
 
-- `new SetupExtensionTabs({ api, doc?, win?, navigator? })`: `api` is
+- `new SetupExtensionTabs({ api, doc?, win?, navigator?, tabNav? })`: `tabNav` is the
+  [ExtensionTabNav](ExtensionTabNav.md) it adds buttons to (SetupMain passes the one the navigator lights); `api` is
   `window.llmDiagAPI`; `navigator` is `{ go(view), flushPending() }`
   ([SetupNavigator](../nav/SetupNavigator.md)), or set later with
   `attachNavigator(navigator)`.
@@ -79,8 +80,8 @@ engines, Integrations, Developer; panes), [ExtensionScriptLoader](ExtensionScrip
      falls back to when the REST gateway never answers, for example because the
      REST API is off or port 3000 is taken by another program): no bundle is
      requested at all, since `/llm-ui/ext/...` cannot resolve there, and the
-     pane carries `ExtensionTabNav.OFFLINE_HTML`, which points the user at
-     Settings > API & MCP.
+     pane shows the `offline` state (`ExtensionTabNav.showState`), which points
+     the user at Settings > API & MCP.
 
 ## Live re-listing
 
@@ -94,3 +95,9 @@ Concurrent syncs share one request. After each sync the navigator's
 Writes `window.LumaSetupExt` (the extension contract, identical to legacy).
 Listens on `window` (`luma-mode-changed`, `focus`) and `document`
 (`visibilitychange`). Reads `document` (`#pageNav`, `#setupRoot`, `<head>`).
+
+## ResonantJs (2026-12-13)
+
+Pane states go through `ExtensionTabNav.showState(id, kind, message)` and the pane is emptied with `clearPane(id)`
+before `mount()`. `sync()` waits for the nav view to draw new buttons before it calls the navigator's
+`flushPending()`, so a deep link to a tab that just appeared finds its button.

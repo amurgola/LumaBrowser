@@ -27,9 +27,9 @@ works as it did with legacy's plain object.
 | `getMerged(id)` | `{ ...backend, ...client, id }`, or `null` until the backend lists the mode. |
 | `list()` / `hasModes()` | Backend descriptors in listing order / whether there are any. |
 | `openSchemaModal(schema, opts)` | Schema form in an overlay. Resolves the collected data, or `null` on Cancel or a backdrop click. `opts: { api?, initial? }`; `api` defaults to `window.llmDiagAPI`, `initial` is deep-copied. |
-| `openSchemaInline(schema, opts)` | The same form inside `opts.host` (class `luma-modal--inline`); without `host` it is the modal. |
+| `openSchemaInline(schema, opts)` | The same form filling `opts.host` (class `luma-modal--inline`; the host's content is replaced, as the chat shell's empty setup view expects); without `host` it is the modal. |
 | `generateImage(api, opts)` | One image over `api.image.generate` / `onImageEvent`. Always resolves `{ b64, mime }` or `{ error }`, never `null`; 20 minute safety timeout. |
-| `attachAssist(input, field, opts)` | The AI-fill button on a standalone `<input>`/`<textarea>` already in the DOM. `field: { key?, assist, assistClean?, assistTitle? }` (key defaults to `_value`); `opts: { api?, model?, statusHost?, rootModel?, siblingModel? }`. Returns the model the value is mirrored into. |
+| `attachAssist(input, field, opts)` | The AI-fill button on a standalone `<input>`/`<textarea>` already in the DOM, drawn by [AssistBox](AssistBox.md) where the input stood. `field: { key?, assist, assistClean?, assistTitle? }` (key defaults to `_value`); `opts: { api?, model?, rootModel?, siblingModel? }` (a legacy `statusHost` is ignored: the status line sits right under the box). Returns the model the value is mirrored into. |
 
 ## Client hooks a bundle may register (all optional)
 
@@ -76,11 +76,14 @@ descriptor, so the flag reaches the web client too.
 ## Schema fields
 
 `type`: `text`, `number`, `textarea`, `select`, `toggle`, `button`, `group`,
-`image`, `charart`, `repeater` (see [SchemaFieldRenderer](SchemaFieldRenderer.md)
-and the field docs in `fields/`). Common keys: `key`, `label`, `hint`,
-`required`, `half`, `placeholder`, `showIf: { key, equals } | { key, in } | { key }`.
-`label`, `hint`, `title` and `subtitle` are schema-authored markup inserted as
-HTML, as in legacy.
+`section`, `image`, `charart`, `repeater` (see
+[SchemaFieldRenderer](SchemaFieldRenderer.md), the field docs in `fields/` and
+the templates in [FieldTemplates](../forms/FieldTemplates.md)). Common keys:
+`key`, `label`, `hint`, `required`, `half`, `placeholder`,
+`showIf: { key, equals } | { key, in } | { key }`. `label`, `hint`, `title` and
+`subtitle` are written as text (legacy inserted them as HTML; no bundled
+schema used markup in them). An edit is written into the model when the user
+commits it (`change`: on blur for typed text).
 
 ## Globals
 
@@ -90,5 +93,5 @@ Writes `window.LumaChatExt` (install). Reads `window.llmDiagAPI` (default api).
 
 Built from [ChatExtRegistry](ChatExtRegistry.md) (modes and loading) and
 [SchemaPresenter](SchemaPresenter.md) (forms); uses
-[AssistField](AssistField.md), [ImageGenerator](ImageGenerator.md) and
+[AssistBox](AssistBox.md), [ImageGenerator](ImageGenerator.md) and
 [ChatExtStyles](ChatExtStyles.md).

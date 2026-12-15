@@ -12,4 +12,5 @@ strength?, snapNative? }]`.
 
 ## Methods
 
-- `render(wrap, spec)`.
+- `field(spec)`: makes the field's [CharArtStudio](CharArtStudio.md) (kept on the spec) and returns its row properties for the `charart` template.
+- `fieldArtFace`, `fieldArtUpload` (the picked file of the event), `fieldArtVariations`, `fieldArtRegen`, `fieldArtRemove`, `fieldArtAdd`: handed to the studio.

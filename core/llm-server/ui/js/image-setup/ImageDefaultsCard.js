@@ -1,29 +1,78 @@
 import Dom from '../dom/Dom.js';
+import ResonantView from '../resonant/ResonantView.js';
+import FoldMemory from '../setup/FoldMemory.js';
+import CardHead from '../setup-ui/CardHead.js';
 import ImageDefaultsMarkup from './ImageDefaultsMarkup.js';
 import RamPinHint from './RamPinHint.js';
 
 export default class ImageDefaultsCard {
   static AUTO_UNLOAD_MS = 15 * 60 * 1000;
 
+  static START_LABEL = 'Start server';
+
+  static STOP_LABEL = 'Stop server';
+
   constructor(panel) {
     this._panel = panel;
-    this._ramPinHint = new RamPinHint(panel.store, () => panel.api());
+    this._view = null;
+    this._head = null;
+    this._ramPinHint = new RamPinHint(panel.store, () => panel.api(), (text) => { if (this._view) this._view.state.ramPinHint = text; });
   }
 
   paint() {
     const body = Dom.byId('imageDefaultsBody');
     if (!body) return;
-    body.className = '';
-    const view = this._view();
+    this._ensureView(body);
+    const view = this._readView();
     this._paintPill(view);
-    body.innerHTML = ImageDefaultsMarkup.html(view);
-    this._wire(body);
-    this._ramPinHint.refresh();
+    const state = ImageDefaultsMarkup.state(view);
+    this._view.set({ ...state, starting: false, stopping: false, startLabel: ImageDefaultsCard.START_LABEL, stopLabel: ImageDefaultsCard.STOP_LABEL });
+    this._ramPinHint.refresh(state.pinSupported);
     this._panel.modelsCard.paintInstalledMeta();
     if (this._panel.runtimesCard && typeof this._panel.runtimesCard.publishStatus === 'function') this._panel.runtimesCard.publishStatus();
   }
 
-  _view() {
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
+  }
+
+  _ensureView(body) {
+    if (this._view && this._view.isMounted) return;
+    body.className = '';
+    this._view = new ResonantView({
+      markup: ImageDefaultsMarkup.MARKUP,
+      templates: ImageDefaultsMarkup.TEMPLATES,
+      state: {
+        ...ImageDefaultsMarkup.state(this._readView()),
+        moreOpen: FoldMemory.isOpen('image.more'),
+        ramPinHint: '',
+        starting: false,
+        stopping: false,
+        startLabel: ImageDefaultsCard.START_LABEL,
+        stopLabel: ImageDefaultsCard.STOP_LABEL,
+      },
+      handlers: this._handlers(),
+    }).mount(body);
+  }
+
+  _handlers() {
+    const api = () => this._panel.api();
+    const state = () => this._view.state;
+    const pick = (field, reload) => () => this._save(() => api().setDefaults({ [field]: state()[field] || null }), reload);
+    return {
+      toggleEnabled: () => this._save(() => api().setEnabled(!!state().enabled), ['enabled']),
+      pickRuntime: () => this._save(() => api().setDefaults({ runtimeId: state().runtimeId || null }), ['defaults', 'server']),
+      modelIdPicked: pick('modelId', ['defaults', 'server']),
+      editModelIdPicked: pick('editModelId', ['defaults']),
+      videoModelIdPicked: pick('videoModelId', ['defaults']),
+      toggleRamPin: () => this._save(() => api().setDefaults({ pinModelRam: !!state().ramPin }), ['defaults']),
+      toggleAutoUnload: () => this._setAutoUnload(!!state().autoUnload),
+      start: () => { this._view.set({ starting: true, startLabel: 'Starting…' }); return this._save(() => api().startServer(), ['server']); },
+      stop: () => { this._view.set({ stopping: true, stopLabel: 'Stopping…' }); return this._save(() => api().stopServer(), ['server']); },
+    };
+  }
+
+  _readView() {
     const store = this._panel.store;
     return {
       enabled: !!store.enabled,
@@ -38,40 +87,9 @@ export default class ImageDefaultsCard {
   }
 
   _paintPill(view) {
-    const pill = Dom.byId('imageDefaultsPill');
-    if (!pill) return;
-    const { text, className } = ImageDefaultsMarkup.pill(view.enabled, view.state, view.server && view.server.port);
-    pill.textContent = text;
-    pill.className = className;
-  }
-
-  _wire(body) {
-    const api = this._panel.api();
-    body.querySelector('#imgEnabled').addEventListener('change', (e) => this._save(() => api.setEnabled(!!e.target.checked), ['enabled']));
-    this._onChange(body, '#imgRuntimeSel', (value) => this._save(() => api.setDefaults({ runtimeId: value }), ['defaults', 'server']));
-    this._onChange(body, '#imgModelSel', (value) => this._save(() => api.setDefaults({ modelId: value }), ['defaults', 'server']));
-    this._onChange(body, '#imgEditModelSel', (value) => this._save(() => api.setDefaults({ editModelId: value }), ['defaults']));
-    this._onChange(body, '#imgVideoModelSel', (value) => this._save(() => api.setDefaults({ videoModelId: value }), ['defaults']));
-    this._onClick(body, '#imgStartBtn', 'Starting…', () => this._save(() => api.startServer(), ['server']));
-    this._onClick(body, '#imgStopBtn', 'Stopping…', () => this._save(() => api.stopServer(), ['server']));
-    this._wireAutoUnload(body, api);
-    const ramPin = body.querySelector('#imgRamPin');
-    if (ramPin) ramPin.addEventListener('change', (e) => this._save(() => api.setDefaults({ pinModelRam: !!e.target.checked }), ['defaults']));
-  }
-
-  _onChange(body, selector, fn) {
-    const select = body.querySelector(selector);
-    if (select) select.addEventListener('change', (e) => fn(e.target.value || null));
-  }
-
-  _onClick(body, selector, busyLabel, fn) {
-    const button = body.querySelector(selector);
-    if (!button) return;
-    button.addEventListener('click', () => {
-      button.disabled = true;
-      button.textContent = busyLabel;
-      return fn();
-    });
+    if (!this._head) this._head = new CardHead(document, 'imageDefaultsPill');
+    const { text, tone } = ImageDefaultsMarkup.pill(view.enabled, view.state, view.server && view.server.port);
+    this._head.pill(text, tone);
   }
 
   async _save(call, reload) {
@@ -83,16 +101,13 @@ export default class ImageDefaultsCard {
     }
   }
 
-  _wireAutoUnload(body, api) {
-    const toggle = body.querySelector('#imgAutoUnload');
-    if (!toggle || !api.setAutoUnloadMs) return;
-    toggle.addEventListener('change', async () => {
-      const ms = toggle.checked ? ImageDefaultsCard.AUTO_UNLOAD_MS : 0;
-      try {
-        const result = await api.setAutoUnloadMs(ms);
-        if (result && result.success) this._panel.store.autoUnloadMs = result.ms || 0;
-      } catch (_) {}
-      this.paint();
-    });
+  async _setAutoUnload(on) {
+    const api = this._panel.api();
+    if (!api.setAutoUnloadMs) return;
+    try {
+      const result = await api.setAutoUnloadMs(on ? ImageDefaultsCard.AUTO_UNLOAD_MS : 0);
+      if (result && result.success) this._panel.store.autoUnloadMs = result.ms || 0;
+    } catch (_) {}
+    this.paint();
   }
 }

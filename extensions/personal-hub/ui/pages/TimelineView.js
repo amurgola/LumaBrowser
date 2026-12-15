@@ -1,17 +1,80 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import HubInboxWidget from '../widgets/HubInboxWidget.js';
+import HubWidgetTemplates from '../widgets/HubWidgetTemplates.js';
 import ThreadSnapshots from '../widgets/ThreadSnapshots.js';
 import WidgetDom from '../widgets/WidgetDom.js';
+import PeopleTemplates from './PeopleTemplates.js';
 
 export default class TimelineView {
   static CHANNELS = { calendar: 'Calendar', tasks: 'Tasks' };
+  static OTHER_APP = { color: '#6b7280' };
+
+  static MARKUP = '<div class="hub-pp-timeline"><div class="hub-pp-tl-bar">'
+    + '<div class="hub-chips hub-sources" res="appChips" res-use="chip" res-container res-display="appChips.length"></div>'
+    + '<div class="hub-chips hub-sources" res="contextChips" res-use="chip" res-container res-display="contextChips.length"></div>'
+    + '<select class="hub-pp-select" aria-label="Only through one identity" res="identity" res-options="identityOptions" '
+    + 'res-display="identityOptions.length" res-onchange="res.pickIdentity"></select>'
+    + '<span class="hub-spacer"></span>'
+    + '<button class="hub-toggle" res-display="dayMode" res-attr="{ disabled: !olderDay }" res-onclick="res.dayBefore">Day before</button>'
+    + '<button class="hub-toggle" res-display="dayMode" res-attr="{ disabled: !newerDay }" res-onclick="res.dayAfter">Day after</button>'
+    + '<button class="hub-toggle" res-display="dayMode" res-onclick="res.recentDays">Recent days</button>'
+    + '<label class="hub-pp-day"><span class="hub-pp-day-label">Go to a day</span>'
+    + '<input type="date" class="hub-pp-input" title="Go to a day" res="dayValue" res-onchange="res.goToDay"></label></div>'
+    + '<div res="items" res-use="tlItem" res-use-by="kind" res-container></div>'
+    + '<div class="hub-pp-tl-foot" res-display="hasEarlier"><button class="hub-btn" res-onclick="res.earlier">Earlier</button></div></div>';
+
+  static TEMPLATES = {
+    chip: '<button class="hub-chip" res-style="on ? \'is-on\' : \'\'" res-attr="{ \'aria-pressed\': on ? \'true\' : \'false\' }" '
+      + `res-onclick="res.pickChip">${PeopleTemplates.SWATCH}<span res-prop="label"></span></button>`,
+    tlItem: '<div class="hub-pp-entry" res-attr="{ \'data-entry\': id, \'data-type\': type }">'
+      + '<div class="hub-pp-entry-top" role="button" tabindex="0" res-attr="{ \'aria-expanded\': open ? \'true\' : \'false\' }" '
+      + 'res-onclick="res.toggle" res-onkeydown="res.toggleKey">'
+      + '<span class="hub-pp-entry-time" res-prop="time"></span>'
+      + '<span class="hub-badge hub-app" res-prop="appShort" res-attr="{ style: \'--hub-app:\' + appColor }"></span>'
+      + '<span class="hub-pp-entry-title" res-prop="title"></span>'
+      + `<span class="${PeopleTemplates.CONTENTS}" res-prop="tags" res-use="contextTag"></span>`
+      + '<span class="hub-count" res-prop="countText" res-display="countText" res-attr="{ title: countTitle }"></span></div>'
+      + '<div class="hub-pp-entry-from" res-prop="from" res-display="from"></div>'
+      + '<div class="hub-pp-entry-text" res-prop="preview" res-display="!open && preview"></div>'
+      + '<div class="hub-pp-entry-more" res-display="open">'
+      + `<div class="${PeopleTemplates.CONTENTS}" res-prop="messages" res-use="message"></div>`
+      + `<div class="${PeopleTemplates.CONTENTS}" res-prop="snapshot" res-use="snapshot" res-use-by="kind"></div>`
+      + '<div class="hub-pp-entry-actions" res-prop="actions" res-use="entryAction"></div></div></div>',
+    'tlItem:day': '<div class="hub-pp-tl-day" res-prop="text"></div>',
+    'tlItem:empty': '<div class="hub-pp-empty" res-prop="text"></div>',
+    contextTag: `<span class="hub-pp-tag">${PeopleTemplates.SWATCH}<span res-prop="name"></span></span>`,
+    message: '<div class="hub-pp-msg"><span class="hub-pp-msg-at" res-prop="at"></span><span res-prop="text"></span></div>',
+    entryAction: '<button class="hub-row-action" res-prop="label" res-attr="{ title: title }" res-onclick="res.entryAction"></button>',
+    ...HubWidgetTemplates.SNAPSHOT_TEMPLATES,
+  };
 
   constructor({ host, contexts, notify }) {
     this._host = host;
     this._contexts = contexts;
     this._notify = notify;
-    this._root = WidgetDom.el('div', { class: 'hub-pp-timeline' });
     this._subject = null;
+    this._root = document.createElement('div');
     this._snapshots = new ThreadSnapshots({ host, repaint: () => this._paint(), alive: () => this._root.isConnected });
+    this._view = new ResonantView({
+      markup: TimelineView.MARKUP,
+      templates: TimelineView.TEMPLATES,
+      state: {
+        appChips: [], contextChips: [], identity: '', identityOptions: [], dayMode: false, olderDay: '', newerDay: '', dayValue: '',
+        items: [], hasEarlier: false,
+      },
+      handlers: {
+        pickChip: (chip) => this._setFilter(chip.filter, chip.value),
+        pickIdentity: () => this._setFilter('identity', this._view.state.identity || null),
+        dayBefore: () => this._goTo((this._pages[0] || {}).olderDay),
+        dayAfter: () => this._goTo((this._pages[0] || {}).newerDay),
+        recentDays: () => this._goTo(null),
+        goToDay: () => this._goTo(this._view.state.dayValue || null),
+        earlier: () => this._earlier(),
+        toggle: (row) => this._toggle(row.id),
+        toggleKey: (row, event) => { if (event.key === 'Enter') this._toggle(row.id); },
+        entryAction: (action) => this._act(action),
+      },
+    }).mount(this._root);
     this._reset();
   }
 
@@ -66,71 +129,45 @@ export default class TimelineView {
   }
 
   _paint() {
-    this._root.innerHTML = '';
-    this._root.appendChild(this._bar());
-    const days = this._pages.flatMap((p) => p.days);
-    if (!days.length) this._root.appendChild(WidgetDom.el('div', { class: 'hub-pp-empty', text: this._day ? 'Nothing on this day.' : 'Nothing in these days.' }));
-    for (const day of days) {
-      this._root.appendChild(WidgetDom.el('div', { class: 'hub-pp-tl-day', text: WidgetDom.dayLabel(day.day) }));
-      for (const entry of day.entries) this._root.appendChild(this._entry(entry));
-    }
-    const foot = this._foot();
-    if (foot) this._root.appendChild(foot);
+    const first = this._pages[0] || {};
+    const last = this._pages[this._pages.length - 1];
+    this._view.set({
+      ...this._bar(),
+      dayMode: !!this._day,
+      olderDay: first.olderDay || '',
+      newerDay: first.newerDay || '',
+      dayValue: this._day || '',
+      items: this._items(),
+      hasEarlier: !this._day && !!(last && last.olderDay),
+    });
   }
 
   _bar() {
-    const bar = WidgetDom.el('div', { class: 'hub-pp-tl-bar' });
     const facets = this._facets;
-    if (facets.channels.length > 1) bar.appendChild(this._chips('app', facets.channels.map((app) => ({ value: app, label: TimelineView._channel(app) }))));
-    if (facets.contexts.length > 1) bar.appendChild(this._chips('context', facets.contexts.map((c) => ({ value: c.id, label: c.name, color: c.color }))));
-    if (this._subject && this._subject.contactId && facets.identities.length > 1) bar.appendChild(this._identityPicker());
-    bar.appendChild(WidgetDom.el('span', { class: 'hub-spacer' }));
-    if (this._day) bar.append(...this._dayButtons());
-    bar.appendChild(WidgetDom.el('label', { class: 'hub-pp-day' }, [
-      WidgetDom.el('span', { class: 'hub-pp-day-label', text: 'Go to a day' }),
-      WidgetDom.el('input', {
-        type: 'date', class: 'hub-pp-input', title: 'Go to a day', value: this._day || '',
-        on: { change: (e) => this._goTo(e.target.value || null) },
-      }),
-    ]));
-    return bar;
+    const person = !!(this._subject && this._subject.contactId);
+    return {
+      appChips: facets.channels.length > 1 ? this._chips('app', facets.channels.map((app) => ({ value: app, label: TimelineView._channel(app), color: '' }))) : [],
+      contextChips: facets.contexts.length > 1 ? this._chips('context', facets.contexts.map((c) => ({ value: c.id, label: c.name, color: c.color || '' }))) : [],
+      identity: this._filters.identity || '',
+      identityOptions: person && facets.identities.length > 1
+        ? [{ value: '', label: 'Every address' }, ...facets.identities.map((identity) => ({ value: identity.key, label: identity.label }))]
+        : [],
+    };
   }
 
   _chips(filter, options) {
-    const chips = WidgetDom.el('div', { class: 'hub-chips hub-sources' });
-    const chip = (value, label, color = null) => WidgetDom.el('button', {
-      class: `hub-chip${this._filters[filter] === value ? ' is-on' : ''}`, 'aria-pressed': this._filters[filter] === value ? 'true' : 'false',
-      on: { click: () => this._setFilter(filter, value) },
-    }, [color ? WidgetDom.el('span', { class: 'hub-pp-swatch', style: `background:${color}` }) : null, label]);
-    chips.appendChild(chip(null, 'All'));
-    for (const o of options) chips.appendChild(chip(o.value, o.label, o.color));
-    return chips;
+    return [{ value: null, label: 'All', color: '' }, ...options].map((option) => ({
+      key: `${filter}:${option.value}`, filter, value: option.value, label: option.label, color: option.color, on: this._filters[filter] === option.value,
+    }));
   }
 
-  _identityPicker() {
-    const select = WidgetDom.el('select', { class: 'hub-pp-select', 'aria-label': 'Only through one identity', on: { change: (e) => this._setFilter('identity', e.target.value || null) } });
-    select.appendChild(WidgetDom.el('option', { value: '', text: 'Every address' }));
-    for (const identity of this._facets.identities) {
-      select.appendChild(WidgetDom.el('option', { value: identity.key, text: identity.label, selected: this._filters.identity === identity.key }));
-    }
-    return select;
-  }
-
-  _dayButtons() {
-    const page = this._pages[0] || {};
-    const step = (label, day) => WidgetDom.el('button', { class: 'hub-toggle', text: label, disabled: !day, on: { click: () => this._goTo(day) } });
-    return [
-      step('Day before', page.olderDay),
-      step('Day after', page.newerDay),
-      WidgetDom.el('button', { class: 'hub-toggle', text: 'Recent days', on: { click: () => this._goTo(null) } }),
-    ];
-  }
-
-  _foot() {
-    if (this._day) return null;
-    const last = this._pages[this._pages.length - 1];
-    if (!last || !last.olderDay) return null;
-    return WidgetDom.el('div', { class: 'hub-pp-tl-foot' }, [WidgetDom.el('button', { class: 'hub-btn', text: 'Earlier', on: { click: () => this._earlier() } })]);
+  _items() {
+    const days = this._pages.flatMap((page) => page.days);
+    if (!days.length) return [{ key: 'empty', kind: 'empty', text: this._day ? 'Nothing on this day.' : 'Nothing in these days.' }];
+    return days.flatMap((day) => [
+      { key: `day:${day.day}`, kind: 'day', text: WidgetDom.dayLabel(day.day) },
+      ...day.entries.map((entry) => this._entry(entry)),
+    ]);
   }
 
   _setFilter(filter, value) {
@@ -139,7 +176,7 @@ export default class TimelineView {
   }
 
   _goTo(day) {
-    this._day = day;
+    this._day = day || null;
     return this._load();
   }
 
@@ -147,45 +184,63 @@ export default class TimelineView {
   _entry(entry) {
     const open = this._open.has(entry.id);
     const first = (entry.messages || [])[0];
-    return WidgetDom.el('div', { class: 'hub-pp-entry', data: { entry: entry.id, type: entry.type } }, [
-      WidgetDom.el('div', { class: 'hub-pp-entry-top', role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false', on: { click: () => this._toggle(entry.id), keydown: (e) => { if (e.key === 'Enter') this._toggle(entry.id); } } }, [
-        WidgetDom.el('span', { class: 'hub-pp-entry-time', text: entry.type === 'event' && entry.allDay ? 'All day' : WidgetDom.formatTime(entry.at) }),
-        TimelineView._appBadge(entry.app),
-        WidgetDom.el('span', { class: 'hub-pp-entry-title', text: entry.title || '(no title)' }),
-        ...entry.contexts.map((id) => this._contextTag(id)),
-        entry.count > 1 ? WidgetDom.el('span', { class: 'hub-count', text: String(entry.count), title: `${entry.count} messages that day` }) : null,
-      ]),
-      this._from(entry),
-      !open && first ? WidgetDom.el('div', { class: 'hub-pp-entry-text', text: first.text }) : null,
-      open ? this._more(entry) : null,
-    ]);
+    const app = HubInboxWidget.APPS[entry.app] || { short: TimelineView._channel(entry.app), ...TimelineView.OTHER_APP };
+    return {
+      key: entry.id,
+      kind: 'entry',
+      id: entry.id,
+      type: entry.type,
+      open,
+      time: entry.type === 'event' && entry.allDay ? 'All day' : WidgetDom.formatTime(entry.at),
+      appShort: app.short,
+      appColor: app.color,
+      title: entry.title || '(no title)',
+      tags: this._tags(entry.contexts),
+      countText: entry.count > 1 ? String(entry.count) : '',
+      countTitle: `${entry.count} messages that day`,
+      from: TimelineView._from(entry),
+      preview: first ? first.text : '',
+      messages: open ? TimelineView._messages(entry) : [],
+      snapshot: open && entry.threadId ? this._snapshots.entries(entry.threadId) : [],
+      actions: open ? this._actions(entry) : [],
+    };
   }
 
-  _from(entry) {
-    const text = entry.type === 'event'
-      ? [entry.sourceLabel, (entry.people || []).join(', ')].filter(Boolean).join(': ')
-      : (entry.senders || []).map((s) => s.label).join(', ') || [...new Set((entry.messages || []).map((m) => m.sender).filter(Boolean))].join(', ');
-    return text ? WidgetDom.el('div', { class: 'hub-pp-entry-from', text }) : null;
+  _tags(contextIds) {
+    const contexts = this._contexts();
+    return contextIds.filter((id) => contexts.has(id)).map((id) => {
+      const context = contexts.get(id);
+      return { key: id, name: context.name, color: context.color || 'var(--hub-muted)' };
+    });
   }
 
-  _more(entry) {
-    const messages = (entry.messages || []).slice().reverse().map((m) => WidgetDom.el('div', { class: 'hub-pp-msg' }, [
-      WidgetDom.el('span', { class: 'hub-pp-msg-at', text: `${WidgetDom.formatTime(m.at)}${m.sender ? ` ${m.sender}` : ''}` }), m.text || '',
-    ]));
-    const actions = WidgetDom.el('div', { class: 'hub-pp-entry-actions' }, this._actions(entry));
-    return WidgetDom.el('div', { class: 'hub-pp-entry-more' }, [...messages, entry.threadId ? this._snapshots.element(entry.threadId) : null, actions]);
+  static _from(entry) {
+    if (entry.type === 'event') return [entry.sourceLabel, (entry.people || []).join(', ')].filter(Boolean).join(': ');
+    return (entry.senders || []).map((s) => s.label).join(', ') || [...new Set((entry.messages || []).map((m) => m.sender).filter(Boolean))].join(', ');
+  }
+
+  static _messages(entry) {
+    return (entry.messages || []).slice().reverse().map((message, index) => ({
+      key: String(index), at: `${WidgetDom.formatTime(message.at)}${message.sender ? ` ${message.sender}` : ''}`, text: message.text || '',
+    }));
   }
 
   _actions(entry) {
-    const button = (text, fn, title) => WidgetDom.el('button', { class: 'hub-row-action', text, title, on: { click: fn } });
+    const action = (does, label, title) => ({ key: does, does, label, title, threadId: entry.threadId || null, url: entry.url || '' });
     if (entry.type === 'message' && entry.threadId) {
       return [
-        entry.canOpen ? button('Open', () => this._openThread(entry.threadId), 'Open it where you are signed in to it') : null,
-        button(this._snapshots.has(entry.threadId) ? 'Hide' : 'Read', () => this._snapshots.toggle(entry.threadId), 'Read the conversation from its tab, without opening it'),
+        ...(entry.canOpen ? [action('open', 'Open', 'Open it where you are signed in to it')] : []),
+        action('read', this._snapshots.has(entry.threadId) ? 'Hide' : 'Read', 'Read the conversation from its tab, without opening it'),
       ];
     }
-    if (entry.type === 'task' && entry.url) return [button('Open', () => this._host.openTab(entry.url), 'Open the task in its tracker')];
+    if (entry.type === 'task' && entry.url) return [action('task', 'Open', 'Open the task in its tracker')];
     return [];
+  }
+
+  _act(action) {
+    if (action.does === 'open') return this._openThread(action.threadId);
+    if (action.does === 'read') return this._snapshots.toggle(action.threadId);
+    return this._host.openTab(action.url);
   }
 
   async _openThread(threadId) {
@@ -201,17 +256,6 @@ export default class TimelineView {
     if (this._open.has(id)) this._open.delete(id);
     else this._open.add(id);
     this._paint();
-  }
-
-  _contextTag(id) {
-    const context = this._contexts().get(id);
-    if (!context) return null;
-    return WidgetDom.el('span', { class: 'hub-pp-tag' }, [WidgetDom.el('span', { class: 'hub-pp-swatch', style: `background:${context.color || 'var(--hub-muted)'}` }), context.name]);
-  }
-
-  static _appBadge(app) {
-    const meta = HubInboxWidget.APPS[app] || { short: TimelineView._channel(app), color: '#6b7280' };
-    return WidgetDom.el('span', { class: 'hub-badge hub-app', style: `--hub-app:${meta.color}`, text: meta.short });
   }
 
   static _channel(app) {

@@ -1,4 +1,5 @@
 const PeopleMigration = require('./contacts/PeopleMigration');
+const AssistantSchema = require('./assistant/AssistantSchema');
 
 class HubSchema {
   static TABLES = [
@@ -235,6 +236,8 @@ class HubSchema {
     "ALTER TABLE hub_contacts ADD COLUMN context_id TEXT NOT NULL DEFAULT ''",
     'ALTER TABLE hub_threads ADD COLUMN dismissed_at TEXT',
     'ALTER TABLE hub_contacts ADD COLUMN confirmed_at TEXT',
+    'ALTER TABLE hub_contacts ADD COLUMN added_at TEXT',
+    'ALTER TABLE hub_board_columns ADD COLUMN my_part_done INTEGER NOT NULL DEFAULT 0',
   ];
 
   static DEFAULT_COLUMNS = [
@@ -252,6 +255,7 @@ class HubSchema {
     }
     HubSchema._seedColumns(db);
     PeopleMigration.run(db);
+    AssistantSchema.ensure(db);
   }
 
   static _seedColumns(db) {

@@ -1,10 +1,20 @@
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class ModePreflight {
   static LLM_MISSING = 'No language model is configured. Set one up in the Setup tab first.';
 
   static IMAGE_MISSING = 'No image model is configured. Set one up in Setup → Image, or connect to a host sharing one.';
+
+  static HOST = '<div class="cm-modal-back" res-onclick="res.backdrop"></div>';
+
+  static MARKUP = '<div class="cm-modal"><div class="cm-modal-title" res="blockTitle"></div>'
+    + '<ul class="cm-preflight-list" res="missing" res-use="preflightItem" res-container></ul>'
+    + '<div class="cm-modal-actions">'
+    + '<button class="cm-modal-btn" data-act="cancel" res-onclick="res.close">Close</button>'
+    + '<button class="cm-modal-btn primary" data-act="setup" res-onclick="res.setup">Open Setup</button>'
+    + '</div></div>';
+
+  static ITEM = '<li res-prop="message"></li>';
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -20,21 +30,23 @@ export default class ModePreflight {
   }
 
   showBlock(def, missing) {
-    const esc = HtmlEscaper.escape;
-    const back = Dom.el('div', 'cm-modal-back');
-    const items = missing.map((m) => '<li>' + esc(m.message) + '</li>').join('');
-    back.innerHTML = `<div class="cm-modal">
-      <div class="cm-modal-title">${esc(def.label || def.id)} needs setup</div>
-      <ul class="cm-preflight-list">${items}</ul>
-      <div class="cm-modal-actions">
-        <button class="cm-modal-btn" data-act="cancel">Close</button>
-        <button class="cm-modal-btn primary" data-act="setup">Open Setup</button>
-      </div></div>`;
-    back.addEventListener('click', (e) => {
-      if (e.target === back || e.target.closest('[data-act="cancel"]')) { back.remove(); return; }
-      if (e.target.closest('[data-act="setup"]')) { back.remove(); this._ctx.switchToSetup(); }
-    });
-    (this._ctx.root || document.body).appendChild(back);
+    const parent = this._ctx.root || document.body;
+    parent.insertAdjacentHTML('beforeend', ModePreflight.HOST);
+    const back = parent.lastElementChild;
+    const close = () => back.remove();
+    new ResonantView({
+      markup: ModePreflight.MARKUP,
+      templates: { preflightItem: ModePreflight.ITEM },
+      state: {
+        blockTitle: (def.label || def.id) + ' needs setup',
+        missing: (missing || []).map((m, index) => ({ key: m.requirement || String(index), message: m.message })),
+      },
+      handlers: {
+        backdrop: (item, e) => { if (e.target === back) close(); },
+        close,
+        setup: () => { close(); this._ctx.switchToSetup(); },
+      },
+    }).mount(back).flush();
   }
 
   async _llmReady() {

@@ -1,5 +1,5 @@
 import Dialogs from '../../../llm-server/ui/js/dialogs/Dialogs.js';
-import HtmlEscaper from '../../../llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ChromeStorePanel from './ChromeStorePanel.js';
 import ExtCard from './ExtCard.js';
 
@@ -40,8 +40,25 @@ export default class ChromeExtensionsPanel {
             </div>
           </details>`;
 
+  static MARKUP = '<section class="ext-pane-section">'
+    + '<div class="ext-pane-head"><h4 class="gs-subsection-title">Installed <span class="gs-subsection-count" id="chromeExtCount" res="countText"></span></h4>'
+    + '<button class="luma-btn luma-btn--sm" id="chromeExtInstallBtn" res-onclick="res.installUnpacked">Install unpacked folder</button></div>'
+    + '<div id="chromeExtErrorMsg" class="luma-callout bad gs-row-notice" res-display="errorText" res="errorText"></div>'
+    + '<div id="chromeExtInfoMsg" class="luma-callout ok gs-row-notice" res-display="infoText" res="infoText"></div>'
+    + '<div id="chromeExtReloadNotice" class="luma-callout ok gs-row-notice chrome-ext-reload-notice" res-attr="{ style: reloadText ? \'display: flex\' : \'display: none\' }">'
+    + '<span class="chrome-ext-reload-text" res="reloadText"></span>'
+    + '<button class="luma-btn luma-btn--sm" id="chromeExtReloadTabsBtn" res-onclick="res.reloadTabs">Reload open tabs</button></div>'
+    + '<div id="chromeExtList" class="gs-ext-list">'
+    + '<div class="luma-callout bad" res-display="listError" res="listError"></div>'
+    + '<div class="luma-empty" res-display="!listError && cards.length === 0">No Chrome extensions installed yet. Pick one from the store below, or install an unpacked folder.</div>'
+    + '<div class="ext-item-list ext-list-view" res-display="!listError" res="cards" res-use="extCard" res-container></div></div>'
+    + '</section>'
+    + '<section class="ext-pane-section chrome-store" id="chromeStoreSection" res-scope></section>'
+    + `<section class="ext-pane-section">${ChromeExtensionsPanel.LIMITATIONS}</section>`;
+
   constructor(container) {
     this._container = container;
+    this._view = null;
     this._store = null;
     this._loaded = false;
     this._extensions = [];
@@ -53,47 +70,10 @@ export default class ChromeExtensionsPanel {
 
   async load() {
     if (!this._container || !window.ipcBridge) return;
-    this._container.innerHTML = ChromeExtensionsPanel._layoutHtml();
+    this._mount();
+    this._view.set({ errorText: '', infoText: '', reloadText: '' });
     this._loaded = true;
-    this._store = new ChromeStorePanel(this._container.querySelector('#chromeStoreSection'), {
-      invoke: (channel, ...args) => this._invoke(channel, ...args),
-      onInstalled: async (ext) => { await this._renderInstalled(); this._announceRunning(ext); },
-      onRemove: (id, name) => this._remove(id, name),
-    });
-    this._container.querySelector('#chromeExtInstallBtn').addEventListener('click', () => this._install());
-    this._container.querySelector('#chromeExtReloadTabsBtn').addEventListener('click', () => this._reloadOpenTabs());
-    const list = this._container.querySelector('#chromeExtList');
-    ExtCard.wireFolding(list, { onToggle: (id, open) => (open ? this._openIds.add(id) : this._openIds.delete(id)) });
-    list.addEventListener('click', (e) => this._onListClick(e));
     await Promise.all([this._store.load(), this._renderInstalled()]);
-  }
-
-  async _render() {
-    await this._renderInstalled();
-    if (this._store) await this._store.load();
-  }
-
-  async _renderInstalled() {
-    const list = this._container.querySelector('#chromeExtList');
-    try {
-      this._extensions = await this._invoke('core.chromeExtensions.list');
-    } catch (err) {
-      list.innerHTML = `<div class="luma-callout bad">Failed to load extensions: ${HtmlEscaper.escape(err.message)}</div>`;
-      return;
-    }
-    document.dispatchEvent(new CustomEvent('chrome-extensions:changed', { detail: this._extensions }));
-    this._drawInstalled();
-    this._checkUpdates();
-  }
-
-  _drawInstalled() {
-    const list = this._container.querySelector('#chromeExtList');
-    const count = this._container.querySelector('#chromeExtCount');
-    if (count) count.textContent = this._extensions.length ? String(this._extensions.length) : '';
-    list.innerHTML = this._extensions.length
-      ? ExtCard.listHtml(this._extensions.map((ext) => ExtCard.html(this.cardSpec(ext))))
-      : '<div class="luma-empty">No Chrome extensions installed yet. Pick one from the store below, or install an unpacked folder.</div>';
-    list.querySelectorAll('.chrome-ext-toggle').forEach((box) => box.addEventListener('change', (e) => this._onListChange(e)));
   }
 
   cardSpec(ext) {
@@ -102,14 +82,15 @@ export default class ChromeExtensionsPanel {
     const updateAvailable = !!(update && update.updateAvailable);
     const pages = (ext.enabled && ext.pages) || {};
     const actions = [];
-    if (pages.options) actions.push({ label: 'Options', cls: 'chrome-ext-open' });
-    if (fromStore && !updateAvailable) actions.push({ label: 'Reinstall', cls: 'chrome-ext-update', title: 'Download this version again from the Chrome Web Store' });
-    actions.push({ label: 'Remove', cls: 'chrome-ext-remove', danger: true });
+    if (pages.options) actions.push({ action: 'options', label: 'Options', cls: 'chrome-ext-open' });
+    if (fromStore && !updateAvailable) actions.push({ action: 'update', label: 'Reinstall', cls: 'chrome-ext-update', title: 'Download this version again from the Chrome Web Store' });
+    actions.push({ action: 'remove', label: 'Remove', cls: 'chrome-ext-remove', danger: true });
     let primary = null;
-    if (updateAvailable) primary = { label: `Update to v${update.latestVersion}`, cls: 'chrome-ext-update' };
-    else if (pages.popup) primary = { label: 'Open', cls: 'chrome-ext-open chrome-ext-open-popup' };
+    if (updateAvailable) primary = { action: 'update', label: `Update to v${update.latestVersion}`, cls: 'chrome-ext-update' };
+    else if (pages.popup) primary = { action: 'popup', label: 'Open', cls: 'chrome-ext-open chrome-ext-open-popup' };
     return {
       id: ext.id,
+      extId: ext.id,
       name: ext.name,
       version: ext.version || '?',
       icon: ext.icon || null,
@@ -125,8 +106,58 @@ export default class ChromeExtensionsPanel {
         { label: 'ID', value: ext.id, mono: true },
       ],
       actions,
-      attrs: `data-ext-id="${HtmlEscaper.escape(ext.id)}"`,
     };
+  }
+
+  static reloadTargets(tabs) {
+    return (Array.isArray(tabs) ? tabs : []).filter((tab) => tab && tab.kind === 'user' && !tab.silent && ChromeExtensionsPanel.WEB_URL.test(tab.url || ''));
+  }
+
+  _mount() {
+    if (this._view) return;
+    this._view = new ResonantView({
+      markup: ChromeExtensionsPanel.MARKUP,
+      templates: ExtCard.TEMPLATES,
+      state: { countText: '', errorText: '', infoText: '', reloadText: '', listError: '', cards: [] },
+      handlers: {
+        installUnpacked: () => this._install(),
+        reloadTabs: () => this._reloadOpenTabs(),
+        cardFold: (card) => this._fold(card),
+        cardCheck: (card) => this._toggle(card),
+        cardPrimary: (card) => this._run(card.primaryAction, card, 'primary'),
+        cardAction: (entry) => this._run(entry.id, this._cardOf(entry.target), entry),
+      },
+    }).mount(this._container);
+    this._store = new ChromeStorePanel(this._container.querySelector('#chromeStoreSection'), {
+      invoke: (channel, ...args) => this._invoke(channel, ...args),
+      onInstalled: async (ext) => { await this._renderInstalled(); this._announceRunning(ext); },
+      onRemove: (id, name) => this._remove(id, name),
+    });
+  }
+
+  async _render() {
+    await this._renderInstalled();
+    if (this._store) await this._store.load();
+  }
+
+  async _renderInstalled() {
+    try {
+      this._extensions = await this._invoke('core.chromeExtensions.list');
+    } catch (err) {
+      this._view.set({ listError: `Failed to load extensions: ${err.message}` });
+      return;
+    }
+    document.dispatchEvent(new CustomEvent('chrome-extensions:changed', { detail: this._extensions }));
+    this._drawInstalled();
+    this._checkUpdates();
+  }
+
+  _drawInstalled() {
+    this._view.set({
+      listError: '',
+      countText: this._extensions.length ? String(this._extensions.length) : '',
+      cards: this._extensions.map((ext) => ExtCard.card(this.cardSpec(ext))),
+    }).flush();
   }
 
   _checkUpdates() {
@@ -142,27 +173,21 @@ export default class ChromeExtensionsPanel {
     }
   }
 
-  static _layoutHtml() {
-    return `
-        <section class="ext-pane-section">
-          <div class="ext-pane-head">
-            <h4 class="gs-subsection-title">Installed <span class="gs-subsection-count" id="chromeExtCount"></span></h4>
-            <button class="luma-btn luma-btn--sm" id="chromeExtInstallBtn">Install unpacked folder</button>
-          </div>
-          <div id="chromeExtErrorMsg" class="luma-callout bad gs-row-notice" style="display:none;"></div>
-          <div id="chromeExtInfoMsg" class="luma-callout ok gs-row-notice" style="display:none;"></div>
-          <div id="chromeExtReloadNotice" class="luma-callout ok gs-row-notice chrome-ext-reload-notice" style="display:none;">
-            <span class="chrome-ext-reload-text"></span>
-            <button class="luma-btn luma-btn--sm" id="chromeExtReloadTabsBtn">Reload open tabs</button>
-          </div>
-          <div id="chromeExtList" class="gs-ext-list"></div>
-        </section>
+  _fold(card) {
+    if (ExtCard.toggle(card)) this._openIds.add(card.id);
+    else this._openIds.delete(card.id);
+  }
 
-        <section class="ext-pane-section chrome-store" id="chromeStoreSection"></section>
+  _cardOf(key) {
+    return this._view.state.cards.find((card) => card.key === key) || null;
+  }
 
-        <section class="ext-pane-section">${ChromeExtensionsPanel.LIMITATIONS}
-        </section>
-      `;
+  _run(action, card, button) {
+    const ext = card && this._extensions.find((e) => e.id === card.id);
+    if (!ext) return;
+    if (action === 'popup' || action === 'options') this._openPage(ext, action);
+    else if (action === 'update') this._update(card, button, ext);
+    else if (action === 'remove') this._remove(ext.id, ext.name);
   }
 
   async _install() {
@@ -176,11 +201,8 @@ export default class ChromeExtensionsPanel {
   }
 
   _announceRunning(ext) {
-    const el = this._container.querySelector('#chromeExtReloadNotice');
-    if (!el || !ext) return;
-    el.querySelector('.chrome-ext-reload-text').textContent =
-      `${ext.name} is installed and running. Tabs that were already open pick it up when they reload.`;
-    el.style.display = 'flex';
+    if (!this._view || !ext) return;
+    this._view.set({ reloadText: `${ext.name} is installed and running. Tabs that were already open pick it up when they reload.` }).flush();
   }
 
   async _reloadOpenTabs() {
@@ -188,34 +210,14 @@ export default class ChromeExtensionsPanel {
     try { tabs = await window.tabAPI.getOrder(); } catch (_) { tabs = []; }
     const targets = ChromeExtensionsPanel.reloadTargets(tabs);
     await Promise.all(targets.map((tab) => window.tabAPI.reload(tab.id).catch(() => {})));
-    ChromeExtensionsPanel._showNotice(this._container.querySelector('#chromeExtReloadNotice'), null);
+    this._view.set({ reloadText: '' });
     this._showInfo(`Reloaded ${targets.length} tab${targets.length === 1 ? '' : 's'}.`);
   }
 
-  static reloadTargets(tabs) {
-    return (Array.isArray(tabs) ? tabs : []).filter((tab) => tab && tab.kind === 'user' && !tab.silent && ChromeExtensionsPanel.WEB_URL.test(tab.url || ''));
-  }
-
-  _extOf(target) {
-    const card = target.closest && target.closest('[data-ext-id]');
-    return card ? this._extensions.find((e) => e.id === card.dataset.extId) : null;
-  }
-
-  _onListClick(e) {
-    const button = e.target.closest && e.target.closest('button');
-    if (!button || button.disabled) return;
-    const ext = this._extOf(button);
+  async _toggle(card) {
+    const ext = this._extensions.find((e) => e.id === card.id);
     if (!ext) return;
-    if (button.classList.contains('chrome-ext-open')) this._openPage(ext, button.classList.contains('chrome-ext-open-popup') ? 'popup' : 'options');
-    else if (button.classList.contains('chrome-ext-update')) this._update(button, ext);
-    else if (button.classList.contains('chrome-ext-remove')) this._remove(ext.id, ext.name);
-  }
-
-  async _onListChange(e) {
-    if (!e.target.classList.contains('chrome-ext-toggle')) return;
-    const ext = this._extOf(e.target);
-    if (!ext) return;
-    const enabling = e.target.checked;
+    const enabling = card.checked === true;
     const result = await this._invoke('core.chromeExtensions.toggle', ext.id, enabling);
     if (!result.success) this._showError(result.error || 'Toggle failed');
     await this._render();
@@ -235,16 +237,14 @@ export default class ChromeExtensionsPanel {
     await this._render();
   }
 
-  async _update(button, ext) {
+  async _update(card, button, ext) {
     this._showError(null);
     this._showInfo(null);
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = label.startsWith('Update') ? 'Updating...' : 'Reinstalling...';
+    const label = ExtCard.buttonLabel(card, button);
+    ExtCard.setButton(card, button, { label: label.startsWith('Update') ? 'Updating...' : 'Reinstalling...', disabled: true });
     const result = await this._invoke('core.chromeExtensions.installFromStore', ext.id);
     if (!result.success) {
-      button.disabled = false;
-      button.textContent = label;
+      ExtCard.setButton(card, button, { label, disabled: false });
       this._showError(result.error || 'Update failed');
       return;
     }
@@ -254,17 +254,11 @@ export default class ChromeExtensionsPanel {
   }
 
   _showError(msg) {
-    ChromeExtensionsPanel._showNotice(this._container.querySelector('#chromeExtErrorMsg'), msg);
+    if (this._view) this._view.set({ errorText: msg || '' });
   }
 
   _showInfo(msg) {
-    ChromeExtensionsPanel._showNotice(this._container.querySelector('#chromeExtInfoMsg'), msg);
-  }
-
-  static _showNotice(el, msg) {
-    if (!el) return;
-    el.textContent = msg || '';
-    el.style.display = msg ? 'block' : 'none';
+    if (this._view) this._view.set({ infoText: msg || '' });
   }
 
   _invoke(channel, ...args) {

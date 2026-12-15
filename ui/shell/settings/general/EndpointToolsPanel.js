@@ -98,15 +98,7 @@ export default class EndpointToolsPanel {
   }
 
   _flashSaved() {
-    const anchor = this._agentEl && this._agentEl.closest('.gs-body');
-    if (!anchor) return;
-    let badge = anchor.querySelector(':scope > .gs-saved');
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.className = 'gs-saved';
-      badge.classList.add('gs-saved--sticky');
-      anchor.appendChild(badge);
-    }
-    SettingsFeedback.flashBadge(badge, true);
+    const badge = document.getElementById('gsAgentToolsSaved');
+    if (badge) SettingsFeedback.flashBadge(badge, true);
   }
 }

@@ -2,17 +2,16 @@
 
 `core/llm-server/ui/js/image-setup/ImageDefaultsMarkup.js`
 
-Markup for the Image Defaults card.
+Template and variables of the Image Defaults card ([ImageDefaultsCard](ImageDefaultsCard.md)).
 
-## Methods
+## Members
 
-- `ImageDefaultsMarkup.pill(enabled, state, port)` returns `{ text, className }` ("off", "ready · :port", "starting…", "error", "stopped").
-- `ImageDefaultsMarkup.modelGroups(models)`: `{ gen, edit, video }`; a unified generate+edit model (`supportsEdit`) is in both gen and edit.
-- `ImageDefaultsMarkup.html({ enabled, state, server, installedRuntimes, models, defaults, autoUnloadMs, ramPinStatus })`.
-- `ImageDefaultsMarkup.optionsHtml(models, selectedId)` the options of one model select: one `<optgroup>` per family
-  and line of the shared model tree ([ModelTreeOptions](../models/ModelTreeOptions.md) `FULL_NAMES`), each option the
-  model's full one-line name ("Qwen-Image 2.1 Turbo · INT8"), since a closed select shows only the option.
+- `MARKUP`: the enable switch (`#imgEnabled`), the runtime select (`#imgRuntimeSel`), the generation, edit and video model selects (`#imgModelSel`, `#imgEditModelSel`, `#imgVideoModelSel`, disabled with fewer than two options), the "More settings" fold with its chips, the RAM pin row (`#imgRamPin`, its caption `#imgRamPinHint`, shown where pinning is supported), auto-unload (`#imgAutoUnload`), Stop or Start server (`#imgStopBtn`, `#imgStartBtn`), the error and the start hint. `TEMPLATES`: `foldChip`.
+- `ImageDefaultsMarkup.state(view)` the card's variables from `{ enabled, state, server, installedRuntimes, models, defaults, autoUnloadMs, ramPinStatus }`.
+- `pill(enabled, state, port)` returns `{ text, tone }` ("off", "ready · :port", "starting…", "error", "stopped").
+- `modelGroups(models)`: `{ gen, edit, video }`; a unified generate+edit model (`supportsEdit`) is in both gen and edit. Also read by [MediaModelChoice](../chat/composer/MediaModelChoice.md).
+- `modelOptions(models, emptyChoice)` the `res-options` entries of one model select: a blank first entry (`emptyChoice`, or "Download one first" with no models), then one group per family and line of the shared model tree ([ModelTreeOptions](../models/ModelTreeOptions.md) `FULL_NAMES`), each option the model's full one-line name ("Qwen-Image 2.1 Turbo · INT8"), since a closed select shows only the option. `runtimeOptions(runtimes)` the runtime select's.
 
 ## Globals
 
-Reads `window.localStorage` through FoldMemory.
+None.

@@ -29,11 +29,30 @@ minute (`TICK_MS` = 60000).
   `hub.activity.mode`; anything but `detail` there means Summary. Switching
   closes an open task form and reloads.
 - At the end of the head, in both views, a gear button
-  ([HubSettingsPanel](HubSettingsPanel.md)`.button(host, 'summary')`) opens
+  ([HubWidgetTemplates](HubWidgetTemplates.md)`.settingsButton`) opens
   the Hub's settings panel on Summaries.
 - Someone working across many companies wants to know what is going on per
   company before reading single notifications, which is why Summary comes
   first and Detail is one click away.
+
+## How it is drawn
+
+One ResonantView on the widget's root (`MARKUP`). The head's mode tabs
+(`modes`) and app chips (`apps`) are lists; the `Dismissed` toggle, the undo
+bar (`undoText`) and the error line are bound to variables. The body is one
+list, `feed`, of entries drawn by `res-use-by="rowType"`: `card` (`CARD`,
+with nested `asks` (`ASK`) and, while open, `items`), `thread` (`THREAD`,
+the usual one), `day`, `more` (Show earlier), `note` (the rules note) and
+`empty` (the empty sentence of the view). Every entry has a `key` (a thread's
+id, `card:<key>`, `day:<date>`), so a reload, a Read, a filter or a minute's
+tick keeps the rows that did not change. A row's people line is a nested
+list (`peoplePart`, `peoplePart:person`, `peoplePart:personRole`); what was
+read at the source is the row's `snapshot` list from
+[ThreadSnapshots](ThreadSnapshots.md)`.entries`; the to-task form's selects
+take their options from the row (`formColumns`, `formTargets`) and write the
+choice back through `pickColumn` / `pickTarget`. Conditional parts of a row
+(priority, count, To task, Restore or Dismiss, the form) are there in every
+row and shown or hidden by `res-display`.
 
 ## Summary view
 

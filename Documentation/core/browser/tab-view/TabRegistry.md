@@ -24,6 +24,8 @@ every window; a window's strip is that order filtered to its tabs (`entry.hostId
   the first tab in insertion order, which was always the pinned LLM tab.
 - `move(tabId, toIndex)` -> `{ from, to }` (to clamped) or null.
 - `findIdByWebContents(wc)`, `clear()`.
+- `showingOrigin(origin)`: the entries whose page is on that origin, persisted
+  tabs first; empty for no origin, so a blank tab never matches.
 - `isActive(tabId)`: active in any window; checked by id alone, so it still answers
   while a closing tab is leaving the registry.
 - `TabRegistry.notFound(tabId)`: the `{ success: false, error: 'Tab <id> not found' }` reply.

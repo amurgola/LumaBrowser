@@ -1,5 +1,4 @@
 import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
 
 export default class QuantPicker {
   static quantsFor(m) {
@@ -36,37 +35,34 @@ export default class QuantPicker {
     }, 0);
   }
 
-  static html(m, vramBytes) {
+  static entries(m, vramBytes) {
     const quants = QuantPicker.quantsFor(m);
-    if (!quants) return '';
-    const esc = HtmlEscaper.escape;
-    const selected = QuantPicker.defaultId(m, vramBytes);
-    const options = quants.map((q) => QuantPicker._option(q, selected, vramBytes)).join('');
+    if (!quants) return [];
     const note = vramBytes != null
       ? `Detected ~${ByteFormatter.bytes(vramBytes)} usable VRAM. Higher quants above that still run via CPU offload, just slower.`
       : 'VRAM not detected: higher quants may fall back to CPU.';
-    return `
-      <div class="defaults-row img-quant-row">
-        <label for="imgQuant-${esc(m.id)}">Quality</label>
-        <select id="imgQuant-${esc(m.id)}" class="img-quant-sel" data-id="${esc(m.id)}">${options}</select>
-      </div>
-      <div class="img-row-sub img-quant-note">${esc(note)}</div>
-    `;
+    return [{
+      key: 'quant',
+      target: m.id,
+      selectId: `imgQuant-${m.id}`,
+      value: QuantPicker.defaultId(m, vramBytes),
+      options: quants.map((q) => QuantPicker._option(q, vramBytes)),
+      note,
+    }];
   }
 
-  static selected(id, doc) {
-    const select = (doc || document).getElementById(`imgQuant-${id}`);
-    return select ? select.value : undefined;
+  static selected(row) {
+    const picker = row && Array.isArray(row.quant) ? row.quant[0] : null;
+    return picker ? picker.value : undefined;
   }
 
   static _fits(q, vramBytes) {
     return vramBytes == null || !q.recVramBytes || q.recVramBytes <= vramBytes;
   }
 
-  static _option(q, selected, vramBytes) {
-    const esc = HtmlEscaper.escape;
+  static _option(q, vramBytes) {
     const size = q.approxBytes ? ByteFormatter.bytes(q.approxBytes) : '?';
     const warn = QuantPicker._fits(q, vramBytes) ? '' : ', needs more VRAM';
-    return `<option value="${esc(q.id)}"${q.id === selected ? ' selected' : ''}>${esc(q.label || q.id)} · ${size}${warn}</option>`;
+    return { value: q.id, label: `${q.label || q.id} · ${size}${warn}` };
   }
 }

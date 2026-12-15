@@ -1,7 +1,8 @@
 import Debounce from '../../ui-kit/ui/Debounce.js';
 import SavedBadge from '../../ui-kit/ui/SavedBadge.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
-import NotificationLogMarkup from './NotificationLogMarkup.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import NotificationLogTemplates from './NotificationLogTemplates.js';
 
 export default class NotificationSettingsTab {
   static EXTENSION_ID = 'notification-interceptor';
@@ -12,32 +13,34 @@ export default class NotificationSettingsTab {
 
   static MAX_ENTRIES = 50;
 
+  static RESULT_STYLE = 'margin-top: 0;';
+
   static SETTINGS_HTML = `
     <div class="luma-field">
       <label class="luma-field-label">Webhook URL</label>
       <div class="ext-layout-inline ext-layout-inline--gap-sm">
-        <input type="text" class="luma-field-input" id="ext-ni-webhookUrl" placeholder="https://example.com/webhook" style="flex:1;">
+        <input type="text" class="luma-field-input" id="ext-ni-webhookUrl" placeholder="https://example.com/webhook" style="flex:1;" res="webhookDraft" res-oninput="res.webhookTyped" res-onchange="res.saveWebhook">
       </div>
       <div class="luma-field-help">Every captured notification is sent here as a JSON POST. Saves as you type.</div>
     </div>
     <div class="luma-field">
       <div class="ext-status-row">
-        <span class="luma-dot" id="ext-ni-status"></span>
-        <span id="ext-ni-statusText">Webhook: not configured</span>
+        <span class="luma-dot" id="ext-ni-status" res-style="webhookSet ? 'ok' : ''"></span>
+        <span id="ext-ni-statusText" res="statusText"></span>
       </div>
     </div>
     <div class="luma-form-actions ext-form-buttons--start ext-mt-12">
-      <button class="luma-btn" id="ext-ni-testBtn">Send a test</button>
-      <span class="luma-field-help" id="ext-ni-testResult" style="margin-top:0;"></span>
+      <button class="luma-btn" id="ext-ni-testBtn" res="testLabel" res-attr="{ disabled: testing }" res-onclick="res.testWebhook"></button>
+      <span class="luma-field-help" id="ext-ni-testResult" res="testResult" res-attr="{ style: testStyle }"></span>
     </div>
 
     <hr class="ext-divider">
 
     <div class="ext-layout-inline ext-layout-inline--space-between">
-      <h4 class="luma-section-label" style="margin:0;">Recent notifications <span class="luma-badge muted" id="ext-ni-count">0</span></h4>
-      <button class="luma-btn luma-btn--sm" id="ext-ni-clearBtn">Clear</button>
+      <h4 class="luma-section-label" style="margin:0;">Recent notifications <span class="luma-badge muted" id="ext-ni-count" res="countText"></span></h4>
+      <button class="luma-btn luma-btn--sm" id="ext-ni-clearBtn" res-onclick="res.clearLog">Clear</button>
     </div>
-    <div class="luma-list ext-mt-8" id="ext-ni-log"></div>
+    <div class="luma-list ext-mt-8" id="ext-ni-log" res="entries" res-use="niEntry" res-empty="niEmpty" res-container></div>
 
     <details class="ext-details">
       <summary>Example webhook payload</summary>
@@ -58,7 +61,7 @@ export default class NotificationSettingsTab {
   constructor() {
     this._ipc = null;
     this._container = null;
-    this._els = {};
+    this._view = null;
     this._webhookUrl = '';
     this._count = 0;
     this._entries = [];
@@ -72,10 +75,7 @@ export default class NotificationSettingsTab {
   async activate(context) {
     this._ipc = context.ipcBridge;
     this._container = this._registerTab(context.slotManager);
-    if (this._container) {
-      this._findElements();
-      this._bindEvents();
-    }
+    if (this._container) this._mountView();
     await this.load();
   }
 
@@ -85,7 +85,7 @@ export default class NotificationSettingsTab {
       this._testTimer = null;
     }
     this._container = null;
-    this._els = {};
+    this._view = null;
     this._entries = [];
   }
 
@@ -113,26 +113,29 @@ export default class NotificationSettingsTab {
     });
   }
 
-  _findElements() {
-    const q = (id) => this._container.querySelector(`#${id}`);
-    this._els = {
-      webhookUrl: q('ext-ni-webhookUrl'),
-      testBtn: q('ext-ni-testBtn'),
-      testResult: q('ext-ni-testResult'),
-      statusDot: q('ext-ni-status'),
-      statusText: q('ext-ni-statusText'),
-      count: q('ext-ni-count'),
-      log: q('ext-ni-log'),
-      clearBtn: q('ext-ni-clearBtn'),
-    };
+  _mountView() {
+    const saveSoon = Debounce.wrap(() => this._saveWebhookUrl(), NotificationSettingsTab.TYPING_SAVE_MS);
+    this._view = new ResonantView({
+      templates: NotificationLogTemplates.TEMPLATES,
+      state: {
+        webhookDraft: '', webhookSet: false, statusText: NotificationSettingsTab._statusText(''), testing: false,
+        testLabel: 'Send a test', testResult: '', testStyle: NotificationSettingsTab.RESULT_STYLE, countText: '0', entries: [],
+      },
+      handlers: {
+        webhookTyped: () => saveSoon(),
+        saveWebhook: () => this._saveWebhookUrl(),
+        testWebhook: () => this._testWebhook(),
+        clearLog: () => this._clearLog(),
+      },
+    }).mount(this._container).flush();
   }
 
-  _bindEvents() {
-    const { webhookUrl, testBtn, clearBtn } = this._els;
-    webhookUrl.addEventListener('input', Debounce.wrap(() => this._saveWebhookUrl(), NotificationSettingsTab.TYPING_SAVE_MS));
-    webhookUrl.addEventListener('change', () => this._saveWebhookUrl());
-    testBtn.addEventListener('click', () => this._testWebhook());
-    clearBtn.addEventListener('click', () => this._clearLog());
+  _show(values) {
+    if (this._view) this._view.set(values).flush();
+  }
+
+  _webhookInput() {
+    return this._container ? this._container.querySelector('#ext-ni-webhookUrl') : null;
   }
 
   async _loadSettings() {
@@ -146,12 +149,12 @@ export default class NotificationSettingsTab {
   }
 
   _fillWebhookUrl() {
-    const input = this._els.webhookUrl;
-    if (input && document.activeElement !== input) input.value = this._webhookUrl || '';
+    const input = this._webhookInput();
+    if (input && document.activeElement !== input) this._show({ webhookDraft: this._webhookUrl || '' });
   }
 
   async _loadLog() {
-    if (!this._els.log) return;
+    if (!this._view) return;
     try {
       const { entries, count } = await this.invoke('getLog');
       this._entries = entries || [];
@@ -170,9 +173,9 @@ export default class NotificationSettingsTab {
   }
 
   async _saveWebhookUrl() {
-    const input = this._els.webhookUrl;
+    const input = this._webhookInput();
     if (!input) return;
-    const url = input.value.trim();
+    const url = String(this._view.state.webhookDraft || '').trim();
     if (url === this._webhookUrl) return;
     await this.invoke('saveWebhookUrl', url);
     this._webhookUrl = url;
@@ -182,14 +185,12 @@ export default class NotificationSettingsTab {
   }
 
   async _testWebhook() {
-    const { webhookUrl, testBtn } = this._els;
-    const url = webhookUrl.value.trim();
+    const url = String(this._view.state.webhookDraft || '').trim();
     if (!url) {
       this._setTestResult('Enter a webhook URL first.', false);
       return;
     }
-    testBtn.disabled = true;
-    testBtn.textContent = 'Sending';
+    this._show({ testing: true, testLabel: 'Sending' });
     try {
       const result = await this.invoke('testWebhook', url);
       if (result.success) this._setTestResult('Test payload delivered.', true);
@@ -197,26 +198,24 @@ export default class NotificationSettingsTab {
     } catch (error) {
       this._setTestResult('Test failed.', false);
     } finally {
-      testBtn.disabled = false;
-      testBtn.textContent = 'Send a test';
+      this._show({ testing: false, testLabel: 'Send a test' });
     }
   }
 
   _setTestResult(msg, ok) {
-    const { testResult } = this._els;
-    if (!testResult) return;
-    testResult.textContent = msg || '';
-    testResult.style.color = ok === undefined ? '' : (ok ? 'var(--good)' : 'var(--bad)');
+    const color = ok === undefined ? '' : ` color: ${ok ? 'var(--good)' : 'var(--bad)'};`;
+    this._show({ testResult: msg || '', testStyle: NotificationSettingsTab.RESULT_STYLE + color });
     if (this._testTimer) clearTimeout(this._testTimer);
-    if (msg) this._testTimer = setTimeout(() => { testResult.textContent = ''; }, NotificationSettingsTab.TEST_RESULT_MS);
+    if (msg) this._testTimer = setTimeout(() => this._show({ testResult: '' }), NotificationSettingsTab.TEST_RESULT_MS);
   }
 
   _updateStatus() {
-    const { statusDot, statusText } = this._els;
-    if (!statusDot) return;
-    statusDot.classList.toggle('ok', !!this._webhookUrl);
-    statusText.textContent = this._webhookUrl
-      ? `Forwarding to ${NotificationSettingsTab._hostOf(this._webhookUrl)}`
+    this._show({ webhookSet: !!this._webhookUrl, statusText: NotificationSettingsTab._statusText(this._webhookUrl) });
+  }
+
+  static _statusText(webhookUrl) {
+    return webhookUrl
+      ? `Forwarding to ${NotificationSettingsTab._hostOf(webhookUrl)}`
       : 'Webhook: not configured. Notifications are logged but not forwarded.';
   }
 
@@ -229,9 +228,6 @@ export default class NotificationSettingsTab {
   }
 
   _renderLog() {
-    const { log, count } = this._els;
-    if (!log) return;
-    if (count) count.textContent = String(this._count);
-    log.innerHTML = NotificationLogMarkup.list(this._entries);
+    this._show({ countText: String(this._count), entries: NotificationLogTemplates.rows(this._entries) });
   }
 }

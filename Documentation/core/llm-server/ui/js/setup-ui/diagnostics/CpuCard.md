@@ -6,8 +6,10 @@ The Server Info "CPU" card: model, logical cores and base clock.
 
 ## Methods
 
-- `CpuCard.render(doc, data)` paints the card's pill and body by their fixed ids.
+A view on the card body through [DiagnosticsCardView](DiagnosticsCardView.md); the pill is the card head's ([CardHead](../CardHead.md)). A refresh sets fresh values, so unchanged rows keep their elements.
+
+- `new CpuCard(doc)`; `render(cpu)`; `CpuCard.rows(cpu)`: the key and value lines (`setupKv` from [SetupTemplates](../SetupTemplates.md)).
 
 ## Globals
 
-Reads `document` by id.
+Reads the card's elements by id.

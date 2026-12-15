@@ -17,6 +17,14 @@ composer. Rendering it resets the chat to "no conversation": plain mode, no
 panel, cleared session caches, no bottom composer, and the Code surface
 reported unavailable.
 
+The shell (title, status line, the composer's markup from
+[ComposerView](../composer/ComposerView.md)) is static markup. The start cards are a
+view of their own on `[data-cm-starts]` (`starts` rows drawn by kind: `tab` with its
+globe and favicon, hidden if it fails to load; `conversation` with a clock; `seed`),
+and so are the page's seed buttons on `.cm-starters`, so the composer's markup is
+never bound by them. Cards keep `cm-start--<kind>` and `data-start`; an attached page
+card gets `cm-start--on`.
+
 ## Methods
 
 - `render()`.

@@ -16,6 +16,7 @@ class BasaltLaunchPlanner {
   static HOST = '127.0.0.1';
   static SLEEP_SIZING_ON_WINDOWS = 'card';
   static SLEEP_PATH = '/v1/sleep';
+  static UNLOAD_PATH = '/v1/unload';
   static SPLIT_MODE = 'split';
   static UNTRIED_PACK_ON_ARM = 'This Basalt pack was not run on Linux arm64, where the GPU shares the system\'s memory. There Basalt runs the Qwen3.8 27B and Qwen4 35B A3B packs.';
   static UNIFIED_VRAM_RESERVE_MIB = 8192;
@@ -150,6 +151,12 @@ class BasaltLaunchPlanner {
 
   get _sleepOn() {
     return this._sleepSeconds > 0 && this._packCanSleep;
+  }
+
+  get _releasePaths() {
+    if (this._unifiedMemory) return [];
+    const sleeps = this._sleepOn && BasaltCatalog.hasSleepEndpoint(this._runtime.id);
+    return sleeps ? [BasaltLaunchPlanner.SLEEP_PATH, BasaltLaunchPlanner.UNLOAD_PATH] : [BasaltLaunchPlanner.UNLOAD_PATH];
   }
 
   get _apiModelName() {
@@ -298,12 +305,13 @@ class BasaltLaunchPlanner {
   }
 
   _wrapLaunch(plan) {
+    const releasePaths = this._releasePaths;
     return {
       binaryPath: this._runtime.binaryPath,
       args: this._serveArgs,
       plan,
       killTree: true,
-      ...(this._packCanSleep ? { suspend: { path: BasaltLaunchPlanner.SLEEP_PATH } } : {}),
+      ...(releasePaths.length ? { suspend: { paths: releasePaths } } : {}),
       modelPath: this._packPath,
       authKey: this._apiKey,
       cudaDevice: null,

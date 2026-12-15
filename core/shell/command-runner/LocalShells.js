@@ -49,7 +49,7 @@ class LocalShells {
   static findGitBash(env = process.env, exists = fs.existsSync) {
     const roots = [env.ProgramFiles, env['ProgramFiles(x86)'], env.ProgramW6432].filter(Boolean);
     for (const root of roots) {
-      const candidate = path.join(root, 'Git', 'bin', 'bash.exe');
+      const candidate = path.win32.join(root, 'Git', 'bin', 'bash.exe');
       if (exists(candidate)) return candidate;
     }
     return null;

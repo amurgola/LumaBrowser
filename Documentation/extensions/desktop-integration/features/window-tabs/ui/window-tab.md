@@ -39,3 +39,26 @@ Control switch and a picker. The window handle and its program come in the URL
   picker; "Another window" (header) lists titled app windows from `windows`,
   a click asks `open { hwnd }` and the feature navigates the page to that
   window's URL.
+
+## Structure
+
+`window-tab.js` is the `WindowTabPage` class, a module: one `ResonantView`
+bound over the page's own markup (mounted on `document.body`).
+`window-tab.html` loads `core/llm-server/ui/resonant.js` by relative path
+before the module (a page opened from a file; see
+[resonant](../../../../../core/llm-server/ui/resonant.md)). The state carries
+the header (title, meta line, app icon), the status chip (`statusKey`,
+`statusLabel`), the Control switch (`controlOn`, `controlAllowed`,
+`controlTitle`), the overlay and its three buttons, the text panel (`textOpen`
+toggles the `collapsed` class; the text stays in the page), the picker and its
+`windows` rows (`wtWindow`, with `wtNoWindows` when empty; the last list stays
+until the new one arrives) and the toast. Input pass-through is
+[StageInput](StageInput.md), wired through the stage's `res-on*` handlers.
+
+`window-tab.css` resets buttons with `all: unset`, which also drops the user
+agent's `[hidden]` rule; `button[hidden] { display: none; }` puts it back (before
+2026-12-14 the Restore, Try again and Pick a window buttons showed even while
+hidden).
+
+Left imperative: the capture stream on the video (`srcObject`),
+`document.title` and the favicon link (in the head, outside the bound body).

@@ -21,3 +21,22 @@ comet while a reply is on the way, its speaking bars beside the status line.
   Lumabyte can do (act, read files), or why it cannot (no model, a model that
   cannot see images); its tooltip adds details.
 - Esc hides the panel. Talks only through `window.lumabyte`.
+
+## Structure
+
+`panel.js` is the `LumabytePanel` class: one `ResonantView` bound over
+`panel.html`'s own markup (mounted on `document.body`). `panel.html` loads
+`core/llm-server/ui/resonant.js` by relative path before the module (a page
+opened from a file, like the palette; see
+[resonant](../../../../../core/llm-server/ui/resonant.md)). The state carries the
+side and sheet classes, the attached window line, the header tools, the thread
+items, the status line, the draft, the send or Stop button and the "sees" line.
+
+- Thread items are one list (`items`) drawn with `lbItem` and its kinds:
+  `lbItem` (a reply: the markdown renderer's html plus its meta line, drawn
+  with `res-html`; the one html sink, because the renderer produces html),
+  `lbItem:user` (text), `lbItem:steps` (step lines, `lbStep`) and
+  `lbItem:empty` (the starters, `lbStart`, and the resume button). Items keep
+  their key while a reply streams, so the row is patched in place.
+- Left imperative: the textarea autosize (measures `scrollHeight`) and the
+  scroll to the bottom.

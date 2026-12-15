@@ -1,7 +1,7 @@
 module.exports = {
   id: 'model-testing',
   name: 'Model Testing',
-  version: '1.0.0',
+  version: '1.0.1',
   description:
     'Test what a downloaded LLM model can do. Pick a model and the tests to run from the "Model testing" tab in '
     + 'the LLM Setup area. Ships with the LumaBrowser compatibility gambit, which grades a model on the real job: '
@@ -19,6 +19,6 @@ module.exports = {
     label: 'Model testing',
     group: 'developer',
     file: './setup-ui.js',
-    assets: ['./setup-ui.css'],
+    assets: ['./setup-ui.css', './ui/ModelTestingTab.js', './ui/TestReportCard.js'],
   },
 };

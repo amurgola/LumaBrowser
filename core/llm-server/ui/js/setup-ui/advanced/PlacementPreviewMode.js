@@ -1,6 +1,4 @@
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-import Notice from '../../notice/Notice.js';
+import UiTemplates from '../../templates/UiTemplates.js';
 import PlacementFit from './PlacementFit.js';
 import PlacementLayoutModel from './PlacementLayoutModel.js';
 
@@ -8,6 +6,7 @@ export default class PlacementPreviewMode {
   static BANNER = 'Preview: not this PC';
   static NOTE = 'This is what automatic setup would choose on that PC. Sizes are the planner\'s estimates. Nothing here is saved or loaded.';
   static THIS_PC = 'This PC';
+  static THIS_PC_KEY = 'this-pc';
 
   constructor(view) {
     this._view = view;
@@ -29,29 +28,22 @@ export default class PlacementPreviewMode {
     } catch (_) { this._rigs = []; }
   }
 
-  picker() {
-    if (!this._rigs.length) return null;
-    const row = Dom.el('div', 'adv-row adv-preview-rigs', '<span class="adv-lane-meta">Preview the automatic plan on</span>');
-    const segments = Dom.el('div', 'luma-segmented');
-    segments.setAttribute('role', 'group');
-    segments.setAttribute('aria-label', 'Preview the automatic plan on');
-    segments.appendChild(this._rigButton('', PlacementPreviewMode.THIS_PC));
-    for (const rig of this._rigs) segments.appendChild(this._rigButton(rig.id, rig.label));
-    row.appendChild(segments);
-    return row;
+  rigs() {
+    if (!this._rigs.length) return [];
+    const current = this._preview ? this._preview.rig.id : '';
+    const rigs = [{ key: PlacementPreviewMode.THIS_PC_KEY, label: PlacementPreviewMode.THIS_PC, active: current === '', rig: '' }];
+    for (const rig of this._rigs) rigs.push({ key: 'rig-' + rig.id, label: rig.label, active: rig.id === current, rig: rig.id });
+    return rigs;
   }
 
-  describe() {
-    const box = Notice.render({
+  banner() {
+    return UiTemplates.notice({
       kind: 'warn',
       title: PlacementPreviewMode.BANNER + ' (' + this._preview.rig.label + ')',
       text: PlacementPreviewMode.NOTE,
-    });
-    box.classList.add('adv-preview-banner');
-    const lines = Dom.el('ul', 'adv-preview-summary');
-    for (const line of this._preview.summary || []) lines.appendChild(Dom.el('li', null, HtmlEscaper.escape(line)));
-    box.querySelector('.luma-notice-body').appendChild(lines);
-    return box;
+      list: this._preview.summary || [],
+      listCls: 'adv-preview-summary',
+    }, { key: 'preview-' + this._preview.rig.id, cls: 'adv-preview-banner', dismissible: false });
   }
 
   async show(rigId) {
@@ -87,15 +79,5 @@ export default class PlacementPreviewMode {
     this._view.model = model;
     this._view.fit = new PlacementFit(model);
     this._preview = preview;
-  }
-
-  _rigButton(rigId, label) {
-    const current = this._preview ? this._preview.rig.id : '';
-    const button = Dom.el('button', rigId === current ? 'active' : '', HtmlEscaper.escape(label));
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(rigId === current));
-    button.dataset.rig = rigId;
-    button.onclick = () => this.show(rigId);
-    return button;
   }
 }

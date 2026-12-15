@@ -1,29 +1,65 @@
-import ChatIcons from '../ChatIcons.js';
-import ActionButton from '../common/ActionButton.js';
 import RunTimeText from '../common/RunTimeText.js';
 import ScheduledTaskView from './ScheduledTaskView.js';
+import TaskButtonAction from './TaskButtonAction.js';
+import TaskTemplates from './TaskTemplates.js';
 import TriggerText from './TriggerText.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class TriggerSections {
+  static MARKUP = '<div style="display:contents" res="trigMemory" res-use="trigMemoryBox" res-container></div>'
+    + '<div class="cm-sched-runs-head" res="trigVersionsHead" res-display="trigVersionsHead"></div>'
+    + '<div style="display:contents" res="trigVersions" res-use="runRow" res-container></div>'
+    + '<div class="cm-sched-runs-head" res="trigRunsHead"></div>'
+    + '<div style="display:contents" res="trigRuns" res-use="runRow" res-empty="trigNoRuns" res-container></div>'
+    + '<div class="cm-sched-runs-head">Deliveries<span res-display="trigDeliveryCounts"> '
+    + '<span class="cm-deliv-counts" res="trigDeliveryCounts"></span></span></div>'
+    + '<div style="display:contents" res="trigDeliveries" res-use="runRow" res-empty="trigNoDeliveries" res-container></div>';
+
+  static MEMORY = '<div style="display:contents">'
+    + '<div class="cm-sched-runs-head" res-prop="head"></div>'
+    + '<div class="cm-run cm-mem">'
+    + '<pre class="cm-run-event" res-prop="text" res-display="text"></pre>'
+    + '<div class="cm-run-pending" res-prop="saved" res-display="text"></div>'
+    + '<div class="cm-empty" res-display="!text">No notes saved yet. Each run may save what is worth remembering.</div>'
+    + '<div class="cm-run-tools" res-prop="clear" res-use="taskButton" res-display="text"></div>'
+    + '</div></div>';
+
+  static TEMPLATES = {
+    trigMemoryBox: TriggerSections.MEMORY,
+    trigNoRuns: '<div class="cm-empty">No runs yet</div>',
+    trigNoDeliveries: '<div class="cm-empty">Nothing has arrived yet</div>',
+  };
+
   constructor(ctx) {
     this._ctx = ctx;
   }
 
-  appendAll(view, data) {
+  state(data) {
     const { t } = data;
-    if ((t.source || {}).memory || t.memory) this._memory(view, t);
-    if (data.versions.length > 1) this._versions(view, t, data.versions);
-    this._runs(view, data.runs);
-    this._deliveries(view, data.deliveries, data.deliveryCounts);
+    return {
+      trigMemory: (t.source || {}).memory || t.memory ? [TriggerSections._memoryBox(t)] : [],
+      trigVersionsHead: data.versions.length > 1 ? 'Instruction versions (' + data.versions.length + ')' : '',
+      trigVersions: data.versions.length > 1 ? data.versions.map((v) => TriggerSections._versionRow(v)) : [],
+      trigRunsHead: 'Runs (' + data.runs.length + ')',
+      trigRuns: data.runs.map((r, index) => TriggerSections._runRow(r, index === 0)),
+      trigDeliveryCounts: TriggerSections._counts(data.deliveryCounts),
+      trigDeliveries: data.deliveries.map((d, index) => TriggerSections._deliveryRow(d, index)),
+    };
   }
 
-  _sectionHead(view, text) {
-    const head = Dom.el('div', 'cm-sched-runs-head');
-    head.textContent = text;
-    view.appendChild(head);
-    return head;
+  press(button, t, host) {
+    const api = this._ctx.api;
+    if (button.act === 'clear-memory') {
+      TaskButtonAction.run(button, () => api.triggers.clearMemory(t.id), { fallback: 'could not clear', onSuccess: this._reopen(t) });
+    } else if (button.act === 'restore') {
+      TaskButtonAction.run(button, () => api.triggers.rollback(t.id, button.version), { fallback: 'could not restore', restore: true, onSuccess: this._reopen(t) });
+    } else if (button.act === 'replay') {
+      TaskButtonAction.run(button, () => api.triggers.replay(button.runId), { fallback: 'could not start', restore: true });
+    } else if (button.act === 'open-run') {
+      TriggerSections._showRun(host, button.runId);
+    } else {
+      return false;
+    }
+    return true;
   }
 
   _reopen(t) {
@@ -33,119 +69,76 @@ export default class TriggerSections {
     };
   }
 
-  _memory(view, t) {
-    const esc = HtmlEscaper.escape;
-    this._sectionHead(view, 'Memory' + ((t.source || {}).memory ? '' : ' (off, notes kept)'));
-    const box = Dom.el('div', 'cm-run cm-mem');
-    box.innerHTML = (t.memory
-      ? '<pre class="cm-run-event">' + esc(t.memory) + '</pre><div class="cm-run-pending">notes saved ' + esc(RunTimeText.when(t.memoryAt)) + '</div>'
-      : '<div class="cm-empty">No notes saved yet. Each run may save what is worth remembering.</div>')
-      + (t.memory ? '<div class="cm-run-tools"><button type="button" class="cm-sched-btn" data-act="clear-memory">' + ChatIcons.x + 'Clear memory</button></div>' : '');
-    const clearBtn = box.querySelector('[data-act="clear-memory"]');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', () => ActionButton.run(clearBtn, () => this._ctx.api.triggers.clearMemory(t.id), {
-        fallback: 'could not clear', onSuccess: this._reopen(t),
-      }));
-    }
-    view.appendChild(box);
+  static _showRun(host, runId) {
+    const target = host && host.querySelector('.cm-run[data-run-id="' + runId + '"]');
+    if (!target) return;
+    target.open = true;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  _versions(view, t, versions) {
-    this._sectionHead(view, 'Instruction versions (' + versions.length + ')');
-    for (const v of versions) view.appendChild(this._versionRow(t, v));
+  static _memoryBox(t) {
+    return {
+      key: 'memory',
+      head: 'Memory' + ((t.source || {}).memory ? '' : ' (off, notes kept)'),
+      text: t.memory || '',
+      saved: t.memory ? 'notes saved ' + RunTimeText.when(t.memoryAt) : '',
+      clear: [TaskTemplates.button('clear-memory', 'x', 'Clear memory')],
+    };
   }
 
-  _versionRow(t, v) {
-    const esc = HtmlEscaper.escape;
-    const row = Dom.el('details', 'cm-run cm-ver');
-    row.dataset.version = String(v.n);
+  static _versionRow(v) {
     const a = v.action || {};
-    const label = v.current ? 'live' : (v.tested ? 'tested' : 'untested');
-    row.innerHTML = '<summary class="cm-run-head">'
-      +   '<span class="cm-run-dot ' + (v.current ? 'ok' : (v.tested ? 'warn' : 'running')) + '"></span>'
-      +   '<span class="cm-run-when">v' + esc(String(v.n)) + ' · ' + esc(RunTimeText.when(v.at)) + '</span>'
-      +   '<span class="cm-run-kind">' + esc(v.origin === 'chat' ? 'from chat' : v.origin) + '</span>'
-      +   '<span class="cm-deliv-what">' + esc(String(a.prompt || '').replace(/\s+/g, ' ').slice(0, 70)) + '</span>'
-      +   '<span class="cm-run-status">' + esc(label) + '</span>'
-      + '</summary>'
-      + '<div class="cm-run-body">'
-      +   (v.note ? '<div class="cm-run-pending">' + esc(v.note) + '</div>' : '')
-      +   '<div class="cm-run-pending">' + esc(a.mode || 'agent') + ' mode' + (a.expect ? ' · result must have: ' + esc(Object.keys(a.expect).join(', ')) : '') + (a.artifactRootId ? ' · feeds an artifact' : '') + '</div>'
-      +   '<div class="cm-sched-prompt-body">' + esc(a.prompt || '') + '</div>'
-      +   (v.current ? '' : '<div class="cm-run-tools"><button type="button" class="cm-sched-btn" data-restore="' + esc(String(v.n)) + '">' + ChatIcons.play + 'Restore v' + esc(String(v.n)) + (v.tested ? ' (tested)' : '') + '</button></div>')
-      + '</div>';
-    const restore = row.querySelector('[data-restore]');
-    if (restore) {
-      restore.addEventListener('click', () => ActionButton.run(restore,
-        () => this._ctx.api.triggers.rollback(t.id, parseInt(restore.dataset.restore, 10)),
-        { fallback: 'could not restore', restoreHtml: ChatIcons.play + 'Restore v' + v.n, onSuccess: this._reopen(t) }));
+    const parts = [];
+    if (v.note) parts.push(TaskTemplates.line('cm-run-pending', v.note));
+    parts.push(TaskTemplates.line('cm-run-pending', (a.mode || 'agent') + ' mode'
+      + (a.expect ? ' · result must have: ' + Object.keys(a.expect).join(', ') : '') + (a.artifactRootId ? ' · feeds an artifact' : '')));
+    parts.push(TaskTemplates.line('cm-sched-prompt-body', a.prompt || ''));
+    if (!v.current) {
+      parts.push(TaskTemplates.tools([TaskTemplates.button('restore', 'play', 'Restore v' + v.n + (v.tested ? ' (tested)' : ''), { version: v.n })]));
     }
-    return row;
+    return {
+      key: 'v' + v.n, extraClass: 'cm-ver', open: false, runId: null, version: String(v.n),
+      dot: v.current ? 'ok' : (v.tested ? 'warn' : 'running'),
+      when: 'v' + v.n + ' · ' + RunTimeText.when(v.at),
+      kinds: [{ key: 'origin', text: v.origin === 'chat' ? 'from chat' : (v.origin || ''), title: '' }],
+      what: String(a.prompt || '').replace(/\s+/g, ' ').slice(0, 70),
+      dur: '', status: v.current ? 'live' : (v.tested ? 'tested' : 'untested'),
+      parts: ScheduledTaskView.keyed(parts),
+    };
   }
 
-  _runs(view, runs) {
-    this._sectionHead(view, 'Runs (' + runs.length + ')');
-    if (!runs.length) view.appendChild(Dom.el('div', 'cm-empty', 'No runs yet'));
-    for (const r of runs) view.appendChild(this._runRow(r));
-    const firstRun = view.querySelector('.cm-run[data-run-id]');
-    if (firstRun) firstRun.open = true;
+  static _runRow(r, open) {
+    const kinds = [];
+    if (r.kind && r.kind !== 'event') kinds.push({ key: 'kind', text: r.kind, title: '' });
+    if (r.attempt > 1) kinds.push({ key: 'retry', text: 'retry ' + r.attempt, title: 'retry of ' + (r.retryOf || '') });
+    const before = r.event != null ? [{ kind: 'event', text: TriggerText.prettyEvent(r.event) }] : [];
+    const after = r.event != null && r.status !== 'running'
+      ? [TaskTemplates.tools([TaskTemplates.button('replay', 'play', 'Replay this event', { runId: r.id })])] : [];
+    return ScheduledTaskView.runRow(r, kinds, { before, after, runId: r.id, open });
   }
 
-  _runRow(r) {
-    const esc = HtmlEscaper.escape;
-    const row = Dom.el('details', 'cm-run');
-    row.dataset.runId = r.id;
-    const kindChip = (r.kind && r.kind !== 'event' ? '<span class="cm-run-kind">' + esc(r.kind) + '</span>' : '')
-      + (r.attempt > 1 ? '<span class="cm-run-kind" title="retry of ' + esc(r.retryOf || '') + '">retry ' + esc(String(r.attempt)) + '</span>' : '');
-    row.innerHTML = ScheduledTaskView.runRowHtml(r, kindChip, {
-      before: r.event != null ? '<details class="cm-run-event"><summary>Event</summary>' + esc(TriggerText.prettyEvent(r.event)) + '</details>' : '',
-      after: r.event != null && r.status !== 'running'
-        ? '<div class="cm-run-tools"><button type="button" class="cm-sched-btn" data-act="replay">' + ChatIcons.play + 'Replay this event</button></div>' : '',
-    });
-    const replay = row.querySelector('[data-act="replay"]');
-    if (replay) {
-      replay.addEventListener('click', () => ActionButton.run(replay, () => this._ctx.api.triggers.replay(r.id), {
-        fallback: 'could not start', restoreHtml: ChatIcons.play + 'Replay this event',
-      }));
-    }
-    return row;
-  }
-
-  _deliveries(view, deliveries, counts) {
-    const head = this._sectionHead(view, '');
-    const countBits = Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([k, n]) => HtmlEscaper.escape(TriggerText.deliveryLabel(k)) + ' ' + n);
-    head.innerHTML = 'Deliveries' + (countBits.length ? ' <span class="cm-deliv-counts">' + countBits.join(' · ') + '</span>' : '');
-    if (!deliveries.length) view.appendChild(Dom.el('div', 'cm-empty', 'Nothing has arrived yet'));
-    for (const d of deliveries) view.appendChild(TriggerSections._deliveryRow(view, d));
-  }
-
-  static _deliveryRow(view, d) {
-    const esc = HtmlEscaper.escape;
-    const row = Dom.el('details', 'cm-run cm-deliv');
+  static _deliveryRow(d, index) {
     const dot = TriggerText.deliveryDot(d.outcome);
-    row.innerHTML = '<summary class="cm-run-head">'
-      +   '<span class="cm-run-dot ' + esc(dot) + '"></span>'
-      +   '<span class="cm-run-when">' + esc(RunTimeText.when(d.at)) + '</span>'
-      +   '<span class="cm-run-kind">' + esc(d.source || '') + '</span>'
-      +   '<span class="cm-deliv-what">' + esc(String(TriggerSections._what(d.event || {})).slice(0, 60)) + '</span>'
-      +   '<span class="cm-run-status">' + esc(TriggerText.deliveryLabel(d.outcome)) + '</span>'
-      + '</summary>'
-      + '<div class="cm-run-body">'
-      +   (d.detail ? '<div class="' + (dot === 'error' ? 'cm-run-error' : 'cm-run-pending') + '">' + esc(d.detail) + '</div>' : '')
-      +   (d.remote ? '<div class="cm-run-pending">from ' + esc(d.remote) + '</div>' : '')
-      +   (d.event ? '<pre class="cm-run-event">' + esc(TriggerText.prettyEvent(d.event)) + '</pre>' : '')
-      +   (d.runId ? '<div class="cm-run-tools"><button type="button" class="cm-sched-btn" data-run="' + esc(d.runId) + '">' + ChatIcons.doc + 'Open run</button></div>' : '')
-      + '</div>';
-    const openRun = row.querySelector('[data-run]');
-    if (openRun) {
-      openRun.addEventListener('click', () => {
-        const target = view.querySelector('.cm-run[data-run-id="' + openRun.dataset.run + '"]');
-        if (target) { target.open = true; target.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-      });
-    }
-    return row;
+    const parts = [];
+    if (d.detail) parts.push(TaskTemplates.line(dot === 'error' ? 'cm-run-error' : 'cm-run-pending', d.detail));
+    if (d.remote) parts.push(TaskTemplates.line('cm-run-pending', 'from ' + d.remote));
+    if (d.event) parts.push({ kind: 'pre', text: TriggerText.prettyEvent(d.event) });
+    if (d.runId) parts.push(TaskTemplates.tools([TaskTemplates.button('open-run', 'doc', 'Open run', { runId: d.runId })]));
+    return {
+      key: d.id || 'd' + index, extraClass: 'cm-deliv', open: false, runId: null, version: null, dot,
+      when: RunTimeText.when(d.at),
+      kinds: [{ key: 'source', text: d.source || '', title: '' }],
+      what: String(TriggerSections._what(d.event || {})).slice(0, 60),
+      dur: '', status: TriggerText.deliveryLabel(d.outcome),
+      parts: ScheduledTaskView.keyed(parts),
+    };
+  }
+
+  static _counts(counts) {
+    return Object.entries(counts || {})
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => TriggerText.deliveryLabel(k) + ' ' + n)
+      .join(' · ');
   }
 
   static _what(ev) {

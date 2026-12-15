@@ -1,5 +1,6 @@
-import GameStripMarkup from './GameStripMarkup.js';
+import GameStripTemplates from './GameStripTemplates.js';
 import ComposerStrip from '../../../core/llm-server/ui/js/chat/composer/ComposerStrip.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class GameStrip extends ComposerStrip {
   static ORDER = 40;
@@ -34,20 +35,33 @@ export default class GameStrip extends ComposerStrip {
     this.paint();
   }
 
-  html() {
-    if (!GameStripMarkup.hasContent(this._game)) return '';
-    return GameStripMarkup.html(this._game, { collapsed: this._collapsed, note: this._note });
+  createView() {
+    return new ResonantView({
+      markup: GameStripTemplates.MARKUP,
+      templates: GameStripTemplates.TEMPLATES,
+      state: { ...GameStripTemplates.INITIAL_STATE },
+      handlers: {
+        collapse: () => this._toggleCollapsed(),
+        play: () => this._run('play'),
+        popout: () => this._run('popout'),
+        export: () => this._run('export'),
+        last: () => this._run(GameStripTemplates.isAiGame(this._game) ? 'newgame' : 'share'),
+      },
+    });
   }
 
-  onClick(event) {
-    const button = ComposerStrip.target(event, 'data-gm');
-    if (!button || button.disabled) return;
-    const name = button.getAttribute('data-gm');
-    if (name === 'collapse') {
-      this._collapsed = !this._collapsed;
-      this.paint();
-      return;
-    }
+  viewState() {
+    if (!GameStripTemplates.hasContent(this._game)) return null;
+    return GameStripTemplates.state(this._game, { collapsed: this._collapsed, note: this._note });
+  }
+
+  _toggleCollapsed() {
+    this._collapsed = !this._collapsed;
+    this.paint();
+  }
+
+  _run(name) {
+    if (!this._game || !this._game.playable) return;
     const handler = this._actions[name];
     if (typeof handler === 'function') handler();
   }

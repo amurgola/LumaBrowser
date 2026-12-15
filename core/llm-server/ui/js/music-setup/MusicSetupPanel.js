@@ -1,4 +1,5 @@
 import Dom from '../dom/Dom.js';
+import ResonantView from '../resonant/ResonantView.js';
 import HostPlatform from '../wizard/HostPlatform.js';
 import MusicDefaultsCard from './MusicDefaultsCard.js';
 import MusicInstallProgress from './MusicInstallProgress.js';
@@ -84,16 +85,15 @@ export default class MusicSetupPanel {
 
   _paintNoApi() {
     for (const id of MusicSetupPanel.BODY_IDS) {
-      const el = Dom.byId(id);
-      if (el) { el.className = ''; el.textContent = MusicSetupPanel.NO_API; }
+      const body = Dom.byId(id);
+      if (!body) continue;
+      body.className = '';
+      new ResonantView({ markup: '<span res="notice"></span>', state: { notice: MusicSetupPanel.NO_API } }).mount(body);
     }
   }
 
   _paintLoadError(view) {
-    const el = Dom.byId('musicRuntimeBody');
-    if (!el) return;
-    el.className = '';
-    el.textContent = `Could not load music setup: ${(view && view.error) || 'unknown error'}`;
+    this.runtimeCard.paintLoadError((view && view.error) || 'unknown error');
   }
 
   _wireEvents() {

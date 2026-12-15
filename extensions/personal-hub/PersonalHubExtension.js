@@ -67,6 +67,8 @@ const ConversationLocator = require('./snapshot/ConversationLocator');
 const ConversationReader = require('./snapshot/ConversationReader');
 const MailboxReader = require('./snapshot/MailboxReader');
 const ConversationOpener = require('./snapshot/ConversationOpener');
+const AssistantRuntime = require('./assistant/AssistantRuntime');
+const AssistantDoor = require('./assistant/AssistantDoor');
 
 class PersonalHubExtension {
   static OAUTH_CALLBACK_PATH = '/api/hub/oauth/callback';
@@ -77,6 +79,8 @@ class PersonalHubExtension {
   static BACKFILL_NOTIFICATIONS = 3000;
   static FEED_RULES = 3;
   static FEED_RULES_KEY = 'feed.rules';
+
+  static RELAY_GATE_MODULE = '../../core/network-sharing/host/events/RawRelayGate';
 
   constructor(overrides = {}) {
     this._overrides = overrides;
@@ -89,6 +93,7 @@ class PersonalHubExtension {
     this._gatewayBaseUrl = null;
     this._secrets = null;
     this._setups = null;
+    this._assistant = null;
   }
 
   async activate(context) {
@@ -103,10 +108,13 @@ class PersonalHubExtension {
     this._scheduler.start();
     this._monitor.start();
     this._setups.register();
+    this._assistant.start();
     return this._api;
   }
 
   async deactivate() {
+    if (this._assistant) this._assistant.stop();
+    this._assistant = null;
     if (this._scheduler) this._scheduler.stop();
     if (this._monitor) this._monitor.stop();
     if (this._summarizer) this._summarizer.stop();
@@ -131,6 +139,7 @@ class PersonalHubExtension {
     const announce = broadcast.emitter();
     const emit = (type, payload) => {
       announce(type, payload);
+      if (this._assistant) this._assistant.hubChanged(type, payload);
       if (PersonalHubExtension.SETUP_EVENTS.includes(type) && this._setups) this._setups.refresh();
       if (type !== 'thread.changed') return;
       if (this._people && payload && (payload.reason === 'notification' || payload.reason === 'pushed')) this._people(payload.threadId, payload.notificationId);
@@ -165,9 +174,10 @@ class PersonalHubExtension {
     });
     const clickup = new ClickUpTaskProvider();
     const held = new HeldToken({ secrets, db, now });
+    const taskRows = new TaskRepository(db);
     const board = new BoardService({
       columns: new BoardColumnRepository(db),
-      tasks: new TaskRepository(db),
+      tasks: taskRows,
       messages: new TaskMessageRepository(db),
       sources: taskSources,
       secrets,
@@ -195,9 +205,10 @@ class PersonalHubExtension {
     const relationRows = new RelationRepository(db);
     const merger = new ContactMerge({ contacts: contactRows, ties: new AffiliationRepository(db), affiliations, relations: relationRows, merges: new MergeLogRepository(db), now });
     const contacts = new ContactService({ contacts: contactRows, db, emit, now, affiliations, merger });
-    const contexts = new ContextService({ contexts: new ContextRepository(db), emit, people: contacts });
+    const contextRows = new ContextRepository(db);
+    const contexts = new ContextService({ contexts: contextRows, emit, people: contacts });
     const people = PersonalHubExtension._peopleParts({ db, contacts, contexts, affiliations, relationRows, calendar, emit, now });
-    this._people = (threadId, notificationId) => PersonalHubExtension._observe(threadId, notificationId, { inbox, contexts, contacts });
+    this._people = (threadId, notificationId) => PersonalHubExtension._observe(threadId, notificationId, { inbox, contexts, contacts, assistant: this._assistant });
     PersonalHubExtension._refit({ db, inbox, contexts, contacts, contactRows });
     PersonalHubExtension._seedContacts({ inbox, contexts, contacts });
     const snapshots = new SnapshotRepository(db);
@@ -221,7 +232,38 @@ class PersonalHubExtension {
       calendar, inbox, board, trackerAccounts, sync: this._scheduler, inbound, connections, contexts, summarizer: this._summarizer, focus, contacts, profiler, reader, opener, people, now,
       openUrl: (url) => this._openUrl(context, url),
     });
+    this._assistant = this._assistantRuntime(context, {
+      db, announce, now, llm, contexts, contextRows, contactRows, affiliationRows: new AffiliationRepository(db), relations: people.relations, contacts,
+      board, boardTasks: taskRows, taskSources, secrets, calendar, browser, tabs, locator, feedItem: (threadId) => service.feedItem(threadId),
+      readSource: (threadId, opts) => service.snapshotThread(threadId, opts), readsMail: (threadId) => service.readsMail(threadId),
+      setFocusTask: (taskId) => focus.setTask(taskId), fetch: fetchImpl || globalThis.fetch,
+    });
     return { service, inbox, inbound, tabs, secrets };
+  }
+
+  _assistantRuntime(context, { db, announce, now, ...hub }) {
+    const options = this._overrides.assistant || {};
+    const extensions = context.extensions || {};
+    return new AssistantRuntime({
+      db, announce, now,
+      hub: {
+        ...hub,
+        announce,
+        mcp: () => extensions['mcp-connector'] || null,
+        sharing: options.sharing || (() => global.__lumaSharingHostService || null),
+      },
+      relayGates: options.relayGates !== undefined ? options.relayGates : PersonalHubExtension._relayGates(),
+      seams: options.seams || {},
+      log: options.log || null,
+    });
+  }
+
+  static _relayGates() {
+    try {
+      return require(PersonalHubExtension.RELAY_GATE_MODULE);
+    } catch (_) {
+      return null;
+    }
   }
 
   _siteSetups(context, { trackerAccounts, tabs, accounts, calendar }) {
@@ -283,15 +325,30 @@ class PersonalHubExtension {
     });
   }
 
-  static _observe(threadId, notificationId, { inbox, contexts, contacts }) {
+  static _observe(threadId, notificationId, { inbox, contexts, contacts, assistant = null }) {
+    let found = null;
+    let last = null;
+    let contextId = null;
     try {
-      const found = inbox.getThread(threadId);
-      const last = found && (found.notifications.find((n) => n.id === notificationId) || found.notifications[0]);
-      if (!last || !last.sender) return;
-      const contextId = contexts.forItem({ ...found.thread, lastNotification: last });
-      contacts.observe({ app: last.app, sender: last.sender, contextId, at: last.receivedAt });
+      found = inbox.getThread(threadId);
+      last = found && (found.notifications.find((n) => n.id === notificationId) || found.notifications[0]);
+      if (!last) return;
+      contextId = contexts.forItem({ ...found.thread, lastNotification: last });
+    } catch (err) {
+      console.error('personal-hub: could not read the new notification:', err.message);
+      return;
+    }
+    const contact = PersonalHubExtension._noteSender(last, contextId, contacts);
+    if (assistant) assistant.fromNotification({ notification: last, thread: found.thread, contextId, contactId: contact ? contact.id : null });
+  }
+
+  static _noteSender(notification, contextId, contacts) {
+    if (!notification.sender) return null;
+    try {
+      return contacts.observe({ app: notification.app, sender: notification.sender, contextId, at: notification.receivedAt });
     } catch (err) {
       console.error('personal-hub: could not note the sender:', err.message);
+      return null;
     }
   }
 
@@ -338,6 +395,9 @@ class PersonalHubExtension {
     api.inboundInfo = () => this._inboundInfo(inbound);
     api.setGatewayBaseUrl = (url) => { this._gatewayBaseUrl = String(url || '').replace(/\/+$/, '') || null; };
     api.getGatewayBaseUrl = () => this._baseUrl();
+    api.assistant = async (name, args) => AssistantDoor.unwrap(await this._assistant.door.call(name, args));
+    api.assistantSetup = async (name, args) => AssistantDoor.unwrap(await this._assistant.door.setup(name, args));
+    api.assistantSignalIntake = () => this._assistant.signalIntake();
     this._api = api;
     return api;
   }

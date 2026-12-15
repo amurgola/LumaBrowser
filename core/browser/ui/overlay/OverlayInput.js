@@ -1,52 +1,68 @@
 export default class OverlayInput {
-  constructor(root, api, win) {
-    this._root = root;
+  static RIGHT_BUTTON = 2;
+
+  constructor(api, win, doc) {
     this._api = api;
     this._win = win;
-    this._doc = root.ownerDocument;
+    this._doc = doc;
   }
 
   attach() {
-    this._root.addEventListener('mousedown', (e) => this._onMouseDown(e));
-    this._root.addEventListener('mousemove', (e) => this._onMouseMove(e));
     this._doc.addEventListener('keydown', (e) => this._onKeyDown(e));
     return this;
   }
 
-  _onMouseDown(e) {
-    const t = e.target.closest('[data-bd-action]');
-    if (!t) return;
+  handlers() {
+    return {
+      press: (item, e) => this._press(item, e),
+      context: (item, e) => this._context(item, e),
+      hover: (item) => this._hover(item),
+      submit: (item, e) => this._submit(item, e),
+      submitKey: (item, e) => this._submitKey(item, e),
+    };
+  }
+
+  _press(item, e) {
     e.preventDefault();
+    if (e.button !== OverlayInput.RIGHT_BUTTON) this._send(item, e.button);
+  }
+
+  _context(item, e) {
+    e.preventDefault();
+    this._send(item, OverlayInput.RIGHT_BUTTON);
+  }
+
+  _send(item, button) {
     this._api.sendAction({
-      action: t.dataset.bdAction,
-      index: t.dataset.bdIndex != null ? Number(t.dataset.bdIndex) : null,
-      id: t.dataset.bdId || null,
-      url: t.dataset.bdUrl || null,
-      value: this._valueFor(t),
+      action: item.action,
+      index: item.index != null ? item.index : null,
+      id: item.id != null ? String(item.id) : null,
+      url: null,
+      value: null,
+      button,
     });
   }
 
-  _valueFor(button) {
-    const box = button.dataset.bdValueFrom ? this._root.querySelector(button.dataset.bdValueFrom) : null;
-    return box ? String(box.value || '') : null;
+  _hover(item) {
+    if (item && item.index != null) this._api.sendHover({ index: item.index });
   }
 
-  _onEnter(e) {
-    const box = e.target && e.target.closest ? e.target.closest('input[data-bd-submit]') : null;
-    if (!box) return false;
+  _submit(item, e) {
     e.preventDefault();
-    this._api.sendAction({ action: box.dataset.bdSubmit, index: null, id: null, url: null, value: String(box.value || '') });
-    return true;
+    this._sendDraft(item);
   }
 
-  _onMouseMove(e) {
-    const t = e.target.closest('[data-bd-index]');
-    if (!t) return;
-    this._api.sendHover({ index: Number(t.dataset.bdIndex) });
+  _submitKey(item, e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    this._sendDraft(item);
+  }
+
+  _sendDraft(item) {
+    this._api.sendAction({ action: item.submitAction, index: null, id: null, url: null, value: String(item.draft || '') });
   }
 
   _onKeyDown(e) {
-    if (e.key === 'Enter' && this._onEnter(e)) return;
     if (!(e.ctrlKey || e.metaKey) || (e.key !== 'c' && e.key !== 'C')) return;
     const sel = this._win.getSelection();
     if (sel && String(sel)) {

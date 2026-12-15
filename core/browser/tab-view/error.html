@@ -14,16 +14,17 @@
         <circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
     </div>
-    <h1 id="title">This site cannot be reached</h1>
-    <p id="message"></p>
-    <div class="url" id="url"></div>
-    <ul id="hints"></ul>
+    <h1 id="title" res="title">This site cannot be reached</h1>
+    <p id="message" res="message"></p>
+    <div class="url" id="url" res="url"></div>
+    <ul id="hints" res="hints" res-use="hint" res-container></ul>
     <div class="actions">
-      <button class="primary" id="reload" type="button">Reload</button>
-      <button id="back" type="button">Go back</button>
+      <button class="primary" id="reload" type="button" res-onclick="res.reload">Reload</button>
+      <button id="back" type="button" res-onclick="res.back">Go back</button>
     </div>
-    <div class="code" id="code"></div>
+    <div class="code" id="code" res="codeLine"></div>
   </div>
+<script src="../../llm-server/ui/resonant.js"></script>
 <script type="module" src="../ui/error-page/entry.js"></script>
 </body>
 </html>

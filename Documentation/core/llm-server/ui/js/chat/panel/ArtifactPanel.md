@@ -4,9 +4,12 @@
 
 The artifact side panel docked right of the chat: a sandboxed iframe and the
 Monaco editor, laid out per type (`data-layout` `iframe`, `monaco`, or `split`
-for HTML source over its live preview). Its header is the `apHead` template
-(mark an area, share, download, pop out, close) whose buttons resolve handlers
-on the chat's Resonant; the brush (`.cm-ap-mark`) shows only for a loaded
+for HTML source over its live preview). The panel is a ResonantView on
+`els.panel` (the resize handle, the header, and the body with `data-layout`);
+the header (title, building badge, mark an area, share, download, pop out,
+theater, close) is state (`headTitle`, `building`, `markShown`, `shareShown`,
+`shareEnabled`, `shareIcon`, `shareTitle`, `downloadEnabled`, `popEnabled`, `theater`, `layout`;
+the share button's face is flashed by [ShareLinks](../common/ShareLinks.md)); the brush (`.cm-ap-mark`) shows only for a loaded
 image artifact and opens the region editor on it (`ctx.regions.markArtifact`).
 
 Images and videos open in the [MediaViewer](media/MediaViewer.md)

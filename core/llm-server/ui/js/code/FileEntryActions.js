@@ -8,7 +8,7 @@ export default class FileEntryActions {
     this._pane = pane;
     this._sendToChat = sendToChat;
     this._contextFromPath = contextFromPath;
-    this.menu = new TreeMenu(workspace.root);
+    this.menu = new TreeMenu(workspace.layout);
   }
 
   async create(kind, dir) {
@@ -53,12 +53,11 @@ export default class FileEntryActions {
     ws.status.show('Deleted.');
   }
 
-  openMenu(e) {
-    const row = e.target.closest('.ce-row');
+  openMenu(e, row) {
     e.preventDefault();
     this.menu.close();
-    const target = row ? row.dataset.path : '';
-    const isDir = row ? row.dataset.type === 'dir' : true;
+    const target = row ? row.path : '';
+    const isDir = row ? row.type === 'dir' : true;
     const dir = isDir ? target : WorkspacePath.parentOf(target);
     const items = [
       { label: 'New file', run: () => this.create('file', dir) },

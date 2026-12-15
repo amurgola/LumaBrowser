@@ -11,7 +11,8 @@ meta) and its own image, edit and video model
 ([MediaModelChoice](../composer/MediaModelChoice.md), also from the meta),
 re-attaches a turn that is still streaming, paints the thread
 with the reply composer in the bottom bar, and re-applies the mode's theme and
-hooks. Also New chat.
+hooks. Also New chat. The thread is static markup (`THREAD`: `.cm-thread` and its
+`.cm-thread-foot`); each turn is a [TurnView](../turns/TurnView.md) put in before the foot.
 
 ## Methods
 

@@ -1,3 +1,4 @@
+import ResonantView from '../../resonant/ResonantView.js';
 import SystemStatus from './SystemStatus.js';
 
 export default class SystemStatusStrip {
@@ -16,6 +17,14 @@ export default class SystemStatusStrip {
 
   static IMAGE_STORE_KEY = 'luma.setup.sys.image.open';
 
+  static MARKUP = '<div class="sys-strip-items" res="items" res-use="sysItem" res-container></div>';
+
+  static ITEM = '<button type="button" class="sys-item" res-style="open ? \'is-open\' : \'\'" res-onclick="res.toggle" '
+    + 'res-attr="{ \'data-sys-item\': key, \'data-tone\': tone, \'aria-controls\': card, \'aria-expanded\': open ? \'true\' : \'false\', title: title }">'
+    + '<span class="sys-label" res-prop="label"></span><span class="sys-value" data-sys-value res-prop="value"></span></button>';
+
+  static PENDING = { tone: 'pending', value: 'Checking…', title: '' };
+
   constructor({ doc = document, win = window, rootId = 'systemStrip', items = SystemStatusStrip.ITEMS, storeKey = SystemStatusStrip.STORE_KEY } = {}) {
     this._doc = doc;
     this._win = win;
@@ -26,9 +35,9 @@ export default class SystemStatusStrip {
     this._opened = this._load();
     this._session = new Set();
     this._root = null;
+    this._view = null;
     this._onStatus = (e) => this._set(e.detail);
     this._onUnfold = (e) => this._unfoldCard(e.target);
-    this._onClick = (e) => this._click(e);
   }
 
   start() {
@@ -40,8 +49,12 @@ export default class SystemStatusStrip {
     }
     this._doc.addEventListener(SystemStatus.EVENT, this._onStatus);
     this._doc.addEventListener(SystemStatus.UNFOLD_EVENT, this._onUnfold);
-    this._root.addEventListener('click', this._onClick);
-    this._root.innerHTML = this._items.map((item) => SystemStatusStrip.itemHtml(item)).join('');
+    this._view = new ResonantView({
+      markup: SystemStatusStrip.MARKUP,
+      templates: { sysItem: SystemStatusStrip.ITEM },
+      state: { items: [] },
+      handlers: { toggle: (item) => this._toggle(item.key) },
+    }).mount(this._root);
     this._apply();
     return true;
   }
@@ -49,12 +62,10 @@ export default class SystemStatusStrip {
   stop() {
     this._doc.removeEventListener(SystemStatus.EVENT, this._onStatus);
     this._doc.removeEventListener(SystemStatus.UNFOLD_EVENT, this._onUnfold);
-    if (this._root) this._root.removeEventListener('click', this._onClick);
   }
 
-  static itemHtml(item) {
-    return `<button type="button" class="sys-item" data-sys-item="${item.key}" aria-controls="${item.card}" aria-expanded="false">`
-      + `<span class="sys-label">${item.label}</span><span class="sys-value" data-sys-value>Checking…</span></button>`;
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
   }
 
   isOpen(key) {
@@ -80,28 +91,24 @@ export default class SystemStatusStrip {
   }
 
   _apply() {
-    if (!this._root) return;
+    if (!this._view) return;
+    this._view.set({ items: this._items.map((item) => this._itemRow(item)) });
+    this._foldCards();
+  }
+
+  _itemRow(item) {
+    const status = this._status.get(item.key) || SystemStatusStrip.PENDING;
+    return { key: item.key, label: item.label, card: item.card, tone: status.tone, value: status.value, title: status.title || null, open: this.isOpen(item.key) };
+  }
+
+  _foldCards() {
     for (const item of this._items) {
-      const s = this._status.get(item.key) || { tone: 'pending', value: 'Checking…', title: '' };
-      const open = this.isOpen(item.key);
-      const btn = this._root.querySelector(`[data-sys-item="${item.key}"]`);
-      if (btn) {
-        btn.dataset.tone = s.tone;
-        btn.setAttribute('aria-expanded', String(open));
-        btn.classList.toggle('is-open', open);
-        btn.title = s.title || '';
-        const value = btn.querySelector('[data-sys-value]');
-        if (value) value.textContent = s.value;
-      }
       const card = this._doc.getElementById(item.card);
-      if (card) card.classList.toggle('sys-folded', !open);
+      if (card) card.classList.toggle('sys-folded', !this.isOpen(item.key));
     }
   }
 
-  _click(e) {
-    const btn = e.target.closest('[data-sys-item]');
-    if (!btn) return;
-    const key = btn.dataset.sysItem;
+  _toggle(key) {
     const s = this._status.get(key);
     if (this.isOpen(key) && !SystemStatusStrip.demandsOpen(s)) {
       this._opened.delete(key);

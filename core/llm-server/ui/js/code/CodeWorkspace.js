@@ -1,4 +1,3 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import EditorTabs from './EditorTabs.js';
 import FileTree from './FileTree.js';
 import OpenFiles from './OpenFiles.js';
@@ -8,22 +7,22 @@ import WorkspacePath from './WorkspacePath.js';
 import WriteSnapshots from './WriteSnapshots.js';
 import DiffView from './DiffView.js';
 import MonacoEditorHost from './MonacoEditorHost.js';
-
-const esc = HtmlEscaper.escape;
+import CodeSuggestions from './CodeSuggestions.js';
 
 export default class CodeWorkspace {
-  constructor(root, els, handlers) {
+  constructor(root, layout, handlers, chatKeepsCacheOn = () => false) {
     this.root = root;
-    this.els = els;
+    this.layout = layout;
     this.folderRoot = '';
     this.label = '';
     this.client = new WorkspaceClient();
-    this.status = new StatusLine(els.status);
-    this.tree = new FileTree({ element: els.tree, client: this.client, status: this.status, onRoot: (r) => { this.folderRoot = r; } });
+    this.status = new StatusLine(layout);
+    this.tree = new FileTree({ layout, client: this.client, status: this.status, onRoot: (r) => { this.folderRoot = r; } });
     this.files = new OpenFiles();
     this.snapshots = new WriteSnapshots();
-    this.host = new MonacoEditorHost(els.editorHost, handlers);
-    this.diff = new DiffView({ diffHost: els.diffHost, editorHost: els.editorHost, getEditor: () => this.host.editor });
+    this.suggestions = new CodeSuggestions(() => this.files.activePath, chatKeepsCacheOn);
+    this.host = new MonacoEditorHost(layout.editorHost, { ...handlers, onCreated: (monaco, editor) => this.suggestions.mount(monaco, editor) });
+    this.diff = new DiffView({ diffHost: layout.diffHost, showPane: (pane) => this.showPane(pane), getEditor: () => this.host.editor });
   }
 
   get editor() {
@@ -43,11 +42,15 @@ export default class CodeWorkspace {
   }
 
   setTitle(pathText) {
-    this.els.title.innerHTML = `<b>${esc(this.label || 'Code')}</b><span class="ce-path">${esc(pathText)}</span>`;
+    this.layout.set({ titleLabel: this.label || 'Code', titlePath: pathText || '' });
+  }
+
+  showPane(pane) {
+    this.layout.set({ shownPane: pane });
   }
 
   renderTabs() {
-    EditorTabs.render(this.els.tabs, this.files);
+    EditorTabs.render(this.layout, this.files);
   }
 
   renderTree() {
@@ -57,8 +60,7 @@ export default class CodeWorkspace {
   updateButtons() {
     this._updateDiffButton();
     const dirty = this.files.dirtyCount();
-    this.els.buttons.save.textContent = dirty > 1 ? `Save all (${dirty})` : 'Save';
-    this.els.buttons.save.disabled = dirty === 0;
+    this.layout.set({ saveLabel: dirty > 1 ? `Save all (${dirty})` : 'Save', saveEnabled: dirty > 0 });
   }
 
   reset() {
@@ -67,11 +69,7 @@ export default class CodeWorkspace {
     this.files.clear();
     this.tree.clear();
     if (this.editor) this.editor.setModel(null);
-    this.els.tabs.innerHTML = '';
-    this.els.tabs.hidden = true;
-    this.els.imageHost.hidden = true;
-    this.els.imageHost.innerHTML = '';
-    this.els.editorHost.hidden = false;
+    this.layout.set({ tabRows: [], tabsShown: false, shownPane: 'editor', imageSrc: '', imagePath: '', imageCaption: '' });
   }
 
   hideDiff() {
@@ -80,11 +78,9 @@ export default class CodeWorkspace {
   }
 
   _updateDiffButton() {
-    const button = this.els.buttons.diff;
     const path = this.files.activePath;
     const entry = this.files.activeText();
     const has = !!entry && this.snapshots.has(path) && this.snapshots.get(path) !== entry.model.getValue();
-    button.disabled = !has && !this.diff.active;
-    button.classList.toggle('active', this.diff.active);
+    this.layout.set({ diffEnabled: has || this.diff.active, diffActive: this.diff.active });
   }
 }

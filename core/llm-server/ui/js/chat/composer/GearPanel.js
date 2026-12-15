@@ -1,26 +1,39 @@
-import ChatIcons from '../ChatIcons.js';
+import GearTemplates from './GearTemplates.js';
 import PopoverFit from '../common/PopoverFit.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class GearPanel {
   static MIN_PANEL = 350;
+
+  static CLAUSE_SPLIT = new RegExp('\\.\\s|' + String.fromCharCode(0x2014));
+
+  static CHOICES_TITLE = 'After each answer, offer three tappable reply choices. You can always type your own instead.';
+  static BROWSER_TITLE = 'Show the page the agent is working on, live, inside its tool card. Off still lets it browse, you just don\'t watch.';
+
+  static MARKUP = '<div class="cm-gear-pop" res="rows" res-use="gearRow" res-use-by="kind" res-container></div>';
 
   constructor(ctx) {
     this._ctx = ctx;
     this._onDocClick = (e) => this._docClick(e);
     this._onResize = () => this.fit();
+    this._host = null;
+    this._view = null;
+    this._open = null;
   }
 
   toggle(btn) {
-    const existing = this._ctx.root.querySelector('.cm-gear-pop');
+    const existing = !!(this._host && this._host.isConnected);
     this._ctx.popovers.closeAll();
     if (existing) { this.close(); return; }
     this.open(btn);
   }
 
   close() {
-    if (this._ctx.root) this._ctx.root.querySelectorAll('.cm-gear-pop').forEach((e) => e.remove());
+    if (this._host) this._host.remove();
+    if (this._view) this._view.unmount();
+    this._host = null;
+    this._view = null;
+    this._open = null;
     document.removeEventListener('click', this._onDocClick);
     window.removeEventListener('resize', this._onResize);
   }
@@ -29,17 +42,13 @@ export default class GearPanel {
     const composer = btn.closest('.cm-composer');
     if (!composer) return;
     this._ctx.tabs.close();
-    const pop = Dom.el('div', 'cm-gear-pop');
-    const keep = this._modeKeeps();
-    if (keep('attach')) this._appendAttach(pop);
-    this._appendModel(pop);
-    this._appendPlanLine(pop);
-    if (keep('media')) this._appendMedia(pop);
-    this._appendMode(pop);
-    if (keep('choices')) this._appendChoices(pop);
-    if (keep('browser')) this._appendBrowser(pop);
-    if (keep('tools')) this._appendTools(pop);
-    composer.appendChild(pop);
+    this.close();
+    this._open = { planLine: null, attaching: false, modeFailed: false };
+    this._mount(composer);
+    this._fillMode();
+    this._fillMedia(this._slot('.cm-gear-media'));
+    this._fillTools();
+    this._loadPlanLine();
     this.fit();
     window.addEventListener('resize', this._onResize);
     setTimeout(() => document.addEventListener('click', this._onDocClick), 0);
@@ -51,6 +60,71 @@ export default class GearPanel {
     PopoverFit.fitShrinkingChild(pop, pop.querySelector('.cm-gear-tools'), this._ctx.root, GearPanel.MIN_PANEL);
   }
 
+  showModelLabel() {
+    this._redraw();
+  }
+
+  static planLine(st) {
+    const plan = st && st.plan;
+    if (!plan || (st.state !== 'ready' && st.state !== 'starting')) return null;
+    const notes = Array.isArray(plan.notes) ? plan.notes : [];
+    const decision = String(notes.find((n) => String(n).indexOf('Decision:') === 0) || '').replace(/^Decision:\s*/, '');
+    const short = decision.split(GearPanel.CLAUSE_SPLIT)[0].replace(/\.$/, '').trim();
+    if (!short) return null;
+    const ctx = Number(plan.contextSize);
+    return {
+      text: (st.state === 'starting' ? 'Starting: ' : 'Running: ') + short + (ctx > 0 ? ' · ' + ctx.toLocaleString() + ' ctx' : ''),
+      title: decision + '\nFull explanation: LLM tab > Setup > "How your model is running".',
+    };
+  }
+
+  _mount(composer) {
+    this._host = document.createElement('div');
+    this._host.style.display = 'contents';
+    composer.appendChild(this._host);
+    this._view = new ResonantView({
+      markup: GearPanel.MARKUP,
+      templates: GearTemplates.TEMPLATES,
+      state: { rows: this._rows() },
+      handlers: {
+        attach: () => this._attach(),
+        openPicker: (_, event) => this._openPicker(event),
+        check: (row) => this._check(row),
+      },
+    }).mount(this._host);
+    this._view.flush();
+  }
+
+  _openPicker(event) {
+    event.stopPropagation();
+    const modelInfo = this._ctx.collaborators.modelInfo;
+    if (modelInfo && modelInfo.takesPill()) { modelInfo.show(this._ctx.models.currentLabel()); return; }
+    this._ctx.models.openPicker(event.currentTarget, true);
+  }
+
+  _redraw() {
+    if (this._view) this._view.set({ rows: this._rows() }).flush();
+  }
+
+  _rows() {
+    const keep = this._modeKeeps();
+    const open = this._open || {};
+    const rows = [];
+    if (keep('attach') && this._ctx.api.pickChatAttachment) rows.push({ key: 'attach', kind: 'attach', busy: !!open.attaching });
+    rows.push({ key: 'model-sec', kind: 'section', label: 'Model' });
+    rows.push({ key: 'model', kind: 'model', label: this._ctx.models.currentLabel() });
+    if (open.planLine) rows.push({ key: 'plan', kind: 'plan', ...open.planLine });
+    if (keep('media')) rows.push({ key: 'media', kind: 'media' });
+    if (this._hasModeGear() && !open.modeFailed) rows.push({ key: 'mode', kind: 'mode' });
+    if (keep('choices') && this._choicesOffered()) rows.push(...this._choicesRows());
+    if (keep('browser') && this._browserOffered()) rows.push(...this._browserRows());
+    if (keep('tools') && this._toolsOffered()) {
+      rows.push({ key: 'tools-sec', kind: 'subsection', label: 'Tools', sub: 'for this chat' });
+      rows.push({ key: 'tools', kind: 'tools' });
+    }
+    return rows;
+  }
+
   _modeKeeps() {
     const def = this._ctx.state.activeModeDef;
     if (!def || typeof def.renderGear !== 'function') return () => true;
@@ -58,13 +132,54 @@ export default class GearPanel {
     return (section) => kept.includes(section);
   }
 
-  _appendMode(pop) {
+  _hasModeGear() {
     const { state, modeCtx } = this._ctx;
-    const def = state.activeModeDef;
-    if (!def || typeof def.renderGear !== 'function' || !modeCtx) return;
-    const wrap = Dom.el('div', 'cm-gear-mode');
-    pop.appendChild(wrap);
-    try { def.renderGear(wrap, modeCtx.forHooks(), this._modePanel()); } catch (_) { wrap.remove(); }
+    return !!(state.activeModeDef && typeof state.activeModeDef.renderGear === 'function' && modeCtx);
+  }
+
+  _choicesOffered() {
+    const { api, state } = this._ctx;
+    return !!(api.conv && api.conv.setChoices) && !(state.activeModeDef && state.activeModeDef.choices === false);
+  }
+
+  _choicesRows() {
+    return [
+      { key: 'choices-sec', kind: 'subsection', label: 'Replies', sub: 'for this chat' },
+      { key: 'choices', kind: 'check', id: 'choices', label: 'Suggest reply choices', title: GearPanel.CHOICES_TITLE, classes: 'cm-gear-choices', on: this._ctx.state.choicesEnabled !== false },
+    ];
+  }
+
+  _browserOffered() {
+    const api = this._ctx.api;
+    return !!(api.tabPreview && api.tabPreview.setEnabled);
+  }
+
+  _browserRows() {
+    return [
+      { key: 'browser-sec', kind: 'section', label: 'Browser' },
+      { key: 'browser', kind: 'check', id: 'browser', label: 'Watch the browser tab live', title: GearPanel.BROWSER_TITLE, classes: '', on: this._ctx.state.tabPreviewEnabled !== false },
+    ];
+  }
+
+  _toolsOffered() {
+    const api = this._ctx.api;
+    return !!(api.chat && api.chat.agentTools);
+  }
+
+  _slot(selector) {
+    return this._host ? this._host.querySelector(selector) : null;
+  }
+
+  _fillMode() {
+    const wrap = this._slot('.cm-gear-mode');
+    if (!wrap) return;
+    const { state, modeCtx } = this._ctx;
+    try {
+      state.activeModeDef.renderGear(wrap, modeCtx.forHooks(), this._modePanel());
+    } catch (_) {
+      this._open.modeFailed = true;
+      this._redraw();
+    }
   }
 
   _modePanel() {
@@ -75,6 +190,27 @@ export default class GearPanel {
     };
   }
 
+  _fillMedia(holder, binding) {
+    if (!holder) return Promise.resolve();
+    return this._ctx.mediaModels.render(holder, binding).then(() => this.fit()).catch(() => {});
+  }
+
+  _fillTools() {
+    const slot = this._slot('.cm-gear-tools');
+    if (slot) this._ctx.gearTools.render(slot);
+  }
+
+  _loadPlanLine() {
+    const api = this._ctx.api;
+    if (!api.getServerStatus) return;
+    const open = this._open;
+    api.getServerStatus().then((st) => {
+      if (this._open !== open) return;
+      open.planLine = GearPanel.planLine(st);
+      this._redraw();
+    }).catch(() => {});
+  }
+
   _docClick(e) {
     const pop = this._ctx.root && this._ctx.root.querySelector('.cm-gear-pop');
     if (!pop) { document.removeEventListener('click', this._onDocClick); return; }
@@ -83,114 +219,31 @@ export default class GearPanel {
     this.close();
   }
 
-  _appendAttach(pop) {
-    const api = this._ctx.api;
-    if (!api.pickChatAttachment) return;
-    const att = Dom.el('button', 'cm-gear-row', '<span class="cm-gear-ic">' + ChatIcons.paperclip + '</span><span>Attach a file…</span>');
-    att.type = 'button';
-    att.title = 'Attach a file (text, code, image)';
-    att.addEventListener('click', async () => {
-      att.disabled = true;
-      try {
-        const r = await api.pickChatAttachment();
-        if (r && r.success && Array.isArray(r.files)) {
-          this._ctx.attachments.add(r.files);
-          this.close();
-        }
-      } catch (_) {} finally { att.disabled = false; }
-    });
-    pop.appendChild(att);
+  async _attach() {
+    const open = this._open;
+    open.attaching = true;
+    this._redraw();
+    try {
+      const r = await this._ctx.api.pickChatAttachment();
+      if (r && r.success && Array.isArray(r.files)) {
+        this._ctx.attachments.add(r.files);
+        this.close();
+      }
+    } catch (_) {} finally {
+      open.attaching = false;
+      if (this._open === open) this._redraw();
+    }
   }
 
-  _appendModel(pop) {
-    pop.appendChild(Dom.el('div', 'cm-gear-sec', 'Model'));
-    const pill = Dom.el('button', 'cm-gear-row cm-model-pill',
-      '<b>' + HtmlEscaper.escape(this._ctx.models.currentLabel()) + '</b><span class="cm-caret">' + ChatIcons.chevron + '</span>');
-    pill.type = 'button';
-    pill.addEventListener('click', (e) => { e.stopPropagation(); this._ctx.models.openPicker(pill, true); });
-    pop.appendChild(pill);
-  }
-
-  _appendPlanLine(pop) {
-    const api = this._ctx.api;
-    if (!api.getServerStatus) return;
-    const line = Dom.el('div', 'cm-plan-line', '');
-    line.style.display = 'none';
-    pop.appendChild(line);
-    api.getServerStatus().then((st) => GearPanel.fillPlanLine(line, st)).catch(() => {});
-  }
-
-  static fillPlanLine(line, st) {
-    const plan = st && st.plan;
-    if (!plan || (st.state !== 'ready' && st.state !== 'starting')) return;
-    const notes = Array.isArray(plan.notes) ? plan.notes : [];
-    const decision = String(notes.find((n) => String(n).indexOf('Decision:') === 0) || '').replace(/^Decision:\s*/, '');
-    const short = decision.split(GearPanel.CLAUSE_SPLIT)[0].replace(/\.$/, '').trim();
-    if (!short) return;
-    const ctx = Number(plan.contextSize);
-    line.textContent = (st.state === 'starting' ? 'Starting: ' : 'Running: ')
-      + short + (ctx > 0 ? ' · ' + ctx.toLocaleString() + ' ctx' : '');
-    line.title = decision + '\nFull explanation: LLM tab > Setup > "How your model is running".';
-    line.style.display = '';
-  }
-
-  static CLAUSE_SPLIT = new RegExp('\\.\\s|' + String.fromCharCode(0x2014));
-
-  _appendMedia(pop) {
-    const holder = Dom.el('div', 'cm-gear-media');
-    pop.appendChild(holder);
-    this._fillMedia(holder);
-  }
-
-  _fillMedia(holder, binding) {
-    return this._ctx.mediaModels.render(holder, binding).then(() => this.fit()).catch(() => {});
-  }
-
-  _appendChoices(pop) {
+  _check(row) {
     const { api, state } = this._ctx;
-    if (!(api.conv && api.conv.setChoices)) return;
-    if (state.activeModeDef && state.activeModeDef.choices === false) return;
-    pop.appendChild(Dom.el('div', 'cm-gear-sec', 'Replies <span class="cm-gear-sub">for this chat</span>'));
-    const row = GearPanel._checkboxRow('cm-gear-tool cm-gear-choices',
-      'After each answer, offer three tappable reply choices. You can always type your own instead.',
-      'Suggest reply choices', state.choicesEnabled !== false, (checked) => {
-        state.choicesEnabled = checked;
-        this._persistChoices();
-      });
-    pop.appendChild(row);
-  }
-
-  _appendBrowser(pop) {
-    const { api, state } = this._ctx;
-    if (!(api.tabPreview && api.tabPreview.setEnabled)) return;
-    pop.appendChild(Dom.el('div', 'cm-gear-sec', 'Browser'));
-    pop.appendChild(GearPanel._checkboxRow('cm-gear-tool',
-      'Show the page the agent is working on, live, inside its tool card. Off still lets it browse, you just don\'t watch.',
-      'Watch the browser tab live', state.tabPreviewEnabled !== false, (checked) => {
-        state.tabPreviewEnabled = checked;
-        try { api.tabPreview.setEnabled(checked); } catch (_) {}
-      }));
-  }
-
-  _appendTools(pop) {
-    const api = this._ctx.api;
-    if (!(api.chat && api.chat.agentTools)) return;
-    pop.appendChild(Dom.el('div', 'cm-gear-sec', 'Tools <span class="cm-gear-sub">for this chat</span>'));
-    const toolsWrap = Dom.el('div', 'cm-gear-tools');
-    pop.appendChild(toolsWrap);
-    this._ctx.gearTools.render(toolsWrap);
-  }
-
-  static _checkboxRow(cls, title, label, checked, onChange) {
-    const row = Dom.el('label', cls);
-    row.title = title;
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = checked;
-    cb.addEventListener('change', () => onChange(cb.checked));
-    row.appendChild(cb);
-    row.appendChild(Dom.el('span', null, label));
-    return row;
+    if (row.id === 'choices') {
+      state.choicesEnabled = row.on;
+      this._persistChoices();
+    } else if (row.id === 'browser') {
+      state.tabPreviewEnabled = row.on;
+      try { api.tabPreview.setEnabled(row.on); } catch (_) {}
+    }
   }
 
   _persistChoices() {

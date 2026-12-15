@@ -5,6 +5,11 @@ import ImageStatusPanes from '../image/ImageStatusPanes.js';
 import WizardStepView from './WizardStepView.js';
 
 export default class ImageStep extends WizardStepView {
+  static ID = 'image';
+
+  static DESC = 'Generate images locally with <strong>stable-diffusion.cpp</strong>. Like the local LLM, this runs entirely '
+    + 'on this machine: no cloud, no API keys. You can skip this and enable it later from the LLM tab\'s Image section.';
+
   constructor(wizard) {
     super(wizard);
     this.runner = new ImageRunner(wizard, this);
@@ -14,29 +19,16 @@ export default class ImageStep extends WizardStepView {
   }
 
   render() {
-    this._body.innerHTML = `
-        <div class="setup-wizard__panel">
-          <h2 class="setup-wizard__step-title">Add local image generation?</h2>
-          <p class="setup-wizard__step-desc">
-            Generate images locally with <strong>stable-diffusion.cpp</strong>. Like the
-            local LLM, this runs entirely on this machine: no cloud, no API keys.
-            You can skip this and enable it later from the LLM tab's Image section.
-          </p>
-          <div id="setupImagePane"></div>
-        </div>
-      `;
-    this._renderPane(this._state.image.view, this.pane());
+    const view = this._state.image.view;
+    this._show({ title: 'Add local image generation?', desc: ImageStep.DESC, pane: this._pane(view) });
+    if (view !== 'recommend' && view !== 'progress' && view !== 'done' && view !== 'error') this._ask.fill();
   }
 
-  pane() {
-    return this._body.querySelector('#setupImagePane');
-  }
-
-  _renderPane(view, pane) {
-    if (view === 'recommend') this._recommend.render(pane);
-    else if (view === 'progress') this._status.progress(pane);
-    else if (view === 'done') this._status.done(pane);
-    else if (view === 'error') this._status.error(pane);
-    else this._ask.render(pane);
+  _pane(view) {
+    if (view === 'recommend') return this._recommend.pane();
+    if (view === 'progress') return this._status.progress();
+    if (view === 'done') return this._status.done();
+    if (view === 'error') return this._status.error();
+    return this._ask.pane();
   }
 }

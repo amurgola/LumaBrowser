@@ -17,12 +17,12 @@ class ChromeOverlay {
     this._scheduleWarm();
   }
 
-  show({ id = 'popup', html, x, y, bottom, width, maxHeight, estHeight, focusable = false }) {
+  show({ id = 'popup', surface, x, y, bottom, width, maxHeight, estHeight, focusable = false }) {
     const layer = this._layer(id);
     this._setFocusable(layer, focusable);
     this._revealLayer(layer, { x, y, bottom, width, maxHeight });
     this._placeLayer(layer, ChromeOverlay._estimatedHeight(maxHeight, estHeight));
-    this._sendContent(layer, { html, maxHeight });
+    this._sendContent(layer, { surface, maxHeight });
   }
 
   setActive({ id = 'popup', activeIndex } = {}) {

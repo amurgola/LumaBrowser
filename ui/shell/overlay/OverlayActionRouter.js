@@ -1,4 +1,6 @@
 export default class OverlayActionRouter {
+  static RIGHT_BUTTON = 2;
+
   constructor(deps) {
     this._d = deps;
   }
@@ -44,7 +46,7 @@ export default class OverlayActionRouter {
       d.folderMenu.pick(payload.index, d.host);
     } else if (mode === 'context' || mode === 'settings-menu') {
       if (d.downloads.menuOpen) { d.downloads.handleAction(payload); return; }
-      d.popupMenu.runAction(payload.action);
+      d.popupMenu.runAction(payload.action, payload.button === OverlayActionRouter.RIGHT_BUTTON);
     }
   }
 }

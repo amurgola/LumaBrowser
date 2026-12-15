@@ -1,5 +1,7 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import HistoryDayLabel from './HistoryDayLabel.js';
+import FaviconTemplates from '../favicons/FaviconTemplates.js';
 
 export default class HistoryModal {
   static LIMIT = 500;
@@ -8,77 +10,70 @@ export default class HistoryModal {
 
   static DELETE_ICON = '<svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>';
 
+  static TEMPLATES = {
+    historyRow: `<div class="bd-history-row">${FaviconTemplates.ICON}`
+      + '<div class="bd-row-main" res-onclick="res.open"><span class="bd-row-title" res-prop="label"></span>'
+      + '<span class="bd-row-url" res-prop="url"></span></div><span class="bd-row-time" res-prop="time"></span>'
+      + `<button class="bd-row-del" title="Remove from history" res-onclick="res.remove">${HistoryModal.DELETE_ICON}</button></div>`,
+    'historyRow:day': '<div class="bd-day-group" res-prop="label"></div>',
+    'historyRow:empty': '<div class="bd-empty" res-prop="label"></div>',
+  };
+
   constructor({ favicons, tabActions, bounds, clearCache }) {
     this._favicons = favicons;
     this._tabActions = tabActions;
     this._bounds = bounds;
     this._clearCache = clearCache;
     this._debounce = null;
+    this._view = null;
   }
 
   install() {
-    document.getElementById('historyCloseBtn')?.addEventListener('click', () => this.close());
-    document.getElementById('historyClearBtn')?.addEventListener('click', () => this.clearRange());
-    document.getElementById('historyClearCacheBtn')?.addEventListener('click', () => this._clearCache());
-    document.getElementById('historySearch')?.addEventListener('input', (e) => {
-      clearTimeout(this._debounce);
-      const v = e.target.value;
-      this._debounce = setTimeout(() => this.render(v), HistoryModal.SEARCH_DEBOUNCE_MS);
-    });
-    document.getElementById('historyModal')?.addEventListener('mousedown', (e) => {
-      if (e.target.id === 'historyModal') this.close();
-    });
+    this._ensureView();
   }
 
   isOpen() {
-    const modal = document.getElementById('historyModal');
-    return !!modal && !modal.hidden;
+    return !!this._view && this._view.state.open;
   }
 
   open() {
-    const modal = document.getElementById('historyModal');
-    if (!modal) return;
-    modal.hidden = false;
-    const search = document.getElementById('historySearch');
-    if (search) search.value = '';
+    if (!this._ensureView()) return;
+    this._view.set({ open: true, search: '' });
+    this._view.flush();
     this.render('');
     this._bounds.queue();
-    if (search) search.focus();
+    document.getElementById('historySearch')?.focus();
   }
 
   close() {
-    const modal = document.getElementById('historyModal');
-    if (modal) modal.hidden = true;
+    if (this._view) {
+      this._view.state.open = false;
+      this._view.flush();
+    }
     this._bounds.queue();
   }
 
   toggle() {
-    const modal = document.getElementById('historyModal');
-    if (!modal) return;
-    if (modal.hidden) this.open(); else this.close();
+    if (this.isOpen()) this.close(); else this.open();
   }
 
   refresh() {
-    this.render(document.getElementById('historySearch')?.value || '');
+    if (!this._ensureView()) return;
+    this.render(this._view.state.search || '');
   }
 
   async render(search) {
-    const list = document.getElementById('historyList');
-    if (!list || !window.historyAPI) return;
-    let rows = [];
-    try { rows = await window.historyAPI.list({ search: search || '', limit: HistoryModal.LIMIT }); }
+    if (!this._ensureView() || !window.historyAPI) return;
+    let visits = [];
+    try { visits = await window.historyAPI.list({ search: search || '', limit: HistoryModal.LIMIT }); }
     catch (e) { console.warn('history list failed:', e.message); }
-    list.innerHTML = '';
-    if (!rows.length) {
-      list.appendChild(HistoryModal._empty(search ? 'No matching history.' : 'No browsing history yet.'));
-      return;
-    }
-    this._appendGrouped(list, rows);
+    this._view.set({ rows: visits.length ? this._grouped(visits) : [HistoryModal._emptyRow(search)] });
+    this._view.flush();
   }
 
   async clearRange() {
-    const range = document.getElementById('historyClearRange');
-    const { since, label } = HistoryModal.rangeFor(range ? range.value : 'all');
+    const mode = this._ensureView() ? this._view.state.range : 'all';
+    const { since, label } = HistoryModal.rangeFor(mode || 'all');
     const ok = await Dialogs.confirm(`Clear ${label}? This cannot be undone.`, { title: 'Clear history', okLabel: 'Clear', danger: true });
     if (!ok) return;
     await window.historyAPI.clear(since ? { since } : {});
@@ -95,59 +90,78 @@ export default class HistoryModal {
     return { since: undefined, label: 'all browsing history' };
   }
 
-  _appendGrouped(list, rows) {
+  static _modal() {
+    return document.getElementById('historyModal');
+  }
+
+  _ensureView() {
+    if (this._view) return true;
+    const modal = HistoryModal._modal();
+    if (!modal) return false;
+    this._view = new ResonantView({
+      templates: HistoryModal.TEMPLATES,
+      state: { open: false, search: '', range: 'all', rows: [] },
+      handlers: this._handlers(),
+    }).mount(modal);
+    return true;
+  }
+
+  _handlers() {
+    return {
+      searchTyped: () => {
+        clearTimeout(this._debounce);
+        const search = this._view.state.search;
+        this._debounce = setTimeout(() => this.render(search), HistoryModal.SEARCH_DEBOUNCE_MS);
+      },
+      iconFailed: FaviconTemplates.errorHandler(this._favicons, () => this.refresh()),
+      clearHistory: () => this.clearRange(),
+      clearCache: () => this._clearCache(),
+      close: () => this.close(),
+      backdrop: (item, event) => { if (event.target === event.currentTarget) this.close(); },
+      open: (row) => { this._tabActions.navigate(row.url); this.close(); },
+      remove: async (row, event) => {
+        event.stopPropagation();
+        await window.historyAPI.delete(row.id);
+        this._removeRow(row.key);
+      },
+    };
+  }
+
+  _removeRow(key) {
+    const rows = this._view.state.rows;
+    const index = rows.findIndex((row) => row.key === key);
+    if (index >= 0) rows.splice(index, 1);
+    this._view.flush();
+  }
+
+  _grouped(visits) {
+    const rows = [];
     let lastDay = '';
-    for (const row of rows) {
-      const d = new Date(row.visitedAt);
-      const dayKey = d.toDateString();
+    for (const visit of visits) {
+      const visitedAt = new Date(visit.visitedAt);
+      const dayKey = visitedAt.toDateString();
       if (dayKey !== lastDay) {
         lastDay = dayKey;
-        const h = document.createElement('div');
-        h.className = 'bd-day-group';
-        h.textContent = HistoryDayLabel.format(d);
-        list.appendChild(h);
+        rows.push({ key: `day:${dayKey}`, type: 'day', label: HistoryDayLabel.format(visitedAt) });
       }
-      list.appendChild(this._row(row, d));
+      rows.push(this._visitRow(visit, visitedAt));
     }
+    return rows;
   }
 
-  _row(row, d) {
-    const el = document.createElement('div');
-    el.className = 'bd-history-row';
-    el.append(this._favicons.element(row.url, row.title));
-    const main = document.createElement('div');
-    main.className = 'bd-row-main';
-    main.append(HistoryModal._span('bd-row-title', row.title || row.url), HistoryModal._span('bd-row-url', row.url));
-    main.addEventListener('click', () => { this._tabActions.navigate(row.url); this.close(); });
-    const time = HistoryModal._span('bd-row-time', d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
-    el.append(main, time, HistoryModal._deleteButton(row, el));
-    return el;
+  _visitRow(visit, visitedAt) {
+    return {
+      key: `visit:${visit.id}`,
+      id: visit.id,
+      type: 'visit',
+      label: visit.title || visit.url,
+      url: visit.url,
+      time: visitedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+      ...this._favicons.rowIcon(visit.url, visit.title),
+    };
   }
 
-  static _deleteButton(row, rowEl) {
-    const del = document.createElement('button');
-    del.className = 'bd-row-del';
-    del.innerHTML = HistoryModal.DELETE_ICON;
-    del.title = 'Remove from history';
-    del.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      await window.historyAPI.delete(row.id);
-      rowEl.remove();
-    });
-    return del;
-  }
-
-  static _span(cls, text) {
-    const el = document.createElement('span');
-    el.className = cls;
-    el.textContent = text;
-    return el;
-  }
-
-  static _empty(text) {
-    const el = document.createElement('div');
-    el.className = 'bd-empty';
-    el.textContent = text;
-    return el;
+  static _emptyRow(search) {
+    return { key: 'empty', type: 'empty', label: search ? 'No matching history.' : 'No browsing history yet.' };
   }
 }

@@ -12,7 +12,8 @@ alone, as before.
   ([ExtensionWidgetMount](ExtensionWidgetMount.md)): an ES module at
   `/llm-ui/ext/<id>/<path>` whose default export has `mount(root, host)`,
   returning a dispose function. It is mounted the first time its tab is
-  shown, into `#dbPages > .db-page-view[data-page]`, and kept while the user
+  shown, into `#dbPages > .db-page-view[data-page] > .db-page-root`
+  ([DashboardChrome](DashboardChrome.md) `pageHost`), and kept while the user
   switches tabs.
 - While a page shows, `#dbRoot` has `db-on-page`: the grid, its dock, the
   Live/Edit control and the helper line are hidden.
@@ -31,7 +32,10 @@ alone, as before.
 
 ## Methods
 
-- `new DashboardTabs({ doc, win, api, catalog, onGrid? })`.
+- `new DashboardTabs({ chrome, win, api, catalog, onGrid? })`: the strip,
+  `db-on-page` and the page views are drawn through `chrome`, a
+  [DashboardChrome](DashboardChrome.md); a page mounts into
+  `chrome.pageHost(pageId)`.
 - `start()`: draws the strip and shows the tab kept for the session (or
   named in the hash).
 - `render()`: the strip again after the catalog changed (a page that went

@@ -17,6 +17,17 @@ Settings at when a calendar setup finishes.
 (`openSignInTab`); "Check now" runs `checkConnections`. The settings tab
 reloads it on `connection.changed`.
 
+## Drawing
+
+A `ResonantView` mounted on `#ext-hub-connSection`. `#ext-hub-connList` is a
+keyed list of [HubSettingsTemplates](HubSettingsTemplates.md) source rows
+(`data-key` per tab, `Open tab` is the `show` action); each account is a
+`hubRowLine:account` line holding its `data-account` group of ticks (keyed
+by calendar, `data-calendar`), so a reload patches the rows in place and a
+tick keeps its element. The empty line reads `Checking your tabs.` until the
+first load. `#ext-hub-connCount` is the heading's count; the provider buttons
+keep `data-signin`, Check now is `#ext-hub-connCheck`.
+
 ## Methods
 
 - `dotClass(row)`, `statusText(row)` (static): the row's dot and status line.

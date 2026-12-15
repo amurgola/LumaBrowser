@@ -8,8 +8,14 @@ write or edit gets a "diff" button.
 
 ## Methods
 
-- `new ToolBlock({ transcript, host, grammar, tool, params })`. Public: `tool`, `params`, `path`, `done`,
-  `decision` (set by FrameRouter from an approval), `startedAt`, `node`.
+A transcript row of kind `tool` or `toolFile` (when the step names a file) drawn from
+[TranscriptTemplates](TranscriptTemplates.md); the row holds every field the template reads, already worded (`phase`,
+`glyph`, `verb`, `detail`, `path`, `summary`, `actions`, the body fields). The file link calls Transcript's `openFile`
+handler, the diff button is an entry of `actions` sent through `stepAction`. The output body is scrolled to its end
+after each paint (a layout step on the drawn element).
+
+- `new ToolBlock({ transcript, grammar, tool, params })`. Public: `tool`, `params`, `path`, `done`,
+  `decision` (set by FrameRouter from an approval), `startedAt`.
 - `appendOutput(chunk)`, `finish({ success, error, summary })`.
 
 ## Kept legacy behaviour

@@ -11,6 +11,10 @@ Where the session has `protocol.registerSource` (Electron 45) the folders are se
 handler, so the pages open just as fast while the main process is busy. An Electron without it gets a
 `protocol.handle` handler that asks the page whose host the URL names; any other host is a 404.
 
+Every page also gets the shared UI files (`resonant.js`, the design tokens, the shared modules and templates) under
+`/llm-ui/` of its own host, through [SharedUiRoute](SharedUiRoute.md), so a page whose policy is `script-src 'self'`
+can load them. The route with the longer path wins over the page's own folder.
+
 A new page adds itself to `PAGES` with `HOST`, `routes()` and `serve(url, fetchFile)`.
 
 ## Methods

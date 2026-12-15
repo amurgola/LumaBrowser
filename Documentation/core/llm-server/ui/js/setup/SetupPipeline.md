@@ -53,7 +53,7 @@ shape. The contract test is `SetupPipelineContract.test.js`.
 | `existingLibraryView(scan, opts)` | `ExistingLibraryView.view(scan, opts)` |
 | `existingImageChoices(scan, plan)` | `ExistingImagePlan.choices(scan, plan)` |
 | `planWithExistingImage(plan, found)` | `ExistingImagePlan.withExisting(plan, found)` |
-| `mountAutoImageChoice(host, opts)` | `AutoImageChoice.mount(host, opts)` |
+| `mountAutoImageChoice(host, opts)` | `WizardPanes.imageChoice` (AutoImageChoice, which took it first, is deleted) |
 | `enableRamPin(llm, image)` | `RamPin.enable(llm, image)` |
 | private `ensureRuntimeInstalled` | `RuntimeEnsurer.ensure` |
 | private `hooks(opts)` | `SetupHooks.from(opts)` |

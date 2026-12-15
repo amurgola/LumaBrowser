@@ -1,5 +1,5 @@
 const AiChatPreferences = require('./AiChatPreferences');
-const AiChatAgentFactory = require('./AiChatAgentFactory');
+const AiChatBridgeRunner = require('./AiChatBridgeRunner');
 const AiChatMcpHandler = require('./AiChatMcpHandler');
 const mcpTools = require('./mcp-tools');
 
@@ -10,7 +10,7 @@ class AiChatExtension {
 
   async activate(context) {
     this._registerPreferenceHandlers(context.ipc, new AiChatPreferences(context.db.getRawDb()));
-    this._runner = AiChatAgentFactory.create(context);
+    this._runner = new AiChatBridgeRunner({ llm: context.llm });
     this._wireMcpHandler();
     return this._buildApi();
   }

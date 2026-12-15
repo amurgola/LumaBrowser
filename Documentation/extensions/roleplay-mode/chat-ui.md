@@ -1,13 +1,40 @@
-# chat-ui.js (classic)
+# chat-ui.js
 
 `extensions/roleplay-mode/chat-ui.js`
 
-Roleplay Mode's chat-page UI. Classic-script exception: roleplay-mode is
-`distributable: true`, so its chat-UI entry stays one self-contained classic
-file (the LLM tab loads it as a plain script from
-`/llm-ui/ext/roleplay-mode/chat-ui.js`, the manifest's `chatUi.file`). It is
-written to run as a module script too (it only reads and writes explicit
-`window` globals).
+Roleplay Mode's chat-page UI. Since 2026-12-13 the entry is an ES module of a
+few lines: it imports [RoleplayChatMode](ui/RoleplayChatMode.md) and calls
+`RoleplayChatMode.install(window)`. The page loads it as a module from
+`/llm-ui/ext/roleplay-mode/chat-ui.js` (the manifest's `chatUi.file`; the core
+detects the import statement). The classes live under `ui/`, one per file, and
+are drawn with ResonantJs views; every one of them is listed in the manifest's
+`chatUi.assets`, since only declared files are served. Core modules are
+imported by relative path (`../../../core/llm-server/ui/js/...`), which the
+page's import map resolves for a bundled and a sideloaded copy alike.
+
+Classes: [RoleplayChatMode](ui/RoleplayChatMode.md) (the hooks),
+[RoleplayPageAssets](ui/RoleplayPageAssets.md), [StoryStore](ui/StoryStore.md),
+[StoryModels](ui/StoryModels.md), [StoryEdits](ui/StoryEdits.md),
+[RoleplayData](ui/RoleplayData.md), [SetupSchema](ui/SetupSchema.md),
+[DraftAssist](ui/DraftAssist.md), [PipelineTest](ui/PipelineTest.md),
+[PipelineResultsView](ui/PipelineResultsView.md),
+[DialogueText](ui/DialogueText.md), [CastFaces](ui/CastFaces.md),
+[RoleplayTemplates](ui/RoleplayTemplates.md),
+[TurnBodyView](ui/TurnBodyView.md), [TurnExtrasView](ui/TurnExtrasView.md),
+[UserTurnActions](ui/UserTurnActions.md), [TurnPictures](ui/TurnPictures.md),
+[ScenePrompts](ui/ScenePrompts.md), [RosterView](ui/RosterView.md),
+[GearSection](ui/GearSection.md), [GalleryView](ui/GalleryView.md),
+[GalleryArtifacts](ui/GalleryArtifacts.md), [OverlayHost](ui/OverlayHost.md).
+
+What the views changed in the page (2026-12-13): parts of a reply that are not
+in use (image placeholder, picture, world-update line) and gear rows that do
+not apply (scene, turn log, media models) stay in the DOM hidden instead of
+being removed; a live picture sits before the world-update line and the
+controls; the folded list of changes keeps its open state across updates; new
+`display: contents` wrappers (`.rp-body-rows`,
+`.rp-turn-extras`, `.rp-activity-spin-slot`, `.rp-roster-chips`,
+`.rp-gallery-groups`, `.rp-gallery-section`, `.rp-gallery-cells`,
+`.rp-gallery-wear`, `.rp-gear-toggles`; rule at the end of `roleplay.css`).
 
 ## What it does
 

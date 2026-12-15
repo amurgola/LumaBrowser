@@ -6,52 +6,53 @@
 <link id="icon" rel="icon" href="data:,">
 <link rel="stylesheet" href="../../../../../core/llm-server/ui/css/tokens.css">
 <link rel="stylesheet" href="window-tab.css">
+<script src="../../../../../core/llm-server/ui/resonant.js"></script>
 </head>
 <body>
 <main class="tab">
   <header class="bar">
-    <img id="app-icon" class="app-icon" alt="" hidden>
+    <img id="app-icon" class="app-icon" alt="" hidden res-attr="{ hidden: !iconUrl, src: iconUrl || null }">
     <div class="titles">
-      <h1 id="title">Window</h1>
-      <p id="meta" class="meta">Live view of a desktop window in LumaBrowser.</p>
+      <h1 id="title" res="title">Window</h1>
+      <p id="meta" class="meta" res="meta">Live view of a desktop window in LumaBrowser.</p>
     </div>
-    <span id="status" class="status" data-state="starting">Starting</span>
+    <span id="status" class="status" data-state="starting" res="statusLabel" res-attr="{ 'data-state': statusKey }">Starting</span>
     <nav class="controls" aria-label="Window tab controls">
-      <button id="control" class="toggle" type="button" aria-pressed="false" title="Send your clicks, keys and scrolling on the view to the window">Control</button>
-      <button id="text-toggle" class="toggle" type="button" aria-pressed="false" title="Show the window's text as read through UI Automation">Text</button>
-      <button id="restore" type="button" hidden title="Bring the window back from the taskbar">Restore</button>
-      <button id="pick" type="button" title="Show another window in this tab">Another window</button>
+      <button id="control" class="toggle" type="button" aria-pressed="false" res-attr="{ 'aria-pressed': controlOn ? 'true' : 'false', disabled: !controlAllowed && !controlOn, title: controlTitle }" res-onclick="res.toggleControl">Control</button>
+      <button id="text-toggle" class="toggle" type="button" aria-pressed="false" title="Show the window's text as read through UI Automation" res-attr="{ 'aria-pressed': textOpen ? 'true' : 'false' }" res-onclick="res.toggleText">Text</button>
+      <button id="restore" type="button" hidden title="Bring the window back from the taskbar" res-attr="{ hidden: !restoreShown }" res-onclick="res.restore">Restore</button>
+      <button id="pick" type="button" title="Show another window in this tab" res-onclick="res.openPicker">Another window</button>
     </nav>
   </header>
   <div class="body">
-    <div id="stage" class="stage" tabindex="0" aria-label="Live view of the window">
-      <video id="video" autoplay muted playsinline></video>
-      <div id="overlay" class="overlay" hidden>
+    <div id="stage" class="stage" tabindex="0" aria-label="Live view of the window" res-style="controlOn ? 'control' : ''" res-onmouseup="res.stageMouseUp" res-onmousedown="res.stageMouseDown" res-onwheel="res.stageWheel" res-onkeydown="res.stageKey" res-oncontextmenu="res.stageMenu">
+      <video id="video" autoplay muted playsinline res-style="videoOff ? 'off' : ''"></video>
+      <div id="overlay" class="overlay" hidden res-attr="{ hidden: !overlayShown }">
         <div class="card">
-          <h2 id="overlay-title">Starting the capture</h2>
-          <p id="overlay-text">One moment.</p>
+          <h2 id="overlay-title" res="overlayTitle">Starting the capture</h2>
+          <p id="overlay-text" res="overlayText">One moment.</p>
           <div class="row">
-            <button id="overlay-restore" type="button" hidden>Restore the window</button>
-            <button id="overlay-retry" type="button" hidden>Try again</button>
-            <button id="overlay-pick" type="button" hidden>Pick a window</button>
+            <button id="overlay-restore" type="button" hidden res-attr="{ hidden: !overlayRestore }" res-onclick="res.restore">Restore the window</button>
+            <button id="overlay-retry" type="button" hidden res-attr="{ hidden: !overlayRetry }" res-onclick="res.retry">Try again</button>
+            <button id="overlay-pick" type="button" hidden res-attr="{ hidden: !overlayPick }" res-onclick="res.openPicker">Pick a window</button>
           </div>
         </div>
       </div>
-      <div id="hint" class="hint" hidden>Control is on: clicks and keys go to the window.</div>
+      <div id="hint" class="hint" hidden res-attr="{ hidden: !controlOn }">Control is on: clicks and keys go to the window.</div>
     </div>
-    <section id="text-panel" class="text-panel collapsed">
+    <section id="text-panel" class="text-panel" res-style="textOpen ? '' : 'collapsed'">
       <h2>Window text</h2>
-      <p id="text-note" class="note"></p>
-      <pre id="text"></pre>
+      <p id="text-note" class="note" res="textNote"></p>
+      <pre id="text" res="text"></pre>
     </section>
-    <section id="picker" class="picker" hidden>
+    <section id="picker" class="picker" hidden res-attr="{ hidden: !pickerOpen }">
       <h2>Open another window in this tab</h2>
-      <ul id="windows" class="windows"></ul>
-      <button id="picker-close" type="button">Close</button>
+      <ul id="windows" class="windows" res="windows" res-use="wtWindow" res-empty="wtNoWindows" res-container></ul>
+      <button id="picker-close" type="button" res-onclick="res.closePicker">Close</button>
     </section>
   </div>
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" hidden res="toastText" res-attr="{ hidden: !toastText }"></div>
 </main>
-<script src="window-tab.js"></script>
+<script type="module" src="window-tab.js"></script>
 </body>
 </html>

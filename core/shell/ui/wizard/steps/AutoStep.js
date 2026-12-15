@@ -5,6 +5,8 @@ import AutoStatusPanes from '../auto/AutoStatusPanes.js';
 import WizardStepView from './WizardStepView.js';
 
 export default class AutoStep extends WizardStepView {
+  static ID = 'auto';
+
   static TITLES = {
     question: 'Do you also want image generation?',
     'question-music': 'Do you also want music generation?',
@@ -25,25 +27,16 @@ export default class AutoStep extends WizardStepView {
 
   render() {
     const view = this._state.auto.view;
-    this._body.innerHTML = `
-        <div class="setup-wizard__panel">
-          <h2 class="setup-wizard__step-title">${AutoStep.TITLES[view] || AutoStep.ERROR_TITLE}</h2>
-          <div id="setupAutoPane"></div>
-        </div>
-      `;
-    this._renderPane(view, this.pane());
+    this._show({ title: AutoStep.TITLES[view] || AutoStep.ERROR_TITLE, pane: this._pane(view) });
+    if (view === 'plan') this._plan.fill();
   }
 
-  pane() {
-    return this._body.querySelector('#setupAutoPane');
-  }
-
-  _renderPane(view, pane) {
-    if (view === 'question-music') this._questions.music(pane);
-    else if (view === 'plan') this._plan.render(pane);
-    else if (view === 'progress') this._status.progress(pane);
-    else if (view === 'done') this._status.done(pane);
-    else if (view === 'error') this._status.error(pane);
-    else this._questions.image(pane);
+  _pane(view) {
+    if (view === 'question-music') return this._questions.music();
+    if (view === 'plan') return this._plan.pane();
+    if (view === 'progress') return this._status.progress();
+    if (view === 'done') return this._status.done();
+    if (view === 'error') return this._status.error();
+    return this._questions.image();
   }
 }

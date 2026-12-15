@@ -1,4 +1,5 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import ActivityLogMarkup from './ActivityLogMarkup.js';
 import CallerListView from './CallerListView.js';
 import EntryListView from './EntryListView.js';
@@ -24,12 +25,10 @@ export default class ActivityLogTab {
   constructor() {
     this._ipc = null;
     this._container = null;
-    this._els = {};
+    this._view = null;
     this._settings = null;
     this._callers = [];
-    this._entries = [];
     this._selectedId = null;
-    this._loadingSettings = false;
     this._saveTimer = null;
     this._searchTimer = null;
     this._statusTimer = null;
@@ -42,16 +41,15 @@ export default class ActivityLogTab {
       console.error('activity-log: failed to register settings tab');
       return;
     }
-    this._findElements();
-    this._buildViews();
-    this._bindEvents();
+    this._view = this._buildView().mount(this._container);
   }
 
   deactivate() {
     clearTimeout(this._statusTimer);
     clearTimeout(this._saveTimer);
+    clearTimeout(this._searchTimer);
     this._container = null;
-    this._entries = [];
+    this._view = null;
     this._callers = [];
   }
 
@@ -73,18 +71,17 @@ export default class ActivityLogTab {
       console.error('activity-log: getCallers failed:', err);
       this._callers = [];
     }
-    this._callerView.render(this._callers, this._settings);
-    this._callerView.renderFilter(this._callers);
+    this._showCallers();
+    this._showFilterOptions();
   }
 
   async saveSettings() {
-    if (this._loadingSettings) return;
     clearTimeout(this._saveTimer);
     const result = await this._invoke('setSettings', this._settingsPatch());
     if (result.success) {
       this._settings = result.settings;
       this._flashStatus('Saved.');
-      this._callerView.render(this._callers, this._settings);
+      this._showCallers();
     } else {
       this._flashStatus('Save failed: ' + (result.error || 'unknown'));
     }
@@ -93,23 +90,19 @@ export default class ActivityLogTab {
   async loadEntries() {
     const response = await this._invoke('getEntries', this._entryFilter());
     if (!response.success) {
-      this._entryView.renderError(response.error);
+      this._view.set({ entries: [], listError: true, listErrorText: `Error: ${response.error || 'unknown'}` });
       return;
     }
-    this._entries = response.entries || [];
-    this._entryView.render(this._entries, this._selectedId, !!(this._settings && this._settings.enabled));
+    const entries = response.entries || [];
+    this._view.set({ entries: entries.map((entry) => EntryListView.row(entry, this._selectedId)), listError: false, listErrorText: '' });
   }
 
   async selectEntry(id) {
     this._selectedId = id;
-    this._entryView.markSelected(id);
-    this._detailView.showLoading();
+    for (const row of this._view.state.entries) row.selected = row.id === id;
+    this._view.set({ detail: EntryDetailView.loading() });
     const response = await this._invoke('getEntry', id);
-    if (!response.success || !response.entry) {
-      this._detailView.showError();
-      return;
-    }
-    this._detailView.render(response.entry);
+    this._view.set({ detail: response.success && response.entry ? EntryDetailView.entry(response.entry) : EntryDetailView.error() });
   }
 
   _registerTab(slotManager) {
@@ -120,73 +113,41 @@ export default class ActivityLogTab {
     });
   }
 
-  _findElements() {
-    const q = (sel) => this._container.querySelector(sel);
-    this._els = {
-      masterToggle: q('#al-master-toggle'),
-      retentionDays: q('#al-retention-days'),
-      retentionRows: q('#al-retention-rows'),
-      refreshCallersBtn: q('#al-refresh-callers-btn'),
-      clearBtn: q('#al-clear-btn'),
-      saveStatus: q('#al-save-status'),
-      callerList: q('#al-caller-list'),
-      callerCount: q('#al-caller-count'),
-      filterCaller: q('#al-filter-caller'),
-      filterResult: q('#al-filter-result'),
-      filterSearch: q('#al-filter-search'),
-      refreshEntriesBtn: q('#al-refresh-entries-btn'),
-      entryList: q('#al-entry-list'),
-      entryDetail: q('#al-entry-detail'),
-    };
-  }
-
-  _buildViews() {
-    const els = this._els;
-    this._callerView = new CallerListView(
-      { list: els.callerList, count: els.callerCount, filter: els.filterCaller },
-      (caller, enabled, input) => this._setCaller(caller, enabled, input),
-    );
-    this._entryView = new EntryListView(els.entryList, (id) => this.selectEntry(id));
-    this._detailView = new EntryDetailView(els.entryDetail);
-  }
-
-  _bindEvents() {
-    this._bindSettingsFields();
-    this._bindButtons();
-    this._bindFilters();
-  }
-
-  _bindSettingsFields() {
-    const { masterToggle, retentionDays, retentionRows } = this._els;
-    const saveSoon = () => {
-      clearTimeout(this._saveTimer);
-      this._saveTimer = setTimeout(() => this.saveSettings(), ActivityLogTab.SAVE_DELAY_MS);
-    };
-    masterToggle.addEventListener('change', () => this.saveSettings());
-    for (const field of [retentionDays, retentionRows]) {
-      field.addEventListener('input', saveSoon);
-      field.addEventListener('change', () => this.saveSettings());
-    }
-  }
-
-  _bindButtons() {
-    const { refreshCallersBtn, clearBtn, refreshEntriesBtn } = this._els;
-    refreshCallersBtn.addEventListener('click', async () => {
-      await this.loadCallers();
-      await this.loadEntries();
+  _buildView() {
+    return new ResonantView({
+      templates: { ...CallerListView.TEMPLATES, ...EntryListView.TEMPLATES, ...EntryDetailView.TEMPLATES },
+      state: {
+        enabled: false, retentionDays: '', retentionRows: '', statusText: ActivityLogTab.IDLE_STATUS,
+        callerCountText: CallerListView.countText([]), callers: [], callerOptions: [],
+        filterCaller: '', filterResult: '', filterSearch: '',
+        entries: [], listError: false, listErrorText: '', detail: EntryDetailView.none(),
+      },
+      handlers: {
+        saveSettings: () => this.saveSettings(),
+        saveSoon: () => this._saveSoon(),
+        refreshCallers: () => this._refreshCallers(),
+        clearAll: () => this._clearAll(),
+        loadEntries: () => this.loadEntries(),
+        searchSoon: () => this._searchSoon(),
+        selectEntry: (row) => this.selectEntry(row.id),
+        toggleCaller: (row) => this._setCaller(row),
+      },
     });
-    clearBtn.addEventListener('click', () => this._clearAll());
-    refreshEntriesBtn.addEventListener('click', () => this.loadEntries());
   }
 
-  _bindFilters() {
-    const { filterCaller, filterResult, filterSearch } = this._els;
-    filterCaller.addEventListener('change', () => this.loadEntries());
-    filterResult.addEventListener('change', () => this.loadEntries());
-    filterSearch.addEventListener('input', () => {
-      if (this._searchTimer) clearTimeout(this._searchTimer);
-      this._searchTimer = setTimeout(() => this.loadEntries(), ActivityLogTab.SEARCH_DELAY_MS);
-    });
+  _saveSoon() {
+    clearTimeout(this._saveTimer);
+    this._saveTimer = setTimeout(() => this.saveSettings(), ActivityLogTab.SAVE_DELAY_MS);
+  }
+
+  _searchSoon() {
+    if (this._searchTimer) clearTimeout(this._searchTimer);
+    this._searchTimer = setTimeout(() => this.loadEntries(), ActivityLogTab.SEARCH_DELAY_MS);
+  }
+
+  async _refreshCallers() {
+    await this.loadCallers();
+    await this.loadEntries();
   }
 
   _invoke(channel, ...args) {
@@ -203,31 +164,41 @@ export default class ActivityLogTab {
   }
 
   _fillSettings() {
-    const { masterToggle, retentionDays, retentionRows } = this._els;
-    this._loadingSettings = true;
-    masterToggle.checked = !!this._settings.enabled;
-    retentionDays.value = this._settings.retentionDays ?? 7;
-    retentionRows.value = this._settings.retentionMaxRows ?? 10000;
-    this._loadingSettings = false;
+    this._view.set({
+      enabled: !!this._settings.enabled,
+      retentionDays: this._settings.retentionDays ?? 7,
+      retentionRows: this._settings.retentionMaxRows ?? 10000,
+    });
+  }
+
+  _showCallers() {
+    this._view.set({ callers: CallerListView.rows(this._callers, this._settings), callerCountText: CallerListView.countText(this._callers) });
+  }
+
+  _showFilterOptions() {
+    const current = this._view.state.filterCaller;
+    const listed = this._callers.some((caller) => caller.caller === current);
+    this._view.set({ callerOptions: CallerListView.options(this._callers), filterCaller: listed ? current : '' });
   }
 
   _settingsPatch() {
-    const { masterToggle, retentionDays, retentionRows } = this._els;
+    const state = this._view.state;
     return {
-      enabled: masterToggle.checked,
-      retentionDays: Number(retentionDays.value) || 0,
-      retentionMaxRows: Number(retentionRows.value) || 0,
+      enabled: state.enabled === true,
+      retentionDays: Number(state.retentionDays) || 0,
+      retentionMaxRows: Number(state.retentionRows) || 0,
     };
   }
 
-  async _setCaller(caller, value, input) {
-    const result = await this._invoke('setSettings', { enabledCallers: { [caller]: value } });
+  async _setCaller(row) {
+    const value = row.checked === true;
+    const result = await this._invoke('setSettings', { enabledCallers: { [row.caller]: value } });
     if (result.success) {
       this._settings = result.settings;
-      this._flashStatus(`Caller "${caller}" ${value ? 'enabled' : 'disabled'}.`);
+      this._flashStatus(`Caller "${row.caller}" ${value ? 'enabled' : 'disabled'}.`);
     } else {
       this._flashStatus('Update failed: ' + (result.error || 'unknown'));
-      input.checked = !value;
+      row.checked = !value;
     }
   }
 
@@ -243,18 +214,18 @@ export default class ActivityLogTab {
   }
 
   _entryFilter() {
-    const { filterCaller, filterResult, filterSearch } = this._els;
+    const state = this._view.state;
     return {
-      caller: filterCaller.value || undefined,
-      result: filterResult.value || undefined,
-      search: filterSearch.value.trim() || undefined,
+      caller: state.filterCaller || undefined,
+      result: state.filterResult || undefined,
+      search: String(state.filterSearch || '').trim() || undefined,
       limit: ActivityLogTab.ENTRY_LIMIT,
     };
   }
 
-  _flashStatus(msg) {
-    this._els.saveStatus.textContent = msg;
+  _flashStatus(message) {
+    this._view.set({ statusText: message });
     clearTimeout(this._statusTimer);
-    this._statusTimer = setTimeout(() => { this._els.saveStatus.textContent = ActivityLogTab.IDLE_STATUS; }, ActivityLogTab.STATUS_RESET_MS);
+    this._statusTimer = setTimeout(() => { if (this._view) this._view.set({ statusText: ActivityLogTab.IDLE_STATUS }); }, ActivityLogTab.STATUS_RESET_MS);
   }
 }

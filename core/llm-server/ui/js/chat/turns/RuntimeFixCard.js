@@ -1,7 +1,5 @@
 import ChatIcons from '../ChatIcons.js';
-import Dom from '../../dom/Dom.js';
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class RuntimeFixCard {
   constructor(ctx) {
@@ -9,22 +7,28 @@ export default class RuntimeFixCard {
     this._installing = false;
   }
 
-  create(m) {
+  static MARKUP = '<div class="cm-fix" res-display="fixShown"><div class="cm-fix-note" res-display="fixNote" res="fixNote"></div>'
+    + '<button class="cm-fix-btn" res-display="fixOffered" res-style="fixBusy ? \'busy\' : \'\'" res-attr="{ disabled: fixBusy }" '
+    + `res-onclick="res.installRuntime">${ChatIcons.download}<span res="fixLabel"></span></button>`
+    + '<div class="cm-fix-status" res-display="fixOffered" res="fixStatus"></div></div>';
+
+  static model(m) {
     const meta = m && m.errorMeta;
-    if (!meta || meta.code !== 'RUNTIME_NOT_INSTALLED' || !meta.runtimeId) return null;
-    const wrap = Dom.el('div', 'cm-fix');
-    const name = meta.runtimeName || 'runtime';
-    if (meta.installable === false) {
-      wrap.appendChild(Dom.el('div', 'cm-fix-note',
-        HtmlEscaper.escape(name + ' has no auto-installable build. Install it from Advanced / Setup.')));
-      return wrap;
-    }
-    const btn = Dom.el('button', 'cm-fix-btn', ChatIcons.download + '<span>Download ' + HtmlEscaper.escape(name) + '</span>');
-    const status = Dom.el('div', 'cm-fix-status');
-    btn.addEventListener('click', () => this._install(m, meta, btn, status));
-    wrap.appendChild(btn);
-    wrap.appendChild(status);
-    return wrap;
+    const shown = !!(meta && meta.code === 'RUNTIME_NOT_INSTALLED' && meta.runtimeId);
+    const name = (shown && meta.runtimeName) || 'runtime';
+    const offered = shown && meta.installable !== false;
+    return {
+      fixShown: shown,
+      fixNote: shown && !offered ? name + ' has no auto-installable build. Install it from Advanced / Setup.' : '',
+      fixOffered: offered,
+      fixLabel: 'Download ' + name,
+      fixBusy: !!(m && m._fixBusy),
+      fixStatus: (m && m._fixStatus) || '',
+    };
+  }
+
+  handlers(m, turn) {
+    return { installRuntime: () => this._install(m, turn) };
   }
 
   static progressText(type, p) {
@@ -42,43 +46,45 @@ export default class RuntimeFixCard {
     return null;
   }
 
-  async _install(m, meta, btn, status) {
+  async _install(m, turn) {
     const { api, state } = this._ctx;
-    if (this._installing || state.streaming) return;
+    const meta = m.errorMeta;
+    if (this._installing || state.streaming || !meta) return;
     this._installing = true;
-    btn.disabled = true;
-    btn.classList.add('busy');
-    status.textContent = 'Starting…';
+    RuntimeFixCard._show(m, turn, { _fixBusy: true, _fixStatus: 'Starting…' });
     const off = api.onRuntimeEvent(({ id, type, payload }) => {
       if (id !== meta.runtimeId) return;
       const text = RuntimeFixCard.progressText(type, payload || {});
-      if (text != null) status.textContent = text;
+      if (text != null) RuntimeFixCard._show(m, turn, { _fixStatus: text });
     });
     try {
-      await this._runInstall(m, meta, btn, status);
+      await this._runInstall(m, meta, turn);
     } finally {
       if (typeof off === 'function') off();
       this._installing = false;
     }
   }
 
-  async _runInstall(m, meta, btn, status) {
+  async _runInstall(m, meta, turn) {
     try {
       const res = await this._ctx.api.installRuntime(meta.runtimeId);
       if (!res || !res.success) {
-        RuntimeFixCard._fail(btn, status, (res && res.error) || 'unknown error');
+        RuntimeFixCard._fail(m, turn, (res && res.error) || 'unknown error');
         return;
       }
-      status.textContent = 'Installed. Retrying…';
+      RuntimeFixCard._show(m, turn, { _fixStatus: 'Installed. Retrying…' });
       this._ctx.sender.regenerate(m);
     } catch (err) {
-      RuntimeFixCard._fail(btn, status, (err && err.message) || 'unknown error');
+      RuntimeFixCard._fail(m, turn, (err && err.message) || 'unknown error');
     }
   }
 
-  static _fail(btn, status, reason) {
-    status.textContent = 'Install failed: ' + reason;
-    btn.disabled = false;
-    btn.classList.remove('busy');
+  static _fail(m, turn, reason) {
+    RuntimeFixCard._show(m, turn, { _fixBusy: false, _fixStatus: 'Install failed: ' + reason });
+  }
+
+  static _show(m, turn, progress) {
+    Object.assign(m, progress);
+    turn.set({ fixBusy: !!m._fixBusy, fixStatus: m._fixStatus || '' });
   }
 }

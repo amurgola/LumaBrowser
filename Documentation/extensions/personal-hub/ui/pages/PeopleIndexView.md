@@ -17,7 +17,16 @@ The list on the left of the People page ([HubPeoplePage](HubPeoplePage.md)):
 
 The open person or context is marked (`is-on`, `aria-current`).
 
+## How it is built
+
+A [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md)
+mounted on the page's `aside.hub-pp-index`: the search is bound to `query`,
+the context choice to `context` (`res-options`), and the list is one keyed
+list of rows by kind (`indexRow` for a person, a context or To sort, with
+`data-open="<type>:<id>"`; `group`; `empty`), so a reload or a new selection
+only rewrites what changed.
+
 ## Methods
 
 - `new PeopleIndexView({ open(target), search(query) })`.
-- `element()`, `update(index, selected)`, `paint()`, `dispose()`.
+- `mount(host)` -> this, `update(index, selected)`, `dispose()`.

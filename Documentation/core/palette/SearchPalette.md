@@ -60,7 +60,7 @@ an artifact, an open tab or a browser command.
 | [PaletteOpener](PaletteOpener.md) | carries out a chosen row |
 | [DigDeeper](DigDeeper.md) | the model answer over settings, chats and docs |
 | [PaletteIpcHandlers](PaletteIpcHandlers.md) | `core.palette.*` |
-| page: [palette.html / palette.css](ui/palette.md), [palette-preload](ui/palette-preload.md), [entry](ui/js/entry.md), [PaletteApp](ui/js/PaletteApp.md), [PaletteHtml](ui/js/PaletteHtml.md), [DigView](ui/js/DigView.md) | the palette page |
+| page: [palette.html / palette.css](ui/palette.md), [palette-preload](ui/palette-preload.md), [entry](ui/js/entry.md), [PaletteApp](ui/js/PaletteApp.md), [PaletteTemplates](ui/js/PaletteTemplates.md), [DigView](ui/js/DigView.md) | the palette page |
 | [ShellPalette](../../ui/shell/palette/ShellPalette.md), [SettingsReveal](../../ui/shell/settings/SettingsReveal.md) | the chrome's side |
 | [PaletteDeepLinks](../llm-server/ui/js/chat/PaletteDeepLinks.md) | the LLM tab's side |
 

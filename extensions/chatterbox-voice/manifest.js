@@ -1,7 +1,7 @@
 module.exports = {
   id: 'chatterbox-voice',
   name: 'Chatterbox Voice Cloning',
-  version: '1.0.0',
+  version: '1.0.1',
   description:
     'Clone a voice from a short recording and have voice conversations and '
     + 'read-aloud speak with it. Adds Resemble AI’s open Chatterbox models '
@@ -22,6 +22,7 @@ module.exports = {
     label: 'Voice cloning',
     group: 'engines',
     file: './setup-ui.js',
-    assets: ['./setup-ui.css'],
+    assets: ['./setup-ui.css', './ui/ClipAudio.js', './ui/ClipRecorder.js', './ui/ClipTransport.js', './ui/EnginePanel.js',
+      './ui/VoiceCard.js', './ui/VoiceCloningTab.js', './ui/VoiceForm.js'],
   },
 };

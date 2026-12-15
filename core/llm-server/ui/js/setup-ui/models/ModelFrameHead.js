@@ -1,42 +1,40 @@
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ModelRowParts from '../../models/ModelRowParts.js';
 import ModelFrames from './ModelFrames.js';
 
 export default class ModelFrameHead {
   static FORMAT_NAMES = Object.freeze({ gguf: 'GGUF', mlx: 'MLX', ninfer: 'NInfer', basalt: 'Basalt' });
 
-  static html(frame, frameworks) {
-    const body = ModelFrameHead._body(frame, frameworks);
-    return `<div class="model-frame-head" data-model-frame="${HtmlEscaper.escape(frame.key)}">${body}</div>`;
+  static INSTALL_ACT = 'install-runtime';
+
+  static head(frame, frameworks) {
+    return { key: `frame:${frame.key}`, kind: 'frame', frameKey: frame.key, parts: ModelFrameHead._parts(frame, frameworks) };
   }
 
-  static _body(frame, frameworks) {
-    if (frame.kind === ModelFrames.UNLOADABLE) return ModelFrameHead._unloadable(frame);
+  static _parts(frame, frameworks) {
+    if (frame.kind === ModelFrames.UNLOADABLE) return [ModelFrameHead._unloadable(frame)];
     if (frame.kind === ModelFrames.COMPANION) return ModelFrameHead._companions(frame);
     const name = ModelFrameHead._frameworkName(frame.frameworkId, frameworks);
     if (frame.kind === ModelFrames.MISSING) return ModelFrameHead._missing(frame, name, frameworks);
-    return ModelFrameHead._title(name) + ModelFrameHead._meta(ModelFrameHead._holds(frame));
+    return [ModelFrameHead._title(name), ModelFrameHead._meta(ModelFrameHead._holds(frame))];
   }
 
   static _missing(frame, name, frameworks) {
-    const esc = HtmlEscaper.escape;
+    const parts = [ModelFrameHead._title(`${name}: not installed`), ModelFrameHead._meta(ModelFrameHead._holds(frame))];
+    if (!frame.runtimeId) return parts;
     const build = ModelFrameHead._buildName(frame.runtimeId, frameworks);
-    const install = frame.runtimeId
-      ? `<button class="luma-btn luma-btn--sm" type="button" data-runtime-action="install" data-runtime-id="${esc(frame.runtimeId)}">Install ${esc(build)}</button>`
-      : '';
-    return ModelFrameHead._title(`${name}: not installed`) + ModelFrameHead._meta(ModelFrameHead._holds(frame)) + install;
+    return parts.concat(ModelRowParts.action('install', ModelFrameHead.INSTALL_ACT, `Install ${build}`, { runtimeId: frame.runtimeId }));
   }
 
   static _unloadable(frame) {
     const count = frame.models.length;
     const formats = ModelFrameHead._formatsText(frame.formats);
     const these = count === 1 ? `this ${formats} model` : `these ${count} ${formats} models`;
-    return `<span class="model-frame-note">No framework on this PC loads ${HtmlEscaper.escape(these)}.</span>`;
+    return ModelRowParts.text('note', `No framework on this PC loads ${these}.`, 'model-frame-note');
   }
 
   static _companions(frame) {
     const files = ModelFrameHead._count(frame.models.length, 'file', 'files');
-    return ModelFrameHead._title('Companion files')
-      + ModelFrameHead._meta(`${files}, loaded with a model, not on their own`);
+    return [ModelFrameHead._title('Companion files'), ModelFrameHead._meta(`${files}, loaded with a model, not on their own`)];
   }
 
   static _holds(frame) {
@@ -54,11 +52,11 @@ export default class ModelFrameHead {
   }
 
   static _title(text) {
-    return `<span class="model-frame-name">${HtmlEscaper.escape(text)}</span>`;
+    return ModelRowParts.text('name', text, 'model-frame-name');
   }
 
   static _meta(text) {
-    return `<span class="model-frame-meta">${HtmlEscaper.escape(text)}</span>`;
+    return ModelRowParts.text('meta', text, 'model-frame-meta');
   }
 
   static _frameworkName(frameworkId, frameworks) {

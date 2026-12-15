@@ -1,3 +1,5 @@
+import BoundElement from '../app/BoundElement.js';
+
 export default class NotificationDockRail {
   static TICK_MS = 240;
 
@@ -6,9 +8,9 @@ export default class NotificationDockRail {
   constructor(doc = document) {
     this._doc = doc;
     this.button = doc.getElementById('notifDockBtn');
-    this._count = doc.getElementById('notifDockCount');
-    this._note = doc.getElementById('notifDockNote');
-    this._live = doc.getElementById('notifDockLive');
+    this._look = new BoundElement('notifDockBtn', { doc });
+    this._live = new BoundElement('notifDockLive', { doc });
+    this._countText = '';
     this._tickTimer = null;
   }
 
@@ -24,19 +26,24 @@ export default class NotificationDockRail {
 
   update(summary, { open = false, announce = false } = {}) {
     if (!this.present) return;
-    const previous = this._count.textContent;
-    this._count.textContent = open ? '' : summary.countText;
-    this._note.textContent = open ? '' : summary.note;
-    this._applyState(summary, open);
-    this.button.setAttribute('aria-label', NotificationDockRail.label(summary));
+    const previous = this._countText;
+    this._countText = open ? '' : summary.countText;
+    this._look.set({
+      countText: this._countText,
+      note: open ? '' : summary.note,
+      looks: NotificationDockRail.looks(summary, open),
+      label: NotificationDockRail.label(summary),
+      open,
+      ticking: false,
+    });
     if (announce && summary.count) {
-      this._live.textContent = NotificationDockRail.label(summary);
+      this.say(NotificationDockRail.label(summary));
       if (summary.countText !== previous) this._tick();
     }
   }
 
   say(text) {
-    if (this._live) this._live.textContent = text;
+    this._live.set({ said: text });
   }
 
   bounds() {
@@ -52,21 +59,20 @@ export default class NotificationDockRail {
     return ['Notifications', summary.countText, summary.note].filter(Boolean).join(', ');
   }
 
-  _applyState(summary, open) {
-    const list = this.button.classList;
-    list.toggle('is-open', open);
-    list.toggle('has-unseen', !open && summary.count > 0);
-    for (const [attention, className] of Object.entries(NotificationDockRail.ATTENTION_CLASSES)) {
-      list.toggle(className, !open && summary.attention === attention);
-    }
-    this.button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  static looks(summary, open) {
+    const classes = [];
+    if (open) classes.push('is-open');
+    if (!open && summary.count > 0) classes.push('has-unseen');
+    const attention = NotificationDockRail.ATTENTION_CLASSES[summary.attention];
+    if (!open && attention) classes.push(attention);
+    return classes.join(' ');
   }
 
   _tick() {
-    this._count.classList.remove('is-ticking');
-    void this._count.offsetWidth;
-    this._count.classList.add('is-ticking');
+    this._look.set({ ticking: false });
+    void this.button.offsetWidth;
+    this._look.set({ ticking: true });
     clearTimeout(this._tickTimer);
-    this._tickTimer = setTimeout(() => this._count.classList.remove('is-ticking'), NotificationDockRail.TICK_MS);
+    this._tickTimer = setTimeout(() => this._look.set({ ticking: false }), NotificationDockRail.TICK_MS);
   }
 }

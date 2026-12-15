@@ -25,21 +25,7 @@ export default class WebhookNotifier {
   }
 
   updateStatus(url) {
-    const status = document.getElementById('webhookStatus');
-    const text = document.getElementById('webhookStatusText');
-    if (!status || !text) {
-      if (url) this.webhookUrl = url;
-      return;
-    }
-    if (url) {
-      status.classList.add('active');
-      text.textContent = `Webhook: ${new URL(url).hostname}`;
-      this.webhookUrl = url;
-    } else {
-      status.classList.remove('active');
-      text.textContent = 'Webhook: Not configured';
-      this.webhookUrl = '';
-    }
+    this.webhookUrl = url ? String(url) : '';
   }
 
   _tabTitle(tabId) {

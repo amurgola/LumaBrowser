@@ -36,6 +36,11 @@ object, and exposes the lifecycle other surfaces drive. Start with
   (`{ kind: 'selection'|'file', path, startLine?, endLine?, text? }`) for the
   next prompt.
 - `activeConversationId()`: the open conversation's id or `null`.
+- `sidebarExpanded()`, `collapseSidebar()`: the sidebar's open state, and folding an open sidebar as its own toggle
+  does (the state and the remembered preference follow). The web client's phone drawer
+  ([MobileDrawer](../../../../network-sharing/webapp/public/js/web/MobileDrawer.md)) reads and closes it through them.
+- `keepsPromptCacheOn(modelRef)`: true when that model's server holds the prompt cache of the conversation on screen ([ConversationPromptCache](ConversationPromptCache.md)). The Code surface asks it so its text suggestions wait.
+- The component `composerEditor` ([ComposerEditor](composer/ComposerEditor.md)) puts the app's text editor on the reply box.
 - `startVoiceConversation()`, `stopVoiceConversation()`: a new chat with the voice loop listening, and ending it
   ([VoiceBridge](voice/VoiceBridge.md); the web client's
   [VoiceLaunch](../../../../network-sharing/webapp/public/js/web/VoiceLaunch.md) calls them for the Android app's
@@ -68,6 +73,7 @@ ChatMode never imports them. The wave-3 page entry wires them.
 | `voiceFactory` | `create({ api, chat: { submit(text), abort(), isStreaming() }, onReadingChange(key, state) })` -> controller with `active`, `wireButton(btn)`, `onChatDelta(text)`, `onTurnDone()`, `onTurnError()`, `readAloud(text, key, btn)`, `stopReading()`, `readingKey`, `readingState` | `voice/VoiceController` (the class: its static `create`) (A2) | `window.LumaVoice` |
 | `codeEditor` | `isDocked()`, `openPath(path)`, `insertAtCaret(text)` | `code/CodeEditor` instance (A2) | `window.LumaCodeEditor` |
 | `setupNav` | `go('settings')` | the Setup view's navigator | `window.LumaSetupNav` |
+| `modelInfo` | `takesPill()` -> true when a tap on the gear's model row should not open the picker, `show(modelLabel)` | the web client's [MobileModelInfo](../../../../network-sharing/webapp/public/js/web/MobileModelInfo.md) (phone: the host's model and name instead of the picker) | none |
 
 The reverse direction: ModeToggle needs `{ mount, show, hide }`, CodeEditor
 needs `{ addContext }`, TriggerCard needs `{ openTrigger }`: pass the ChatMode

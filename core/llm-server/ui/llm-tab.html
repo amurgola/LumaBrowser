@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/setup.css">
     <link rel="stylesheet" href="css/setup-model-frames.css">
     <link rel="stylesheet" href="css/chat.css">
+    <link rel="stylesheet" href="css/text-editor.css">
     <link rel="stylesheet" href="css/code-editor.css">
     <link rel="stylesheet" href="css/live-module.css">
     <script src="/llm-ui/luma-modal.js"></script>
@@ -17,9 +18,10 @@
 </head>
 <body>
     <div id="modeSlider" class="mode-slider" role="tablist" aria-label="LLM mode">
-        <button type="button" data-mode="setup" class="active" role="tab">Setup</button>
-        <button type="button" data-mode="chat" role="tab">Chat</button>
-        <button type="button" data-mode="code" role="tab" hidden>Code</button>
+        <button type="button" data-mode="setup" role="tab" res-style="current === 'setup' ? 'active' : ''" res-onclick="res.pickSetup">Setup</button>
+        <button type="button" data-mode="chat" role="tab" res-style="current === 'chat' ? 'active' : ''" res-onclick="res.pickChat">Chat</button>
+        <button type="button" data-mode="code" role="tab" hidden res-style="current === 'code' ? 'active' : ''"
+                res-attr="{ hidden: !codeAvailable, title: codeTitle || null }" res-onclick="res.pickCode">Code</button>
     </div>
 
     <div id="setupRoot">
@@ -37,38 +39,38 @@
     <p class="page-sub">
         <span id="hostMeta">Probing host…</span>
         <button class="luma-btn luma-btn--sm" id="reloadBtn" type="button">Refresh</button>
+        <button class="luma-btn luma-btn--sm wz-launch" type="button" title="Pick and download a local model for your hardware"
+                res-onclick="res.open">Guided setup</button>
     </p>
 
     <div class="luma-segmented" id="pageNav">
-        <button data-view="settings" class="active">LLM</button>
-        <button data-view="image">Image</button>
-        <button data-view="music" id="navMusic">Music</button>
-        <button data-view="advanced" id="navAdvanced">Advanced</button>
+        <button data-view="settings" res-style="current === 'settings' ? 'active' : ''" res-onclick="res.openSettings">LLM</button>
+        <button data-view="image" res-style="current === 'image' ? 'active' : ''" res-onclick="res.openImage">Image</button>
+        <button data-view="music" id="navMusic" res-style="current === 'music' ? 'active' : ''" res-onclick="res.openMusic">Music</button>
+        <span class="pagenav-slot" res="engineTabs" res-use="pageNavExt" res-container></span>
+        <button data-view="advanced" id="navAdvanced" res-style="current === 'advanced' ? 'active' : ''" res-onclick="res.openAdvanced">Advanced</button>
+        <span class="pagenav-slot" res="tabGroups" res-use="pageNavGroup" res-container></span>
     </div>
 
     <div class="grid" data-view-pane="settings">
         <section class="card" id="cardDefaults" data-card-group="settings">
             <div class="card-head">
                 <h2 class="card-title">Chat defaults</h2>
-                <span class="luma-badge accent" id="defaultsPill">…</span>
+                <span class="defaults-saved" id="defaultsSaveNote" role="status" res-display="saved" style="display: none">Saved.</span>
+                <span class="luma-badge accent" id="defaultsPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="defaultsBody" class="luma-muted">Loading…</div>
         </section>
 
-        <section class="card" id="cardPlanExplainer" data-card-group="settings" hidden>
-            <div class="card-head">
-                <h2 class="card-title">How your model is running</h2>
-                <span class="luma-badge accent" id="planExplainerPill">…</span>
-            </div>
-            <div id="planExplainerBody" class="luma-muted">Loading…</div>
-        </section>
+        <section class="card" id="cardPlanExplainer" data-card-group="settings" hidden res-attr="{ hidden: !shown }"></section>
 
         <div class="sys-strip" id="systemStrip" data-card-group="settings" role="group" aria-label="System"></div>
 
         <section class="card" id="cardRuntimes" data-card-group="settings">
             <div class="card-head">
                 <h2 class="card-title">Frameworks</h2>
-                <span class="luma-badge accent" id="runtimesPill">…</span>
+                <span class="defaults-saved" id="runtimesSaveNote" role="status" res-display="saved" style="display: none">Saved.</span>
+                <span class="luma-badge accent" id="runtimesPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="runtimesBody" class="luma-muted">Loading…</div>
         </section>
@@ -79,7 +81,7 @@
                 <button type="button" class="luma-icon-btn card-head-icon" data-open-model-search title="Search for models to download" aria-label="Search for models to download">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
                 </button>
-                <span class="luma-badge accent" id="modelsPill">…</span>
+                <span class="luma-badge accent" id="modelsPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="modelsBody" class="luma-muted">Loading…</div>
         </section>
@@ -87,7 +89,7 @@
         <section class="card" id="cardGrounding" data-card-group="settings">
             <div class="card-head">
                 <h2 class="card-title">Visual grounding</h2>
-                <span class="luma-badge accent" id="groundingPill">…</span>
+                <span class="luma-badge accent" id="groundingPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="groundingBody" class="luma-muted">Loading…</div>
         </section>
@@ -96,7 +98,7 @@
         <section class="card" id="cardImageDefaults" data-card-group="image">
             <div class="card-head">
                 <h2 class="card-title">Image server</h2>
-                <span class="luma-badge accent" id="imageDefaultsPill">…</span>
+                <span class="luma-badge accent" id="imageDefaultsPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="imageDefaultsBody" class="luma-muted">Loading…</div>
         </section>
@@ -106,7 +108,7 @@
         <section class="card" id="cardImageRuntimes" data-card-group="image">
             <div class="card-head">
                 <h2 class="card-title">Image runtimes</h2>
-                <span class="luma-badge accent" id="imageRuntimesPill">…</span>
+                <span class="luma-badge accent" id="imageRuntimesPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="imageRuntimesBody" class="luma-muted">Loading…</div>
         </section>
@@ -114,7 +116,7 @@
         <section class="card" id="cardImageModels" data-card-group="image">
             <div class="card-head">
                 <h2 class="card-title">Image models</h2>
-                <span class="luma-badge accent" id="imageModelsPill">…</span>
+                <span class="luma-badge accent" id="imageModelsPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="imageModelsBody" class="luma-muted">Loading…</div>
         </section>
@@ -122,7 +124,7 @@
         <section class="card" id="cardMusicRuntime" data-card-group="music">
             <div class="card-head">
                 <h2 class="card-title">Music server</h2>
-                <span class="luma-badge accent" id="musicRuntimePill">…</span>
+                <span class="luma-badge accent" id="musicRuntimePill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="musicRuntimeBody" class="luma-muted">Loading…</div>
         </section>
@@ -130,7 +132,7 @@
         <section class="card" id="cardMusicModels" data-card-group="music">
             <div class="card-head">
                 <h2 class="card-title">Music models</h2>
-                <span class="luma-badge accent" id="musicModelsPill">…</span>
+                <span class="luma-badge accent" id="musicModelsPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="musicModelsBody" class="luma-muted">Loading…</div>
         </section>
@@ -138,7 +140,7 @@
         <section class="card" id="cardMusicDefaults" data-card-group="music">
             <div class="card-head">
                 <h2 class="card-title">Music defaults</h2>
-                <span class="luma-badge accent" id="musicDefaultsPill">…</span>
+                <span class="luma-badge accent" id="musicDefaultsPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="musicDefaultsBody" class="luma-muted">Loading…</div>
         </section>
@@ -146,7 +148,7 @@
         <section class="card" id="cardMusicTry" data-card-group="music">
             <div class="card-head">
                 <h2 class="card-title">Try it</h2>
-                <span class="luma-badge accent" id="musicTryPill">…</span>
+                <span class="luma-badge accent" id="musicTryPill" res="pillText" res-style="pillTone">…</span>
             </div>
             <div id="musicTryBody" class="luma-muted">Loading…</div>
         </section>
@@ -154,25 +156,26 @@
 
     <div id="advancedRoot" data-view-pane="advanced" hidden>
         <div class="luma-tabs adv-subtabs" id="advSubtabs">
-            <button type="button" data-subtab="placement" class="active">Model placement</button>
-            <button type="button" data-subtab="server">Server info</button>
-            <button type="button" data-subtab="data">Data</button>
+            <button type="button" data-subtab="placement" res-style="current === 'placement' ? 'active' : ''" res-onclick="res.showPlacement">Model placement</button>
+            <button type="button" data-subtab="server" res-style="current === 'server' ? 'active' : ''" res-onclick="res.showServer">Server info</button>
+            <button type="button" data-subtab="data" res-style="current === 'data' ? 'active' : ''" res-onclick="res.showData">Data</button>
         </div>
 
-        <div data-subtab-pane="placement">
+        <div data-subtab-pane="placement" res-attr="{ hidden: current !== 'placement' }">
             <div class="adv-intro">
                 <p class="adv-intro-text adv-text">Drag each model onto a GPU, an ordered GPU group, or System RAM. Combine cards into a group for overflow, or into a singularity to share one card. Leave a model in the Automatic tray to let the coordinator decide.</p>
-                <button type="button" class="luma-btn" id="advAutoArrange" title="Reset everything to automatic placement">Auto-arrange</button>
+                <button type="button" class="luma-btn" id="advAutoArrange" title="Reset everything to automatic placement"
+                        res-onclick="res.autoArrange" res-attr="{ disabled: autoArrangeLocked }">Auto-arrange</button>
             </div>
-            <div id="advBody" class="luma-muted">Loading…</div>
+            <div id="advBody" res-scope><div class="luma-muted">Loading…</div></div>
         </div>
 
-        <div data-subtab-pane="server" hidden>
-            <div class="grid adv-server-grid adv-pane-grid">
+        <div data-subtab-pane="server" hidden res-attr="{ hidden: current !== 'server' }">
+            <div class="grid adv-server-grid adv-pane-grid" res-scope>
                 <section class="card" id="cardMemory" data-card-group="info">
                     <div class="card-head">
                         <h2 class="card-title">Memory</h2>
-                        <span class="luma-badge accent" id="memPill">…</span>
+                        <span class="luma-badge accent" id="memPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="memBody" class="luma-muted">Loading…</div>
                 </section>
@@ -180,7 +183,7 @@
                 <section class="card" id="cardCpu" data-card-group="info">
                     <div class="card-head">
                         <h2 class="card-title">Processor</h2>
-                        <span class="luma-badge accent" id="cpuPill">…</span>
+                        <span class="luma-badge accent" id="cpuPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="cpuBody" class="luma-muted">Loading…</div>
                 </section>
@@ -188,7 +191,7 @@
                 <section class="card" id="cardGpu" data-card-group="info" style="grid-column: span 2;">
                     <div class="card-head">
                         <h2 class="card-title">Graphics adapters</h2>
-                        <span class="luma-badge accent" id="gpuPill">…</span>
+                        <span class="luma-badge accent" id="gpuPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="gpuBody" class="luma-muted">Loading…</div>
                 </section>
@@ -196,7 +199,7 @@
                 <section class="card" id="cardCuda" data-card-group="info">
                     <div class="card-head">
                         <h2 class="card-title">CUDA</h2>
-                        <span class="luma-badge accent" id="cudaPill">…</span>
+                        <span class="luma-badge accent" id="cudaPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="cudaBody" class="luma-muted">Loading…</div>
                 </section>
@@ -204,7 +207,7 @@
                 <section class="card" id="cardDisks" data-card-group="info">
                     <div class="card-head">
                         <h2 class="card-title">Storage</h2>
-                        <span class="luma-badge accent" id="diskPill">…</span>
+                        <span class="luma-badge accent" id="diskPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="diskBody" class="luma-muted">Loading…</div>
                 </section>
@@ -212,7 +215,7 @@
                 <section class="card" id="cardBudget" data-card-group="info" style="grid-column: span 2;">
                     <div class="card-head">
                         <h2 class="card-title">Local model budget</h2>
-                        <span class="luma-badge accent" id="budgetPill">…</span>
+                        <span class="luma-badge accent" id="budgetPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="budgetBody" class="luma-muted">Loading…</div>
                 </section>
@@ -220,24 +223,24 @@
                 <section class="card" id="cardApiSecurity" data-card-group="info" style="grid-column: span 2;">
                     <div class="card-head">
                         <h2 class="card-title">API security</h2>
-                        <span class="luma-badge accent" id="apiSecurityPill">…</span>
+                        <span class="luma-badge accent" id="apiSecurityPill" res="pillText" res-style="pillTone">…</span>
                     </div>
                     <div id="apiSecurityBody" class="luma-muted">Loading…</div>
                 </section>
             </div>
         </div>
 
-        <div data-subtab-pane="data" hidden>
+        <div data-subtab-pane="data" hidden res-attr="{ hidden: current !== 'data' }">
             <div class="grid adv-server-grid adv-pane-grid">
-                <section class="card adv-wide" id="cardChatData" data-card-group="data">
+                <section class="card adv-wide" id="cardChatData" data-card-group="data" res-scope>
                     <div class="card-head">
                         <h2 class="card-title">Conversations &amp; artifacts</h2>
                         <span class="luma-badge" id="chatDataPill"></span>
                     </div>
                     <p class="luma-muted adv-text">Deletes every chat conversation, its messages, and every artifact (including live modules pinned to the Dashboard and any scheduled tasks). Files in project folders you selected for Code mode are not touched. This cannot be undone.</p>
                     <div class="adv-actions">
-                        <button type="button" class="luma-btn danger" id="chatDataWipe">Clear conversations and artifacts</button>
-                        <span class="adv-status" id="chatDataStatus"></span>
+                        <button type="button" class="luma-btn danger" id="chatDataWipe" res-onclick="res.wipe" res-attr="{ disabled: busy }">Clear conversations and artifacts</button>
+                        <span class="adv-status" id="chatDataStatus" res="status"></span>
                     </div>
                 </section>
             </div>

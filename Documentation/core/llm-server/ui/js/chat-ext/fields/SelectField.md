@@ -10,4 +10,5 @@ family and line of the shared model tree, each named by its full one-line name
 
 ## Methods
 
-- `render(wrap, spec)`.
+- `field({ field, model })`: the `select` template's `options` (plain ones first, then `{ label, options }` per tree group), defaulting an unset model value to the first option.
+- `static options(options)`.

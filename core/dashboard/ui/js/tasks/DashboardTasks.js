@@ -4,14 +4,14 @@ import TaskHistory from './TaskHistory.js';
 import TaskPanel from './TaskPanel.js';
 
 export default class DashboardTasks {
-  constructor(api, doc, { onRunFinished }) {
+  constructor(api, doc, { onRunFinished, cards }) {
     this._api = api;
     this._enabled = !!(api && api.tasks);
     this._onRunFinished = onRunFinished;
     if (!this._enabled) return;
     const modal = new DashboardModal(doc);
-    this._badges = new TaskBadges(api, doc);
-    this._panel = new TaskPanel({ api, doc, modal, badges: this._badges, history: new TaskHistory(api, doc, modal) });
+    this._badges = new TaskBadges(api, cards);
+    this._panel = new TaskPanel({ api, modal, badges: this._badges, history: new TaskHistory(api, modal) });
   }
 
   openPanel(rootId, title) {

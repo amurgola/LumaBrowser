@@ -8,7 +8,8 @@ refuse to send input to them.
 ## Methods
 
 - `AntiCheatDetector.detect(exePath, io = {})` the anti-cheat system's name, or
-  null. Checks the exe's file name against `PROTECTED_EXES`, then the entries of
+  null. Checks the exe's file name (cut on either `/` or `\`, so a Windows path
+  from Wine or Proton reads the same on every system) against `PROTECTED_EXES`, then the entries of
   the exe's folder and the two folders above it against `MARKERS`.
   `io.readdir(dir)` is injectable for tests; an unreadable folder counts as empty.
 - `AntiCheatDetector.MARKERS` file and folder patterns anti-cheat installs next

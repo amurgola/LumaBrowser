@@ -2,7 +2,6 @@ import RegionEditor from './RegionEditor.js';
 import ChatIcons from '../ChatIcons.js';
 import AttachmentStrip from '../composer/AttachmentStrip.js';
 import Dialogs from '../../dialogs/Dialogs.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class RegionStaging {
   static UNSUPPORTED = 'Marking an area needs a canvas, which this page cannot draw on.';
@@ -56,24 +55,25 @@ export default class RegionStaging {
     return { mask, note: note || '', coverage, width, height, preview };
   }
 
-  static chipHtml(f, i) {
-    const esc = HtmlEscaper.escape;
-    const src = typeof f.preview === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(f.preview) ? f.preview : '';
-    return '<span class="cm-att cm-att-region' + (src ? ' has-preview' : '') + '" tabindex="0" title="' + esc(RegionStaging.describe(f)) + '">'
-      + (src ? '<img class="cm-att-thumb" src="' + src + '" alt=""><span class="cm-att-preview" aria-hidden="true"><img src="' + src + '" alt=""></span>' : '')
-      + '<span class="cm-att-ic">' + ChatIcons.brush + '</span>'
-      + '<span class="cm-att-name">' + esc(f.name || RegionStaging.CHIP_PREFIX + (f.title || 'Image')) + '</span>'
-      + '<span class="cm-att-sz">' + esc(RegionStaging.share(f.coverage)) + '</span>'
-      + '<button class="cm-att-x cm-att-region-edit" data-att-region="' + i + '" type="button" title="Change the marked area">' + ChatIcons.edit + '</button>'
-      + '<button class="cm-att-x" data-att-rm="' + i + '" type="button" title="Remove">×</button>'
-      + '</span>';
+  static SENT_CHIP = '<span class="cm-att cm-att-region" tabindex="0" res-style="item.src ? \'has-preview\' : \'\'" res-attr="{ title: item.title }">'
+    + '<img class="cm-att-thumb" alt="" res-display="item.src" res-attr="{ src: item.src || null }">'
+    + '<span class="cm-att-preview" aria-hidden="true" res-display="item.src"><img alt="" res-attr="{ src: item.src || null }"></span>'
+    + `<span class="cm-att-ic">${ChatIcons.brush}</span><span class="cm-att-name" res-prop="name"></span><span class="cm-att-sz" res-prop="share"></span></span>`;
+
+  static sentChip(r, index) {
+    return {
+      key: index + ':' + (r.title || ''),
+      src: RegionStaging._sentThumb(r),
+      title: RegionStaging.describe(r),
+      name: RegionStaging.CHIP_PREFIX + (r.title || 'Image') + (r.note ? ': ' + r.note : ''),
+      share: RegionStaging.share(r.coverage),
+    };
   }
 
-  static imageButtonHtml(f, i) {
-    const esc = HtmlEscaper.escape;
-    const has = !!(f && f.region);
-    const title = has ? 'Marked area: ' + (f.region.note || 'no note') + ' (' + RegionStaging.share(f.region.coverage) + '). Click to change' : 'Mark an area to edit';
-    return '<button class="cm-att-x cm-att-region-btn' + (has ? ' has-region' : '') + '" data-att-region="' + i + '" type="button" title="' + esc(title) + '">' + ChatIcons.brush + '</button>';
+  static _sentThumb(r) {
+    if (typeof r.preview === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(r.preview)) return r.preview;
+    if (typeof r.mask === 'string' && /^[A-Za-z0-9+/=]+$/.test(r.mask)) return 'data:image/png;base64,' + r.mask;
+    return '';
   }
 
   static describe(f) {

@@ -1,28 +1,28 @@
 <div class="luma-dockpanel tt-panel" id="ext-tt-panel">
   <div class="luma-dockpanel-head">
     <span class="luma-dockpanel-title">Timed Tasks</span>
-    <span class="luma-dockpanel-count" id="ext-tt-barCount">0 tasks</span>
+    <span class="luma-dockpanel-count" id="ext-tt-barCount" res="countText"></span>
     <div class="luma-dockpanel-actions">
-      <button class="luma-btn luma-btn--sm primary" id="tt-bar-new-btn" title="Create a new task">+ New task</button>
+      <button class="luma-btn luma-btn--sm" id="tt-bar-new-btn" title="Create a new task" res="newLabel" res-style="formOpen ? '' : 'primary'" res-onclick="res.toggleForm"></button>
     </div>
-    <div class="luma-dockpanel-sub" id="ext-tt-barNext"></div>
+    <div class="luma-dockpanel-sub" id="ext-tt-barNext" res="nextText"></div>
   </div>
 
-  <div id="tt-bar-create-form" class="luma-dockpanel-form ext-hidden">
-    <div class="luma-dockpanel-formlabel" id="tt-bar-form-title">New task</div>
-    <input type="text" class="luma-field-input" id="tt-bar-name" placeholder="Task name">
-    <textarea class="luma-field-textarea" id="tt-bar-prompt" placeholder="What should the AI do each run?" rows="3"></textarea>
+  <div id="tt-bar-create-form" class="luma-dockpanel-form" style="display: none" res-display="formOpen">
+    <div class="luma-dockpanel-formlabel" id="tt-bar-form-title" res="formTitle"></div>
+    <input type="text" class="luma-field-input" id="tt-bar-name" placeholder="Task name" res="draftName">
+    <textarea class="luma-field-textarea" id="tt-bar-prompt" placeholder="What should the AI do each run?" rows="3" res="draftPrompt"></textarea>
     <div class="luma-field-help" id="tt-bar-unattended">Runs unattended: tools that change things run without asking, desktop control included once it is allowed. Ctrl+Alt+Shift+Escape stops a desktop run.</div>
     <div class="luma-dockpanel-formlabel">Runs</div>
     <div id="tt-bar-interval-mount"></div>
-    <textarea class="luma-field-textarea" id="tt-bar-response-prompt" placeholder='Response JSON schema (optional), for example {"rate": ""}' rows="2"></textarea>
-    <input type="text" class="luma-field-input" id="tt-bar-webhook" placeholder="Webhook URL for results (optional)">
-    <div class="luma-form-err ext-hidden" id="tt-bar-form-err"></div>
+    <textarea class="luma-field-textarea" id="tt-bar-response-prompt" placeholder='Response JSON schema (optional), for example {"rate": ""}' rows="2" res="draftResponsePrompt"></textarea>
+    <input type="text" class="luma-field-input" id="tt-bar-webhook" placeholder="Webhook URL for results (optional)" res="draftWebhook">
+    <div class="luma-form-err" id="tt-bar-form-err" res="formError" style="display: none" res-display="formError"></div>
     <div class="ext-layout-inline ext-layout-inline--gap-sm">
-      <button class="luma-btn primary luma-btn--sm" id="tt-bar-create-btn">Create</button>
-      <button class="luma-btn luma-btn--sm" id="tt-bar-cancel-btn">Cancel</button>
+      <button class="luma-btn primary luma-btn--sm" id="tt-bar-create-btn" res="submitLabel" res-attr="{ disabled: submitting }" res-onclick="res.submitForm"></button>
+      <button class="luma-btn luma-btn--sm" id="tt-bar-cancel-btn" res-onclick="res.closeForm">Cancel</button>
     </div>
   </div>
 
-  <div class="luma-dockpanel-body" id="ext-tt-barTaskList"></div>
+  <div class="luma-dockpanel-body" id="ext-tt-barTaskList" res="tasks" res-use="ttTask" res-empty="ttEmpty" res-container></div>
 </div>

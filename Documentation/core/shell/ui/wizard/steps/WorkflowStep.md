@@ -2,7 +2,8 @@
 
 `core/shell/ui/wizard/steps/WorkflowStep.js` (ES module)
 
-The guided Workflow step: preset cards with their extension counts, plus Custom.
+The guided Workflow step: preset cards (shared `.luma-choice`, recommended badge) with an "N extensions enabled" line,
+plus Custom.
 
 ## Methods
 

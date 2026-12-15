@@ -1,29 +1,41 @@
 import MicPreference from './MicPreference.js';
 import MicFailure from './MicFailure.js';
 import VoiceRadioRow from './VoiceRadioRow.js';
+import VoicePanelWrite from './VoicePanelWrite.js';
 
 export default class MicPicker {
+  static GROUP = 'cm-voice-mic-sel';
   static VIRTUAL_IDS = ['default', 'communications'];
 
   constructor(api, probe) {
     this._api = api;
     this._probe = probe;
+    this._view = null;
+    this._getFill = () => null;
   }
 
-  async render(pop, note, initialErr) {
-    if (initialErr) await this._explain(initialErr, note);
-    const getFill = () => pop.isConnected ? pop.querySelector('.cm-voice-meter-fill') : null;
+  async render(view, pop, initialErr) {
+    this._view = view;
+    this._getFill = () => (pop.isConnected ? pop.querySelector('.cm-voice-meter-fill') : null);
+    if (initialErr) await this._explain(initialErr);
     let selected;
     try {
-      await this._probe.start(undefined, getFill);
+      await this._probe.start(undefined, this._getFill);
       selected = MicPreference.savedId();
     } catch (err) {
-      await this._explain(err, note);
+      await this._explain(err);
       return;
     }
     const mics = await MicPicker._inputs();
     if (selected && !mics.some((d) => d.deviceId === selected)) { selected = ''; MicPreference.save(''); }
-    this._renderRows(pop.querySelector('.cm-voice-mics'), mics, selected, note, getFill);
+    VoicePanelWrite.to(this._view, { micRows: MicPicker._rows(mics, selected) });
+  }
+
+  async pick(row) {
+    VoiceRadioRow.choose(this._view.state.micRows, row);
+    MicPreference.save(row.key);
+    VoicePanelWrite.to(this._view, { note: '' });
+    try { await this._probe.start(row.key, this._getFill); } catch (err) { await this._explain(err); }
   }
 
   static async _inputs() {
@@ -35,28 +47,16 @@ export default class MicPicker {
     }
   }
 
-  _renderRows(wrap, mics, selected, note, getFill) {
-    wrap.innerHTML = '';
-    wrap.appendChild(this._row('System default', '', selected, note, getFill));
-    let n = 0;
-    for (const d of mics) wrap.appendChild(this._row(d.label || ('Microphone ' + (++n)), d.deviceId, selected, note, getFill));
+  static _rows(mics, selected) {
+    let unnamed = 0;
+    const row = (text, id) => VoiceRadioRow.row({ key: id, group: MicPicker.GROUP, text, checked: selected === id });
+    return [row('System default', ''), ...mics.map((d) => row(d.label || ('Microphone ' + (++unnamed)), d.deviceId))];
   }
 
-  _row(label, id, selected, note, getFill) {
-    return VoiceRadioRow.create({
-      group: 'cm-voice-mic-sel',
-      text: label,
-      checked: selected === id,
-      onChange: async () => {
-        MicPreference.save(id);
-        note.textContent = '';
-        try { await this._probe.start(id, getFill); } catch (err) { await this._explain(err, note); }
-      },
-    }).row;
-  }
-
-  async _explain(err, note) {
+  async _explain(err) {
     this._probe.stop();
-    await MicFailure.explain(this._api, err, note);
+    const { message, privacy } = await MicFailure.explain(this._api, err);
+    const view = this._view;
+    VoicePanelWrite.to(view, { note: message, privacyShown: privacy || (view.isMounted && view.state.privacyShown) });
   }
 }

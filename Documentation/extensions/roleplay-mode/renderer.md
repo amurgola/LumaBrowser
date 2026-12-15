@@ -1,21 +1,25 @@
-# renderer.js (classic)
+# renderer.js
 
 `extensions/roleplay-mode/renderer.js`
 
-Roleplay Mode's settings-page renderer. Classic-script exception
-(distributable extension): one self-contained classic file.
+Roleplay Mode's settings-page renderer. Since 2026-12-13 a module entry of a few
+lines (the shell loads it as a module script; an installed add-on's copy loads
+from its file URL under the add-on import map): it creates one
+[RoleplaySettingsTab](ui/RoleplaySettingsTab.md) and sets
+`window.__ext_roleplay_mode = { activate(context) }` (no `deactivate`, as in
+legacy).
 
 ## What it does
 
-Sets `window.__ext_roleplay_mode = { activate(context) }` (no `deactivate`, as
-in legacy). `activate` takes `context.ipcBridge` and
-`context.containers.settingsContainer` (the manifest's `settings.html`), asks
-`context.slotManager.setCallback('settings-tab', 'roleplay-mode',
-'onActivate', ...)` to re-read the flag whenever the tab opens, and wires
-`#ext-rp-labEnabled`: loaded from `ext.roleplay-mode.getLabFlag` (`{ enabled }`),
-saved with `ext.roleplay-mode.setLabFlag(checked)`, and `#ext-rp-labNote`
-shown while enabled.
+`activate` hands the context to the settings tab, which binds the manifest's
+`settings.html` (in `context.containers.settingsContainer`) as a ResonantJs
+view: `#ext-rp-labEnabled` (`res="labEnabled"`) is loaded from
+`ext.roleplay-mode.getLabFlag` (`{ enabled }`) and saved with
+`ext.roleplay-mode.setLabFlag(checked)`; `#ext-rp-labNote`
+(`res-display="labEnabled"`) shows while it is on. The flag is read again
+whenever the tab opens (`slotManager.setCallback('settings-tab',
+'roleplay-mode', 'onActivate', ...)`).
 
 ## Globals
 
-Writes `window.__ext_roleplay_mode`; reads `document`.
+Writes `window.__ext_roleplay_mode`.

@@ -6,13 +6,13 @@ Switches the Setup surface's sub-views (LLM, Image, Music, Advanced and extensio
 
 ## Methods
 
-- `new SetupNavigator({ doc?, openers?, extensionTabs? })`: `openers` maps a view (`image`, `music`, `advanced`) to its lazy init; `extensionTabs.show(id)` runs for `ext:<id>`.
-- `start()`: delegated `#pageNav` click handling, and the header follows the initially active button.
-- `go(view)`: a bare id that is not a built-in view becomes `ext:<id>`; returns false and parks the view when its button is missing. `flushPending()` replays it; `current()` is the active view.
-- `switchTo(name)`, `updateHeader(name)`. `switchTo` also records the page among
+- `new SetupNavigator({ doc?, openers?, extensionTabs?, tabNav })`: `openers` maps a view (`image`, `music`, `advanced`) to its lazy init; `extensionTabs.show(id)` runs for `ext:<id>`; `tabNav` is the [ExtensionTabNav](../extensions/ExtensionTabNav.md) view over `#pageNav` (SetupMain shares one with SetupExtensionTabs).
+- `start()`: mounts the nav view with this navigator as its click target (`tabNav.start`), lights the LLM button and writes its header.
+- `go(view)`: a bare id that is not a built-in view becomes `ext:<id>`; returns false and parks the view when its button is missing (an extension tab not listed yet). `flushPending()` replays it; `current()` is the current view, kept here (not read from the page).
+- `switchTo(name)`, `updateHeader(name)`. `switchTo` hands the view to `tabNav.setCurrent`, which lights its button, and also records the page among
   the search palette's recent places (`llmDiagAPI.palette.record`, titled from
-  the header or the nav button; best effort). The `.grid` holds the LLM, Image and Music cards; its `data-view-pane` follows the view so CSS hides other card groups. Extension views title themselves with their nav label under the "Extension" eyebrow.
+  the header or the extension tab's label; best effort). The `.grid` holds the LLM, Image and Music cards; its `data-view-pane` follows the view so CSS hides other card groups. Extension views title themselves with their nav label under the "Extension" eyebrow.
 
 ## Globals
 
-Reads `document` (`#pageNav`, `#pageEyebrow`, `#pageTitle`, `.grid`, `[data-view-pane]`).
+Reads `document` (`#pageEyebrow`, `#pageTitle`, `.grid`, `[data-view-pane]`); the `#pageNav` buttons are the nav view's.

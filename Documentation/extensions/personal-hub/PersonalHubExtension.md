@@ -16,9 +16,12 @@ when a one-line notification is not enough. Agents reach it through the
 
 ## Methods
 
-- `new PersonalHubExtension(overrides?)`: test overrides `{ fetchImpl, broadcast, secrets, now, getCookies, alert, sleep, llm, readClipboard }`
+- `new PersonalHubExtension(overrides?)`: test overrides `{ fetchImpl, broadcast, secrets, now, getCookies, alert, sleep, llm, readClipboard, assistant }`
   (`llm` stands in for `context.llm`, the app's LLM service; `readClipboard()` stands in for Electron's
-  clipboard in the ClickUp token reader).
+  clipboard in the ClickUp token reader; `assistant` is `{ seams, relayGates, log, sharing }` for the
+  [AssistantRuntime](assistant/AssistantRuntime.md): `relayGates` replaces core's
+  [RawRelayGate](../../core/network-sharing/host/events/RawRelayGate.md) (null for none), `sharing()` the
+  `global.__lumaSharingHostService` lookup).
 - `activate(context)`: [HubSchema](HubSchema.md)`.ensure(context.db)`; builds
   the repositories, a [TriggerSecrets](../../core/llm-server/chat/triggers/TriggerSecrets.md)
   store over the raw database (ids namespaced `hub:cal:*` and `hub:task:*`),
@@ -88,14 +91,22 @@ when a one-line notification is not enough. Agents reach it through the
   ([SessionTabs](connections/SessionTabs.md)`.persisted()`), or `null`. The
   partition is stored with the notification, which is what lets a context's
   tab rule file the item.
-- `static _observe(threadId, notificationId, { inbox, contexts, contacts })`:
+- `static _observe(threadId, notificationId, { inbox, contexts, contacts, assistant })`:
   whoever sent the notification that just reached a feed item is remembered
-  as a person. It reads the item, takes the notification of that id (else
-  the newest), files the item with that notification as its last one
+  as a person, and the notification goes to the focus assistant. It reads the item, takes the notification of
+  that id (else the newest), files the item with that notification as its last one
   ([ContextService](context/ContextService.md)`.forItem`, so the context is
   the one the feed shows the item under) and calls `contacts.observe({ app,
-  sender, contextId, at })`. A notification with no sender is skipped.
-  Never throws (a failure is logged): the feed must not depend on it.
+  sender, contextId, at })` (`_noteSender`; a notification with no sender has no contact). Then, also with no
+  sender, `assistant.fromNotification({ notification, thread, contextId, contactId })` (a no-op while the
+  assistant is off). Never throws (a failure is logged): the feed must not depend on it.
+- `_assistantRuntime(context, parts)`: the [AssistantRuntime](assistant/AssistantRuntime.md) over the Hub's parts
+  (contexts, contacts and their rows, affiliations, relations, board and its task rows, sources, secrets,
+  calendar, browser, tabs, conversation locator, `feedItem`, `readSource` and `readsMail` (the service's
+  `snapshotThread` and `readsMail`, for reading a message at its source), `setFocusTask`, `fetch`, the Hub's `announce` (the
+  task store's `task.changed`, so the board widget redraws for a task the assistant makes), `mcp()` reading
+  `context.extensions['mcp-connector']`, `sharing()`). It builds nothing until started; `activate` starts it
+  (it runs only when its settings say on) and `deactivate` stops it.
 - `static _refit({ db, inbox, contexts, contacts, contactRows })`: once
   after the rules that read a notification changed, the stored feed is read
   again with them and the people memory is put right. It runs when the
@@ -127,7 +138,9 @@ debounce. A `board.changed` (a tracker added, changed or removed, a token held
 or discarded), a `calendar.changed` (a calendar added, changed or removed) and a
 `connection.changed` (an account read or lost) also call
 [HubSiteSetups](setup/HubSiteSetups.md)`.refresh()` (`SETUP_EVENTS`), so open
-ClickUp, Google Calendar and Outlook tabs are judged again for their setup offers. The distilled view's own types are `context.changed`,
+ClickUp, Google Calendar and Outlook tabs are judged again for their setup offers. Every change also goes to the
+focus assistant (`AssistantRuntime.hubChanged`, see [HubChangeFlow](assistant/HubChangeFlow.md)), and the
+assistant's own bus events reach the renderers on the same broadcast as `assistant.<EventName>`. The distilled view's own types are `context.changed`,
 `summary.changed`, `focus.changed` and `contact.changed`.
 
 ## Public API
@@ -139,53 +152,15 @@ queueUrl, enrichUrl, oauthCallbackUrl }`), `setGatewayBaseUrl(url)` (called by
 `routes.js` once the gateway is mounted; the OAuth redirect URI derives from it),
 `getGatewayBaseUrl()` and `settingsInvoke(channel, args)` (one settings call
 from the Dashboard's settings panel, answered with the settings tab's reply
-envelope; see [HubIpcHandlers](HubIpcHandlers.md)`.invoke`). Before the routes
+envelope; see [HubIpcHandlers](HubIpcHandlers.md)`.invoke`), `assistant(name, args)` (the focus assistant's
+[AssistantDoor](assistant/AssistantDoor.md) everyday tier, unwrapped: the result or a thrown refusal; Dashboard pages
+and widgets, remote devices too), `assistantSetup(name, args)` (both tiers: the settings tab's IPC channel and the
+local Dashboard's settings; refused for remote devices) and
+`assistantSignalIntake()` (the report route's and `hub_report_signal`'s intake). Before the routes
 mount, `http://127.0.0.1:3000` is assumed.
 
 ## Entry files
 
-- `manifest.js`: id `personal-hub`, name Hub, the eighteen `hub_*` tables
-  (the first eight plus `hub_contexts`, `hub_context_rules`,
-  `hub_summaries`, `hub_contacts`, `hub_contact_identities`,
-  `hub_snapshots`, `hub_identity_settings`, `hub_affiliations`,
-  `hub_relations` and `hub_contact_merges`), optional `core:llm-service` with one slot `summarizer`
-  (label `Hub Summaries Model`, not required), which the app registers as
-  `personal-hub.summarizer`: the model that writes the activity summaries,
-  picked in Settings > Hub or the Dashboard's settings panel and falling back to the active provider when
-  empty; optional `core:browser` (reading calendars through the persisted
-  tabs, watching them for sign-outs, sign-in and "open" links) and
-  `ext:notification-interceptor` (the notification feed), a top-level
-  settings tab (`settings.placement: 'tab'`),
-  `routes` at `/api/hub`, `mcpTools`, and the `dashboard` contribution
-  (widgets `focus`, `board`, `agenda` and `inbox`, the last titled
-  `Activity`, each with `context: 'widgetContext'`
-  so the chat's `@dashboard` can read it ([HubContext](HubContext.md)), their
-  shared assets including `TaskChrome.js`, `StatusPicker.js`,
-  [HubSettingsPanel](ui/widgets/HubSettingsPanel.md)`.js` and the five
-  settings files it shares with Settings > Hub (`ui/settings/HubSection.js`,
-  `SummarySection.js`, `ContextsSection.js`, `PeopleSection.js` and the
-  `ContactProfileForm.js` that section imports; the Dashboard serves widget
-  files unbundled, so every imported file is listed), one full-area page,
-  `pages: [{ id: 'people', title: 'People', file:
-  './ui/pages/HubPeoplePage.js' }]`, a tab of the Dashboard
-  ([HubPeoplePage](ui/pages/HubPeoplePage.md)), with its views,
-  `ContactAbout.js` and `PeoplePageStyles.js` among the assets, and the
-  `api` method allow-list, which also carries the People page's
-  `peopleIndex`, `personDetail`, `contextDetail`, `contactTimeline`,
-  `setAffiliation`, `removeAffiliation`, `addRelation`, `removeRelation`,
-  `setContactIdentity`, `moveContactIdentity`, `splitContactIdentity`,
-  `mergeContacts`, `undoContactMerge`, `keepContactsApart`, `renameContact`,
-  `confirmContact`, `saveContactProfile`, `learnContact` and
-  `resolveContactSuggestion`,
-  which covers the board's `listTaskTargets`, `setTasksHidden`, `linkStatus`
-  and `addStatusColumn`, the activity feed's `threadToTask` and
-  `setThreadsState`, the distilled view's `listContexts`, `listSummaries`,
-  `summarizeNow`, `getFocus` and `setFocusTask`, `snapshotThread` (the
-  activity widget's `Read`), `openThread` (its `Open`), `listContacts` and
-  `settingsInvoke` (the
-  settings panel's one call), and
-  `listConnections` and `showConnectionTab` for the widgets' signed-out
-  strip).
 - `main.js`: `{ activate, deactivate, getApi }` delegating to one instance.
 - `mcp-tools.js`: `{ tools, handler }` through [HubTools](HubTools.md).
 - `routes.js`: mounts [HubRoutes](HubRoutes.md) and reports the gateway base URL.
@@ -221,4 +196,6 @@ calendar service and the same opener) and a [SessionSiteSetup](setup/SessionSite
 `microsoft`. The calendar offers come before the session offers, so an Outlook calendar page is the calendar
 offer's and an Outlook mail page the session offer's. `calendars` (`{ google, microsoft }`) also goes to [HubService](HubService.md) as `connections.calendarSetups`, for the settings
 button. `activate` registers the offers after the scheduler and the monitor started; the browser removes them
-with the add-on. Add-on version 1.3.0 (`manifest.js`).
+with the add-on. Add-on version 1.4.0 (`manifest.js`; 1.4.0 adds the focus assistant: the optional `ext:mcp-connector`
+dependency, the `focus` and `worklog` pages, the `digest` widget, the assistant UI assets and the `assistant`
+and `assistantSetup` methods).

@@ -13,14 +13,21 @@ counts, hiding finished tasks (with a toggle to see them), failed syncs marked
 on the card and a task detail overlay. Extends [HubWidgetBase](HubWidgetBase.md);
 reloads on `task.changed` and `board.changed`, and repaints every minute
 (`TICK_MS` = 60000) so due dates turn overdue with the clock. Shared drawing comes from
-[TaskChrome](TaskChrome.md).
+[TaskChrome](TaskChrome.md) and [HubWidgetTemplates](HubWidgetTemplates.md).
+
+Drawn by one ResonantView on the widget root (`MARKUP`): source chips
+(`SOURCE_CHIP`), lanes picked by kind (`LANE` for a column, `PSEUDO_LANE`
+for a status with no column), cards (`CARD`) and their avatars. A paint
+gives the view fresh rows with a `key` each (column key, task id), so lanes,
+cards and the quick-add inputs keep their elements, focus and scroll between
+paints. With no columns the body says `No columns yet.`
 
 ## Behaviour
 
 - Loads `listColumns()` and `listTasks({ includeHidden: true })` (archived
   tasks dropped); `listTaskTargets()` loads beside them and never holds up the
   paint.
-- Head: the title, source chips, the shown-task count and, when the filtered
+- Head: the title, source chips, the `Waiting on` action, the shown-task count and, when the filtered
   tasks include hidden ones, an `N hidden` toggle that shows them dimmed
   (`is-hidden`, dashed). Chips appear only with two or more sources: `All`
   first, then each source by label with `Local` last, each with a colour
@@ -44,7 +51,8 @@ reloads on `task.changed` and `board.changed`, and repaints every minute
   out.
 - Drag and drop: the dragged task id is kept on the instance (jsdom and some
   browsers expose no usable `dataTransfer` on drop). Over a lane the landing
-  place is marked: `is-drop-before` on the first card whose middle is below
+  place is marked through the view state (`dragging` on the card, `dropBefore`
+  on a card, `dropEnd` on the lane): `is-drop-before` on the first card whose middle is below
   the pointer, else `is-drop-end` on the lane body; the marks clear when the
   pointer leaves the lane, on drop and when the drag ends. A drop calls
   `moveTask(id, columnKey, { beforeId })` (`beforeId` null for the end of the
@@ -66,14 +74,30 @@ reloads on `task.changed` and `board.changed`, and repaints every minute
   reply opens the StatusPicker and creates again with `{ status }`. A failure,
   or a cancelled pick (`Not added: no ClickUp status was picked.`), shows the
   error and gives the title back.
-- A repaint (a sync landing mid-typing) keeps a half-typed quick-add and its
-  focus (input or select), each lane's scroll position and the board's
-  sideways scroll. A repaint asked for during a drag waits until the drag
-  ends, so the dragged card and its drop targets stay under the pointer.
+- A repaint (a sync landing mid-typing) keeps a half-typed quick-add (each
+  lane row carries its `draft`, `busy` and placeholder over) and, because the
+  elements are kept, its focus and every scroll position. A repaint asked for
+  during a drag waits until the drag ends, so the dragged card and its drop
+  targets stay under the pointer. The `Add to` options are one view variable
+  (`targetOptions`) every lane's select shares; each lane keeps its own pick.
 - Clicking a card opens [HubTaskDetail](HubTaskDetail.md) with `onHide`
-  wired to `setTasksHidden`; a sent message schedules a reload.
+  wired to `setTasksHidden`; a sent message schedules a reload. The detail
+  carries the assistant's signals and hand-off for the task.
+- `Waiting on`: while the assistant is on
+  ([AssistantTier](../AssistantTier.md)`.isOn`, read on every load and on a
+  save of its settings here or in any window), a quiet
+  text action (`.hub-row-action.hub-waiting-open`, no count) sits in the
+  head's `.hub-waiting-slot` before the task count. It opens
+  [WaitingOnPanel](WaitingOnPanel.md) over the board: the handed-off tasks
+  ([WaitingOnView](WaitingOnView.md)), closed by its close button, Escape or
+  the action again, with the focus back on the action. Saving the assistant's settings in the
+  settings panel on the same page (`hub-assistant-changed`) redraws it at
+  once; dispose closes the panel. The action is the board view's
+  [WaitingOnPanel](WaitingOnPanel.md)`.ACTION`, not displayed while off.
 
 ## Host calls
 
 `listColumns`, `listTasks`, `listTaskTargets`, `createTask`, `moveTask`,
-`setTasksHidden`, `linkStatus`, `addStatusColumn`, and through the detail `getTask`, `addTaskMessage`.
+`setTasksHidden`, `linkStatus`, `addStatusColumn`, and through the detail `getTask`, `addTaskMessage`;
+`assistant` (`AssistantSettingsRepository.load`, and through the panel and the detail the
+`DelegationService` and `TaskSignalsService` calls).

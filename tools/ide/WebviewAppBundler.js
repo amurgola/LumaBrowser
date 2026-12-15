@@ -4,14 +4,20 @@ const ModuleScriptBundler = require('../../core/llm-server/chat/ModuleScriptBund
 
 class WebviewAppBundler {
   static ENTRY = 'ide/webview/ui/entry.js';
+  static VENDOR_SCRIPTS = ['core/llm-server/ui/resonant.js'];
 
   static bundle(root, entry = WebviewAppBundler.ENTRY) {
     const readAsset = (urlPath) => fs.readFileSync(WebviewAppBundler._fileFor(root, urlPath), 'utf8');
-    return new ModuleScriptBundler({ readAsset }).bundle('/' + entry);
+    const modules = new ModuleScriptBundler({ readAsset }).bundle('/' + entry);
+    return WebviewAppBundler._vendorScripts(root).concat(modules).join('\n');
   }
 
   static _fileFor(root, urlPath) {
     return path.join(root, decodeURIComponent(urlPath));
+  }
+
+  static _vendorScripts(root) {
+    return WebviewAppBundler.VENDOR_SCRIPTS.map((rel) => fs.readFileSync(path.join(root, rel), 'utf8'));
   }
 }
 

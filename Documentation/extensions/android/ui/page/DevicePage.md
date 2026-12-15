@@ -2,7 +2,8 @@
 
 `extensions/android/ui/page/DevicePage.js`
 
-The device page served at `/api/ext/android/` (`index.html`, `page.css`).
+The device page served at `/api/ext/android/` (`index.html`, `page.css`). `index.html` loads `/llm-ui/resonant.js`
+from the gateway for the [PageNotice](PageNotice.md) view; the screen canvas and toolbar are not drawn from state.
 
 ## Methods
 

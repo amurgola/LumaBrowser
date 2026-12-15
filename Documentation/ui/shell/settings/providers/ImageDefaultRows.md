@@ -2,22 +2,7 @@
 
 `ui/shell/settings/providers/ImageDefaultRows.js`
 
-Markup of the default image server rows (generation, editor, video) and, under each, a model picker over the chosen server's models.
-
-## Methods
-
-- `ImageDefaultRows.html(imageCfg, roleKey, label, selectId)`: `roleKey` is
-  `image-generate`, `image-edit` or `image-video`; only servers of that kind are
-  listed and the active id is read from `imageCfg.active[kind]`.
-- Model row: a paired server's models (`data-image-model-server`, first option
-  "Host default"), or a local slot's installed models (`data-image-local-model`
-  set to its `modelField`, the image default it edits; a disabled "Choose a model"
-  option only while the saved model is none of them). No row without models, or
-  for a local slot without `modelField`.
-- The model options are grouped per family and line of the shared model tree when the models carry a placement (this
-  computer's, [ModelTreeOptions](../../../../core/llm-server/ui/js/models/ModelTreeOptions.md) `FULL_NAMES`); a paired
-  computer's list, which carries none, keeps its own order.
-- `ImageDefaultRows.kindOf(roleKey)`: `edit`, `video`, else `generate`.
+The image rows of the Defaults as view models, and `TEMPLATE`, the row: a role's server picker and, under it, the model picker (`res-options` with optgroups). `rows(imageCfg)` gives one row per role in `ROLES` (generation, editor, video) that has a server of its kind: label, select id, the active server and the server options (shared ones marked), and the model part: whether the model row shows (a remote server with models, or a local slot with models and a `modelField`), the target (`serverId` or `modelField`), the model (empty while the saved one is not installed), and the options: `modelOptions(server)` (optgroups per family and line through `ModelTreeOptions.groups`, a peer list kept flat in its order) after a first entry (empty value): Host default for a shared server, or the disabled `CHOOSE` ("Choose a model") while a local slot's saved model is not installed. `row(imageCfg, role)`, `kindOf(roleKey)`.
 
 ## Globals
 

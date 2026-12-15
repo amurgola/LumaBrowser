@@ -1,6 +1,21 @@
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class SidebarModes {
+  static MARKUP = '<div class="cm-side-modes" res="sideModes" res-use="sideEntry" res-use-by="kind" res-container></div>';
+
+  static TRAY = '<div class="cm-side-new-modes" res-style="item.open ? \'open\' : \'\'">'
+    + '<div class="cm-side-new-inner" res-prop="modes" res-use="sideMode"></div></div>';
+
+  static ROW = '<button type="button" class="cm-icon-btn cm-side-mode" res-onclick="res.startMode" '
+    + 'res-style="(item.sub ? \'cm-side-mode-sub\' : \'\') + (item.active ? \' active\' : \'\')" '
+    + 'res-attr="{ \'data-mode\': item.id, title: item.title }">'
+    + '<span res-style="item.logo ? \'cm-mode-ic cm-mode-logo\' : \'cm-mode-ic cm-mode-initial\'" res-prop="icon" res-format="modeIcon"></span>'
+    + '<span class="cm-label" res-prop="label"></span></button>';
+
+  static TEMPLATES = { sideEntry: SidebarModes.ROW, 'sideEntry:tray': SidebarModes.TRAY, sideMode: SidebarModes.ROW };
+
+  static TRANSFORMS = { modeIcon: (icon, row) => (row.logo ? icon : HtmlEscaper.escape(icon)) };
+
   constructor(ctx) {
     this._ctx = ctx;
   }
@@ -11,50 +26,42 @@ export default class SidebarModes {
     return modes.filter((m) => !m.hidden && (m.launcher === 'sidebar' ? 'sidebar' : 'landing') === where);
   }
 
+  handlers() {
+    return { startMode: (row) => this._ctx.launcher.start(row.id) };
+  }
+
   render() {
-    const { els } = this._ctx;
-    if (!els.sideModes) return;
-    const sub = this.list('landing');
-    const util = this.list('sidebar');
-    if (!sub.length && !util.length) { els.sideModes.innerHTML = ''; return; }
-    els.sideModes.innerHTML = SidebarModes._trayHtml(sub) + util.map((m) => SidebarModes.rowHtml(m, '')).join('');
-    els.sidebar.classList.toggle('has-new-modes', sub.length > 0);
-    els.sideModes.querySelectorAll('[data-mode]').forEach((b) => {
-      b.addEventListener('click', () => this._ctx.launcher.start(b.dataset.mode));
-    });
+    const sidebar = this._ctx.sidebar;
+    if (!sidebar.view) return;
+    const tray = this.list('landing').map((m) => SidebarModes.row(m, true));
+    const utilities = this.list('sidebar').map((m) => SidebarModes.row(m, false));
+    const entries = (tray.length ? [{ key: 'tray', kind: 'tray', open: false, modes: tray }] : []).concat(utilities);
+    sidebar.showModes(entries, tray.length > 0);
     this.applyActive();
   }
 
   applyActive() {
-    const { els, state } = this._ctx;
-    if (!els.sideModes) return;
-    els.sideModes.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.activeMode));
+    const { state } = this._ctx;
+    const view = this._ctx.sidebar.view;
+    if (!view) return;
     if (state.activeId || state.activeTaskId || state.activeTriggerId) state.newModesOpen = false;
-    const open = state.newModesOpen;
-    const sub = els.sideModes.querySelector('.cm-side-new-modes');
-    if (sub) sub.classList.toggle('open', open);
-    const chev = els.sidebar && els.sidebar.querySelector('.cm-new-chev');
-    if (chev) { chev.classList.toggle('open', open); chev.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-    const row = els.sidebar && els.sidebar.querySelector('.cm-new-row');
-    if (row) row.classList.toggle('open', open);
+    for (const entry of view.state.sideModes) {
+      if (entry.kind === 'tray') {
+        entry.open = !!state.newModesOpen;
+        for (const row of entry.modes) row.active = row.id === state.activeMode;
+      } else {
+        entry.active = entry.id === state.activeMode;
+      }
+    }
+    this._ctx.sidebar.showModesOpen(state.newModesOpen);
   }
 
-  static rowHtml(m, extraCls) {
-    const esc = HtmlEscaper.escape;
-    const label = m.label || m.id;
-    const isLogo = typeof m.icon === 'string' && /^\s*<svg[\s>]/i.test(m.icon);
-    const ic = isLogo
-      ? '<span class="cm-mode-ic cm-mode-logo">' + m.icon + '</span>'
-      : '<span class="cm-mode-ic cm-mode-initial">' + esc(label.trim().charAt(0).toUpperCase()) + '</span>';
-    return '<button type="button" class="cm-icon-btn cm-side-mode' + (extraCls ? ' ' + extraCls : '')
-      + '" data-mode="' + esc(m.id) + '" title="' + esc(m.description || label) + '">'
-      + ic + '<span class="cm-label">' + esc(label) + '</span></button>';
-  }
-
-  static _trayHtml(sub) {
-    if (!sub.length) return '';
-    return '<div class="cm-side-new-modes"><div class="cm-side-new-inner">'
-      + sub.map((m) => SidebarModes.rowHtml(m, 'cm-side-mode-sub')).join('')
-      + '</div></div>';
+  static row(mode, sub) {
+    const label = mode.label || mode.id;
+    const logo = typeof mode.icon === 'string' && /^\s*<svg[\s>]/i.test(mode.icon);
+    return {
+      key: String(mode.id), kind: 'mode', id: String(mode.id), label, title: mode.description || label, sub: !!sub, active: false,
+      logo, icon: logo ? mode.icon : label.trim().charAt(0).toUpperCase(),
+    };
   }
 }

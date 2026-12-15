@@ -6,8 +6,10 @@ The Server Info "Model budget" card: the RAM and VRAM the launch planner may spe
 
 ## Methods
 
-- `BudgetCard.render(doc, budget)`; `BudgetCard.pillText(ram, vram)`.
+A view on the card body through [DiagnosticsCardView](DiagnosticsCardView.md); the pill is the card head's ([CardHead](../CardHead.md)). A refresh sets fresh values, so unchanged rows keep their elements.
+
+- `new BudgetCard(doc)`; `render(budget)`; `BudgetCard.pillText(ram, vram)`. The per-adapter lines are a list inside `.budget-perline`; the markup switches on whether any adapter reports VRAM.
 
 ## Globals
 
-Reads `document` by id.
+Reads the card's elements by id.

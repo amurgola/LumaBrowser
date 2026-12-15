@@ -10,6 +10,9 @@ starts on the first message.
 ## Methods
 
 - `set(ok, reason)`: re-renders only on a change.
-- `render()`.
+- `render()`: draws `noModel` and `noModelText` through
+  [ComposerView](ComposerView.md)`.draw`, refreshes Send, and still disables
+  the landing's starter chips (`.cm-chip[data-seed]`) directly, since that
+  markup belongs to the landing view.
 - `applyServerState(st)`: `status`/`state` `'error'` shows `st.label` (or a
   default); anything else clears it when models are listed.

@@ -4,29 +4,23 @@ export default class HelperModelHint extends PollingHint {
   static START_POLL_MS = 1500;
 
   constructor(ctx) {
-    super(ctx, 'helperModelHint');
+    super(ctx);
   }
 
   static firstLine(text) {
     return String(text).split('\n')[0];
   }
 
-  paint(hint, status) {
-    if (!status.enabled) { hint.textContent = ''; return 0; }
-    if (!status.modelInstalled) {
-      hint.textContent = status.modelPath ? 'Model file not found.' : 'Pick a model file below.';
-      return 0;
-    }
+  describe(status) {
+    if (!status.enabled) return { text: '', delay: 0 };
+    if (!status.modelInstalled) return { text: status.modelPath ? 'Model file not found.' : 'Pick a model file below.', delay: 0 };
     if (status.state === 'ready') {
-      hint.textContent = 'Ready as ' + (status.ref || 'helper') + (status.device != null && status.device !== '' ? ' on GPU ' + status.device : '') + '.';
-      return 0;
+      return { text: 'Ready as ' + (status.ref || 'helper') + (status.device != null && status.device !== '' ? ' on GPU ' + status.device : '') + '.', delay: 0 };
     }
     if (status.state === 'error' || status.error) {
-      hint.textContent = status.error ? HelperModelHint.firstLine(status.error) : 'Helper failed to start.';
-      return 0;
+      return { text: status.error ? HelperModelHint.firstLine(status.error) : 'Helper failed to start.', delay: 0 };
     }
-    hint.textContent = 'Loading...';
-    return HelperModelHint.START_POLL_MS;
+    return { text: 'Loading...', delay: HelperModelHint.START_POLL_MS };
   }
 
   _available() {

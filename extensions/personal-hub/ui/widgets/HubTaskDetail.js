@@ -1,13 +1,70 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import AssistantTier from '../AssistantTier.js';
+import AssistantOffNote from './AssistantOffNote.js';
+import HubWidgetTemplates from './HubWidgetTemplates.js';
 import TaskChrome from './TaskChrome.js';
+import TaskDelegation from './TaskDelegation.js';
+import TaskSignals from './TaskSignals.js';
 import WidgetDom from './WidgetDom.js';
 
 export default class HubTaskDetail {
+  static OFF_TEXT = 'The assistant is off. Handing a task off, and the signals behind a problem, show here once it is on.';
+  static NOTE_DIRECTION = 'note';
+  static NOTE_LABEL = 'Session note';
+  static LOADING = 'loading';
+  static READY = 'ready';
+  static FAILED = 'failed';
+
+  static MARKUP = '<div class="hub-empty" res-display="phase === \'loading\'">Loading</div>'
+    + '<div class="hub-error" res="loadError" res-display="phase === \'failed\'"></div>'
+    + '<div class="hub-detail-head" res-display="phase === \'ready\'">'
+    + '<div class="hub-detail-titles"><div class="hub-detail-source" res="source"></div><h3 class="hub-detail-title" res="title"></h3></div>'
+    + `<button class="hub-btn" res-display="url" res-onclick="res.openUrl">${HubWidgetTemplates.icon('open')}<span res="openLabel"></span></button>`
+    + '<button class="hub-btn hub-hide" res-display="canHide" res-attr="{ title: hide.title }" res-onclick="res.toggleHidden">'
+    + `${TaskChrome.iconSlot('hide.icon', 'res')}<span res="hide.label"></span></button>`
+    + HubWidgetTemplates.closeButton('close')
+    + '</div>'
+    + '<div class="hub-detail-body" res-display="phase === \'ready\'">'
+    + '<dl class="hub-detail-meta" res="meta" res-use="metaRow" res-container></dl>'
+    + '<div class="hub-detail-slot"><div class="hub-detail-slot" res="offNotes" res-use="offNote" res-container></div>'
+    + '<div class="hub-detail-slot hub-detail-signals" res-scope></div></div>'
+    + '<section class="hub-detail-handoff" res-display="assistantOn"><div class="hub-detail-delegation" res-scope></div></section>'
+    + '<section res-display="description"><h4 class="hub-section-label">Description</h4><div class="hub-detail-desc" res="description"></div></section>'
+    + '<section><h4 class="hub-section-label" res="messagesTitle"></h4>'
+    + '<div class="hub-msgs" res="messages" res-use="message" res-empty="noMessages" res-container></div></section>'
+    + '</div>'
+    + '<div class="hub-error" res="sendError" res-display="sendError"></div>'
+    + '<div class="hub-compose" res-display="phase === \'ready\'">'
+    + '<textarea placeholder="Write a message (synced to the task). Ctrl+Enter sends." res="draft" res-onkeydown="res.composeKey"></textarea>'
+    + '<button class="hub-btn hub-primary hub-send" res-attr="{ disabled: sending }" res-onclick="res.send">Send</button>'
+    + '</div>';
+
+  static META_ROW = '<div class="hub-detail-meta-row"><dt res-prop="label"></dt>'
+    + '<dd res-prop="parts" res-use="metaPart" res-use-by="kind"></dd></div>';
+
+  static META_PARTS = {
+    metaPart: '<span res-prop="text"></span>',
+    'metaPart:status': TaskChrome.STATUS_PILL,
+    'metaPart:pending': '<span class="hub-pending" res-prop="text"></span>',
+    'metaPart:badge': '<span class="hub-badge" res-prop="text"></span>',
+    'metaPart:syncError': '<span class="hub-sync-error" res-prop="text"></span>',
+    'metaPart:priority': '<span class="hub-prio" res-prop="text" res-style="\'p-\' + item.text"></span>',
+    'metaPart:person': '<span class="hub-person"><span class="hub-avatar" res-prop="initials"></span><span res-prop="text"></span></span>',
+  };
+
+  static MESSAGE = '<div class="hub-msg" res-style="own ? \'is-local\' : \'\'" res-attr="{ \'data-direction\': item.direction }">'
+    + '<div class="hub-msg-head"><span class="hub-author" res-prop="author"></span><span res-prop="when"></span>'
+    + '<span class="hub-unsynced" res-prop="unsynced" res-display="unsynced"></span></div>'
+    + '<div class="hub-msg-body" res-prop="body"></div></div>';
+
   constructor(root, host, { onChange = () => {}, onHide = null } = {}) {
     this._root = root;
     this._host = host;
     this._onChange = onChange;
     this._onHide = onHide;
     this._el = null;
+    this._view = null;
+    this._task = null;
     this._taskId = null;
   }
 
@@ -18,136 +75,152 @@ export default class HubTaskDetail {
   async open(taskId) {
     this.close();
     this._taskId = taskId;
-    this._el = WidgetDom.el('div', { class: 'hub-detail' }, [WidgetDom.el('div', { class: 'hub-empty', text: 'Loading' })]);
-    this._root.appendChild(this._el);
-    try {
-      const { task, messages, source } = await this._host.call('getTask', taskId);
-      if (this._el && this._taskId === taskId) this._render(task, messages || [], source || null);
-    } catch (err) {
-      if (this._el) this._el.innerHTML = `<div class="hub-error">${WidgetDom.esc((err && err.message) || err)}</div>`;
-    }
+    this._mountOverlay();
+    if (await this._loadTask(taskId)) this._mountAssistant(taskId);
   }
 
   close() {
     if (this._el && this._el.parentNode) this._el.parentNode.removeChild(this._el);
     this._el = null;
+    this._view = null;
+    this._task = null;
     this._taskId = null;
   }
 
-  _render(task, messages, source) {
-    this._el.innerHTML = '';
-    this._el.appendChild(this._head(task, source));
-    this._el.appendChild(this._body(task, messages, source));
-    this._el.appendChild(this._composer());
+  _mountOverlay() {
+    this._el = this._root.ownerDocument.createElement('div');
+    this._el.className = 'hub-detail';
+    this._root.appendChild(this._el);
+    this._view = new ResonantView({
+      markup: HubTaskDetail.MARKUP,
+      templates: {
+        metaRow: HubTaskDetail.META_ROW,
+        ...HubTaskDetail.META_PARTS,
+        message: HubTaskDetail.MESSAGE,
+        noMessages: '<div class="hub-sub">No messages yet.</div>',
+        offNote: AssistantOffNote.TEMPLATE,
+      },
+      state: {
+        phase: HubTaskDetail.LOADING, loadError: '', source: '', title: '', url: '', openLabel: '', canHide: !!this._onHide,
+        hide: { title: '', icon: '', label: '' }, meta: [], offNotes: [], assistantOn: false, description: '',
+        messagesTitle: '', messages: [], draft: '', sending: false, sendError: '',
+      },
+      handlers: {
+        openUrl: () => this._host.openTab(this._task.url),
+        toggleHidden: () => this._toggleHidden(),
+        close: () => this.close(),
+        composeKey: (item, event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) this._send(); },
+        send: () => this._send(),
+        openAssistantSettings: AssistantOffNote.opener(this._host, this._root.ownerDocument),
+      },
+    }).mount(this._el);
   }
 
-  _head(task, source) {
-    const buttons = [];
-    if (task.url) {
-      buttons.push(WidgetDom.el('button', {
-        class: 'hub-btn',
-        on: { click: () => this._host.openTab(task.url) },
-      }, [TaskChrome.icon('open'), WidgetDom.el('span', { text: task.sourceKind === 'clickup' ? 'Open in ClickUp' : 'Open' })]));
+  async _loadTask(taskId) {
+    const view = this._view;
+    try {
+      const { task, messages, source } = await this._host.call('getTask', taskId);
+      if (this._view !== view) return false;
+      this._task = task;
+      view.set({ phase: HubTaskDetail.READY, ...HubTaskDetail._taskState(task, messages || [], source || null) });
+      await view.settled();
+      return true;
+    } catch (err) {
+      if (this._view === view) view.set({ phase: HubTaskDetail.FAILED, loadError: String((err && err.message) || err) });
+      return false;
     }
-    if (this._onHide) {
-      buttons.push(WidgetDom.el('button', {
-        class: 'hub-btn hub-hide',
+  }
+
+  static _taskState(task, messages, source) {
+    return {
+      source: (source && source.label) || task.sourceLabel || 'Local task',
+      title: task.title || 'Untitled task',
+      url: task.url || '',
+      openLabel: task.sourceKind === 'clickup' ? 'Open in ClickUp' : 'Open',
+      hide: {
         title: task.hidden ? 'Show this task on the board again' : 'Hide this task from the board',
-        on: { click: () => this._toggleHidden(task) },
-      }, [TaskChrome.icon(task.hidden ? 'show' : 'hide'), WidgetDom.el('span', { text: task.hidden ? 'Unhide' : 'Hide' })]));
-    }
-    buttons.push(WidgetDom.el('button', { class: 'hub-btn hub-close', title: 'Close', 'aria-label': 'Close', on: { click: () => this.close() } }, [TaskChrome.icon('close')]));
-    const where = (source && source.label) || task.sourceLabel || 'Local task';
-    return WidgetDom.el('div', { class: 'hub-detail-head' }, [
-      WidgetDom.el('div', { class: 'hub-detail-titles' }, [
-        WidgetDom.el('div', { class: 'hub-detail-source', text: where }),
-        WidgetDom.el('h3', { class: 'hub-detail-title', text: task.title || 'Untitled task' }),
-      ]),
-      ...buttons,
-    ]);
+        icon: TaskChrome.ICONS[task.hidden ? 'show' : 'hide'],
+        label: task.hidden ? 'Unhide' : 'Hide',
+      },
+      meta: HubTaskDetail._metaRows(task, source),
+      description: task.description || '',
+      messagesTitle: messages.length ? `Messages (${messages.length})` : 'Messages',
+      messages: messages.map((message, index) => HubTaskDetail._messageRow(message, index)),
+    };
   }
 
-  async _toggleHidden(task) {
+  async _toggleHidden() {
+    const task = this._task;
     const hidden = !task.hidden;
     await this._onHide(task.id, hidden);
     if (hidden) this.close();
-    else if (this._taskId === task.id) await this.open(task.id);
+    else if (this._taskId === task.id) await this._loadTask(task.id);
   }
 
-  _body(task, messages, source) {
-    return WidgetDom.el('div', { class: 'hub-detail-body' }, [
-      WidgetDom.el('dl', { class: 'hub-detail-meta' }, HubTaskDetail._metaRows(task, source)),
-      task.description ? WidgetDom.el('section', {}, [
-        WidgetDom.el('h4', { class: 'hub-section-label', text: 'Description' }),
-        WidgetDom.el('div', { class: 'hub-detail-desc', text: task.description }),
-      ]) : null,
-      WidgetDom.el('section', {}, [
-        WidgetDom.el('h4', { class: 'hub-section-label', text: messages.length ? `Messages (${messages.length})` : 'Messages' }),
-        WidgetDom.el('div', { class: 'hub-msgs' }, messages.length
-          ? messages.map((m) => HubTaskDetail._message(m))
-          : [WidgetDom.el('div', { class: 'hub-sub', text: 'No messages yet.' })]),
-      ]),
-    ]);
+  async _mountAssistant(taskId) {
+    const view = this._view;
+    const on = await AssistantTier.isOn(this._host);
+    if (this._view !== view || this._taskId !== taskId) return;
+    if (on === false) {
+      view.set({ offNotes: [{ key: 'off', offText: HubTaskDetail.OFF_TEXT }] });
+      return;
+    }
+    if (!on) return;
+    view.set({ assistantOn: true });
+    new TaskSignals(this._el.querySelector('.hub-detail-signals'), this._host).render(taskId);
+    new TaskDelegation(this._el.querySelector('.hub-detail-delegation'), this._host, { onChange: () => this._onChange() }).open(taskId);
   }
 
   static _metaRows(task, source) {
-    const rows = [];
-    const add = (label, children) => {
-      const list = (Array.isArray(children) ? children : [children]).filter(Boolean);
-      if (list.length) rows.push(WidgetDom.el('dt', { text: label }), WidgetDom.el('dd', {}, list));
-    };
-    add('Status', [
-      TaskChrome.statusPill(task),
-      task.pendingStatus ? WidgetDom.el('span', { class: 'hub-pending', text: `Moving to "${task.pendingStatus}" (not synced yet)` }) : null,
-      task.hidden ? WidgetDom.el('span', { class: 'hub-badge', text: 'Hidden' }) : null,
-    ]);
-    add('Sync', task.syncError ? WidgetDom.el('span', { class: 'hub-sync-error', text: task.syncError }) : null);
     const where = [(source && source.label) || task.sourceLabel, task.spaceName, task.listName].filter(Boolean).join(' / ');
-    add('List', where ? WidgetDom.el('span', { text: where }) : null);
-    add('Assignees', TaskChrome.names(task.assignees).map((name) => WidgetDom.el('span', { class: 'hub-person' }, [
-      WidgetDom.el('span', { class: 'hub-avatar', text: TaskChrome.initials(name) }),
-      WidgetDom.el('span', { text: name }),
-    ])));
-    add('Due', task.dueAt ? WidgetDom.el('span', { text: WidgetDom.formatDate(task.dueAt) }) : null);
-    add('Priority', task.priority ? WidgetDom.el('span', { class: `hub-prio p-${task.priority}`, text: task.priority }) : null);
-    add('Tags', (task.tags || []).map((tag) => WidgetDom.el('span', { class: 'hub-badge', text: String(tag) })));
-    return rows;
+    const status = TaskChrome.statusFields(task);
+    const rows = [
+      ['Status', [
+        status.statusText ? { kind: 'status', ...status } : null,
+        task.pendingStatus ? { kind: 'pending', text: `Moving to "${task.pendingStatus}" (not synced yet)` } : null,
+        task.hidden ? { kind: 'badge', text: 'Hidden' } : null,
+      ]],
+      ['Sync', [task.syncError ? { kind: 'syncError', text: task.syncError } : null]],
+      ['List', [where ? { kind: 'text', text: where } : null]],
+      ['Assignees', TaskChrome.names(task.assignees).map((name) => ({ kind: 'person', text: name, initials: TaskChrome.initials(name) }))],
+      ['Due', [task.dueAt ? { kind: 'text', text: WidgetDom.formatDate(task.dueAt) } : null]],
+      ['Priority', [task.priority ? { kind: 'priority', text: task.priority } : null]],
+      ['Tags', (task.tags || []).map((tag) => ({ kind: 'badge', text: String(tag) }))],
+    ];
+    return rows
+      .map(([label, parts]) => ({ key: label, label, parts: parts.filter(Boolean).map((part, index) => ({ key: `${part.kind}${index}`, ...part })) }))
+      .filter((row) => row.parts.length);
   }
 
-  static _message(m) {
-    const unsynced = m.direction === 'local' && !m.synced;
-    return WidgetDom.el('div', { class: `hub-msg${m.direction === 'local' ? ' is-local' : ''}` }, [
-      WidgetDom.el('div', { class: 'hub-msg-head' }, [
-        WidgetDom.el('span', { class: 'hub-author', text: m.author || (m.direction === 'local' ? 'You' : 'Remote') }),
-        WidgetDom.el('span', { text: WidgetDom.relativeTime(m.at) }),
-        unsynced ? WidgetDom.el('span', { class: 'hub-unsynced', text: m.syncError ? `Not sent: ${m.syncError}` : 'Sending' }) : null,
-      ]),
-      WidgetDom.el('div', { class: 'hub-msg-body', text: m.body }),
-    ]);
+  static _messageRow(message, index) {
+    const note = message.direction === HubTaskDetail.NOTE_DIRECTION;
+    const unsynced = message.direction === 'local' && !message.synced;
+    return {
+      key: message.id || `m${index}`,
+      direction: message.direction || '',
+      own: note || message.direction === 'local',
+      author: note ? HubTaskDetail.NOTE_LABEL : (message.author || (message.direction === 'local' ? 'You' : 'Remote')),
+      when: WidgetDom.relativeTime(message.at),
+      unsynced: unsynced ? (message.syncError ? `Not sent: ${message.syncError}` : 'Sending') : '',
+      body: message.body,
+    };
   }
 
-  _composer() {
-    const textarea = WidgetDom.el('textarea', { placeholder: 'Write a message (synced to the task). Ctrl+Enter sends.' });
-    const send = WidgetDom.el('button', { class: 'hub-btn hub-primary hub-send', text: 'Send', on: { click: () => this._send(textarea, send) } });
-    textarea.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) this._send(textarea, send);
-    });
-    return WidgetDom.el('div', { class: 'hub-compose' }, [textarea, send]);
-  }
-
-  async _send(textarea, button) {
-    const body = textarea.value.trim();
-    if (!body || !this._taskId) return;
-    button.disabled = true;
+  async _send() {
+    const state = this._view.state;
+    const body = state.draft.trim();
+    if (!body || !this._taskId || state.sending) return;
+    state.sending = true;
     try {
       await this._host.call('addTaskMessage', this._taskId, body, {});
-      textarea.value = '';
-      await this.open(this._taskId);
+      state.draft = '';
+      state.sendError = '';
+      await this._loadTask(this._taskId);
       this._onChange();
     } catch (err) {
-      button.disabled = false;
-      const line = this._el && this._el.querySelector('.hub-compose');
-      if (line) line.insertAdjacentHTML('beforebegin', `<div class="hub-error">${WidgetDom.esc((err && err.message) || err)}</div>`);
+      state.sendError = String((err && err.message) || err);
+    } finally {
+      state.sending = false;
     }
   }
 }

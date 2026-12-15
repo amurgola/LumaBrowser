@@ -19,6 +19,10 @@ class ConversationReader {
     return !!(this._browser && typeof this._browser.getSource === 'function');
   }
 
+  readsMail(item) {
+    return !!(item && this._mailbox && this._mailbox.handles(item));
+  }
+
   stored(item) {
     const snapshot = item ? this._snapshots.get(item.id) : null;
     return snapshot ? { ...snapshot, fresh: snapshot.sourceAt === (item.lastAt || '') } : null;

@@ -1,8 +1,9 @@
-import PageIcons from './PageIcons.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import PageState from './PageState.js';
 import PageTheme from './PageTheme.js';
 import HostLink from './HostLink.js';
 import Transcript from './Transcript.js';
+import TranscriptTemplates from './TranscriptTemplates.js';
 import AnswerStream from './AnswerStream.js';
 import AssistantBlock from './AssistantBlock.js';
 import ReasoningBlock from './ReasoningBlock.js';
@@ -15,8 +16,11 @@ import PageChrome from './PageChrome.js';
 import FrameRouter from './FrameRouter.js';
 
 export default class LumaPage {
-  static ELEMENT_IDS = ['brand', 'whoAgent', 'whoMeta', 'conn', 'scroller', 'hero', 'transcript', 'live',
-    'chips', 'approval', 'input', 'ghost', 'sendBtn', 'stopBtn', 'hint'];
+  static ELEMENT_IDS = ['app', 'scroller', 'approval', 'input'];
+
+  static PARTS = [Transcript, HeroCard, ContextChips, Composer, ApprovalBar, PageChrome];
+
+  static TEMPLATES = Object.assign({}, TranscriptTemplates.TEMPLATES, HeroCard.TEMPLATES, ContextChips.TEMPLATES, Composer.TEMPLATES);
 
   constructor(grammar, win = window) {
     this.grammar = grammar;
@@ -24,11 +28,11 @@ export default class LumaPage {
     this.el = LumaPage._collectElements();
     this.state = new PageState();
     this.host = new HostLink(win);
+    this.view = this._mountView();
     this._buildParts();
   }
 
   start() {
-    this._paintIcons();
     this.composer.grow();
     this.chrome.paint();
     this.chips.paint(this.state.context);
@@ -98,7 +102,7 @@ export default class LumaPage {
   }
 
   newToolBlock(tool, params) {
-    return new ToolBlock({ transcript: this.transcript, host: this.host, grammar: this.grammar, tool, params });
+    return new ToolBlock({ transcript: this.transcript, grammar: this.grammar, tool, params });
   }
 
   static _collectElements() {
@@ -107,24 +111,27 @@ export default class LumaPage {
     return el;
   }
 
+  _mountView() {
+    const view = new ResonantView({
+      templates: LumaPage.TEMPLATES,
+      state: Object.assign({}, ...LumaPage.PARTS.map((Part) => Part.initialState())),
+      handlers: Object.assign({}, ...LumaPage.PARTS.filter((Part) => Part.handlers).map((Part) => Part.handlers(this))),
+    });
+    return view.mount(this.el.app);
+  }
+
   _buildParts() {
-    this.transcript = new Transcript(this.el, this.grammar);
+    this.transcript = new Transcript(this.view, this.el, this.grammar);
     this.answers = new AnswerStream({
       newAnswer: () => new AssistantBlock(this.transcript, this.host),
       newReasoning: () => new ReasoningBlock(this.transcript, this.state.showReasoning),
     });
-    this.chips = new ContextChips(this.el.chips, this.host);
-    this.composer = new Composer(this.el, this);
-    this.approval = new ApprovalBar(this.el.approval, this);
-    this.hero = new HeroCard(this.el.hero, this);
-    this.chrome = new PageChrome(this.el, this);
+    this.chips = new ContextChips(this.view);
+    this.composer = new Composer(this.view, this.el, this);
+    this.approval = new ApprovalBar(this.view, this.el.approval, this);
+    this.hero = new HeroCard(this.view, this);
+    this.chrome = new PageChrome(this.view, this);
     this.router = new FrameRouter(this);
-  }
-
-  _paintIcons() {
-    this.el.brand.innerHTML = PageIcons.ICONS.logo;
-    this.el.sendBtn.innerHTML = PageIcons.ICONS.send;
-    this.el.stopBtn.innerHTML = PageIcons.ICONS.stop;
   }
 
   _resetTurn() {

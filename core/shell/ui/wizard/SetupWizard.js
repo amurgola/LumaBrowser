@@ -1,4 +1,3 @@
-import HtmlEscaper from '../../../llm-server/ui/js/format/HtmlEscaper.js';
 import AutoStep from './steps/AutoStep.js';
 import DoneStep from './steps/DoneStep.js';
 import FeaturesStep from './steps/FeaturesStep.js';
@@ -11,6 +10,7 @@ import ModalGuard from './ModalGuard.js';
 import WizardAddons from './WizardAddons.js';
 import WizardApis from './WizardApis.js';
 import WizardFinisher from './WizardFinisher.js';
+import WizardFrame from './WizardFrame.js';
 import WizardPersonas from './WizardPersonas.js';
 import WizardState from './WizardState.js';
 import WizardSteps from './WizardSteps.js';
@@ -20,18 +20,19 @@ export default class SetupWizard {
   constructor({ modalEl, onComplete }) {
     this.modalEl = modalEl;
     this.onComplete = onComplete || (() => {});
-    this.bodyEl = modalEl.querySelector('#setupWizardBody');
-    this.stepsEl = modalEl.querySelector('#setupWizardSteps');
-    this.progressEl = modalEl.querySelector('#setupWizardProgress');
-    this.backBtn = modalEl.querySelector('#setupWizardBackBtn');
-    this.nextBtn = modalEl.querySelector('#setupWizardNextBtn');
-    this.skipBtn = modalEl.querySelector('#setupWizardSkipBtn');
     this.extensions = [];
     this.state = WizardState.initial();
     this.extensionsReady = Promise.resolve();
     this.addons = new WizardAddons();
     this.addonsReady = Promise.resolve();
     this._speedTimers = [];
+    this.frame = new WizardFrame(modalEl.querySelector('.setup-wizard'), {
+      back: () => this.goBack(),
+      next: () => this.goNext(),
+      skip: () => this.skip(),
+      addTimer: (timer) => this.addSpeedTimer(timer),
+    }).mount();
+    this.bodyEl = this.frame.element('setupWizardBody');
     this._currentIdx = 0;
     this._steps = [];
     this._skipArmed = false;
@@ -49,6 +50,7 @@ export default class SetupWizard {
     this._currentIdx = 0;
     this._show();
     this.render();
+    this.frame.flush();
     this._log('initial _render() complete');
     this.extensionsReady.then(() => {
       this._log('extensions lookup resolved');
@@ -139,19 +141,21 @@ export default class SetupWizard {
   }
 
   renderSidebar() {
-    this.stepsEl.innerHTML = this._steps.map((step, idx) => SetupWizard._sidebarItem(step, idx, this._currentIdx)).join('');
+    this.frame.showSteps(this._steps, this._currentIdx);
   }
 
   renderFooter() {
     const id = this.currentStepId();
-    this.progressEl.textContent = `Step ${this._currentIdx + 1} of ${this._steps.length}`;
     const busy = this._installBusy(id);
-    this.backBtn.disabled = this._currentIdx === 0 || busy;
-    this.backBtn.hidden = id === 'persona';
-    this.nextBtn.textContent = id === 'done' ? 'Finish setup' : (id === 'persona' ? 'Get started' : 'Continue');
-    this.skipBtn.hidden = !(id && id !== 'done' && !busy);
-    this.skipBtn.textContent = 'Skip setup';
-    this.nextBtn.disabled = !this.isCurrentStepValid();
+    this.frame.setFooter({
+      progressText: `Step ${this._currentIdx + 1} of ${this._steps.length}`,
+      backDisabled: this._currentIdx === 0 || busy,
+      backHidden: id === 'persona',
+      nextLabel: id === 'done' ? 'Finish setup' : (id === 'persona' ? 'Get started' : 'Continue'),
+      nextDisabled: !this.isCurrentStepValid(),
+      skipHidden: !(id && id !== 'done' && !busy),
+      skipLabel: 'Skip setup',
+    });
   }
 
   goBack() {
@@ -193,6 +197,7 @@ export default class SetupWizard {
     while (this._speedTimers.length) {
       try { clearInterval(this._speedTimers.pop()); } catch (_) {}
     }
+    this.frame.resetTyping();
   }
 
   teardown() {
@@ -236,9 +241,6 @@ export default class SetupWizard {
     this._log('.active class added to modal');
     requestAnimationFrame(() => requestAnimationFrame(() => this._log('two rAFs after .active (first paint)')));
     this._guard.attach();
-    this.backBtn.addEventListener('click', () => this.goBack());
-    this.nextBtn.addEventListener('click', () => this.goNext());
-    this.skipBtn.addEventListener('click', () => this.skip());
   }
 
   _resetAutoOutcome() {
@@ -282,18 +284,6 @@ export default class SetupWizard {
     if (id === 'image') return s.image.busy;
     if (id === 'auto') return s.auto.busy;
     return false;
-  }
-
-  static _sidebarItem(step, idx, currentIdx) {
-    const cls = idx === currentIdx ? 'setup-wizard__step setup-wizard__step--current'
-      : idx < currentIdx ? 'setup-wizard__step setup-wizard__step--done'
-        : 'setup-wizard__step';
-    return `
-          <div class="${cls}">
-            <span class="setup-wizard__step-number">${idx + 1}</span>
-            <span class="setup-wizard__step-label">${HtmlEscaper.escape(step.label)}</span>
-          </div>
-        `;
   }
 
   static _confirmSkip() {

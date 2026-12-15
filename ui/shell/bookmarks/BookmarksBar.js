@@ -1,4 +1,5 @@
-import BookmarkFolderMenu from './BookmarkFolderMenu.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import FaviconTemplates from '../favicons/FaviconTemplates.js';
 
 export default class BookmarksBar {
   static EMPTY_TEXT = 'No bookmarks yet. Click the star in the address bar to add this page.';
@@ -9,6 +10,24 @@ export default class BookmarksBar {
 
   static RESIZE_DEBOUNCE_MS = 80;
 
+  static OVERFLOW_KEY = 'overflow';
+
+  static ITEM_BINDINGS = 'draggable="true" res-display="!hidden" res-style="dropTarget ? \'bd-drop-target\' : \'\'" '
+    + 'res-oncontextmenu="res.contextMenu" res-ondragstart="res.dragStart" res-ondragend="res.dragEnd" '
+    + 'res-ondragover="res.dragOver" res-ondragleave="res.dragLeave" res-ondrop="res.drop"';
+
+  static BOOKMARK = `<button class="bookmark-item" ${BookmarksBar.ITEM_BINDINGS} res-onclick="res.open" `
+    + 'res-attr="{ \'data-id\': id, \'data-type\': type, title: url }">'
+    + `${FaviconTemplates.ICON}<span class="bookmark-label" res-prop="label"></span></button>`;
+
+  static FOLDER = `<button class="bookmark-item bd-folder" ${BookmarksBar.ITEM_BINDINGS} res-onclick="res.openFolder" `
+    + 'res-attr="{ \'data-id\': id, \'data-type\': type }">'
+    + FaviconTemplates.FOLDER_ICON
+    + `<span class="bookmark-label" res-prop="label"></span><span class="bd-caret">${BookmarksBar.CARET_GLYPH}</span></button>`;
+
+  static OVERFLOW = '<button class="bookmark-item bookmarks-overflow-btn" title="More bookmarks" aria-label="More bookmarks" '
+    + `res-display="!hidden" res-onclick="res.openOverflow">${BookmarksBar.OVERFLOW_GLYPH}</button>`;
+
   constructor({ tree, favicons, folderMenu, contextMenu, dragDrop, tabActions, bounds }) {
     this._tree = tree;
     this._favicons = favicons;
@@ -17,11 +36,12 @@ export default class BookmarksBar {
     this._dragDrop = dragDrop;
     this._tabActions = tabActions;
     this._bounds = bounds;
+    this._view = null;
     this.overflowNodes = [];
   }
 
   install() {
-    const host = document.getElementById('bookmarksBarItems');
+    const host = BookmarksBar._host();
     if (!host || typeof ResizeObserver !== 'function') return;
     let timer = null;
     new ResizeObserver(() => {
@@ -31,100 +51,100 @@ export default class BookmarksBar {
   }
 
   render() {
-    const host = document.getElementById('bookmarksBarItems');
-    if (!host) return;
-    host.innerHTML = '';
-    if (!this._tree.nodes.length) {
-      host.appendChild(BookmarksBar._emptyNote());
-      return;
-    }
-    for (const node of this._tree.nodes) host.appendChild(this._nodeElement(node));
+    if (!this._ensureView()) return;
+    this._view.set({ items: this._rows() });
+    this._view.flush();
+    if (!this._tree.nodes.length) return;
     this.collapseOverflow();
     this._favicons.prefetch(this._tree.urls()).then((changed) => { if (changed) this.render(); });
   }
 
   collapseOverflow() {
-    const host = document.getElementById('bookmarksBarItems');
-    if (!host) return;
+    const host = BookmarksBar._host();
+    if (!host || !this._view) return;
     this.overflowNodes = [];
-    host.querySelector('.bookmarks-overflow-btn')?.remove();
-    const items = [...host.querySelectorAll(':scope > .bookmark-item')];
+    const items = this._view.state.items;
     if (!items.length) return;
-    for (const el of items) el.hidden = false;
-    if (host.scrollWidth <= host.clientWidth + 1) return;
-    const more = this._overflowButton();
-    host.appendChild(more);
-    for (let i = items.length - 1; i >= 0 && host.scrollWidth > host.clientWidth + 1; i--) {
+    for (const row of items) row.hidden = row.key === BookmarksBar.OVERFLOW_KEY;
+    if (!BookmarksBar._overflows(host, this._view)) return;
+    items[items.length - 1].hidden = false;
+    for (let i = items.length - 2; i >= 0 && BookmarksBar._overflows(host, this._view); i--) {
       items[i].hidden = true;
       this.overflowNodes.unshift(this._tree.nodes[i]);
     }
+    this._view.flush();
   }
 
   applyVisibility(show) {
-    const bar = document.getElementById('bookmarksBar');
-    if (bar) bar.classList.toggle('bd-hidden', !show);
+    if (this._ensureView()) this._view.set({ barHidden: !show }).flush();
     this._bounds.queue();
   }
 
-  _overflowButton() {
-    const more = document.createElement('button');
-    more.className = 'bookmark-item bookmarks-overflow-btn';
-    more.title = 'More bookmarks';
-    more.setAttribute('aria-label', 'More bookmarks');
-    more.textContent = BookmarksBar.OVERFLOW_GLYPH;
-    more.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._folderMenu.open({ title: 'More bookmarks', children: this.overflowNodes }, more);
-    });
-    return more;
+  static _host() {
+    return document.getElementById('bookmarksBarItems');
   }
 
-  _nodeElement(node) {
-    const el = document.createElement('button');
-    el.className = 'bookmark-item';
-    el.dataset.id = node.id;
-    el.dataset.type = node.type;
-    el.draggable = true;
-    if (node.type === 'folder') this._fillFolder(el, node);
-    else this._fillBookmark(el, node);
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      this._contextMenu.open(node, e.clientX, e.clientY);
-    });
-    this._dragDrop.wire(el, node);
-    return el;
+  static _overflows(host, view) {
+    view.flush();
+    return host.scrollWidth > host.clientWidth + 1;
   }
 
-  _fillFolder(el, node) {
-    el.classList.add('bd-folder');
-    const caret = document.createElement('span');
-    caret.className = 'bd-caret';
-    caret.textContent = BookmarksBar.CARET_GLYPH;
-    const icon = document.createElement('span');
-    icon.className = 'bookmark-favicon bd-fallback';
-    icon.innerHTML = BookmarkFolderMenu.FOLDER_SVG;
-    el.append(icon, BookmarksBar._label(node.title || 'Folder'), caret);
-    el.addEventListener('click', (e) => { e.stopPropagation(); this._folderMenu.open(node, el); });
+  _ensureView() {
+    if (this._view) return true;
+    const bar = document.getElementById('bookmarksBar');
+    if (!bar || !BookmarksBar._host()) return false;
+    this._view = new ResonantView({
+      templates: {
+        barItem: BookmarksBar.BOOKMARK,
+        'barItem:folder': BookmarksBar.FOLDER,
+        'barItem:overflow': BookmarksBar.OVERFLOW,
+        barEmpty: `<span class="bookmarks-bar-empty">${BookmarksBar.EMPTY_TEXT}</span>`,
+      },
+      state: { items: [], barHidden: false },
+      handlers: this._handlers(),
+    }).mount(bar);
+    return true;
   }
 
-  _fillBookmark(el, node) {
-    el.title = node.url || '';
-    el.append(this._favicons.element(node.url, node.title));
-    el.appendChild(BookmarksBar._label(node.title || node.url || ''));
-    el.addEventListener('click', () => { if (node.url) this._tabActions.navigate(node.url); });
+  _handlers() {
+    return {
+      iconFailed: FaviconTemplates.errorHandler(this._favicons, () => this.render()),
+      open: (row) => { if (row.url) this._tabActions.navigate(row.url); },
+      openFolder: (row, event) => { event.stopPropagation(); this._folderMenu.open(this._tree.findById(row.id), event.currentTarget); },
+      openOverflow: (row, event) => {
+        event.stopPropagation();
+        this._folderMenu.open({ title: 'More bookmarks', children: this.overflowNodes }, event.currentTarget);
+      },
+      contextMenu: (row, event) => {
+        event.preventDefault();
+        this._contextMenu.open(this._tree.findById(row.id), event.clientX, event.clientY);
+      },
+      dragStart: (row, event) => this._dragDrop.start(row, event),
+      dragEnd: (row) => this._dragDrop.end(row),
+      dragOver: (row, event) => this._dragDrop.over(row, event),
+      dragLeave: (row) => this._dragDrop.leave(row),
+      drop: (row, event) => this._dragDrop.drop(row, event),
+    };
   }
 
-  static _label(text) {
-    const label = document.createElement('span');
-    label.className = 'bookmark-label';
-    label.textContent = text;
-    return label;
+  _rows() {
+    if (!this._tree.nodes.length) return [];
+    const rows = this._tree.nodes.map((node) => this._row(node));
+    rows.push({ key: BookmarksBar.OVERFLOW_KEY, type: 'overflow', hidden: true });
+    return rows;
   }
 
-  static _emptyNote() {
-    const empty = document.createElement('span');
-    empty.className = 'bookmarks-bar-empty';
-    empty.textContent = BookmarksBar.EMPTY_TEXT;
-    return empty;
+  _row(node) {
+    const folder = node.type === 'folder';
+    return {
+      key: node.id,
+      id: node.id,
+      type: folder ? 'folder' : 'bookmark',
+      url: folder ? '' : (node.url || ''),
+      label: folder ? (node.title || 'Folder') : (node.title || node.url || ''),
+      ...this._favicons.rowIcon(node.url, node.title),
+      hidden: false,
+      dropTarget: false,
+    };
   }
 }

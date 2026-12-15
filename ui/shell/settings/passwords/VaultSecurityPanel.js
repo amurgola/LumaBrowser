@@ -1,37 +1,55 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import PasswordsTemplates from './PasswordsTemplates.js';
 
 export default class VaultSecurityPanel {
   static AUDIT_ROWS = 20;
 
+  static DEFAULT_LOCK = { set: false, unlocked: true, idleMinutes: 15 };
+
+  static EMPTY_LOCK_FORM = { open: false, mode: 'set', current: '', next: '', confirm: '', error: '' };
+
+  static EMPTY_UNLOCK = { open: false, password: '', error: '' };
+
   constructor({ feedback }) {
     this._feedback = feedback;
-    this._state = { set: false, unlocked: true, idleMinutes: 15 };
+    this._state = { ...VaultSecurityPanel.DEFAULT_LOCK };
     this._pending = null;
     this._listeners = [];
+    this._view = new ResonantView({
+      templates: PasswordsTemplates.TEMPLATES,
+      state: {
+        lock: VaultSecurityPanel.lockView(this._state),
+        allowExternal: false,
+        audit: [],
+        lockForm: { ...VaultSecurityPanel.EMPTY_LOCK_FORM },
+      },
+      handlers: {
+        openSet: () => this._openForm(this._state.set ? 'change' : 'set'),
+        openRemove: () => this._openForm('remove'),
+        lockNow: async () => { await this._api.lock(); await this.refresh(); },
+        cancelLockForm: () => { this._view.state.lockForm.open = false; },
+        submitLockForm: (_, event) => { event.preventDefault(); this._submitForm(); },
+        setIdle: () => this._api.setAutoLock(Number(this._view.state.lock.idleMinutes)),
+        setExternal: () => this._api.setAllowExternal(this._view.state.allowExternal),
+        clearAudit: async () => { await this._api.auditClear(); await this.refresh(); },
+      },
+    });
+    this._unlockView = new ResonantView({
+      state: { unlock: { ...VaultSecurityPanel.EMPTY_UNLOCK } },
+      handlers: {
+        submitUnlock: (_, event) => { event.preventDefault(); this._submitUnlock(); },
+        cancelUnlock: () => this._finishUnlock(false),
+      },
+    });
   }
 
   install() {
     this._api = window.vaultAPI;
-    const $ = (id) => document.getElementById(id);
-    this._el = {
-      state: $('gsLockState'), set: $('gsLockSet'), now: $('gsLockNow'), remove: $('gsLockRemove'), form: $('gsLockForm'),
-      current: $('gsLockCurrent'), currentRow: $('gsLockCurrentRow'), next: $('gsLockNext'), confirm: $('gsLockConfirm'),
-      cancel: $('gsLockCancel'), error: $('gsLockError'), idle: $('gsLockIdle'), external: $('gsVaultExternal'),
-      audit: $('gsVaultAudit'), auditEmpty: $('gsVaultAuditEmpty'), auditClear: $('gsVaultAuditClear'),
-      unlock: $('gsVaultUnlock'), unlockPass: $('gsVaultUnlockPass'), unlockError: $('gsVaultUnlockError'), unlockCancel: $('gsVaultUnlockCancel'),
-    };
-    if (!this._api || !this._el.state) return false;
-    const e = this._el;
-    e.set.addEventListener('click', () => this._openForm(this._state.set ? 'change' : 'set'));
-    e.remove.addEventListener('click', () => this._openForm('remove'));
-    e.now.addEventListener('click', async () => { await this._api.lock(); await this.refresh(); });
-    e.cancel.addEventListener('click', () => { e.form.hidden = true; });
-    e.form.addEventListener('submit', (ev) => { ev.preventDefault(); this._submitForm(); });
-    e.idle.addEventListener('change', () => this._api.setAutoLock(Number(e.idle.value)));
-    e.external.addEventListener('change', () => this._api.setAllowExternal(e.external.checked));
-    if (e.auditClear) e.auditClear.addEventListener('click', async () => { await this._api.auditClear(); await this.refresh(); });
-    e.unlock.addEventListener('submit', (ev) => { ev.preventDefault(); this._submitUnlock(); });
-    e.unlockCancel.addEventListener('click', () => this._finishUnlock(false));
+    const section = document.getElementById('gsVaultLockSection');
+    const unlockHost = document.getElementById('gsVaultUnlockHost');
+    if (!this._api || !section || !unlockHost) return false;
+    this._view.mount(section);
+    this._unlockView.mount(unlockHost);
     document.addEventListener('settings:open', () => this.refresh());
     document.addEventListener('settings:close', () => this._finishUnlock(false));
     const tab = document.querySelector('.settings-tab[data-tab="passwords"]');
@@ -50,8 +68,8 @@ export default class VaultSecurityPanel {
   async refresh() {
     let status = {};
     try { status = (await this._api.status()) || {}; } catch (_) { status = {}; }
-    this._state = status.lock || { set: false, unlocked: true, idleMinutes: 15 };
-    this._el.external.checked = !!status.allowExternal;
+    this._state = status.lock || { ...VaultSecurityPanel.DEFAULT_LOCK };
+    this._view.state.allowExternal = !!status.allowExternal;
     try { this._audit = (await this._api.auditList()) || []; } catch (_) { this._audit = []; }
     this.render();
     for (const fn of this._listeners) fn(this._state);
@@ -63,29 +81,26 @@ export default class VaultSecurityPanel {
   }
 
   render() {
-    const s = this._state;
-    const e = this._el;
-    e.state.textContent = VaultSecurityPanel.stateText(s);
-    e.set.textContent = s.set ? 'Change' : 'Set';
-    e.now.hidden = !s.set || !s.unlocked;
-    e.remove.hidden = !s.set;
-    e.idle.value = String(s.idleMinutes || 15);
-    e.idle.disabled = !s.set;
-    if (e.audit) {
-      const rows = (this._audit || []).slice(0, VaultSecurityPanel.AUDIT_ROWS);
-      e.audit.innerHTML = rows.map((r) => VaultSecurityPanel.auditRowHtml(r)).join('');
-      e.auditEmpty.style.display = rows.length ? 'none' : '';
-      e.auditClear.disabled = !rows.length;
-    }
+    this._view.set({
+      lock: VaultSecurityPanel.lockView(this._state),
+      audit: (this._audit || []).slice(0, VaultSecurityPanel.AUDIT_ROWS).map((entry, index) => VaultSecurityPanel.auditRow(entry, index)),
+    });
   }
 
-  static auditRowHtml(r) {
-    const esc = HtmlEscaper.escape;
-    const when = new Date(r.at).toLocaleString();
-    const what = `${r.item ? r.item.name : 'an item'}${r.site ? ` on ${r.site}` : ''}`;
-    return `<div class="gs-ide-row"><span class="gs-ide-cell gs-vault-site">${esc(when)}</span>`
-      + `<span class="gs-ide-cell gs-ide-cell--grow">${esc(what)} <span class="gs-row-help">(${esc(r.caller)})</span></span>`
-      + `<span class="gs-ide-state${r.ok ? ' on' : ''}" title="${esc(r.reason)}">${r.ok ? 'Filled' : 'Refused'}</span></div>`;
+  static lockView(s) {
+    return { text: VaultSecurityPanel.stateText(s), set: !!s.set, unlocked: !!s.unlocked, idleMinutes: String(s.idleMinutes || 15) };
+  }
+
+  static auditRow(entry, index) {
+    return {
+      key: `${entry.at}|${index}`,
+      when: new Date(entry.at).toLocaleString(),
+      what: `${entry.item ? entry.item.name : 'an item'}${entry.site ? ` on ${entry.site}` : ''}`,
+      callerText: `(${entry.caller})`,
+      ok: !!entry.ok,
+      outcome: entry.ok ? 'Filled' : 'Refused',
+      reason: entry.reason == null ? '' : String(entry.reason),
+    };
   }
 
   async request() {
@@ -95,53 +110,46 @@ export default class VaultSecurityPanel {
     let resolve;
     const promise = new Promise((r) => { resolve = r; });
     this._pending = { promise, resolve };
-    this._el.unlockPass.value = '';
-    this._el.unlockError.textContent = '';
-    this._el.unlock.hidden = false;
-    this._el.unlockPass.focus();
+    this._unlockView.set({ unlock: { ...VaultSecurityPanel.EMPTY_UNLOCK, open: true } });
+    this._unlockView.flush();
+    document.getElementById('gsVaultUnlockPass').focus();
     return promise;
   }
 
   async _submitUnlock() {
-    const res = await this._api.unlock(this._el.unlockPass.value);
-    this._el.unlockPass.value = '';
-    if (!res || !res.success) { this._el.unlockError.textContent = (res && res.error) || 'Could not unlock'; return; }
+    const { unlock } = this._unlockView.state;
+    const res = await this._api.unlock(unlock.password);
+    unlock.password = '';
+    if (!res || !res.success) { unlock.error = (res && res.error) || 'Could not unlock'; return; }
     this._finishUnlock(true);
     await this.refresh();
   }
 
   _finishUnlock(ok) {
-    if (this._el && this._el.unlock) this._el.unlock.hidden = true;
+    if (this._unlockView.isMounted) this._unlockView.state.unlock.open = false;
     const pending = this._pending;
     this._pending = null;
     if (pending) pending.resolve(ok);
   }
 
   _openForm(mode) {
-    const e = this._el;
-    this._mode = mode;
-    for (const input of [e.current, e.next, e.confirm]) input.value = '';
-    e.currentRow.hidden = mode === 'set';
-    e.next.closest('label').hidden = mode === 'remove';
-    e.confirm.closest('label').hidden = mode === 'remove';
-    e.error.textContent = '';
-    e.form.hidden = false;
-    (mode === 'set' ? e.next : e.current).focus();
+    this._view.set({ lockForm: { ...VaultSecurityPanel.EMPTY_LOCK_FORM, mode, open: true } });
+    this._view.flush();
+    document.getElementById(mode === 'set' ? 'gsLockNext' : 'gsLockCurrent').focus();
   }
 
   async _submitForm() {
-    const e = this._el;
+    const form = this._view.state.lockForm;
     let res;
-    if (this._mode === 'remove') {
-      res = await this._api.removeMasterPassword(e.current.value);
+    if (form.mode === 'remove') {
+      res = await this._api.removeMasterPassword(form.current);
     } else {
-      if (e.next.value !== e.confirm.value) { e.error.textContent = 'The two new passwords differ'; return; }
-      res = await this._api.setMasterPassword(e.current.value, e.next.value);
+      if (form.next !== form.confirm) { form.error = 'The two new passwords differ'; return; }
+      res = await this._api.setMasterPassword(form.current, form.next);
     }
-    if (!res || !res.success) { e.error.textContent = (res && res.error) || 'Could not save'; return; }
-    for (const input of [e.current, e.next, e.confirm]) input.value = '';
-    e.form.hidden = true;
-    this._feedback.toast(this._mode === 'remove' ? 'Master password removed' : 'Master password saved', 'ok');
+    if (!res || !res.success) { form.error = (res && res.error) || 'Could not save'; return; }
+    this._view.set({ lockForm: { ...VaultSecurityPanel.EMPTY_LOCK_FORM } });
+    this._feedback.toast(form.mode === 'remove' ? 'Master password removed' : 'Master password saved', 'ok');
     await this.refresh();
   }
 }

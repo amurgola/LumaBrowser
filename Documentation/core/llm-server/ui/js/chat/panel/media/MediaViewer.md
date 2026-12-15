@@ -35,10 +35,14 @@ for theater and Escape to leave it.
 
 ## Methods
 
-- `element()`: the root, built once.
+- `mount(slot)`: adds the `.cm-mv` host to `slot` and mounts the view on it
+  (once). Toolbar, details, actions (`ACTIONS`, flashing their label through
+  state) and the filmstrip are templates and state; only the stage's `<img>` /
+  `<video>` element is still built by hand (it is swapped per item and handed to
+  the zoom maths).
 - `open(artifact)`: shows it within the conversation's gallery.
 - `show(index)`, `next()`, `prev()` (wrap around).
-- `current()`, `currentEntry()`.
+- `current()`: the item on screen (`{ artifact, message }`) or null.
 - `reset()`: pauses and drops the media (panel closed or switched type).
 - `focus()`, `relayout()`, `onKey(event)` (true when consumed),
   `toggleDetails()`.

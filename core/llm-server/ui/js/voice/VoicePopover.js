@@ -1,4 +1,8 @@
+import ResonantView from '../resonant/ResonantView.js';
+
 export default class VoicePopover {
+  static NOTE = '<div class="cm-voice-pop-title" res="popTitle"></div><div class="cm-voice-pop-body" res="popBody"></div>';
+
   static WIDTH_ROOM = 330;
   static LEFT_SHIFT = 150;
   static MARGIN = 8;
@@ -9,19 +13,20 @@ export default class VoicePopover {
   constructor({ onClose = () => {} } = {}) {
     this._onClose = onClose;
     this.element = null;
+    this.view = null;
   }
 
   get isOpen() {
     return !!this.element;
   }
 
-  open(anchor, innerHtml) {
+  open(anchor, content) {
     this.close();
     if (!anchor) return null;
     const pop = document.createElement('div');
     pop.className = 'cm-voice-pop';
-    pop.innerHTML = innerHtml;
     document.body.appendChild(pop);
+    this.view = new ResonantView(content).mount(pop).flush();
     VoicePopover._position(pop, anchor);
     this.element = pop;
     setTimeout(() => this._armDismiss(pop), 0);
@@ -31,12 +36,14 @@ export default class VoicePopover {
   close() {
     this._onClose();
     if (!this.element) return;
+    this.view.unmount();
     this.element.remove();
     this.element = null;
+    this.view = null;
   }
 
   openNote(anchor, title, text) {
-    return this.open(anchor, '<div class="cm-voice-pop-title">' + title + '</div><div class="cm-voice-pop-body">' + text + '</div>');
+    return this.open(anchor, { markup: VoicePopover.NOTE, state: { popTitle: title, popBody: text } });
   }
 
   static _position(pop, anchor) {

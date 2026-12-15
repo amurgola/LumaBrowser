@@ -6,7 +6,10 @@ The "Test render" panel: runs the cat-and-hat test, streams its status, and show
 
 ## Methods
 
-- `render(body)`, `run(panel)`, `statusText(event)`.
+- `mount(host)`: draws the panel once into its slot of the canvas (its own ResonantView, kept across canvas
+  redraws, so the last results stay).
+- `run()`, `settled()`, `TestRenderPanel.statusText(event)`.
+- Ids kept: `#advTest`, `#advTestStatus`, `#advTestRow`, `#advTestVram`, `#advTestPlacement`.
 
 ## Globals
 

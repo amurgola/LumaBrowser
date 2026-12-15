@@ -2,12 +2,14 @@
 
 `ide/webview/ui/AssistantBlock.js`
 
-The answer as rendered markdown, re-rendered at most once per animation frame.
+The answer as a transcript row of rendered markdown (kind `asst`, written with `res-html`: the rendered answer body
+is the page's allowed exception to "no HTML from data"), re-rendered at most once per animation frame. After each
+paint the drawn block goes through [CodeDecorator](CodeDecorator.md) for its copy and insert buttons.
 
 ## Methods
 
 - `new AssistantBlock(transcript, host)`; `text` (get/set: setting queues a paint); `seal()` removes an empty
-  block or paints the final text; `node`. Before `seal()` the text renders with
+  block or paints the final text. Before `seal()` the text renders with
   `{ streaming: true }` (open markdown closed, see StreamingMarkdown.md); a frame still queued after it repaints
   the final text, not a live render.
 

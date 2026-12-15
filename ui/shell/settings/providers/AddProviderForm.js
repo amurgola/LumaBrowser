@@ -1,3 +1,4 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import PeerDiscovery from './PeerDiscovery.js';
 
 export default class AddProviderForm {
@@ -7,49 +8,35 @@ export default class AddProviderForm {
 
   static NAME_HINTS = { openai: 'e.g., OpenRouter, LM Studio', anthropic: 'e.g., Claude' };
 
+  static SEARCHING = 'Searching for LumaBrowsers on your network...';
+  static FOUND = 'Discovered on your network:';
+
   constructor(ctx) {
     this._ctx = ctx;
-    const $ = (id) => document.getElementById(id);
-    this._el = {
-      addBtn: $('addProviderBtn'), form: $('addProviderForm'), saveBtn: $('saveNewProviderBtn'), cancelBtn: $('cancelNewProviderBtn'),
-      type: $('newProviderType'), endpoint: $('newProviderEndpoint'), name: $('newProviderName'), apiKey: $('newProviderApiKey'),
-      nameGroup: $('newProviderNameGroup'), endpointGroup: $('newProviderEndpointGroup'), keyGroup: $('newProviderApiKeyGroup'),
-      peerBlock: $('newProviderPeerBlock'), peerAddr: $('newPeerAddress'), peerPin: $('newPeerPin'), peerMsg: $('newPeerMsg'),
-    };
-    this._discovery = new PeerDiscovery({ el: $('newPeerDiscovered'), onPick: (addr) => this._pickPeer(addr) });
+    this._host = document.getElementById('addProviderArea');
+    this._discovery = new PeerDiscovery({ onFound: (rows) => this._showFound(rows) });
+    this._view = new ResonantView({
+      templates: { discoveredPeer: PeerDiscovery.TEMPLATE },
+      state: { form: AddProviderForm.emptyForm() },
+      handlers: {
+        open: () => this._open(),
+        cancel: () => this._cancel(),
+        pickType: () => this._typeChanged(),
+        submit: () => this._submit(),
+        usePeer: (peer) => this._pickPeer(peer.address),
+      },
+    });
   }
 
   install() {
-    const el = this._el;
-    if (!el.addBtn || !el.form) return;
-    this._discovery.install();
-    el.addBtn.onclick = () => this._open();
-    el.cancelBtn.onclick = () => this._cancel();
-    el.type.onchange = () => {
-      el.endpoint.value = this._type() === 'anthropic' ? AddProviderForm.ANTHROPIC_ENDPOINT : '';
-      this._setMode(this._type());
+    if (this._host && !this._view.isMounted) this._view.mount(this._host);
+  }
+
+  static emptyForm() {
+    return {
+      open: false, type: '', isPeer: false, nameHint: '', saveText: 'Add provider', busy: false,
+      name: '', endpoint: '', apiKey: '', peerAddress: '', peerPin: '', peerMsg: '', discoveryNote: '', discovered: [],
     };
-    el.saveBtn.onclick = () => this._submit();
-  }
-
-  _type() {
-    const checked = this._el.type.querySelector('input:checked');
-    return checked ? checked.value : '';
-  }
-
-  _setType(type) {
-    for (const input of this._el.type.querySelectorAll('input')) input.checked = input.value === type;
-  }
-
-  _open() {
-    const el = this._el;
-    if (!this._type()) this._setType(AddProviderForm.DEFAULT_TYPE);
-    el.form.classList.remove('ext-hidden');
-    el.addBtn.classList.add('ext-hidden');
-    el.addBtn.setAttribute('aria-expanded', 'true');
-    this._setMode(this._type());
-    const first = this._type() === 'peer' ? el.peerAddr : el.name;
-    if (first) first.focus();
   }
 
   static newConfig(type, name, endpoint, apiKey, now = Date.now()) {
@@ -61,91 +48,106 @@ export default class AddProviderForm {
     };
   }
 
+  get _form() {
+    return this._view.state.form;
+  }
+
+  _open() {
+    const form = this._form;
+    if (!form.type) form.type = AddProviderForm.DEFAULT_TYPE;
+    form.open = true;
+    this._setMode(form.type);
+    this._view.flush();
+    AddProviderForm._focus(form.type === 'peer' ? 'newPeerAddress' : 'newProviderName');
+  }
+
+  _typeChanged() {
+    const form = this._form;
+    form.endpoint = form.type === 'anthropic' ? AddProviderForm.ANTHROPIC_ENDPOINT : '';
+    this._setMode(form.type);
+  }
+
   _setMode(type) {
-    const el = this._el;
-    const isPeer = type === 'peer';
-    if (el.nameGroup) el.nameGroup.classList.toggle('ext-hidden', isPeer);
-    if (el.endpointGroup) el.endpointGroup.classList.toggle('ext-hidden', isPeer);
-    if (el.keyGroup) el.keyGroup.classList.toggle('ext-hidden', isPeer);
-    if (el.peerBlock) el.peerBlock.classList.toggle('ext-hidden', !isPeer);
-    if (el.name) el.name.placeholder = AddProviderForm.NAME_HINTS[type] || '';
-    el.saveBtn.textContent = isPeer ? 'Pair' : 'Add provider';
-    if (isPeer) this._discovery.start(); else this._discovery.stop();
+    const form = this._form;
+    form.isPeer = type === 'peer';
+    form.nameHint = AddProviderForm.NAME_HINTS[type] || '';
+    form.saveText = form.isPeer ? 'Pair' : 'Add provider';
+    if (form.isPeer) this._discovery.start(); else this._discovery.stop();
   }
 
   _cancel() {
-    this._closeForm();
+    this._form.open = false;
     this._discovery.stop();
     this._resetPeerFields();
   }
 
-  _closeForm() {
-    this._el.form.classList.add('ext-hidden');
-    this._el.addBtn.classList.remove('ext-hidden');
-    this._el.addBtn.setAttribute('aria-expanded', 'false');
-  }
-
   _resetPeerFields() {
-    const el = this._el;
-    if (el.peerAddr) el.peerAddr.value = '';
-    if (el.peerPin) el.peerPin.value = '';
-    if (el.peerMsg) el.peerMsg.textContent = '';
+    Object.assign(this._form, { peerAddress: '', peerPin: '', peerMsg: '' });
     this._discovery.clear();
   }
 
+  _showFound(rows) {
+    this._form.discoveryNote = rows === null ? '' : (rows.length ? AddProviderForm.FOUND : AddProviderForm.SEARCHING);
+    this._form.discovered = rows || [];
+  }
+
   _pickPeer(address) {
-    this._el.peerAddr.value = address;
-    this._el.peerPin.focus();
+    this._form.peerAddress = address;
+    this._view.flush();
+    AddProviderForm._focus('newPeerPin');
   }
 
   async _submit() {
-    const type = this._type();
-    if (!type) { this._ctx.feedback.markSaved(this._el.type, false, 'Choose a provider type first'); return; }
+    const type = this._form.type;
+    if (!type) { this._ctx.feedback.markSaved(document.getElementById('newProviderType'), false, 'Choose a provider type first'); return; }
     if (type === 'peer') await this._pair();
     else await this._addProvider(type);
   }
 
   async _pair() {
-    const el = this._el;
-    const addr = (el.peerAddr.value || '').trim();
-    const pin = (el.peerPin.value || '').trim();
-    if (!addr || !pin) { el.peerMsg.textContent = 'Enter the host address and its PIN or your access key.'; return; }
-    el.peerMsg.textContent = 'Pairing...';
-    el.saveBtn.disabled = true;
+    const form = this._form;
+    const addr = (form.peerAddress || '').trim();
+    const pin = (form.peerPin || '').trim();
+    if (!addr || !pin) { form.peerMsg = 'Enter the host address and its PIN or your access key.'; return; }
+    form.peerMsg = 'Pairing...';
+    form.busy = true;
     let r = null;
     try { r = await window.sharingAPI.pair(addr, pin); } catch (e) { r = { success: false, error: e && e.message }; }
-    el.saveBtn.disabled = false;
-    if (!r || !r.success) { el.peerMsg.textContent = (r && r.error) || 'Pairing failed.'; return; }
-    this._setType('');
-    this._closeForm();
-    this._discovery.stop();
-    this._resetPeerFields();
-    this._setMode('');
+    form.busy = false;
+    if (!r || !r.success) { form.peerMsg = (r && r.error) || 'Pairing failed.'; return; }
+    this._close();
     this._ctx.log.add(`Paired with "${r.peer ? r.peer.name : addr}"`, 'success');
     document.dispatchEvent(new CustomEvent('sharing:peers-changed'));
     await this._finish();
   }
 
   async _addProvider(type) {
-    const el = this._el;
-    const name = el.name.value.trim();
-    const endpoint = el.endpoint.value.trim();
-    const apiKey = el.apiKey.value.trim();
-    if (!name) { this._ctx.feedback.markSaved(el.name, false, 'Enter a name for this provider'); return; }
-    if (!endpoint) { this._ctx.feedback.markSaved(el.endpoint, false, 'Enter the API endpoint'); return; }
+    const form = this._form;
+    const name = form.name.trim();
+    const endpoint = form.endpoint.trim();
+    const apiKey = form.apiKey.trim();
+    if (!name) { this._ctx.feedback.markSaved(document.getElementById('newProviderName'), false, 'Enter a name for this provider'); return; }
+    if (!endpoint) { this._ctx.feedback.markSaved(document.getElementById('newProviderEndpoint'), false, 'Enter the API endpoint'); return; }
     await this._ctx.list.add(AddProviderForm.newConfig(type, name, endpoint, apiKey));
-    this._setType('');
-    el.name.value = '';
-    el.endpoint.value = '';
-    el.apiKey.value = '';
-    this._closeForm();
-    this._setMode('');
+    this._close();
     this._ctx.log.add(`Provider "${name}" added`, 'success');
     await this._finish();
+  }
+
+  _close() {
+    this._discovery.stop();
+    this._resetPeerFields();
+    Object.assign(this._form, AddProviderForm.emptyForm());
+    this._setMode('');
   }
 
   async _finish() {
     this._ctx.pingChat();
     await this._ctx.list.render();
+  }
+
+  static _focus(id) {
+    const element = document.getElementById(id);
+    if (element) element.focus();
   }
 }

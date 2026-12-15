@@ -24,6 +24,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.db-card-actions { display: contents; }
 .db-card-head .db-ghost { margin-left: auto; }
 .db-card-head .db-ghost + .db-ghost { margin-left: 0; }
 #dbRoot:not(.db-edit) .db-card-head { display: none; }

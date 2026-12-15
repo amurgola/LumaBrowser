@@ -9,12 +9,13 @@
 </head>
 <body>
 <main class="nt">
-  <form class="nt-search" id="ntSearch" role="search">
+  <form class="nt-search" id="ntSearch" role="search" res-onsubmit="res.search">
     <svg class="nt-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input id="ntQuery" type="search" autocomplete="off" spellcheck="false" placeholder="Search the web" aria-label="Search the web">
+    <input id="ntQuery" res="query" res-attr="{ placeholder: placeholder }" type="search" autocomplete="off" spellcheck="false" placeholder="Search the web" aria-label="Search the web">
   </form>
-  <section class="nt-sites" id="ntSites" aria-label="Most visited sites"></section>
+  <section class="nt-sites" id="ntSites" aria-label="Most visited sites" res="sites" res-use="ntSite" res-container></section>
 </main>
-<script src="newtab.js"></script>
+<script src="/llm-ui/resonant.js"></script>
+<script type="module" src="newtab.js"></script>
 </body>
 </html>

@@ -60,29 +60,22 @@ export default class WizardFinisher {
   }
 
   _lock() {
-    const w = this._w;
-    w.backBtn.disabled = true;
-    w.nextBtn.disabled = true;
-    if (w.skipBtn) w.skipBtn.disabled = true;
-    w.nextBtn.textContent = 'Applying…';
+    this._w.frame.setFooter({ locked: true, nextLabel: 'Applying…' });
   }
 
   _unlock() {
-    const w = this._w;
-    w.backBtn.disabled = false;
-    w.nextBtn.disabled = false;
-    if (w.skipBtn) w.skipBtn.disabled = false;
-    w.nextBtn.textContent = 'Retry';
+    this._w.frame.setFooter({ locked: false, backDisabled: false, nextDisabled: false, nextLabel: 'Retry' });
   }
 
   _status(variant, text) {
-    const statusEl = this._w.bodyEl.querySelector('#setupDoneStatus');
-    if (statusEl) {
-      statusEl.className = `setup-wizard__status setup-wizard__status--${variant}`;
-      statusEl.textContent = text;
-    } else if (this._w.progressEl) {
-      this._w.progressEl.textContent = text;
-    }
+    const summary = this._summary();
+    if (summary) Object.assign(summary, { statusTone: variant, statusText: text });
+    else this._w.frame.setFooter({ progressText: text });
+  }
+
+  _summary() {
+    const done = this._w.step('done');
+    return this._w.currentStepId() === 'done' && done ? done.summary() : null;
   }
 
   async _applyDisabledSet() {
@@ -170,9 +163,9 @@ export default class WizardFinisher {
   }
 
   async _applyAutoUpdate() {
-    const cb = this._w.bodyEl.querySelector('#setupAutoUpdate');
-    if (!cb || !window.electronAPI || !window.electronAPI.setAutoCheckUpdates) return;
-    try { await window.electronAPI.setAutoCheckUpdates(cb.checked); } catch (_) {}
+    const summary = this._summary();
+    if (!summary || !window.electronAPI || !window.electronAPI.setAutoCheckUpdates) return;
+    try { await window.electronAPI.setAutoCheckUpdates(summary.autoUpdate !== false); } catch (_) {}
   }
 
   _hasLlm() {

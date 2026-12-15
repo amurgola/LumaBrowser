@@ -1,15 +1,24 @@
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import NetErrorText from './NetErrorText.js';
 
 export default class ErrorPage {
   constructor(win, doc) {
     this._win = win;
     this._doc = doc;
+    this._failure = ErrorPage.parse(win.location.search);
+    this._view = new ResonantView({
+      templates: { hint: '<li res-prop="text"></li>' },
+      state: ErrorPage.wording(this._failure),
+      handlers: { reload: () => this._reload(), back: () => this._win.history.back() },
+    });
   }
 
   start() {
-    const failure = ErrorPage.parse(this._win.location.search);
-    this._render(failure);
-    this._wireButtons(failure.url);
+    this._view.mount(this._doc.body);
+  }
+
+  settled() {
+    return this._view.settled();
   }
 
   static parse(search) {
@@ -20,30 +29,24 @@ export default class ErrorPage {
     return { code: parseInt(q.get('code') || '0', 10), url, desc: q.get('desc') || '', host };
   }
 
+  static wording({ code, url, desc, host }) {
+    const info = NetErrorText.describe(code, desc, host);
+    return {
+      title: info.title,
+      message: info.message,
+      url,
+      hints: info.hints.map((text, index) => ({ key: `hint-${index}`, text })),
+      codeLine: ErrorPage.codeLine(desc, code),
+    };
+  }
+
   static codeLine(desc, code) {
     if (!desc) return '';
     return desc + (code ? ' (' + code + ')' : '');
   }
 
-  _render({ code, url, desc, host }) {
-    const info = NetErrorText.describe(code, desc, host);
-    const $ = (id) => this._doc.getElementById(id);
-    $('title').textContent = info.title;
-    $('message').textContent = info.message;
-    $('url').textContent = url;
-    for (const h of info.hints) {
-      const li = this._doc.createElement('li');
-      li.textContent = h;
-      $('hints').appendChild(li);
-    }
-    $('code').textContent = ErrorPage.codeLine(desc, code);
-  }
-
-  _wireButtons(url) {
-    this._doc.getElementById('reload').addEventListener('click', () => {
-      if (url) this._win.location.href = url;
-      else this._win.location.reload();
-    });
-    this._doc.getElementById('back').addEventListener('click', () => this._win.history.back());
+  _reload() {
+    if (this._failure.url) this._win.location.href = this._failure.url;
+    else this._win.location.reload();
   }
 }

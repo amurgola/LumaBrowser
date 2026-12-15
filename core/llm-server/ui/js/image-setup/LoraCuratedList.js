@@ -1,10 +1,8 @@
 import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
 
 export default class LoraCuratedList {
-  constructor(modal, host) {
+  constructor(modal) {
     this._modal = modal;
-    this._host = host;
     this._entries = [];
   }
 
@@ -17,9 +15,7 @@ export default class LoraCuratedList {
     const api = this._modal.api();
     if (!this._modal.family || !api.loraCatalog) return;
     this._entries = await this._load(api);
-    if (!this._entries.length) { this._host.innerHTML = ''; return; }
-    this._host.innerHTML = this._entries.map(LoraCuratedList._rowHtml).join('');
-    this._host.querySelectorAll('[data-act="dl-curated"]').forEach((btn) => btn.addEventListener('click', () => this._onClick(btn)));
+    if (this._modal.view) this._modal.view.state.curated = this._entries.map(LoraCuratedList.row);
   }
 
   async _load(api) {
@@ -29,25 +25,26 @@ export default class LoraCuratedList {
     } catch (_) { return []; }
   }
 
-  static _rowHtml(l) {
-    const esc = HtmlEscaper.escape;
-    return `
-        <div class="defaults-row" title="${esc(l.blurb || '')}">
-          <label>${esc(l.label)} · ${ByteFormatter.bytes(l.approxBytes || 0)}</label>
-          <button class="luma-btn luma-btn--sm" data-act="dl-curated" data-lora-id="${esc(l.id)}"${(l.installed && !l.pair) ? ' disabled' : ''}>${LoraCuratedList.buttonLabel(l)}</button>
-        </div>`;
+  static row(entry) {
+    return {
+      key: entry.id,
+      text: `${entry.label} · ${ByteFormatter.bytes(entry.approxBytes || 0)}`,
+      blurb: entry.blurb || '',
+      buttonLabel: LoraCuratedList.buttonLabel(entry),
+      disabled: !!(entry.installed && !entry.pair),
+    };
   }
 
-  async _onClick(btn) {
+  async click(row) {
     this._modal.setError('');
-    const entry = this._entries.find((l) => l.id === btn.dataset.loraId);
-    const reset = () => { btn.disabled = false; btn.textContent = LoraCuratedList.buttonLabel(entry || {}); };
-    btn.disabled = true;
-    btn.textContent = entry && entry.installed ? 'Attaching…' : 'Downloading…';
+    const entry = this._entries.find((l) => l.id === row.key);
+    const show = (buttonLabel, disabled) => { row.buttonLabel = buttonLabel; row.disabled = disabled; };
+    const reset = () => show(LoraCuratedList.buttonLabel(entry || {}), false);
+    show(entry && entry.installed ? 'Attaching…' : 'Downloading…', true);
     try {
       if (!entry) { reset(); return; }
       if (!entry.installed && !(await this._download(entry, reset))) return;
-      if (entry.pair) { await this._attachPair(btn, entry, reset); return; }
+      if (entry.pair) { await this._attachPair(row, entry, reset); return; }
       await this._modal.refreshLoras(entry.name, entry.weight);
       if (entry.preset) this._modal.checkPreset();
       await this.render();
@@ -65,8 +62,8 @@ export default class LoraCuratedList {
     return false;
   }
 
-  async _attachPair(btn, entry, reset) {
-    btn.textContent = 'Attaching…';
+  async _attachPair(row, entry, reset) {
+    row.buttonLabel = 'Attaching…';
     const weight = (typeof entry.weight === 'number' && entry.weight > 0) ? entry.weight : 1.0;
     const pair = (entry.attach || []).map((a) => ({ name: a.name, weight, ...(a.highNoise ? { highNoise: true } : {}) }));
     const loras = this._modal.lorasWith(pair);

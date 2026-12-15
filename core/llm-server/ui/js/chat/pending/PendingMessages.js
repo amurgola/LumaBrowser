@@ -1,9 +1,29 @@
-import PendingMessagesHtml from './PendingMessagesHtml.js';
+import ChatIcons from '../ChatIcons.js';
 import PendingQueue from './PendingQueue.js';
 import ComposerStrip from '../composer/ComposerStrip.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class PendingMessages extends ComposerStrip {
   static ORDER = 30;
+  static WAITING = 'Sent one at a time, as soon as the model is free.';
+  static HELD = 'On hold: the last reply stopped before it finished.';
+
+  static MARKUP = '<div class="cm-pending-head">'
+    + '<span class="cm-pending-title" res="pendingTitle"></span>'
+    + '<span class="cm-pending-note" res="pendingNote"></span>'
+    + '<button class="cm-pending-send" type="button" res-display="pendingHeld" res-onclick="res.sendNext" '
+    + 'res-attr="{ \'data-pending-send\': pendingHeld ? true : null, disabled: !pendingCanSend }">Send next</button>'
+    + '</div>'
+    + '<ol class="cm-pending-list" res="pendingItems" res-use="pendingItem" res-container></ol>';
+
+  static ITEM = '<li class="cm-pending-item" res-attr="{ \'data-pending-id\': id }">'
+    + '<span class="cm-pending-text" res-prop="label"></span>'
+    + '<span class="cm-pending-extras" res-prop="extras" res-display="extras"></span>'
+    + '<button class="cm-pending-btn" type="button" title="Edit: back to the reply box" res-onclick="res.edit" '
+    + 'res-attr="{ \'data-pending-edit\': id }">' + ChatIcons.edit + '</button>'
+    + '<button class="cm-pending-btn" type="button" title="Remove" res-onclick="res.remove" '
+    + 'res-attr="{ \'data-pending-remove\': id }">' + ChatIcons.x + '</button>'
+    + '</li>';
 
   constructor(ctx) {
     super(ctx, 'cm-pending-strip', PendingMessages.ORDER);
@@ -36,24 +56,52 @@ export default class PendingMessages extends ComposerStrip {
     if (next) sender.sendStaged(next);
   }
 
-  html() {
-    const { state } = this._ctx;
-    const conversationId = state.activeId;
-    if (!conversationId) return '';
-    return PendingMessagesHtml.build(this._queue.list(conversationId), {
-      held: this._queue.isHeld(conversationId),
-      canSend: !state.busy(),
+  static label(item) {
+    const text = String(item.text || '').replace(/\s+/g, ' ').trim();
+    return text || 'Attachments only';
+  }
+
+  static extras(item) {
+    const count = (Array.isArray(item.attachments) ? item.attachments.length : 0) + (Array.isArray(item.context) ? item.context.length : 0);
+    if (!count) return '';
+    return count + (count === 1 ? ' attachment' : ' attachments');
+  }
+
+  createView() {
+    return new ResonantView({
+      markup: PendingMessages.MARKUP,
+      templates: { pendingItem: PendingMessages.ITEM },
+      state: { pendingTitle: '', pendingNote: '', pendingHeld: false, pendingCanSend: false, pendingItems: [] },
+      handlers: {
+        sendNext: () => this._carryOn(this._ctx.state.activeId),
+        edit: (item) => this._edit(item.id),
+        remove: (item) => this._remove(item.id),
+      },
     });
   }
 
-  onClick(event) {
-    const conversationId = this._ctx.state.activeId;
-    const remove = ComposerStrip.target(event, 'data-pending-remove');
-    const edit = ComposerStrip.target(event, 'data-pending-edit');
-    if (remove) this._queue.remove(conversationId, remove.getAttribute('data-pending-remove'));
-    else if (edit) this._backToComposer(this._queue.remove(conversationId, edit.getAttribute('data-pending-edit')));
-    else if (ComposerStrip.target(event, 'data-pending-send')) { this._carryOn(conversationId); return; }
-    else return;
+  viewState() {
+    const { state } = this._ctx;
+    const conversationId = state.activeId;
+    const items = conversationId ? this._queue.list(conversationId) : [];
+    if (!items.length) return null;
+    const held = this._queue.isHeld(conversationId);
+    return {
+      pendingTitle: `Queued (${items.length})`,
+      pendingNote: held ? PendingMessages.HELD : PendingMessages.WAITING,
+      pendingHeld: held,
+      pendingCanSend: !state.busy(),
+      pendingItems: items.map((item) => ({ key: item.id, id: item.id, label: PendingMessages.label(item), extras: PendingMessages.extras(item) })),
+    };
+  }
+
+  _remove(itemId) {
+    this._queue.remove(this._ctx.state.activeId, itemId);
+    this.paint();
+  }
+
+  _edit(itemId) {
+    this._backToComposer(this._queue.remove(this._ctx.state.activeId, itemId));
     this.paint();
   }
 
@@ -65,14 +113,10 @@ export default class PendingMessages extends ComposerStrip {
 
   _backToComposer(item) {
     if (!item) return;
-    const { state, els, attachments, composer } = this._ctx;
+    const { state, attachments, composer } = this._ctx;
     state.attachments = [...item.attachments, ...state.attachments];
     state.context = [...item.context, ...state.context];
     attachments.render();
-    const box = els.composerBar.querySelector('.cm-composer textarea');
-    if (!box) return;
-    box.value = [item.text, box.value].filter(Boolean).join('\n');
-    box.dispatchEvent(new Event('input'));
-    composer.focus();
+    composer.putBack(item.text);
   }
 }

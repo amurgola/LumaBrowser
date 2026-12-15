@@ -1,69 +1,58 @@
-import ChatIcons from '../ChatIcons.js';
 import ChatModals from '../common/ChatModals.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import RunsMenu from './RunsMenu.js';
 
 export default class ScheduledTaskMenu {
-  static RESERVE_PX = 200;
+  static OUTCOME_MS = 1200;
 
   constructor(ctx) {
     this._ctx = ctx;
   }
 
   open(e, t) {
+    const entries = [
+      { id: 'runs', icon: 'doc', text: 'View runs' },
+      { id: 'edit', icon: 'edit', text: 'Edit scheduled task' },
+      { id: 'run', icon: 'play', text: 'Run now' },
+      t.enabled ? { id: 'toggle', icon: 'pause', text: 'Pause' } : { id: 'toggle', icon: 'play', text: 'Resume' },
+      { id: 'delete', icon: 'trash', text: 'Delete', danger: true },
+    ];
+    RunsMenu.open(this._ctx, e, entries, (entry, event) => this._pick(entry, event, t));
+  }
+
+  _pick(entry, event, t) {
     const ctx = this._ctx;
+    if (entry.id === 'run') { this._runNow(entry, event, t); return; }
     ctx.popovers.closeAll();
-    const menu = Dom.el('div', 'cm-menu');
-    menu.appendChild(this._item(ChatIcons.doc + 'View runs', () => ctx.tasks.open(t.id)));
-    menu.appendChild(this._item(ChatIcons.edit + 'Edit scheduled task', () => ctx.conversation.open(t.conversationId)));
-    menu.appendChild(this._runNowItem(t));
-    menu.appendChild(this._toggleItem(t));
-    menu.appendChild(this._deleteItem(t));
-    ctx.popovers.showMenuAt(menu, e, ScheduledTaskMenu.RESERVE_PX);
+    if (entry.id === 'runs') ctx.tasks.open(t.id);
+    else if (entry.id === 'edit') ctx.conversation.open(t.conversationId);
+    else if (entry.id === 'toggle') this._toggle(t);
+    else if (entry.id === 'delete') this._delete(t);
   }
 
-  _item(html, action) {
-    const item = Dom.el('button', null, html);
-    item.addEventListener('click', () => { this._ctx.popovers.closeAll(); action(); });
-    return item;
+  async _runNow(entry, event, t) {
+    event.stopPropagation();
+    let res = null;
+    try { res = await this._ctx.api.schedTasks.runNow(t.id); } catch (_) {}
+    const ok = !!(res && res.success);
+    entry.icon = ok ? 'check' : 'x';
+    entry.text = ok ? 'Started' : ((res && res.error) || 'could not start');
+    setTimeout(() => this._ctx.popovers.closeAll(), ScheduledTaskMenu.OUTCOME_MS);
   }
 
-  _runNowItem(t) {
-    const item = Dom.el('button', null, ChatIcons.play + 'Run now');
-    item.addEventListener('click', async (ev) => {
-      ev.stopPropagation();
-      let res = null;
-      try { res = await this._ctx.api.schedTasks.runNow(t.id); } catch (_) {}
-      item.innerHTML = (res && res.success) ? ChatIcons.check + 'Started' : ChatIcons.x + HtmlEscaper.escape((res && res.error) || 'could not start');
-      setTimeout(() => this._ctx.popovers.closeAll(), 1200);
-    });
-    return item;
+  async _toggle(t) {
+    const ctx = this._ctx;
+    try { await ctx.api.schedTasks.update(t.id, { enabled: !t.enabled }); } catch (_) {}
+    await ctx.convList.refresh();
+    if (ctx.state.activeTaskId === t.id) ctx.tasks.open(t.id);
   }
 
-  _toggleItem(t) {
-    const item = Dom.el('button', null, t.enabled ? ChatIcons.pause + 'Pause' : ChatIcons.play + 'Resume');
-    item.addEventListener('click', async () => {
-      const ctx = this._ctx;
-      ctx.popovers.closeAll();
-      try { await ctx.api.schedTasks.update(t.id, { enabled: !t.enabled }); } catch (_) {}
-      await ctx.convList.refresh();
-      if (ctx.state.activeTaskId === t.id) ctx.tasks.open(t.id);
-    });
-    return item;
-  }
-
-  _deleteItem(t) {
-    const item = Dom.el('button', 'danger', ChatIcons.trash + 'Delete');
-    item.addEventListener('click', async () => {
-      const ctx = this._ctx;
-      ctx.popovers.closeAll();
-      const ok = await ChatModals.confirm(ctx.root, 'Delete the scheduled task "' + t.title
-        + '" and its run history? The setup chat stays. This cannot be undone.', { danger: true, confirmLabel: 'Delete' });
-      if (!ok) return;
-      try { await ctx.api.schedTasks.delete(t.id); } catch (_) {}
-      if (ctx.state.activeTaskId === t.id) { ctx.state.activeTaskId = null; ctx.landing.render(); }
-      await ctx.convList.refresh();
-    });
-    return item;
+  async _delete(t) {
+    const ctx = this._ctx;
+    const ok = await ChatModals.confirm(ctx.root, 'Delete the scheduled task "' + t.title
+      + '" and its run history? The setup chat stays. This cannot be undone.', { danger: true, confirmLabel: 'Delete' });
+    if (!ok) return;
+    try { await ctx.api.schedTasks.delete(t.id); } catch (_) {}
+    if (ctx.state.activeTaskId === t.id) { ctx.state.activeTaskId = null; ctx.landing.render(); }
+    await ctx.convList.refresh();
   }
 }

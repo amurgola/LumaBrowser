@@ -15,11 +15,19 @@ The status line says how the vault is stored. A warning shows for an unreadable 
 Lists arrive without passwords. A password is fetched only on Show, Copy or Edit, and shown ones are dropped on every
 refresh and when Settings closes.
 
+## Drawing
+
+Three [ResonantViews](../../../../core/llm-server/ui/js/resonant/ResonantView.md) made without markup over `index.html`, around the unlock form [VaultSecurityPanel](VaultSecurityPanel.md) owns (hosts never nest):
+- `#gsVaultHead` (a `display: contents` holder of the status line and the warning): `statusText`, `warning` (the callout's `hidden` follows it);
+- `#gsVaultBody`: the offer switch, search, Add / Import / Export (Export disabled while `loginCount` is 0), the editor bound two-way to the `editor` object (`EMPTY_EDITOR`: `open`, `id`, `origin`, `username`, `password`, `notes`, `totp`, `aiAccess`, `error`; `showPassword` sets the password box's `type` and which of Show / Hide the button shows); opening or closing the editor replaces the object, and the `logins` list (`res-container`) of [PasswordsTemplates](PasswordsTemplates.md) `vaultRow`s with its empty line;
+- `#gsVaultNeverSection`: the `never` list (`res-container`) of [PasswordsTemplates](PasswordsTemplates.md) `neverRow`s with Remove, and its empty line.
+
+A row's buttons are `settingsTableAction` entries whose `target` is the login id; Delete arms through [DeleteArming](DeleteArming.md). A refresh gives the lists new rows by id, so unchanged rows keep their elements.
+
 ## Methods
 
 - `new PasswordsPanel({ feedback })`, `install()`, `refresh()`, `render()`, `openEditor(id)`, `closeEditor()`.
-- Statics: `filter(items, query)`, `rowHtml(item, revealed)`, `neverRowHtml(origin)`, `warningFor(status)`,
-  `importSummary(res)`.
+- Statics: `filter(items, query)`, `warningFor(status)`, `importSummary(res)`; `MASK`, `INTRO`, `EMPTY_EDITOR`.
 
 ## Globals
 

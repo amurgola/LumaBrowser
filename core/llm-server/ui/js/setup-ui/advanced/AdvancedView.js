@@ -1,7 +1,8 @@
-import Dom from '../../dom/Dom.js';
 import AdvancedSubtabs from './AdvancedSubtabs.js';
 import ChatDataWipe from './ChatDataWipe.js';
+import DropTargets from './DropTargets.js';
 import LlmSplit from './LlmSplit.js';
+import PlacementCanvas from './PlacementCanvas.js';
 import PlacementChips from './PlacementChips.js';
 import PlacementControls from './PlacementControls.js';
 import PlacementFit from './PlacementFit.js';
@@ -14,19 +15,14 @@ import PlacementStaleNotice from './PlacementStaleNotice.js';
 import PromptPreviewPanel from './PromptPreviewPanel.js';
 import SplitEditorPanel from './SplitEditorPanel.js';
 import TestRenderPanel from './TestRenderPanel.js';
-import DropTargets from './DropTargets.js';
 
 export default class AdvancedView {
-  static GRID_NOTE = 'Bars show planned VRAM from the last test render. A red bar means the placement overflows the card. '
-    + 'Group order is fill order: the first card fills before the next takes any layers. '
-    + 'A GPU that is missing or offline at launch is skipped as if it were not in the layout.';
-
   constructor({ api, doc = document, reload } = {}) {
     this._api = api;
     this._doc = doc;
     this.model = new PlacementLayoutModel();
     this.fit = new PlacementFit(this.model);
-    this._subtabs = new AdvancedSubtabs(doc);
+    this._subtabs = new AdvancedSubtabs(doc, { onAutoArrange: () => this._controls.autoArrange() });
     this._wipe = new ChatDataWipe({ api, doc, reload });
     this._rows = new PlacementRows(this);
     this._lanes = new PlacementLanes(this);
@@ -38,6 +34,8 @@ export default class AdvancedView {
     this._test = new TestRenderPanel(this);
     this._prompt = new PromptPreviewPanel(() => this._api && this._api.chat);
     this._preview = new PlacementPreviewMode(this);
+    this._canvas = new PlacementCanvas(this._handlers());
+    this._tray = this._trayTarget();
   }
 
   init() {
@@ -47,9 +45,9 @@ export default class AdvancedView {
   async open() {
     this.init();
     this._subtabs.apply(this._subtabs.current);
+    if (!this._mountCanvas()) return;
     const api = this.placementApi();
     if (!api) { this._showError('Placement API unavailable.'); return; }
-    this._wireAutoArrange();
     this._preview.leave();
     try {
       const [cfg, snap] = await Promise.all([api.getConfig(), api.getVramSnapshot(), this._preview.load()]);
@@ -62,39 +60,40 @@ export default class AdvancedView {
   }
 
   render() {
-    const body = this._doc.getElementById('advBody');
-    if (!body) return;
-    body.style.minHeight = `${body.offsetHeight}px`;
-    body.className = '';
-    body.innerHTML = '';
+    if (!this._canvas.isMounted) return;
     this.model.ensureGpuResources();
-    this._lockAutoArrange();
-    const picker = this._preview.picker();
-    if (picker) body.appendChild(picker);
-    if (this._preview.active) { this._renderPreview(body); body.style.minHeight = ''; return; }
-    body.appendChild(this._rows.gate());
-    const staleNotice = this.stale.build();
-    if (staleNotice) body.appendChild(staleNotice);
-    body.appendChild(this._rows.contextRow());
-    this._splitPanel.render(body);
-    const tray = this._tray();
-    body.appendChild(tray);
-    body.appendChild(this._rows.combineRow());
-    body.appendChild(Dom.el('div', 'adv-grid-note', AdvancedView.GRID_NOTE));
-    body.appendChild(this._lanes.build());
-    this._chips.distribute(body, tray);
-    this._marks.distribute(body);
-    this._controls.render(body);
-    const tools = Dom.el('div', 'grid adv-tools');
-    this._test.render(tools);
-    this._prompt.render(tools);
-    body.appendChild(tools);
-    body.style.minHeight = '';
+    this._subtabs.lockAutoArrange(this._preview.active);
+    const lanes = this._lanes.build();
+    const trayChips = [];
+    this._chips.distribute(lanes, trayChips);
+    if (this._preview.active) {
+      this._canvas.draw({ ready: true, errorText: '', previewing: true, rigs: this._preview.rigs(), notices: [this._preview.banner()], lanes, trayChips });
+      return;
+    }
+    this._marks.distribute(lanes);
+    this._canvas.draw({
+      ready: true,
+      errorText: '',
+      previewing: false,
+      rigs: this._preview.rigs(),
+      notices: [this._rows.gate(), this.stale.notice()].filter(Boolean),
+      contextSplit: this._rows.contextSplit(),
+      ...this._splitPanel.data(),
+      ...this._rows.combine(),
+      ...this._controls.data(),
+      lanes,
+      trayChips,
+      statusText: '',
+    });
   }
 
   status(text) {
-    const s = this._doc.getElementById('advStatus');
-    if (s) s.textContent = text || '';
+    if (this._canvas.isMounted) this._canvas.draw({ statusText: text || '' });
+  }
+
+  controlValues() {
+    const state = this._canvas.state;
+    return { autoStart: state.autoStart, autoStopMinutes: state.autoStopMinutes };
   }
 
   placementApi() {
@@ -103,6 +102,10 @@ export default class AdvancedView {
 
   artifactApi() {
     return (this._api && this._api.artifact) || null;
+  }
+
+  settled() {
+    return Promise.all([this._canvas.settled(), this._test.settled(), this._prompt.settled(), this._subtabs.settled()]);
   }
 
   drop(itemKey, target) {
@@ -174,38 +177,76 @@ export default class AdvancedView {
     } catch (_) {}
   }
 
-  _renderPreview(body) {
-    body.classList.add('adv-previewing');
-    body.appendChild(this._preview.describe());
-    const tray = this._tray();
-    body.appendChild(tray);
-    body.appendChild(this._lanes.build());
-    this._chips.distribute(body, tray);
-  }
-
-  _lockAutoArrange() {
-    const btn = this._doc.getElementById('advAutoArrange');
-    if (btn) btn.disabled = this._preview.active;
-  }
-
-  _tray() {
-    const tray = Dom.el('div', 'adv-tray');
-    tray.appendChild(Dom.el('div', 'adv-tray-label', 'Automatic: the coordinator places these'));
-    DropTargets.wire(tray, { kind: 'auto' }, (itemKey, d) => this.drop(itemKey, d));
-    return tray;
-  }
-
-  _wireAutoArrange() {
-    const btn = this._doc.getElementById('advAutoArrange');
-    if (!btn || btn.dataset.wired) return;
-    btn.dataset.wired = '1';
-    btn.addEventListener('click', () => this._controls.autoArrange());
+  _mountCanvas() {
+    if (this._canvas.isMounted) return true;
+    const body = this._doc.getElementById('advBody');
+    if (!body) return false;
+    const panels = this._canvas.mount(body);
+    this._test.mount(panels.test);
+    this._prompt.mount(panels.prompt);
+    return true;
   }
 
   _showError(text) {
-    const body = this._doc.getElementById('advBody');
-    if (!body) return;
-    body.className = 'error';
-    body.textContent = text;
+    this._canvas.draw({ errorText: text });
+  }
+
+  _trayTarget() {
+    const canvas = this._canvas;
+    return {
+      target: { kind: 'auto' },
+      get dropping() { return canvas.state.trayDropping; },
+      set dropping(value) { canvas.draw({ trayDropping: value }); },
+    };
+  }
+
+  _handlers() {
+    const onDrop = (itemKey, target) => this.drop(itemKey, target);
+    return {
+      dragOver: (entry, event) => DropTargets.over(entry, event),
+      dragLeave: (entry) => DropTargets.leave(entry),
+      dropOn: (entry, event) => DropTargets.drop(entry, event, onDrop),
+      trayDragOver: (_, event) => DropTargets.over(this._tray, event),
+      trayDragLeave: () => DropTargets.leave(this._tray),
+      trayDrop: (_, event) => DropTargets.drop(this._tray, event, onDrop),
+      chipDrag: (chip, event) => DropTargets.start(event, chip.slot),
+      holdChip: (_, event) => event.stopPropagation(),
+      stopDrag: (_, event) => { event.preventDefault(); event.stopPropagation(); },
+      openSplit: (_, event) => { event.stopPropagation(); event.preventDefault(); this.openSplitEditor(); },
+      ungroup: (lane) => this.ungroup(lane.id),
+      addSingularity: (lane) => this.addSingularity(lane.id),
+      removeSingularity: (box) => this.removeSingularity(box.id),
+      reorder: (part) => this.reorder(part.resId, part.from, part.to),
+      segment: (entry) => this._segment(entry),
+      contextChanged: () => this.setContextSplit(this._canvas.state.contextSplit),
+      openCombine: () => { this.model.combineOpen = true; this.render(); },
+      closeCombine: () => { this.model.combineOpen = false; this.render(); },
+      createGroup: () => this._createGroup(),
+      splitMoved: () => this._splitMoved(),
+      applySplit: () => this.applySplit(),
+      closeSplit: () => this.closeSplitEditor(),
+      noticeAction: (notice) => this.stale.reload(notice),
+      save: () => this._controls.save(),
+      startAll: () => this._controls.lifecycle('start'),
+      stopAll: () => this._controls.lifecycle('stop'),
+    };
+  }
+
+  _segment(entry) {
+    if (entry.rig != null) { this._preview.show(entry.rig); return; }
+    if (!this.model.splitEditor) return;
+    this.model.splitEditor.target = entry.target;
+    this.render();
+  }
+
+  _createGroup() {
+    const devices = PlacementRows.picked(this._canvas.state.combineChoices);
+    this.model.combineOpen = false;
+    this.createGroup(devices);
+  }
+
+  _splitMoved() {
+    const editor = this.model.splitEditor;
+    if (editor) this._canvas.draw(SplitEditorPanel.move(editor, this._canvas.state.splitValue));
   }
 }

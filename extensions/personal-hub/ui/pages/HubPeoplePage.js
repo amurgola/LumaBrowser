@@ -1,6 +1,8 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import AssistantTier from '../AssistantTier.js';
 import ContactAbout from '../settings/ContactAbout.js';
+import HubSettingsPanel from '../widgets/HubSettingsPanel.js';
 import HubWidgetStyles from '../widgets/HubWidgetStyles.js';
-import WidgetDom from '../widgets/WidgetDom.js';
 import ContextView from './ContextView.js';
 import DetailSwitch from './DetailSwitch.js';
 import PeopleIndexView from './PeopleIndexView.js';
@@ -13,6 +15,18 @@ export default class HubPeoplePage {
   static REFRESH_EVENTS = new Set(['contact.changed', 'context.changed']);
   static DEBOUNCE_MS = 300;
   static NOTICE_MS = 4000;
+
+  static MARKUP = '<div class="hub-widget" style="flex:1;min-height:0"><div class="hub-pp" res-style="isOpen ? \'has-open\' : \'\'">'
+    + '<aside class="hub-pp-index" res-scope data-slot="index"></aside><main class="hub-pp-detail">'
+    + '<button type="button" class="hub-toggle hub-pp-back" res-onclick="res.back">Back to the list</button>'
+    + '<div class="hub-pp-notice" role="status" res="notice" res-style="noticeError ? \'is-error\' : \'\'"></div>'
+    + '<div><div class="hub-pp-blank" res-display="shown === \'blank\'"><h2>People and contexts</h2>'
+    + '<p>Pick someone on the left to see where they work with you, every address they write from, and what passed with them, day by day. '
+    + 'A context shows its people and its own timeline.</p></div>'
+    + '<div class="hub-pp-blank" res="failure" res-display="shown === \'failure\'"></div>'
+    + '<div res-scope data-slot="detail" res-display="shown === \'detail\'"></div></div></main></div></div>';
+
+  static VIEWS = { person: PersonView, context: ContextView, sort: ToSortView };
 
   static mount(root, host) {
     return new HubPeoplePage(root, host).mount();
@@ -30,18 +44,25 @@ export default class HubPeoplePage {
     this._noticeTimer = null;
     this._detaches = [];
     this._modes = new Map();
+    this._detail = null;
+    this._detailKey = null;
     this._about = new ContactAbout({ call: (...args) => this.call(...args), act: (fn, message) => this.act(fn, message), notify: (message, ok) => this.notify(message, ok) });
     this._timeline = new TimelineView({ host, contexts: () => this.contexts(), notify: (message, ok) => this.notify(message, ok) });
     this._indexView = new PeopleIndexView({ open: (target) => this.open(target), search: (query) => this._searchFor(query) });
+    this._view = new ResonantView({
+      markup: HubPeoplePage.MARKUP,
+      state: { isOpen: false, notice: '', noticeError: false, shown: 'blank', failure: '' },
+      handlers: { back: () => this.back() },
+    });
   }
 
   async mount() {
     HubWidgetStyles.ensure(this._doc);
     PeoplePageStyles.ensure(this._doc);
-    this._buildShell();
+    this._view.mount(this._root);
+    this._indexView.mount(this._slot('index'));
     this._subscribe();
     await this._loadIndex();
-    if (!this._selected) this._showBlank();
     return () => this.dispose();
   }
 
@@ -57,7 +78,7 @@ export default class HubPeoplePage {
   async open(target) {
     if (!target) return;
     this._selected = target;
-    this._shell.classList.add('has-open');
+    this._view.state.isOpen = true;
     this._indexView.update(this._index, this._selected);
     await this._loadDetail({ fresh: true });
   }
@@ -82,12 +103,10 @@ export default class HubPeoplePage {
   }
 
   notify(message, ok) {
-    const line = this._notice;
-    if (!line) return;
-    line.textContent = message || '';
-    line.classList.toggle('is-error', !ok);
+    if (!this._view.isMounted) return;
+    this._view.set({ notice: message || '', noticeError: !ok });
     clearTimeout(this._noticeTimer);
-    if (message && ok) this._noticeTimer = setTimeout(() => { line.textContent = ''; }, HubPeoplePage.NOTICE_MS);
+    if (message && ok) this._noticeTimer = setTimeout(() => { this._view.state.notice = ''; }, HubPeoplePage.NOTICE_MS);
   }
 
   contexts() {
@@ -98,25 +117,20 @@ export default class HubPeoplePage {
     return this._index || { people: [], toSort: { suggestions: [], unseen: [], unseenMore: 0 }, contexts: [], kinds: [], pairs: [] };
   }
 
-
-  _buildShell() {
-    this._root.innerHTML = '';
-    this._notice = WidgetDom.el('div', { class: 'hub-pp-notice', role: 'status' });
-    this._body = WidgetDom.el('div', {});
-    const back = WidgetDom.el('button', { type: 'button', class: 'hub-toggle hub-pp-back', text: 'Back to the list', on: { click: () => this.back() } });
-    this._shell = WidgetDom.el('div', { class: 'hub-pp' }, [this._indexView.element(), WidgetDom.el('main', { class: 'hub-pp-detail' }, [back, this._notice, this._body])]);
-    this._root.appendChild(WidgetDom.el('div', { class: 'hub-widget', style: 'flex:1;min-height:0' }, [this._shell]));
-  }
-
   back() {
     this._selected = null;
     this._seq += 1;
-    this._shell.classList.remove('has-open');
+    this._view.set({ isOpen: false, shown: 'blank' });
     this._indexView.update(this._index, null);
-    this._showBlank();
+  }
+
+
+  _slot(name) {
+    return this._root.querySelector(`[data-slot="${name}"]`);
   }
 
   _subscribe() {
+    this._detaches.push(AssistantTier.onChanged(this._doc, () => this.refresh(), this._host));
     if (typeof this._host.onEvent === 'function') {
       this._detaches.push(this._host.onEvent((event) => {
         if (!event || !HubPeoplePage.REFRESH_EVENTS.has(event.type)) return;
@@ -155,36 +169,37 @@ export default class HubPeoplePage {
     if (!target) return;
     const seq = ++this._seq;
     try {
-      const view = await this._detailFor(target);
+      const detail = await this._fetch(target);
       if (seq !== this._seq) return;
-      this._swap(view.element, target);
-      if (view.after) await view.after();
-      if (!view.subject) return;
-      if (fresh) await this._timeline.show(view.subject);
+      const key = HubPeoplePage._key(target);
+      if (key !== this._detailKey) this._mountDetail(target, key);
+      await this._detail.show(detail, this._modeFor(target, detail), (mode) => this._modes.set(key, mode));
+      this._view.state.shown = 'detail';
+      const subject = HubPeoplePage._subject(target);
+      if (!subject) return;
+      if (fresh) await this._timeline.show(subject);
       else await this._timeline.reload();
     } catch (err) {
       if (seq !== this._seq) return;
-      this._body.innerHTML = '';
-      this._body.appendChild(WidgetDom.el('div', { class: 'hub-pp-blank', text: (err && err.message) || String(err) }));
+      this._view.set({ shown: 'failure', failure: (err && err.message) || String(err) });
     }
   }
 
-  async _detailFor(target) {
-    const onMode = (mode) => this._modes.set(HubPeoplePage._key(target), mode);
-    if (target.type === 'person') {
-      const detail = await this.call('personDetail', target.id);
-      const mode = this._modeFor(target, detail.contact.confirmed ? DetailSwitch.ACTIVITY : DetailSwitch.DETAILS);
-      return { element: new PersonView(this._viewPage()).element(detail, mode, onMode), subject: { contactId: target.id } };
-    }
-    if (target.type === 'context') {
-      const detail = await this.call('contextDetail', target.id);
-      const view = new ContextView(this._viewPage());
-      return { element: view.element(detail, this._modeFor(target, DetailSwitch.ACTIVITY), onMode), subject: { contextId: target.id }, after: () => view.loadRules(target.id) };
-    }
-    return { element: new ToSortView(this._viewPage()).element(this.index().toSort), subject: null };
+  _fetch(target) {
+    if (target.type === 'person') return this.call('personDetail', target.id);
+    if (target.type === 'context') return this.call('contextDetail', target.id);
+    return Promise.resolve(this.index().toSort);
   }
 
-  _modeFor(target, first) {
+  _mountDetail(target, key) {
+    const host = this._doc.createElement('div');
+    this._slot('detail').replaceChildren(host);
+    this._detail = new HubPeoplePage.VIEWS[target.type](this._viewPage()).mount(host);
+    this._detailKey = key;
+  }
+
+  _modeFor(target, detail) {
+    const first = target.type === 'person' && !detail.contact.confirmed ? DetailSwitch.DETAILS : DetailSwitch.ACTIVITY;
     return this._modes.get(HubPeoplePage._key(target)) || first;
   }
 
@@ -192,11 +207,10 @@ export default class HubPeoplePage {
     return `${target.type}:${target.id}`;
   }
 
-  _swap(element, target) {
-    const typed = target.type === 'person' ? this._about.unsaved(this._body.querySelector('[data-profile]'), target.id) : null;
-    this._body.innerHTML = '';
-    this._body.appendChild(element);
-    if (target.type === 'person') this._about.drawn(this._body.querySelector('[data-profile]'), typed, this.index().kinds);
+  static _subject(target) {
+    if (target.type === 'person') return { contactId: target.id };
+    if (target.type === 'context') return { contextId: target.id };
+    return null;
   }
 
   _viewPage() {
@@ -205,19 +219,12 @@ export default class HubPeoplePage {
       act: (fn, message) => this.act(fn, message),
       open: (target) => this.open(target),
       notify: (message, ok) => this.notify(message, ok),
+      openSettings: (pane) => HubSettingsPanel.open(this._host, pane, this._doc),
       refresh: () => this.refresh(),
       contexts: () => this.contexts(),
       index: () => this.index(),
       about: this._about,
       timeline: this._timeline,
     };
-  }
-
-  _showBlank() {
-    this._body.innerHTML = '';
-    this._body.appendChild(WidgetDom.el('div', { class: 'hub-pp-blank' }, [
-      WidgetDom.el('h2', { text: 'People and contexts' }),
-      WidgetDom.el('p', { text: 'Pick someone on the left to see where they work with you, every address they write from, and what passed with them, day by day. A context shows its people and its own timeline.' }),
-    ]));
   }
 }

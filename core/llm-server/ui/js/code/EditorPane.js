@@ -1,8 +1,5 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import Dialogs from '../dialogs/Dialogs.js';
 import MonacoLanguages from '../monaco/MonacoLanguages.js';
-
-const esc = HtmlEscaper.escape;
 
 export default class EditorPane {
   constructor(workspace) {
@@ -114,16 +111,12 @@ export default class EditorPane {
   }
 
   _showImage(path, entry) {
-    const els = this._ws.els;
-    els.editorHost.hidden = true;
-    els.imageHost.hidden = false;
-    els.imageHost.innerHTML = `<img src="${esc(entry.dataUrl)}" alt="${esc(path)}"><div class="ce-image-cap">${esc(path)} (preview only)</div>`;
+    this._ws.layout.set({ shownPane: 'image', imageSrc: entry.dataUrl, imagePath: path, imageCaption: `${path} (preview only)` });
   }
 
   _showText(entry) {
     const ws = this._ws;
-    ws.els.imageHost.hidden = true;
-    ws.els.editorHost.hidden = false;
+    ws.showPane('editor');
     ws.editor.setModel(entry.model);
     if (entry.viewState) ws.editor.restoreViewState(entry.viewState);
     ws.editor.focus();
@@ -136,8 +129,7 @@ export default class EditorPane {
     const next = ws.files.paths()[0];
     if (next) { this.activate(next); return; }
     if (ws.editor) ws.editor.setModel(null);
-    ws.els.imageHost.hidden = true;
-    ws.els.editorHost.hidden = false;
+    ws.showPane('editor');
     ws.setTitle(ws.folderRoot);
   }
 }

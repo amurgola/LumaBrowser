@@ -1,19 +1,21 @@
 export default class EditorStatus {
-  constructor(el) {
-    this._el = el;
+  constructor(view) {
+    this._view = view;
   }
 
   show(text) {
-    this._el.textContent = text;
-    this._el.className = 'editor-status-text';
+    this._write({ statusText: text, statusError: false });
   }
 
   error(text) {
-    this._el.textContent = text;
-    this._el.className = 'editor-status-text error';
+    this._write({ statusText: text, statusError: true });
   }
 
   note(text) {
-    this._el.textContent = text;
+    this._write({ statusText: text });
+  }
+
+  _write(values) {
+    this._view.set(values).flush();
   }
 }

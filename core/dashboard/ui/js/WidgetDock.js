@@ -1,28 +1,65 @@
-import HtmlEscaper from '../../../llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import DashboardGrid from './DashboardGrid.js';
 import WidgetCatalog from './WidgetCatalog.js';
 
 export default class WidgetDock {
   static EXTENSIONS_HEADING = 'From extensions';
+  static EMPTY_ALL_HIDDEN = 'Every widget is hidden. Use the Hidden button below to bring one back.';
+  static EMPTY_NONE = 'No widgets yet. Ask the chat to build a live module, e.g. "make me a task tracker widget", or enable an extension that offers dashboard widgets (such as the Hub).';
 
-  constructor({ doc, catalog, grid, onAdd }) {
+  static ROW = '<div class="db-dock-item" res-style="classes" '
+    + 'res-attr="{ \'data-root-id\': rootId, \'gs-w\': w, \'gs-h\': h, title: tip }">'
+    + '<span class="db-dock-title" res-prop="title"></span>'
+    + '<span class="db-dock-state" res-prop="state"></span>'
+    + '<button class="db-ghost db-dock-add" type="button" title="Add to the dashboard" res-attr="{ hidden: placed }" res-onclick="res.add">Add</button>'
+    + '<button class="db-ghost db-dock-hide" type="button" title="Hide this widget from the dock" res-onclick="res.hide">Hide</button>'
+    + '</div>';
+
+  static HIDDEN_ROW = '<div class="db-dock-item" res-style="classes" '
+    + 'res-attr="{ \'data-root-id\': rootId, \'gs-w\': w, \'gs-h\': h, title: tip }">'
+    + '<span class="db-dock-title" res-prop="title"></span>'
+    + '<span class="db-dock-state" res-prop="state"></span>'
+    + '<button class="db-ghost db-dock-hide" type="button" title="Show this widget in the dock again" res-onclick="res.show">Show</button>'
+    + '</div>';
+
+  static TEMPLATES = {
+    dockEntry: WidgetDock.ROW,
+    'dockEntry:hiddenRow': WidgetDock.HIDDEN_ROW,
+    'dockEntry:section': '<div class="db-dock-section" res-prop="text"></div>',
+    'dockEntry:empty': '<p class="db-dock-empty" res-prop="text"></p>',
+  };
+
+  constructor({ doc, catalog, grid, onAdd, onRefresh }) {
     this._doc = doc;
     this._catalog = catalog;
     this._grid = grid;
     this._onAdd = onAdd;
+    this._view = new ResonantView({
+      templates: WidgetDock.TEMPLATES,
+      state: { entries: [], hiddenCount: 0, hiddenToggleLabel: '' },
+      handlers: {
+        refresh: () => onRefresh(),
+        toggleHidden: () => this.toggleShowHidden(),
+        add: (row, event) => this._add(row, event),
+        hide: (row, event) => this._setHidden(row, event, true),
+        show: (row, event) => this._setHidden(row, event, false),
+      },
+    });
+  }
+
+  mount() {
+    this._view.mount(this._doc.getElementById('dbDock'));
+    return this;
   }
 
   render() {
-    const list = this._doc.getElementById('dbDockList');
-    if (!list) return;
-    list.innerHTML = '';
-    const visible = this._catalog.visibleEntries();
     const hidden = this._catalog.hiddenEntries();
-    this._renderEmptyNote(list, visible);
-    this._renderRows(list, visible, false);
-    if (this._catalog.showHidden) this._renderRows(list, hidden, true);
-    this._renderHiddenToggle(hidden.length);
-    this.syncPlaced();
+    this._view.set({
+      entries: this._entries(this._grid.placedIds()),
+      hiddenCount: hidden.length,
+      hiddenToggleLabel: (this._catalog.showHidden ? 'Hide hidden widgets' : 'Show hidden') + ' (' + hidden.length + ')',
+    });
+    this._view.flush();
     this._grid.armDragIn();
   }
 
@@ -31,87 +68,61 @@ export default class WidgetDock {
     this.render();
   }
 
-  syncPlaced() {
-    const placed = this._grid.placedIds();
-    this._doc.querySelectorAll('.db-dock-item').forEach((el) => {
-      const isPlaced = placed.has(el.getAttribute('data-root-id'));
-      el.classList.toggle('db-placed', isPlaced);
-      const state = el.querySelector('.db-dock-state');
-      if (state && isPlaced) state.textContent = 'On board';
-      else if (state && !el.classList.contains('db-hidden')) state.textContent = '';
-      if (isPlaced) el.title = 'Already on the dashboard';
-      const addBtn = el.querySelector('.db-dock-add');
-      if (addBtn) addBtn.hidden = isPlaced;
-    });
-  }
-
-  _renderRows(list, entries, isHidden) {
-    const live = entries.filter(([, meta]) => meta.kind !== WidgetCatalog.KIND_EXTENSION);
-    const ext = entries.filter(([, meta]) => meta.kind === WidgetCatalog.KIND_EXTENSION);
-    for (const [rootId, meta] of live) list.appendChild(this._row(rootId, meta, isHidden));
-    if (!ext.length) return;
-    list.appendChild(this._heading(WidgetDock.EXTENSIONS_HEADING + (isHidden ? ' (hidden)' : '')));
-    for (const [rootId, meta] of ext) list.appendChild(this._row(rootId, meta, isHidden));
-  }
-
-  _heading(text) {
-    const h = this._doc.createElement('div');
-    h.className = 'db-dock-section';
-    h.textContent = text;
-    return h;
-  }
-
-  _renderEmptyNote(list, visible) {
-    if (visible.length || this._catalog.showHidden) return;
-    const p = this._doc.createElement('p');
-    p.className = 'db-dock-empty';
-    p.textContent = this._catalog.size
-      ? 'Every widget is hidden. Use the Hidden button below to bring one back.'
-      : 'No widgets yet. Ask the chat to build a live module, e.g. "make me a task tracker widget", or enable an extension that offers dashboard widgets (such as the Hub).';
-    list.appendChild(p);
-  }
-
-  _renderHiddenToggle(hiddenCount) {
-    const toggle = this._doc.getElementById('dbHiddenToggle');
-    if (!toggle) return;
-    toggle.hidden = hiddenCount === 0;
-    toggle.textContent = (this._catalog.showHidden ? 'Hide hidden widgets' : 'Show hidden') + ' (' + hiddenCount + ')';
-  }
-
-  _row(rootId, meta, isHidden) {
-    const item = this._doc.createElement('div');
-    item.className = 'db-dock-item' + (isHidden ? ' db-hidden' : '') + (meta.kind === WidgetCatalog.KIND_EXTENSION ? ' db-dock-ext' : '');
-    item.setAttribute('data-root-id', rootId);
-    item.setAttribute('gs-w', String(meta.w || DashboardGrid.DEFAULT_W));
-    item.setAttribute('gs-h', String(meta.h || DashboardGrid.DEFAULT_H));
-    item.title = isHidden ? (meta.title || 'Widget') : 'Drag onto the grid, or use Add';
-    item.innerHTML = WidgetDock._rowHtml(meta, isHidden);
-    this._wireRow(item, rootId, isHidden);
-    return item;
-  }
-
-  _wireRow(item, rootId, isHidden) {
-    const addBtn = item.querySelector('.db-dock-add');
-    if (addBtn) {
-      addBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._onAdd(rootId);
-      });
+  _entries(placed) {
+    const visible = this._catalog.visibleEntries();
+    const entries = [];
+    if (!visible.length && !this._catalog.showHidden) {
+      entries.push({ key: 'empty', kind: 'empty', text: this._catalog.size ? WidgetDock.EMPTY_ALL_HIDDEN : WidgetDock.EMPTY_NONE });
     }
-    item.querySelector('.db-dock-hide').addEventListener('click', async (e) => {
-      e.stopPropagation();
-      await this._catalog.setHidden(rootId, !isHidden);
-      this.render();
-    });
+    entries.push(...this._group(visible, false, placed));
+    if (this._catalog.showHidden) entries.push(...this._group(this._catalog.hiddenEntries(), true, placed));
+    return entries;
   }
 
-  static _rowHtml(meta, isHidden) {
-    const fallback = meta.kind === WidgetCatalog.KIND_EXTENSION ? 'Extension widget' : 'Live module';
-    return '<span class="db-dock-title">' + HtmlEscaper.escape(meta.title || fallback) + '</span>'
-      + '<span class="db-dock-state">' + (isHidden ? 'Hidden' : '') + '</span>'
-      + (isHidden ? '' : '<button class="db-ghost db-dock-add" type="button" title="Add to the dashboard">Add</button>')
-      + '<button class="db-ghost db-dock-hide" type="button" title="'
-      + (isHidden ? 'Show this widget in the dock again' : 'Hide this widget from the dock')
-      + '">' + (isHidden ? 'Show' : 'Hide') + '</button>';
+  _group(pairs, isHidden, placed) {
+    const live = pairs.filter(([, meta]) => meta.kind !== WidgetCatalog.KIND_EXTENSION);
+    const ext = pairs.filter(([, meta]) => meta.kind === WidgetCatalog.KIND_EXTENSION);
+    const rows = live.map(([rootId, meta]) => WidgetDock._row(rootId, meta, isHidden, placed.has(rootId)));
+    if (!ext.length) return rows;
+    const heading = WidgetDock.EXTENSIONS_HEADING + (isHidden ? ' (hidden)' : '');
+    rows.push({ key: 'section:' + isHidden, kind: 'section', text: heading });
+    return rows.concat(ext.map(([rootId, meta]) => WidgetDock._row(rootId, meta, isHidden, placed.has(rootId))));
+  }
+
+  static _row(rootId, meta, isHidden, isPlaced) {
+    const isExtension = meta.kind === WidgetCatalog.KIND_EXTENSION;
+    return {
+      key: rootId + (isPlaced ? ':placed' : '') + (isHidden ? ':hidden' : ''),
+      kind: isHidden ? 'hiddenRow' : 'row',
+      rootId,
+      title: meta.title || (isExtension ? 'Extension widget' : 'Live module'),
+      state: WidgetDock._stateText(isHidden, isPlaced),
+      tip: WidgetDock._tip(meta, isHidden, isPlaced),
+      classes: [isHidden ? 'db-hidden' : '', isExtension ? 'db-dock-ext' : '', isPlaced ? 'db-placed' : ''].filter(Boolean).join(' '),
+      w: String(meta.w || DashboardGrid.DEFAULT_W),
+      h: String(meta.h || DashboardGrid.DEFAULT_H),
+      placed: isPlaced,
+    };
+  }
+
+  static _stateText(isHidden, isPlaced) {
+    if (isPlaced) return 'On board';
+    return isHidden ? 'Hidden' : '';
+  }
+
+  static _tip(meta, isHidden, isPlaced) {
+    if (isPlaced) return 'Already on the dashboard';
+    return isHidden ? (meta.title || 'Widget') : 'Drag onto the grid, or use Add';
+  }
+
+  _add(row, event) {
+    if (event) event.stopPropagation();
+    this._onAdd(row.rootId);
+  }
+
+  async _setHidden(row, event, hidden) {
+    if (event) event.stopPropagation();
+    await this._catalog.setHidden(row.rootId, hidden);
+    this.render();
   }
 }

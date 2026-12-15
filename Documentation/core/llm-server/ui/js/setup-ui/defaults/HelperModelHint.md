@@ -10,4 +10,8 @@ helper::<stem> on GPU n." once it serves, or the first line of the error.
 ## Methods
 
 - `new HelperModelHint(ctx)` reads `api.getHelperModelStatus()`.
-- `paint(hint, status)` returns the next poll delay (0 to stop).
+- `describe(status)` -> `{ text, delay }`, the delay 0 to stop.
+
+## Changes (2026-12-13, ResonantJs view)
+
+`paint(hint, status)` became `describe(status)`; [DefaultsCard](DefaultsCard.md) writes the words on the Helper model row.

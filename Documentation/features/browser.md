@@ -35,6 +35,9 @@ logins and files you already have in it.
   any Chrome Web Store link or extension ID, or an unpacked folder.
 - Each extension gets a toolbar button with its popup and its badge (a
   password manager's count of logins for the page), plus update checks.
+- LumaBrowser's own extensions share one toolbar button (the blocks icon):
+  click it for the list and pick one. Right-click an extension in the list, or
+  its button on the bar, to pin it onto the toolbar or take it off again.
 
 ## Password manager and autofill
 
@@ -163,6 +166,58 @@ and Outlook calendar offers with 1.3.0; the island itself is
 part of the browser. Add-ons register their own offers with `context.siteSetup`; see
 [SiteSetupSurface](../core/shell/extensions/SiteSetupSurface.md) and
 [SiteSetupService](../core/site-setup/SiteSetupService.md).
+
+## Text Editor
+
+Text Editor, in the toolbar's extensions list (a pen button once pinned), opens the Text Editor in a tab: plain text, in
+the app's theme, with the model picked at the top (App default unless you
+choose one). Pause for half a second and the model suggests how to finish the
+sentence, in faint text at the cursor; Tab or Right accepts it, Escape or any
+other key dismisses it, and Ctrl+Z takes an accepted suggestion back. Select
+some text and an actions area appears over it: Rewrite this lights the
+working rim while the model writes three versions (keeping your meaning and
+voice, fixing typos and grammar), and clicking one replaces the selection
+(Ctrl+Z restores it). The star at the top right rewrites the whole text
+the same way, with the rim running round the editor; an editor elsewhere in
+the app can give its star a different job (or none). Every change is kept:
+select a passage and Earlier versions offers its past wordings, or open the
+clock under the star to see the whole text at any earlier point, with what
+changed since marked, and restore it. Restoring is itself kept, so nothing is
+ever lost. Type @ and a name to mention a Hub person, company,
+conversation or task: what the Hub knows about it is handed to the model
+with every suggestion and rewrite, unseen in your text, and deleting the
+mention takes it away again. Copied text loses the @.
+
+It is also a writing assistant for long work, such as a novel or a CV. Your
+documents are listed on the left (New, open, delete), each with its own text,
+history and model. While you pause, the assistant reads the document in the
+background with its model, section by section, and keeps what it learns:
+who and what is in it (characters, places, employers, skills...) with every
+name and nickname, a biography of each, a summary of each chapter, and the
+broad strokes of the whole text. It guesses whether it is a story, a CV or
+something else; change the kind at the top if it guessed wrong. The Context
+button shows all of it and how far the reading has got; edit a biography and
+yours is kept over the model's. Every suggestion and rewrite is given the
+summary of the whole text, the current chapter so far, and the characters
+named near the cursor with passages from where they appeared before, even 200
+pages back. The document's own characters come first in the @ menu. Type @
+and an instruction that matches nothing (`@describe the castle at dusk`),
+then Enter: the model looks up what it needs in the document (a character,
+where something was spoken of, a chapter) and writes it in that place, fitted
+to the text before and after; Ctrl+Z brings your instruction back. The editor underneath is the app's own
+(`core/text-editor` and, in the page, [TextEditor](../core/llm-server/ui/js/editor/TextEditor.md)), meant to be the
+base of every text box in the app; the Text Editor add-on extends it with the documents, the writing context
+and the Hub mentions ([TextEditorExtension](../extensions/text-editor/TextEditorExtension.md)).
+
+The text editor is part of the core app, and its AI help is one switch: Writing
+help, in Setup under Chat defaults, More settings (and in Guided setup, under the
+recommendation). It turns the help on or off for the whole app and picks the
+writing model; with it off, nothing you type is sent to a model. The chat's reply
+box and the Code editor use it: pause and a suggestion appears at the cursor, Tab
+accepts it, Escape drops it, and selecting text in the reply box offers Rewrite
+this. Beside a conversation answered by the same local model, suggestions wait,
+so the conversation's prompt cache is kept; pick another writing model to get
+them there too.
 
 ## Extensions
 

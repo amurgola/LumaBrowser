@@ -13,7 +13,9 @@ Registers every core IPC controller once, at boot. Wiring only.
      opt-out change starts or stops the pulse), [SettingsIpcHandlers](../../core/shell/SettingsIpcHandlers.md)
      (`onSetupFinalized` starts the deferred services), ChromeExtensionIpcHandlers,
      AdblockerIpcHandlers, and [PromptApiIpcHandlers](../../core/prompt-api/PromptApiIpcHandlers.md)
-     (`core.promptApi.*`, the "Local model for web pages" switch) when `promptApiService` exists;
+     (`core.promptApi.*`, the "Local model for web pages" switch) when `promptApiService` exists, and
+     [WebPushIpcHandlers](../../core/web-push/WebPushIpcHandlers.md) (`web-push:*`, the page's Push API) when
+     `webPushService` exists;
   3. `LlmServerIpcHandlers.register(llmServerService, deps)` with the same deps
      as legacy (db, getAgentDeps, the artifact, scheduled-task and trigger
      stores, runners and emitters, getHookBaseUrls, image, music, dashboard,

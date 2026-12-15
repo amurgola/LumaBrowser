@@ -17,16 +17,15 @@
     <header class="sv-head">
       <svg class="sv-logo" viewBox="0 0 24 24" fill="none"><rect x="2.4" y="2.4" width="19.2" height="19.2" rx="5.2" stroke="#dfe4f3" stroke-width="1.8"/><path d="M8.4 7H10.7V14.7H16.8V17H8.4Z" fill="#dfe4f3"/><path d="M12.6 7H16.8V11.2Z" fill="#f59034"/></svg>
       <div>
-        <h1 class="sv-title" id="svTitle">Shared conversation</h1>
-        <div class="sv-meta" id="svMeta"></div>
+        <h1 class="sv-title" id="svTitle" res="title">Shared conversation</h1>
+        <div class="sv-meta" id="svMeta" res="meta"></div>
       </div>
-      <span class="sv-badge">read-only</span>
+      <span class="sv-badge" res="badge">read-only</span>
     </header>
-    <main class="sv-thread" id="svThread">
-      <div class="sv-status">Loading conversation…</div>
-    </main>
-    <footer class="sv-foot">Shared from LumaBrowser</footer>
+    <main class="sv-thread" id="svThread" res="turns" res-use="svTurn" res-use-by="role" res-container></main>
+    <footer class="sv-foot" res="foot">Shared from LumaBrowser</footer>
   </div>
+  <script src="/llm-ui/resonant.js"></script>
   <script type="module" src="/js/share/entry.js"></script>
 </body>
 </html>

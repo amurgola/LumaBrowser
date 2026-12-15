@@ -1,6 +1,6 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import ChatIcons from '../../chat/ChatIcons.js';
+import ImageModal from '../../image-setup/ImageModal.js';
 
 export default class DrafterModalMarkup {
   static AUTO = 'auto';
@@ -9,20 +9,18 @@ export default class DrafterModalMarkup {
 
   static MTP = 'mtp';
 
-  static html(view) {
-    const esc = HtmlEscaper.escape;
-    return `
+  static MARKUP = `
       <div class="luma-modal img-modal" role="dialog" aria-labelledby="drafterTitle">
         <div class="img-modal-header">
-          <h3 class="luma-modal-title" id="drafterTitle">Drafter: ${esc(view.label)}</h3>
-          <button class="luma-icon-btn luma-icon-btn--sq img-modal-x" data-act="close" aria-label="Close">${ChatIcons.x}</button>
+          <h3 class="luma-modal-title" id="drafterTitle">Drafter: <span res="label"></span></h3>
+          <button class="luma-icon-btn luma-icon-btn--sq img-modal-x" data-act="close" res-onclick="res.close" aria-label="Close">${ChatIcons.x}</button>
         </div>
         <div class="img-modal-body">
           <div class="img-row-sub">A <strong>speculative drafter</strong> is a small model that proposes a block of tokens each step for this model to verify: faster replies, same output quality, about 2 to 3 GB more VRAM. Pick one from your library, run without one, or leave it on automatic (the drafter in this model's folder).</div>
-          ${DrafterModalMarkup.curatedHtml(view.offer)}
+          <div class="ml-contents" res="curated" res-use="drafterCurated" res-container></div>
           <div class="defaults-row">
             <label for="drafterSel">Drafter</label>
-            <select id="drafterSel">${view.options.map(DrafterModalMarkup._optionHtml).join('')}</select>
+            <select id="drafterSel" res="choice" res-options="options"></select>
           </div>
           <details class="fit-note"><summary>Notes</summary>
             • A drafter must be built for this model (same tokenizer); one made for another model fails to load or drafts nothing.<br>
@@ -32,37 +30,41 @@ export default class DrafterModalMarkup {
             • The change takes effect the next time this model loads.</details>
         </div>
         <div class="img-modal-footer">
-          <span class="fit-note img-modal-err"></span>
-          <button class="luma-btn luma-btn--sm" data-act="close">Cancel</button>
-          <button class="luma-btn primary luma-btn--sm" data-act="save">Save</button>
+          ${ImageModal.errorLine('fit-note')}
+          <button class="luma-btn luma-btn--sm" data-act="close" res-onclick="res.close">Cancel</button>
+          <button class="luma-btn primary luma-btn--sm" data-act="save" res="saveLabel" res-attr="{ disabled: busy }" res-onclick="res.save"></button>
         </div>
       </div>`;
-  }
 
-  static curatedHtml(offer) {
-    if (!offer) return '';
-    const esc = HtmlEscaper.escape;
+  static TEMPLATES = {
+    drafterCurated: '<div class="defaults-row" res-attr="{ title: item.blurb }"><label res-prop="text"></label> '
+      + '<button class="luma-btn luma-btn--sm" res-prop="buttonLabel" '
+      + 'res-attr="{ disabled: item.disabled, title: item.title || null, \'data-act\': item.disabled ? null : \'dl-drafter\' }" '
+      + 'res-onclick="res.download"></button></div>',
+  };
+
+  static curated(offer) {
+    if (!offer) return [];
     const size = offer.approxBytes ? ` · ${ByteFormatter.bytes(offer.approxBytes)}` : '';
-    let button;
-    if (offer.installed) button = '<button class="luma-btn luma-btn--sm" disabled>In library</button>';
-    else if (!offer.engineSupported) button = '<button class="luma-btn luma-btn--sm" disabled title="Needs a llama.cpp runtime">Needs llama.cpp</button>';
-    else button = `<button class="luma-btn luma-btn--sm" data-act="dl-drafter" title="${esc(offer.licenseNote || '')}">Download</button>`;
-    return `
-          <div class="defaults-row" title="${esc(offer.blurb || '')}">
-            <label>${esc(offer.label)}${size}</label>
-            ${button}
-          </div>`;
+    const entry = { key: offer.id || 'offer', text: `${offer.label}${size}`, blurb: offer.blurb || '', title: offer.licenseNote || '', disabled: false, buttonLabel: 'Download' };
+    if (offer.installed) return [{ ...entry, title: '', disabled: true, buttonLabel: 'In library' }];
+    if (!offer.engineSupported) return [{ ...entry, title: 'Needs a llama.cpp runtime', disabled: true, buttonLabel: 'Needs llama.cpp' }];
+    return [entry];
   }
 
   static options(model, library) {
-    const choice = model.drafterChoice || DrafterModalMarkup.AUTO;
-    const picked = choice === 'file' && model.drafter && model.drafter[0] ? model.drafter[0].path : null;
     return [
-      { value: DrafterModalMarkup.AUTO, text: `Automatic: ${DrafterModalMarkup.autoText(model)}`, selected: choice === 'auto' },
-      ...(model.mtpCapable ? [{ value: DrafterModalMarkup.MTP, text: 'Built-in MTP head (no drafter file)', selected: choice === 'mtp' }] : []),
-      { value: DrafterModalMarkup.OFF, text: 'None: no speculative decoding', selected: choice === 'off' },
-      ...(library || []).map((d) => ({ value: d.path, text: DrafterModalMarkup.fileText(d), selected: d.path === picked })),
+      { value: DrafterModalMarkup.AUTO, label: `Automatic: ${DrafterModalMarkup.autoText(model)}` },
+      ...(model.mtpCapable ? [{ value: DrafterModalMarkup.MTP, label: 'Built-in MTP head (no drafter file)' }] : []),
+      { value: DrafterModalMarkup.OFF, label: 'None: no speculative decoding' },
+      ...(library || []).map((d) => ({ value: d.path, label: DrafterModalMarkup.fileText(d) })),
     ];
+  }
+
+  static selectedValue(model) {
+    const choice = model.drafterChoice || DrafterModalMarkup.AUTO;
+    if (choice === 'file') return model.drafter && model.drafter[0] ? model.drafter[0].path : DrafterModalMarkup.AUTO;
+    return [DrafterModalMarkup.AUTO, DrafterModalMarkup.MTP, DrafterModalMarkup.OFF].includes(choice) ? choice : DrafterModalMarkup.AUTO;
   }
 
   static autoText(model) {
@@ -81,10 +83,5 @@ export default class DrafterModalMarkup {
   static folderText(rel) {
     const dir = String(rel || '').trim();
     return !dir || dir === '.' ? 'models folder' : dir;
-  }
-
-  static _optionHtml(o) {
-    const esc = HtmlEscaper.escape;
-    return `<option value="${esc(o.value)}"${o.selected ? ' selected' : ''}>${esc(o.text)}</option>`;
   }
 }

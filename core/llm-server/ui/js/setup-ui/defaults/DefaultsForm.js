@@ -1,13 +1,13 @@
 export default class DefaultsForm {
-  static read(doc) {
-    const value = (id) => (doc.getElementById(id) || {}).value || '';
+  static read(values) {
+    const value = (id) => (values[id] == null ? '' : values[id]);
     const ctx = value('defaultContextSelect');
     const payload = {
       modelPath: value('defaultModelSelect') || null,
       contextSize: ctx ? Number(ctx) : null,
       ...DefaultsForm.thinking(value('defaultReasoningEffort') || 'default'),
     };
-    DefaultsForm._optional(doc, payload);
+    DefaultsForm._optional(values, payload);
     return payload;
   }
 
@@ -24,22 +24,17 @@ export default class DefaultsForm {
     return { noThink, reasoningEffort: noThink ? 'default' : position };
   }
 
-  static _optional(doc, payload) {
-    const router = doc.getElementById('defaultGroupRouter');
-    if (router) payload.groupRouter = !!router.checked;
-    const routerPin = doc.getElementById('defaultGroupRouterPin');
-    if (routerPin) payload.groupRouterPinRam = !!routerPin.checked;
-    DefaultsForm._helper(doc, payload);
+  static _optional(values, payload) {
+    if ('defaultGroupRouter' in values) payload.groupRouter = values.defaultGroupRouter === true;
+    if ('defaultGroupRouterPin' in values) payload.groupRouterPinRam = values.defaultGroupRouterPin === true;
+    DefaultsForm._helper(values, payload);
   }
 
-  static _helper(doc, payload) {
-    const toggle = doc.getElementById('defaultHelperModel');
-    if (!toggle) return;
-    const helper = { enabled: !!toggle.checked };
-    const file = doc.getElementById('defaultHelperModelSelect');
-    if (file) helper.modelPath = file.value || '';
-    const ctx = doc.getElementById('defaultHelperContext');
-    if (ctx) helper.contextSize = ctx.value ? Number(ctx.value) : null;
+  static _helper(values, payload) {
+    if (!('defaultHelperModel' in values)) return;
+    const helper = { enabled: values.defaultHelperModel === true };
+    if ('defaultHelperModelSelect' in values) helper.modelPath = values.defaultHelperModelSelect || '';
+    if ('defaultHelperContext' in values) helper.contextSize = values.defaultHelperContext ? Number(values.defaultHelperContext) : null;
     payload.helperModel = helper;
   }
 }

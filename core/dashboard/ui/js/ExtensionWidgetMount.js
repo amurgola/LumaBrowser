@@ -1,8 +1,9 @@
-import HtmlEscaper from '../../../llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ExtensionWidgetHost from './ExtensionWidgetHost.js';
 
 export default class ExtensionWidgetMount {
   static NO_MOUNT = 'This widget\'s module has no default export with a mount(root, host) function.';
+  static ERROR = '<pre class="cm-live-err" res="message"></pre>';
 
   static importer = (url) => import(url);
 
@@ -35,7 +36,6 @@ export default class ExtensionWidgetMount {
   }
 
   static _showError(root, err) {
-    root.insertAdjacentHTML('beforeend',
-      '<pre class="cm-live-err">' + HtmlEscaper.escapeText(String((err && err.message) || err)) + '</pre>');
+    new ResonantView({ markup: ExtensionWidgetMount.ERROR, state: { message: String((err && err.message) || err) } }).mount(root).flush();
   }
 }

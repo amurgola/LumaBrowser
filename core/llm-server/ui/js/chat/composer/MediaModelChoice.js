@@ -1,12 +1,20 @@
-import ChatIcons from '../ChatIcons.js';
-import Dom from '../../dom/Dom.js';
+import ComposerTemplates from './ComposerTemplates.js';
 import ImageDefaultsMarkup from '../../image-setup/ImageDefaultsMarkup.js';
 import ImageTunePanel from '../../image-setup/ImageTunePanel.js';
 import ModelTree from '../../models/ModelTree.js';
 import ModelTreeOptions from '../../models/ModelTreeOptions.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class MediaModelChoice {
   static META_KEY = 'mediaModels';
+
+  static MARKUP = '<div class="cm-gear-sec">Media models <span class="cm-gear-sub">for this chat</span></div>'
+    + '<div style="display:contents" res="rows" res-use="mediaRow" res-container></div>';
+
+  static ROW = '<label class="cm-gear-field" res-attr="{ title: title }"><span res-prop="label"></span>'
+    + '<select res-prop="value" res-options="options" res-onchange="res.pick" res-attr="{ disabled: remote, \'data-media-job\': remote ? null : job }"></select>'
+    + ComposerTemplates.TUNE_BUTTON
+    + '</label>';
 
   static JOBS = [
     { job: 'image', field: 'modelId', group: 'gen', role: 'generate', label: 'Image', noDefault: 'none', hint: 'The model that draws this chat\'s images.' },
@@ -40,8 +48,15 @@ export default class MediaModelChoice {
     const jobs = MediaModelChoice.JOBS.filter((spec) => !Array.isArray(binding.jobs) || binding.jobs.includes(spec.job));
     const rows = jobs.map((spec) => this._row(spec, engine, binding)).filter(Boolean);
     if (!rows.length) return;
-    holder.appendChild(Dom.el('div', 'cm-gear-sec', 'Media models <span class="cm-gear-sub">for this chat</span>'));
-    for (const row of rows) holder.appendChild(row);
+    new ResonantView({
+      markup: MediaModelChoice.MARKUP,
+      templates: { mediaRow: MediaModelChoice.ROW },
+      state: { rows },
+      handlers: {
+        pick: (row) => binding.pick(row.job, row.value),
+        tune: (row, event) => this._tune(row, event, engine.defaults),
+      },
+    }).mount(holder).flush();
   }
 
   _conversationBinding() {
@@ -78,57 +93,35 @@ export default class MediaModelChoice {
     const remoteName = engine.remote[spec.role];
     const models = engine.groups[spec.group] || [];
     if (!remoteName && !models.length) return null;
-    const row = Dom.el('label', 'cm-gear-field');
-    row.appendChild(Dom.el('span', null, spec.label));
-    const select = remoteName ? MediaModelChoice._remoteSelect(remoteName) : MediaModelChoice._select(spec, models, engine.defaults, binding);
-    row.title = remoteName ? 'Runs on ' + remoteName + ', which chooses the model.' : spec.hint;
-    row.appendChild(select);
-    if (!remoteName) this._addTuneButton(row, select, spec, engine.defaults);
-    return row;
-  }
-
-  _addTuneButton(row, select, spec, defaults) {
-    const image = this._ctx.api.image;
-    if (!ImageTunePanel.available(image)) return;
-    const btn = Dom.el('button', 'cm-tune-btn', ChatIcons.sliders);
-    btn.type = 'button';
-    btn.title = 'Tune the ' + spec.label.toLowerCase() + ' model';
-    btn.setAttribute('aria-label', btn.title);
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const id = select.value || defaults[spec.field];
-      if (!id) return;
-      if (this._ctx.popovers && this._ctx.popovers.closeAll) this._ctx.popovers.closeAll();
-      new ImageTunePanel({ imageApi: image, root: this._ctx.root || document.body }).open(id);
-    });
-    row.appendChild(btn);
-  }
-
-  static _select(spec, models, defaults, binding) {
-    const select = document.createElement('select');
-    select.dataset.mediaJob = spec.job;
-    const current = models.find((m) => m.id === defaults[spec.field]);
-    select.appendChild(MediaModelChoice._option('', 'Default (' + (current ? MediaModelChoice._name(current) : spec.noDefault) + ')'));
-    ModelTreeOptions.append(select, models, (m, name) => MediaModelChoice._option(m.id, name), ModelTreeOptions.FULL_NAMES);
+    const tuneTitle = 'Tune the ' + spec.label.toLowerCase() + ' model';
+    const row = { key: spec.job, job: spec.job, field: spec.field, label: spec.label, tuneTitle };
+    if (remoteName) {
+      return { ...row, title: 'Runs on ' + remoteName + ', which chooses the model.', value: '', options: [{ value: '', label: remoteName }], remote: true, canTune: false };
+    }
     const picked = (binding.picks() || {})[spec.job];
-    select.value = models.some((m) => m.id === picked) ? picked : '';
-    select.addEventListener('change', () => binding.pick(spec.job, select.value));
-    return select;
+    return {
+      ...row,
+      title: spec.hint,
+      value: models.some((m) => m.id === picked) ? picked : '',
+      options: MediaModelChoice._options(spec, models, engine.defaults),
+      remote: false,
+      canTune: ImageTunePanel.available(this._ctx.api.image),
+    };
   }
 
-  static _remoteSelect(remoteName) {
-    const select = document.createElement('select');
-    select.disabled = true;
-    select.appendChild(MediaModelChoice._option('', remoteName));
-    return select;
+  _tune(row, event, defaults) {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = row.value || defaults[row.field];
+    if (!id) return;
+    if (this._ctx.popovers && this._ctx.popovers.closeAll) this._ctx.popovers.closeAll();
+    new ImageTunePanel({ imageApi: this._ctx.api.image, root: this._ctx.root || document.body }).open(id);
   }
 
-  static _option(value, text) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = text;
-    return option;
+  static _options(spec, models, defaults) {
+    const current = models.find((m) => m.id === defaults[spec.field]);
+    return [{ value: '', label: 'Default (' + (current ? MediaModelChoice._name(current) : spec.noDefault) + ')' }]
+      .concat(ModelTreeOptions.entries(models, (m, name) => ({ value: m.id, label: name }), ModelTreeOptions.FULL_NAMES));
   }
 
   static _name(model) {

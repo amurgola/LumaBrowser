@@ -16,12 +16,13 @@ and queued-message (30) strips. It replaced the right-docked status card.
 - `reset()`: forgets the game and the note and takes the strip down (leaving
   the conversation).
 - `note(text, isErr)`: the line under the head for export, share and reset.
-  It is part of the strip's state, since every paint rewrites the markup, and
-  stays until the next action or conversation.
-- `html()`: [GameStripMarkup](GameStripMarkup.md) for the snapshot, `''` when
-  it has nothing to show (the strip is then not on the page).
-- `onClick(event)`: the fold toggle (`data-gm="collapse"`) flips the fold and
-  repaints; any other enabled `data-gm` button calls its handler.
+  It stays until the next action or conversation.
+- `createView()`: a ResonantView of [GameStripTemplates](GameStripTemplates.md)
+  with the handlers `collapse` (flips the fold and repaints), `play`,
+  `popout`, `export` and `last` (share for a web game, newgame for an AI one).
+  An action runs only while the game is playable.
+- `viewState()`: `GameStripTemplates.state` of the snapshot, or `null` when it
+  has nothing to show (the strip is then not on the page).
 - `mounted`: whether the strip's element is on the page.
 
 Folded by default; the fold is kept across conversations for the sitting.

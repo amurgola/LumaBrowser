@@ -1,5 +1,6 @@
 import DownloadText from '../../downloads/DownloadText.js';
-import DownloadsMenuHtml from './DownloadsMenuHtml.js';
+import DownloadsMenuSurface from './DownloadsMenuSurface.js';
+import BoundElement from '../app/BoundElement.js';
 
 export default class Downloads {
   static MENU_WIDTH = 320;
@@ -9,6 +10,7 @@ export default class Downloads {
     this._log = log;
     this._items = new Map();
     this.menuOpen = false;
+    this._button = new BoundElement('downloadsBtn');
     host.onHide(() => { this.menuOpen = false; });
     host.addDismissExemption((e) => this.menuOpen && Downloads._button() && Downloads._button().contains(e.target));
   }
@@ -23,10 +25,8 @@ export default class Downloads {
 
   install() {
     const btn = Downloads._button();
-    if (btn) {
-      btn.hidden = true;
-      btn.addEventListener('click', () => this.toggleMenu());
-    }
+    if (btn) btn.addEventListener('click', () => this.toggleMenu());
+    this.refreshButton();
     if (!Downloads.supported()) return;
     window.tabAPI.onDownload((p) => this.onEvent(p));
     if (typeof window.tabAPI.onDownloadsChanged === 'function') window.tabAPI.onDownloadsChanged(() => this._loadList());
@@ -72,17 +72,18 @@ export default class Downloads {
   }
 
   refreshButton() {
-    const btn = Downloads._button();
-    if (!btn) return;
-    const list = [...this._items.values()];
-    btn.hidden = !list.some((d) => !d.restored);
+    this._button.set(Downloads.buttonLook([...this._items.values()]));
+  }
+
+  static buttonLook(list) {
     const active = list.filter((d) => d.state === 'progress');
-    btn.classList.toggle('is-active', active.length > 0);
     const pct = active.length ? DownloadText.aggregatePercent(active) : 0;
-    btn.style.setProperty('--dl-pct', String(pct));
-    btn.title = active.length
-      ? `Downloads (${active.length} in progress${pct ? `, ${pct}%` : ''})`
-      : 'Downloads (Ctrl+J)';
+    return {
+      shown: list.some((d) => !d.restored),
+      active: active.length > 0,
+      ring: `--dl-pct: ${pct}`,
+      title: active.length ? `Downloads (${active.length} in progress${pct ? `, ${pct}%` : ''})` : 'Downloads (Ctrl+J)',
+    };
   }
 
   toggleMenu() {
@@ -99,11 +100,11 @@ export default class Downloads {
     const r = btn.getBoundingClientRect();
     const list = [...this._items.values()];
     this._host.show('settings-menu', {
-      html: DownloadsMenuHtml.render(list),
+      surface: DownloadsMenuSurface.build(list),
       x: r.right - width,
       y: r.bottom + 6,
       width,
-      estHeight: Math.max(60, DownloadsMenuHtml.shown(list).length * 58 + 80),
+      estHeight: Math.max(60, DownloadsMenuSurface.shown(list).length * 58 + 80),
     });
     this.menuOpen = true;
     this._host.armDismiss();

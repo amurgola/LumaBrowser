@@ -1,8 +1,12 @@
+import ResonantView from '../resonant/ResonantView.js';
+
 export default class ImageModal {
   static OVERLAY = 'img-modal-wrap';
 
   constructor() {
     this.wrap = null;
+    this.view = null;
+    this._host = null;
     this._onKey = (event) => { if (event.key === 'Escape' && this._isTopmost()) this.close(); };
   }
 
@@ -15,32 +19,44 @@ export default class ImageModal {
     return !!this.wrap;
   }
 
-  show(innerHtml) {
-    const wrap = document.createElement('div');
-    wrap.className = `luma-modal-overlay ${ImageModal.OVERLAY}`;
-    wrap.innerHTML = innerHtml;
-    document.body.appendChild(wrap);
-    this.wrap = wrap;
+  show(spec) {
+    const { markup, templates, state, handlers, transforms } = spec;
+    this._host = document.createElement('div');
+    document.body.appendChild(this._host);
+    this.view = new ResonantView({
+      markup: `<div class="luma-modal-overlay ${ImageModal.OVERLAY}" res-onclick="res.backdrop">${markup}</div>`,
+      templates,
+      transforms,
+      state: { error: '', ...state },
+      handlers: {
+        backdrop: (_item, event) => { if (event.target === event.currentTarget) this.close(); },
+        close: () => this.close(),
+        ...handlers,
+      },
+    }).mount(this._host);
+    this.wrap = this._host.firstElementChild;
     document.addEventListener('keydown', this._onKey);
-    wrap.addEventListener('click', (event) => { if (event.target === wrap) this.close(); });
-    wrap.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener('click', () => this.close()));
-    return wrap;
+    return this.view;
   }
 
   close() {
     document.removeEventListener('keydown', this._onKey);
-    if (this.wrap) { this.wrap.remove(); this.wrap = null; }
+    if (this.view) this.view.unmount();
+    if (this._host) this._host.remove();
+    this._host = null;
+    this.view = null;
+    this.wrap = null;
   }
 
   setError(message) {
-    const line = this.wrap && this.wrap.querySelector('.img-modal-err');
-    if (!line) return;
-    line.textContent = message || '';
-    line.classList.toggle('bad', !!message);
+    if (this.view) this.view.state.error = message || '';
   }
 
-  static resetButton(button, label) {
-    button.disabled = false;
-    button.textContent = label;
+  settled() {
+    return this.view ? this.view.settled() : Promise.resolve();
+  }
+
+  static errorLine(classes, tag = 'span') {
+    return `<${tag} class="${classes} img-modal-err" res="error" res-style="error ? 'bad' : ''"></${tag}>`;
   }
 }

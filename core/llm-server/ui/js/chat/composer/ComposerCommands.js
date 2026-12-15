@@ -2,15 +2,14 @@ import ChatIcons from '../ChatIcons.js';
 import DashboardContext from './DashboardContext.js';
 import DocsSourceContext from './DocsSourceContext.js';
 import TabContext from './TabContext.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import CaretMenu from '../../dom/CaretMenu.js';
 
 export default class ComposerCommands {
   static SLASH_RE = /^\/([\w-]*)$/;
 
   static MENTION_RE = /(^|\s)@([^\s@]*)$/;
 
-  static MAX_ITEMS = 8;
+  static MAX_ITEMS = CaretMenu.MAX_ITEMS;
 
   static TABS_TTL_MS = 3000;
 
@@ -41,24 +40,8 @@ export default class ComposerCommands {
 
   onKey(e, ta) {
     const m = this._menu;
-    if (!m || m.ta !== ta || !m.items.length) return false;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      this._select((m.index + (e.key === 'ArrowDown' ? 1 : -1) + m.items.length) % m.items.length);
-      return true;
-    }
-    if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
-      e.preventDefault();
-      this._pick(m.items[m.index]);
-      return true;
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      this.close();
-      return true;
-    }
-    return false;
+    if (!m || m.ta !== ta) return false;
+    return m.list.onKey(e);
   }
 
   async update(ta) {
@@ -77,7 +60,7 @@ export default class ComposerCommands {
   }
 
   close() {
-    if (this._menu && this._menu.pop) this._menu.pop.remove();
+    if (this._menu) this._menu.list.close();
     this._menu = null;
   }
 
@@ -113,7 +96,7 @@ export default class ComposerCommands {
       const title = String(t.title || '');
       const host = TabContext.host(t.url);
       if (q && !title.toLowerCase().includes(q) && !host.toLowerCase().includes(q)) continue;
-      items.push({ kind: 'tab', tab: t, label: title || host, hint: host, icon: TabContext.iconHtml(t.favicon) });
+      items.push({ kind: 'tab', tab: t, label: title || host, hint: host, icon: ChatIcons.globe, iconSrc: TabContext.faviconSrc(t.favicon) });
     }
     return items.concat(tail);
   }
@@ -126,43 +109,19 @@ export default class ComposerCommands {
   _show(ta, trigger, items) {
     const composer = ta.closest('.cm-composer');
     if (!composer) return;
-    let pop = this._menu && this._menu.ta === ta ? this._menu.pop : null;
-    if (!pop) {
+    if (!this._menu || this._menu.ta !== ta) {
       this.close();
-      pop = Dom.el('div', 'cm-cmd-pop');
-      pop.setAttribute('role', 'listbox');
-      pop.addEventListener('mousedown', (e) => {
-        const row = e.target.closest('[data-cmd-i]');
-        if (!row || !this._menu) return;
-        e.preventDefault();
-        this._pick(this._menu.items[Number(row.dataset.cmdI)]);
-      });
-      composer.appendChild(pop);
+      this._menu = { ta, trigger, list: new CaretMenu(composer, { onPick: (item) => this._pick(item) }) };
     }
-    const esc = HtmlEscaper.escape;
-    pop.innerHTML = items.slice(0, ComposerCommands.MAX_ITEMS).map((it, i) => '<div class="cm-cmd-row" role="option" data-cmd-i="' + i + '">'
-      + '<span class="cm-cmd-ic">' + it.icon + '</span>'
-      + '<span class="cm-cmd-label">' + esc(it.label) + '</span>'
-      + '<span class="cm-cmd-hint">' + esc(it.hint || '') + '</span></div>').join('');
-    this._menu = { ta, pop, trigger, items: items.slice(0, ComposerCommands.MAX_ITEMS), index: 0 };
-    this._select(0);
-  }
-
-  _select(i) {
-    const m = this._menu;
-    if (!m) return;
-    m.index = i;
-    m.pop.querySelectorAll('.cm-cmd-row').forEach((row, j) => {
-      row.classList.toggle('on', j === i);
-      row.setAttribute('aria-selected', j === i ? 'true' : 'false');
-    });
+    this._menu.trigger = trigger;
+    this._menu.list.show(items);
   }
 
   _pick(item) {
     const m = this._menu;
     if (!m || !item) return;
     const { ta, trigger } = m;
-    this.close();
+    this._menu = null;
     const rest = ta.value.slice(0, trigger.start) + ta.value.slice(trigger.end);
     if (item.kind === 'command' && item.command.fill) {
       this._setText(ta, item.command.fill + rest.replace(/^\s+/, ''), item.command.fill.length);

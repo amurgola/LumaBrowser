@@ -9,18 +9,31 @@ export default class ChatExtStyles {
       .cm-schema .luma-modal-head{padding:var(--space-5) var(--space-6) 0;}
       .cm-schema .luma-modal-title{font-size:var(--text-lg);font-weight:var(--weight-semibold);}
       .cm-schema .luma-modal-sub{line-height:var(--leading);max-width:64ch;margin-top:var(--space-1);}
-      .cm-schema .luma-modal-body{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--space-4);row-gap:var(--space-5);
-        padding:var(--space-5) var(--space-6) var(--space-6);align-items:start;}
-      .cm-schema .luma-modal-body > *{grid-column:1 / -1;min-width:0;}
-      .cm-schema .luma-modal-body > .cm-x-half{grid-column:auto;align-self:stretch;}
+      .cm-schema--modal{width:min(680px,92vw);}
+      .cm-schema .luma-modal-body{padding:var(--space-5) var(--space-6) var(--space-6);}
+      .cm-schema .luma-modal-body > .luma-fields{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--space-4);
+        row-gap:var(--space-5);align-items:start;}
+      .cm-schema .luma-modal-body > .luma-fields > *{grid-column:1 / -1;min-width:0;}
+      .cm-schema .luma-modal-body > .luma-fields > .cm-x-half{grid-column:auto;align-self:stretch;}
+      /* Fields nested in a group or a repeater item keep the vertical rhythm of their box. */
+      .cm-xgroup > .luma-fields, .cm-xrep-item > .luma-fields{display:flex;flex-direction:column;gap:var(--space-3);}
+      .cm-schema-err{padding:0 var(--space-6) 6px;}
       /* Bottom-align a half-row pair's inputs when one hint wraps longer. */
       .cm-schema .cm-x-half > select, .cm-schema .cm-x-half > input{margin-top:auto;}
-      .cm-schema .luma-field > label{display:flex;align-items:center;gap:var(--space-2);min-height:24px;
+      .cm-schema .luma-field > label{display:flex;align-items:center;gap:var(--space-2);min-height:24px;margin-bottom:0;
         color:var(--text-primary);font-size:var(--text-md);font-weight:var(--weight-medium);}
+      /* A field's hint reads under its label, above the control. */
+      .cm-schema .luma-field > *{order:2;}
+      .cm-schema .luma-field > .luma-field-label{order:0;}
+      .cm-schema .luma-field > .luma-field-help{order:1;margin:0;}
+      .cm-schema .luma-field > .luma-field-textarea{min-height:0;}
       .cm-schema .luma-field > button.luma-btn{align-self:flex-start;}
       .cm-schema .luma-field input[type="number"]{max-width:180px;}
       .cm-schema .luma-modal-foot{padding:var(--space-4) var(--space-6) var(--space-5);border-top:1px solid var(--border-soft);}
-      .cm-xhint{font-weight:var(--weight-regular);color:var(--text-secondary);font-size:var(--text-sm);line-height:var(--leading);margin:0;}
+      .cm-xbrowse{display:flex;gap:8px;align-items:center;}
+      .cm-xbrowse > input{flex:1;}
+      .cm-xbrowse > .luma-btn{white-space:nowrap;}
+      .cm-quick-prompt{width:min(460px,92vw);}
       /* Groups and repeaters are titled sections divided by a hairline, not
          boxes; only a repeater item gets a hairline box (never a box in a box). */
       .cm-xgroup{border:0;border-top:1px solid var(--border-soft);border-radius:0;padding:var(--space-4) 0 0;margin:0;
@@ -35,7 +48,8 @@ export default class ChatExtStyles {
         border-top:6px solid currentColor;transition:transform .15s ease;}
       .cm-xsection.is-collapsed .cm-xsection-caret{transform:rotate(-90deg);}
       .cm-xsection-body{display:flex;flex-direction:column;gap:var(--space-3);}
-      .cm-xsection.is-collapsed > .cm-xsection-body, .cm-xsection.is-collapsed > .cm-xhint{display:none;}
+      .cm-xsection.is-collapsed > .cm-xsection-body, .cm-xsection.is-collapsed > .luma-field-help{display:none;}
+      .cm-xsection > .luma-field-help{margin:0;}
       .cm-xrep{border:0;border-top:1px solid var(--border-soft);border-radius:0;padding:var(--space-4) 0 0;}
       .cm-xrep-list{display:flex;flex-direction:column;gap:var(--space-3);}
       .cm-xrep-item{border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4) var(--space-4);
@@ -90,6 +104,8 @@ export default class ChatExtStyles {
          own rail at the top right (outside the text's scrollbar and free of
          the resize grip). While a draft streams in, the box locks, its border
          holds the accent (as when focused) and the icon becomes a stop button. */
+      /* attachAssist's own mount point around a box already on the page: it adds no box of its own. */
+      .cm-xassist-host{display:contents;}
       .cm-xassist-wrap{position:relative;display:flex;align-items:stretch;background:var(--surface-input);
         border:1px solid var(--border-strong);border-radius:var(--radius-md);
         transition:border-color var(--dur-fast) var(--ease);}

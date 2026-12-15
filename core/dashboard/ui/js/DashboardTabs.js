@@ -3,17 +3,17 @@ import ExtensionWidgetMount from './ExtensionWidgetMount.js';
 export default class DashboardTabs {
   static GRID = 'grid';
   static GRID_TITLE = 'Overview';
-  static ON_PAGE_CLASS = 'db-on-page';
   static STORAGE_KEY = 'dashboard.tab';
 
-  constructor({ doc, win, api, catalog, onGrid = () => {} }) {
-    this._doc = doc;
+  constructor({ chrome, win, api, catalog, onGrid = () => {} }) {
+    this._chrome = chrome;
     this._win = win;
     this._api = api;
     this._catalog = catalog;
     this._onGrid = onGrid;
     this._current = DashboardTabs.GRID;
     this._mounted = new Map();
+    this._pageViews = [];
     this._listeners = new Map();
   }
 
@@ -28,11 +28,6 @@ export default class DashboardTabs {
   }
 
   render() {
-    const strip = this._doc.getElementById('dbTabs');
-    const pages = this._catalog.pages();
-    strip.hidden = !pages.length;
-    strip.innerHTML = '';
-    for (const tab of [{ pageId: DashboardTabs.GRID, title: DashboardTabs.GRID_TITLE }, ...pages]) strip.appendChild(this._button(tab));
     if (this._current !== DashboardTabs.GRID && !this._page(this._current)) this._showGrid();
     else this._paint();
   }
@@ -44,7 +39,7 @@ export default class DashboardTabs {
     this._current = tabId;
     this._paint();
     await this._ensureMounted(page);
-    for (const view of this._doc.querySelectorAll('#dbPages .db-page-view')) view.hidden = view.dataset.page !== tabId;
+    this._paint();
     this._remember(tabId);
     for (const cb of this._listeners.get(tabId) || []) DashboardTabs._safely(() => cb(params));
     return true;
@@ -74,34 +69,23 @@ export default class DashboardTabs {
     return this._catalog.pages().find((p) => p.pageId === pageId) || null;
   }
 
-  _button(tab) {
-    const button = this._doc.createElement('button');
-    button.type = 'button';
-    button.setAttribute('role', 'tab');
-    button.dataset.tab = tab.pageId;
-    button.textContent = tab.title;
-    button.addEventListener('click', () => { this.show(tab.pageId); });
-    return button;
-  }
-
   _paint() {
-    const onPage = this._current !== DashboardTabs.GRID;
-    this._doc.getElementById('dbRoot').classList.toggle(DashboardTabs.ON_PAGE_CLASS, onPage);
-    this._doc.getElementById('dbPages').hidden = !onPage;
-    for (const button of this._doc.querySelectorAll('#dbTabs button')) {
-      const on = button.dataset.tab === this._current;
-      button.classList.toggle('active', on);
-      button.setAttribute('aria-selected', on ? 'true' : 'false');
-    }
+    const pages = this._catalog.pages();
+    const tabs = [{ pageId: DashboardTabs.GRID, title: DashboardTabs.GRID_TITLE }, ...pages]
+      .map((tab) => ({ key: tab.pageId, pageId: tab.pageId, title: tab.title, active: tab.pageId === this._current }));
+    this._chrome.set({
+      tabs,
+      tabsShown: pages.length > 0,
+      onPage: this._current !== DashboardTabs.GRID,
+      pageViews: this._pageViews.map((pageId) => ({ key: pageId, pageId, shown: pageId === this._current })),
+    });
   }
 
   async _ensureMounted(page) {
     if (this._mounted.has(page.pageId)) return this._mounted.get(page.pageId);
-    const view = this._doc.createElement('div');
-    view.className = 'db-page-view';
-    view.dataset.page = page.pageId;
-    this._doc.getElementById('dbPages').appendChild(view);
-    const mounting = ExtensionWidgetMount.mount(view, page, this._api, this.hostFor(page.extensionId, page.pageId));
+    this._pageViews.push(page.pageId);
+    this._paint();
+    const mounting = ExtensionWidgetMount.mount(this._chrome.pageHost(page.pageId), page, this._api, this.hostFor(page.extensionId, page.pageId));
     this._mounted.set(page.pageId, mounting);
     return mounting;
   }

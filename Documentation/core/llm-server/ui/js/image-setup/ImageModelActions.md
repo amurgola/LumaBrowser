@@ -6,9 +6,13 @@ Routes the image model rows' buttons: `dl` and `dl-nc` (license confirm first; s
 
 ## Methods
 
-- `handle(row, act, event, btn)`: the ModelList `onAction` for both image lists.
+- `handle(row, act, event, action)`: the ModelList `onAction` for both image lists. The model id is the action's `target`, else the row's `key`; a busy action writes its own `label` and `disabled`, and a catalog download reads the picked quant from the row ([QuantPicker](QuantPicker.md) `selected(row)`).
 - `openDialog(id, dialog)` opens one installed model's dialog after an install: `'tune'` or `'loras'`. Anything else opens nothing.
 
 ## Globals
 
 Reads `window.LumaModal` / native dialogs through Dialogs.
+
+## Changes (2026-12-14, structured rows)
+
+Reads the action entry instead of the button's data attributes.

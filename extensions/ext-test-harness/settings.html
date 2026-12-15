@@ -1,9 +1,7 @@
 <div class="ext-settings-section" id="ext-th-settings">
   <div class="luma-field">
     <label class="luma-field-label" for="ext-th-modelSelect">Test runner model</label>
-    <select class="luma-field-select" id="ext-th-modelSelect">
-      <option value="">Use active provider (default)</option>
-    </select>
+    <select class="luma-field-select" id="ext-th-modelSelect" res="runnerModel" res-options="modelOptions" res-onchange="res.saveModel"></select>
     <span class="luma-field-help">The model that runs the test agent loops.</span>
   </div>
 
@@ -16,7 +14,7 @@
   <div class="luma-field ext-mt-md">
     <label class="luma-field-label">Run history</label>
     <div class="ext-layout-inline ext-layout-inline--gap-sm">
-      <button class="luma-btn luma-btn--sm danger" id="ext-th-clearAllBtn">Clear all runs</button>
+      <button class="luma-btn luma-btn--sm danger" id="ext-th-clearAllBtn" res-onclick="res.clearAll">Clear all runs</button>
     </div>
     <span class="luma-field-help">Deletes every stored test run log.</span>
   </div>

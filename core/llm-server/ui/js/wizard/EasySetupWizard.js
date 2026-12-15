@@ -1,17 +1,36 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
-import Dom from '../dom/Dom.js';
+import ResonantView from '../resonant/ResonantView.js';
 import AutoSetupFlow from './AutoSetupFlow.js';
 import GuidedSteps from './GuidedSteps.js';
 import HostPlatform from './HostPlatform.js';
 import ImageStep from './ImageStep.js';
+import LoadingSteps from './LoadingSteps.js';
 import RecommendStep from './RecommendStep.js';
+import WizardPanes from './WizardPanes.js';
 import WizardState from './WizardState.js';
+import WizardTemplates from './WizardTemplates.js';
+import SpeedPreviews from './SpeedPreviews.js';
 import WizardTimers from './WizardTimers.js';
 
 export default class EasySetupWizard {
   static STEP_TITLES = ['Welcome', 'How will you use it?', 'Speed tolerance', 'Context length', 'Your recommendation', 'Image generation'];
 
   static STEPS = [GuidedSteps.welcome, GuidedSteps.useCase, GuidedSteps.speed, GuidedSteps.context, RecommendStep.render, ImageStep.render];
+
+  static MARKUP = '<div class="luma-modal-overlay wz-overlay" res-attr="{ hidden: !open }" res-onclick="res.backdrop">'
+    + '<div class="luma-modal wz-modal">'
+    + '<button class="luma-icon-btn luma-icon-btn--sq luma-modal-x wz-x" title="Close" aria-label="Close" res-onclick="res.close" '
+    + 'res-attr="{ disabled: closeLocked }"></button>'
+    + '<div class="wz-steps"><span style="display:contents" res="dots" res-use="wizardDot" res-container></span>'
+    + '<span class="wz-step-name" res="stepName"></span></div>'
+    + '<div class="wz-body" res="pane" res-use="pane" res-use-by="kind" res-container></div>'
+    + '<div class="wz-foot" res-display="backShown || nextShown">'
+    + '<button class="luma-btn wz-back" type="button" res-onclick="res.back" '
+    + 'res-attr="{ style: \'visibility:\' + (backShown ? \'visible\' : \'hidden\'), disabled: backLocked }">Back</button>'
+    + '<button class="luma-btn primary wz-next" type="button" res="nextLabel" res-onclick="res.next" '
+    + 'res-attr="{ hidden: !nextShown, disabled: !nextEnabled }"></button>'
+    + '</div></div></div>';
+
+  static DOT = '<span class="wz-dot" res-style="state"></span>';
 
   constructor(opts) {
     const options = opts || {};
@@ -22,7 +41,10 @@ export default class EasySetupWizard {
     this.state = null;
     this.timers = new WizardTimers();
     this.autoFlow = new AutoSetupFlow(this);
-    this._observer = null;
+    this._view = null;
+    this._backAction = null;
+    this._speed = new SpeedPreviews((id) => this.timers.add(id));
+    this._launchView = null;
   }
 
   root() {
@@ -43,22 +65,21 @@ export default class EasySetupWizard {
   }
 
   install() {
-    if (this._installed) return;
-    this._installed = true;
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => this._watchForReinject());
-    else this._watchForReinject();
+    const button = document.querySelector('#setupRoot .page-sub .wz-launch');
+    if (this._launchView || !button) return;
+    this._launchView = new ResonantView({ handlers: { open: () => this.open() } }).mount(button);
   }
 
   open() {
-    if (!this.overlay) this._buildOverlay();
+    if (!this._view) this._mountOverlay();
     this.state = WizardState.initial();
-    this.overlay.hidden = false;
+    this._view.set({ open: true, closeLocked: false });
     this.render();
   }
 
   close() {
     this.timers.clear();
-    if (this.overlay) this.overlay.hidden = true;
+    if (this._view) this._view.set({ open: false, pane: [] });
     this.state = null;
   }
 
@@ -73,23 +94,55 @@ export default class EasySetupWizard {
     this.render();
   }
 
-  body() {
-    return this.overlay.querySelector('.wz-body');
+  setCloseDisabled(disabled) {
+    this._view.state.closeLocked = disabled;
   }
 
-  setCloseDisabled(disabled) {
-    this.overlay.querySelector('.wz-x').disabled = disabled;
+  setBackLocked(locked) {
+    this._view.state.backLocked = locked;
   }
 
   render() {
-    if (this.state.mode === 'auto') return this.autoFlow.render();
-    this._paintSteps();
-    const body = this.body();
     this.timers.clear();
-    body.innerHTML = '';
-    EasySetupWizard.STEPS[this.state.step](this, body);
+    this._speed.reset();
+    if (this.state.mode === 'auto') return this.autoFlow.render();
+    this.paintStages(EasySetupWizard.STEP_TITLES, this.state.step);
     this._paintFoot();
+    EasySetupWizard.STEPS[this.state.step](this);
     return undefined;
+  }
+
+  answered() {
+    this._paintFoot();
+    EasySetupWizard.STEPS[this.state.step](this);
+  }
+
+  showPane(pane) {
+    this._view.set({ pane: [pane] });
+    this._startTyping();
+    return this._view.state.pane[0];
+  }
+
+  livePane(key) {
+    const pane = this._view && this._view.state.pane[0];
+    return pane && pane.key === key ? pane : null;
+  }
+
+  showLoading(texts) {
+    this.showPane(WizardPanes.loading(texts));
+    this.timers.add(LoadingSteps.start(() => this.livePane('loading')));
+  }
+
+  paintStages(titles, stage) {
+    this._view.set({
+      dots: titles.map((title, index) => ({ key: String(index), state: index === stage ? 'on' : (index < stage ? 'done' : '') })),
+      stepName: titles[stage],
+    });
+  }
+
+  paintAutoFoot(backShown, action) {
+    this._backAction = action;
+    this._view.set({ backShown, backLocked: false, nextShown: false });
   }
 
   stepAnswered() {
@@ -100,22 +153,16 @@ export default class EasySetupWizard {
     return true;
   }
 
-  _paintSteps() {
-    const step = this.state.step;
-    const dots = EasySetupWizard.STEP_TITLES.map((t, i) => `<span class="wz-dot${i === step ? ' on' : ''}${i < step ? ' done' : ''}"></span>`).join('');
-    this.overlay.querySelector('.wz-steps').innerHTML = dots
-      + '<span class="wz-step-name">' + HtmlEscaper.escape(EasySetupWizard.STEP_TITLES[step]) + '</span>';
-  }
-
   _paintFoot() {
     const step = this.state.step;
-    const back = this.overlay.querySelector('.wz-back');
-    const next = this.overlay.querySelector('.wz-next');
-    back.onclick = null;
-    back.style.visibility = (step === 0 || step === 5 || (step === 4 && this.state.llmDone)) ? 'hidden' : 'visible';
-    next.hidden = step === 0 || step === 4 || step === 5;
-    next.disabled = !this.stepAnswered();
-    next.textContent = step === 3 ? 'See recommendation' : 'Next';
+    this._backAction = null;
+    this._view.set({
+      backShown: !(step === 0 || step === 5 || (step === 4 && this.state.llmDone)),
+      backLocked: this.state.busy,
+      nextShown: !(step === 0 || step === 4 || step === 5),
+      nextEnabled: this.stepAnswered(),
+      nextLabel: step === 3 ? 'See recommendation' : 'Next',
+    });
   }
 
   _onNext() {
@@ -124,43 +171,32 @@ export default class EasySetupWizard {
   }
 
   _onBack() {
-    if (this.overlay.querySelector('.wz-back').onclick) return;
+    if (this._backAction) { this._backAction(); return; }
     if (this.state.step > 0 && !this.state.busy) { this.state.step--; this.render(); }
   }
 
-  _buildOverlay() {
-    this.overlay = Dom.el('div', 'luma-modal-overlay wz-overlay');
-    this.overlay.hidden = true;
-    this.overlay.innerHTML = '<div class="luma-modal wz-modal">'
-      + '<button class="luma-icon-btn luma-icon-btn--sq luma-modal-x wz-x" title="Close" aria-label="Close"></button>'
-      + '<div class="wz-steps"></div>'
-      + '<div class="wz-body"></div>'
-      + '<div class="wz-foot">'
-      + '<button class="luma-btn wz-back" type="button">Back</button>'
-      + '<button class="luma-btn primary wz-next" type="button">Next</button>'
-      + '</div></div>';
-    this.overlay.querySelector('.wz-x').addEventListener('click', () => this.close());
-    this.overlay.querySelector('.wz-back').addEventListener('click', () => this._onBack());
-    this.overlay.querySelector('.wz-next').addEventListener('click', () => this._onNext());
-    this.overlay.addEventListener('click', (e) => { if (e.target === this.overlay) this.close(); });
-    document.body.appendChild(this.overlay);
+  _mountOverlay() {
+    const host = document.body.appendChild(document.createElement('div'));
+    this._view = new ResonantView({
+      markup: EasySetupWizard.MARKUP,
+      templates: { ...WizardTemplates.TEMPLATES, wizardDot: EasySetupWizard.DOT },
+      state: {
+        open: false, closeLocked: false, dots: [], stepName: '', pane: [],
+        backShown: false, backLocked: false, nextShown: false, nextEnabled: false, nextLabel: 'Next',
+      },
+      handlers: {
+        ...WizardTemplates.HANDLERS,
+        close: () => this.close(),
+        backdrop: (_item, event) => { if (event.target === event.currentTarget) this.close(); },
+        back: () => this._onBack(),
+        next: () => this._onNext(),
+      },
+    }).mount(host);
+    this.overlay = host.querySelector('.wz-overlay');
   }
 
-  injectButton() {
-    const sub = document.querySelector('#setupRoot .page-sub');
-    if (!sub || sub.querySelector('.wz-launch')) return;
-    const button = Dom.el('button', 'luma-btn luma-btn--sm wz-launch', 'Guided setup');
-    button.type = 'button';
-    button.title = 'Pick and download a local model for your hardware';
-    button.addEventListener('click', () => this.open());
-    sub.appendChild(button);
-  }
-
-  _watchForReinject() {
-    this.injectButton();
-    const root = document.getElementById('setupRoot');
-    if (!root || !window.MutationObserver) return;
-    this._observer = new MutationObserver(() => this.injectButton());
-    this._observer.observe(root, { childList: true, subtree: true });
+  async _startTyping() {
+    await this._view.settled();
+    if (this._view.isMounted) this._speed.startIn(this.overlay);
   }
 }

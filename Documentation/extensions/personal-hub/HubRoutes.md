@@ -11,6 +11,13 @@ board.
 
 - `GET /oauth/callback?state&code&error`: no token; `completeOAuth` and a
   small "Signed in" page (400 with the reason on failure).
+- `POST /assistant/report`: the focus assistant's reporting entry point
+  ([SignalReportRoute](assistant/signals/SignalReportRoute.md)), mounted ahead of the Hub token guard because it
+  takes the reporter's own token (`X-Hub-Reporter-Token` or a Bearer). While the assistant is off every token is
+  refused (401, "The Hub assistant is off, so it takes no reports."). The core gateway's own guards still apply in
+  front of it (CORS, `ApiSecurity` on all of `/api`: network origin policy, foreign web origins refused, the proxy
+  check, the API key when one is required; the body parsers; and `ExtensionRouteTable.gate`, 503 while the Hub is
+  disabled).
 - Everything below needs `Authorization: Bearer <hub token>` or
   `X-Hub-Token: <hub token>` ([InboundToken](InboundToken.md)); otherwise 401.
 - `POST /queue` (an activity item) body `{ app, threadKey?, title, summary?,
@@ -22,7 +29,7 @@ board.
 - `GET /threads?state&app&since&limit&offset` (`state` defaults to `active`,
   everything not dismissed; `since` is an ISO time), `GET /threads/:id`,
   `POST /threads/:id/state { state, snoozeUntil? }`.
-- `GET /columns`, `GET /tasks?columnKey&sourceId&includeHidden=true`,
+- `GET /columns`, `GET /tasks?columnKey&sourceId&includeHidden=true&includeHeld=true`,
   `POST /tasks` (201, awaits creation; `sourceId` and `listId` create it in
   that tracker too; when the column has no status in that list it is a 400
   with `needsStatus` and `statuses`, and `status` in the body picks one), `POST /tasks/hide { ids, hidden? }` -> `{ changed }`,

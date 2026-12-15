@@ -20,11 +20,18 @@ export default class LoraModal extends ImageModal {
   async open(modelId) {
     if (this.isOpen()) return;
     this._readModel(modelId);
-    this.show(LoraModalMarkup.html(this._label));
-    this._bindElements();
-    this._preset.checked = !!this._defaults.distilledPreset;
+    this.show({
+      markup: LoraModalMarkup.MARKUP,
+      templates: LoraModalMarkup.TEMPLATES,
+      state: {
+        label: this._label, curated: [], attached: [], addValue: '', addOptions: LoraModalMarkup.addOptions([]),
+        preset: !!this._defaults.distilledPreset, busy: false, saveLabel: 'Save',
+      },
+      handlers: this._handlers(),
+    });
+    this._curated = new LoraCuratedList(this);
     await this.refreshLoras();
-    if (this.isOpen()) await new LoraCuratedList(this, this.wrap.querySelector('.lora-curated')).render();
+    if (this.isOpen()) await this._curated.render();
   }
 
   _readModel(modelId) {
@@ -38,21 +45,20 @@ export default class LoraModal extends ImageModal {
     this.family = (model && model.family) || (model && model.manifest && model.manifest.family) || null;
   }
 
-  _bindElements() {
-    const q = (selector) => this.wrap.querySelector(selector);
-    this._list = q('.lora-attached');
-    this._add = q('#loraAdd');
-    this._preset = q('#loraPreset');
-    this._add.addEventListener('change', () => this._addPicked());
-    this._list.addEventListener('click', (event) => this._onListClick(event));
-    this._list.addEventListener('change', (event) => this._onWeightChange(event));
-    q('[data-act="import-lora"]').addEventListener('click', () => this._importLora());
-    q('[data-act="browse-civitai"]').addEventListener('click', () => this._browseCivitai());
-    q('[data-act="save"]').addEventListener('click', () => this._save());
+  _handlers() {
+    return {
+      addPicked: () => this._addPicked(),
+      removeLora: (row) => this._remove(row),
+      weightChanged: (row, event) => this._onWeightChange(row, event),
+      curatedClick: (row) => this._curated.click(row),
+      importLora: () => this._importLora(),
+      browseCivitai: () => this._browseCivitai(),
+      save: () => this._save(),
+    };
   }
 
   checkPreset() {
-    this._preset.checked = true;
+    this.view.state.preset = true;
   }
 
   async attached() {
@@ -84,17 +90,24 @@ export default class LoraModal extends ImageModal {
   }
 
   _paint() {
-    this._list.innerHTML = LoraModalMarkup.attachedHtml(this._attached.map((lora) => this._rowView(lora)));
-    this._add.innerHTML = LoraModalMarkup.addOptionsHtml(this._addGroups());
+    this.view.set({
+      attached: this._attached.map((lora) => this._row(lora)),
+      addOptions: LoraModalMarkup.addOptions(this._addGroups()),
+      addValue: '',
+    });
   }
 
-  _rowView(lora) {
-    const row = this._library.find((entry) => entry.name === lora.name) || null;
+  _row(lora) {
+    const entry = this._library.find((row) => row.name === lora.name) || null;
+    const title = (entry && entry.label) || lora.name;
+    const note = LoraModal._noteOf(entry, this.family);
     return {
-      title: (row && row.label) || lora.name,
-      weight: lora.weight,
-      highNoise: !!lora.highNoise,
-      note: LoraModal._noteOf(row, this.family),
+      key: lora.name,
+      title,
+      weightText: String(lora.weight),
+      weightLabel: `Weight of ${title}`,
+      chips: lora.highNoise ? [{ text: 'high noise' }] : [],
+      notes: note.text ? [note] : [],
     };
   }
 
@@ -118,27 +131,20 @@ export default class LoraModal extends ImageModal {
   }
 
   _addPicked() {
-    const name = this._add.value;
+    const name = this.view.state.addValue;
     if (!name) return;
     this._attach(name);
     this._paint();
   }
 
-  _onListClick(event) {
-    const button = event.target.closest && event.target.closest('[data-act="remove-lora"]');
-    if (!button) return;
-    this._attached.splice(LoraModal._indexOf(button), 1);
+  _remove(row) {
+    this._attached = this._attached.filter((lora) => lora.name !== row.key);
     this._paint();
   }
 
-  _onWeightChange(event) {
-    const input = event.target.closest && event.target.closest('input.lora-weight');
-    const lora = input && this._attached[LoraModal._indexOf(input)];
-    if (lora) lora.weight = LoraModal.weightOf(input.value);
-  }
-
-  static _indexOf(element) {
-    return Number(element.closest('.lora-row').dataset.loraIndex);
+  _onWeightChange(row, event) {
+    const lora = this._attached.find((entry) => entry.name === row.key);
+    if (lora) lora.weight = LoraModal.weightOf(event.target.value);
   }
 
   async _importLora() {
@@ -170,13 +176,16 @@ export default class LoraModal extends ImageModal {
   async _save() {
     this.setError('');
     const loras = this._attached.map((lora) => ({ ...lora }));
-    const button = this.wrap.querySelector('[data-act="save"]');
-    button.disabled = true;
-    button.textContent = 'Saving…';
+    this.view.set({ busy: true, saveLabel: 'Saving…' });
     try {
-      const result = await this.api().setModelLoras({ id: this.modelId, loras, distilledPreset: !!this._preset.checked });
-      if (result && result.success === false) { this.setError(result.error || 'Save failed.'); ImageModal.resetButton(button, 'Save'); return; }
+      const result = await this.api().setModelLoras({ id: this.modelId, loras, distilledPreset: !!this.view.state.preset });
+      if (result && result.success === false) { this._saveFailed(result.error || 'Save failed.'); return; }
       await this.attached();
-    } catch (err) { this.setError(err.message); ImageModal.resetButton(button, 'Save'); }
+    } catch (err) { this._saveFailed(err.message); }
+  }
+
+  _saveFailed(message) {
+    this.setError(message);
+    this.view.set({ busy: false, saveLabel: 'Save' });
   }
 }

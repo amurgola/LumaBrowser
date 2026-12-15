@@ -2,18 +2,18 @@
 
 `core/shell/ui/wizard/auto/AutoPlanPane.js` (ES module)
 
-Automatic Setup's plan preview.
+Automatic Setup's plan preview, drawn as the shared plan pane ([AutoPlanView.pane](../../../../llm-server/ui/js/wizard/AutoPlanView.md), the same
+card as the LLM tab's Automatic Setup).
 
 ## Methods
 
-- `render(pane)`: plans once with `core.llmServer.planAutoSetup({ wantImage,
-  wantMusic })` (a failure becomes the error view); shows the tier line, model
-  (quant badge only for non-plain personas), the download line, the disk line
-  (`core.llmServer.getStorageInfo`: "Needs ... you have ... free", warning under
-  110%), the summary, the existing-checkpoint choice (`core.imageServer.scanExistingLibraries`,
-  [AutoImageChoice](../../../../llm-server/ui/js/setup/AutoImageChoice.md)),
-  and Set it up, Change answer (or for chat, Chat only / Add image
-  generation), Customize instead (to the guided Workflow step).
+- `pane()`: a "Reading your hardware and choosing models…" callout while `core.llmServer.planAutoSetup({ wantImage,
+  wantMusic })` runs (once; a failure becomes the error view), then the plan card: tier line, model (quant badge only
+  for non-plain personas), download line, plain-English summary ([PlanText](../PlanText.md)) and the actions Set it up,
+  Change answer (or for chat, Chat only / Add image generation), Customize instead (to the guided Workflow step).
+- `fill()`: into the pane on screen, the existing-checkpoint select (`core.imageServer.scanExistingLibraries`; picking
+  one links it and drops the image download, undoable through `basePlan`) and the disk line
+  (`core.llmServer.getStorageInfo`: "Needs ... you have ... free", a warning under 110%).
 
 ## Globals
 

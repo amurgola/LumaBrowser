@@ -7,6 +7,7 @@ Describes a GPU's PCIe link: current and maximum generation and width, downtrain
 ## Methods
 
 - `PcieText.describe(pcie)`: `{ cur, max, downtrained, bw }` or null; `GB_PER_LANE` by generation.
+- `PcieText.notes(described)`: the PCIe line's notes for a key and value row (bandwidth aside, "downtrained" warn badge).
 
 ## Globals
 

@@ -1,41 +1,34 @@
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-import StatusLine from '../StatusLine.js';
-
 export default class ModelFrameworkPin {
   constructor(ctx) {
     this._ctx = ctx;
   }
 
-  static html(m, frameworks, { path, key }) {
+  static entries(m, frameworks, { path, key }) {
     const served = m.servedBy || {};
     const format = frameworks && frameworks.view && served.format ? frameworks.format(served.format) : null;
-    if (!path || !format || !format.needsChoice) return '';
-    const esc = HtmlEscaper.escape;
+    if (!path || !format || !format.needsChoice) return [];
     const current = format.frameworkIds.includes(served.pinnedFrameworkId) ? served.pinnedFrameworkId : '';
-    const option = (value, label) => `<option value="${esc(value)}"${value === current ? ' selected' : ''}>${esc(label)}</option>`;
-    const options = [option('', `Default (${frameworks.nameOf(format.defaultFrameworkId) || format.defaultFrameworkId})`)]
-      .concat(format.frameworkIds.map((id) => option(id, frameworks.nameOf(id) || id)));
-    return '<label class="model-frame-pin"><span class="model-frame-pin-label">Framework</span>'
-      + `<select data-ml-change="framework" data-key="${esc(key)}" data-model-framework="${esc(path)}">${options.join('')}</select>`
-      + '<span class="model-frame-pin-status" data-model-framework-status></span></label>';
+    const options = [{ value: '', label: `Default (${frameworks.nameOf(format.defaultFrameworkId) || format.defaultFrameworkId})` }]
+      .concat(format.frameworkIds.map((id) => ({ value: id, label: frameworks.nameOf(id) || id })));
+    return [{
+      key: 'pin', kind: 'pin', target: key, path, value: current, savedValue: current, options,
+      busy: false, statusText: '', statusTone: '',
+    }];
   }
 
-  async save(select) {
+  async save(pin) {
     const api = this._ctx.api;
-    if (!api || typeof api.setModelFramework !== 'function') return;
-    const status = StatusLine.for(select.parentElement.querySelector('[data-model-framework-status]'), 'model-frame-pin-status');
-    select.disabled = true;
-    const res = await api.setModelFramework(select.dataset.modelFramework, select.value || null);
-    select.disabled = false;
-    if (!(res && res.success)) { ModelFrameworkPin._revert(select); status('bad', (res && res.error) || 'Save failed.'); return; }
+    if (!pin || !api || typeof api.setModelFramework !== 'function') return;
+    pin.busy = true;
+    const res = await api.setModelFramework(pin.path, pin.value || null);
+    pin.busy = false;
+    if (!(res && res.success)) {
+      Object.assign(pin, { value: pin.savedValue, statusTone: 'bad', statusText: (res && res.error) || 'Save failed.' });
+      return;
+    }
     this._storeView(res.view);
     this._reportStoppedServer(res.serverStopped);
     this._ctx.refreshLibrary();
-  }
-
-  static _revert(select) {
-    const saved = Array.from(select.options).find((option) => option.defaultSelected) || select.options[0];
-    if (saved) select.value = saved.value;
   }
 
   _storeView(view) {

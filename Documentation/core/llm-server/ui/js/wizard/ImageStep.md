@@ -6,7 +6,9 @@ Step 5, optional image generation. One fixed title across its views: ask (the qu
 
 ## Methods
 
-- `ImageStep.render(wizard, body)`; `ImageStep.offerHtml(runtime, model)`.
+- `ImageStep.render(wizard)`; `ImageStep.offerPane(runtime, model, actions, { head })`: the offer as a `rec` pane keyed `imageOffer` (head "Add local image generation" unless given; image checkpoints already on disk go above it).
+- `ImageStep.hardwareWarnings(runtime)`: a warn callout when the runtime reports its hardware is not ready, else none.
+- `ImageStep.donePane(rec, found, { lines, actions })`: "Image generation ready" ("<name> is linked ... No download needed." or "<name> is downloaded ..."). `offerPane`, `hardwareWarnings` and `donePane` are shared with the first-run window's image step.
 
 ## Globals
 

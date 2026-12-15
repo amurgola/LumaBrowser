@@ -1,4 +1,3 @@
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import DefaultsOptions from './DefaultsOptions.js';
 
 export default class MoreSettingsChips {
@@ -16,13 +15,5 @@ export default class MoreSettingsChips {
     }
     if ((defaults.launchFlags || '').trim()) chips.push('Extra flags');
     return chips;
-  }
-
-  static html(defaults, prefs) {
-    return MoreSettingsChips.chipsHtml(MoreSettingsChips.labels(defaults, prefs));
-  }
-
-  static chipsHtml(labels) {
-    return labels.map((c) => `<span class="fold-chip">${HtmlEscaper.escape(c)}</span>`).join('');
   }
 }

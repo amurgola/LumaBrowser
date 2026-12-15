@@ -18,4 +18,6 @@ extension renderers in a detached window.
 
 ## Private
 
-`isPrivate(search)` (`private=1`); `apply` also toggles the `private-window` body class and the `#privateBadge` in the title bar.
+`isPrivate(search)` (`private=1`); `apply` also toggles the `private-window` body class. The `#privateBadge` in the
+title bar is static markup that `titlebar.css` shows only under that class (`body:not(.private-window)
+.private-badge { display: none }`); nothing writes to it.

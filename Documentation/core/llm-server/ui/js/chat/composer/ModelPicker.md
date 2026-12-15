@@ -38,9 +38,10 @@ usage meter divides by.
 - `selectRef(ref)`: selects any listed model, local model or profile.
 - `selectedLocal()`: the local model behind the selection, a profile's base
   included (the thinking dial asks about this model).
-- The Local group is drawn by [LocalModelRows](LocalModelRows.md): one compact row per model, sizes opened in place
-  under one model, the popover scrolled to the model in use. `profilesOf(ref)`, `profileList(profiles)`,
-  `addTuneButton(row, ref, label)` and `pickContext(model, tokens)` are public for it.
+- The Local group's rows come from [LocalModelRows](LocalModelRows.md): one compact row per model, sizes opened in
+  place under one model, the popover scrolled to the model in use. `profilesOf(ref)`, `profileRows(profiles)`
+  (a model's profile rows), `tuneFields(ref, label)` (the Tune button's `tuneRef`/`tuneLabel`/`tuneTitle`) and
+  `pickContext(model, tokens)` are public for it.
 - `openPicker(anchor, refresh, { down }?)`: `down` opens it under the anchor
   (`.cm-model-pop--down`, no upward clamp) for the landing line. Local models with context chips and their
   profiles, then Anthropic and Providers groups (each model followed by its
@@ -49,6 +50,12 @@ usage meter divides by.
   re-fetches local options for the NEXT open only. Clicks inside the popover
   stop there, so a pick closes it instead of bubbling to the anchor pill and
   reopening it.
+
+The popover is one ResonantView (`.cm-model-pop`, `ModelPicker.LIST`) over a flat list of rows by `kind` from
+[ModelPickerTemplates](ModelPickerTemplates.md): group and family headings, local model rows (with their context
+chips and profiles nested), and remote options (each with its profiles). The handlers pick a model, a profile or a
+context, open one model's sizes, and open the [ModelTunePanel](ModelTunePanel.md). The landing's status line
+(`ModelPicker.LANDING_LINE`) is a small view of its own on each `[data-cm-landing-context]` holder.
 
 ## Changes (2026-11-09, helper model)
 

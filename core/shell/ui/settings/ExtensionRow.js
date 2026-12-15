@@ -1,4 +1,3 @@
-import HtmlEscaper from '../../../llm-server/ui/js/format/HtmlEscaper.js';
 import ManifestCopy from './ManifestCopy.js';
 import ExtCard from './ExtCard.js';
 
@@ -13,35 +12,34 @@ export default class ExtensionRow {
     this._onDelete = onDelete;
   }
 
-  build(ext, constraints, errors) {
+  card(ext, constraints, errors) {
     const constraint = constraints[ext.id] || { enabled: ext.enabled !== false, canToggle: true, reason: '' };
-    const holder = document.createElement('div');
-    holder.innerHTML = ExtCard.html(this._spec(ext, constraint, errors)).trim();
-    const item = holder.firstElementChild;
-    this._wireToggle(item, ext);
-    this._wireButtons(item, ext);
-    return item;
+    return ExtCard.card(this._spec(ext, constraint, errors));
   }
 
-  static rowError(item, message) {
-    const inner = item.querySelector('.ext-item-tray-inner');
-    if (!inner) return;
-    let el = inner.querySelector('.ext-item-error[data-live]');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'ext-item-error ext-list-item-error';
-      el.setAttribute('data-live', '1');
-      inner.insertBefore(el, inner.firstChild);
+  async toggle(card) {
+    const newState = card.checked === true;
+    card.checkDisabled = true;
+    try {
+      const result = await window.ipcBridge.invoke(ExtensionRow.TOGGLE_CHANNEL, card.id, newState);
+      if (!result.success) {
+        ExtensionRow._revert(card, newState, result.error || `Could not ${newState ? 'enable' : 'disable'} ${card.name}`);
+        return;
+      }
+      await this._applyToggle(card.id, newState);
+    } catch (e) {
+      ExtensionRow._revert(card, newState, e.message);
     }
-    el.textContent = message;
-    item.classList.add(ExtCard.OPEN_CLASS, 'ext-list-item--error');
+  }
+
+  run(action, card) {
+    if (action === 'configure') this._onConfigure(card.id);
+    else if (action === 'delete') this._onDelete(card.id, card.name);
   }
 
   _spec(ext, constraint, errors) {
     const isEnabled = constraint.enabled;
     const description = ManifestCopy.clean(ext.description);
-    const tagsHtml = ExtensionRow._tagsHtml(ext.dependencies || []);
-    const reasons = this._reasons(ext, constraint);
     const error = ExtensionRow._errorText(errors);
     const notRunning = isEnabled && ext.loadable === false;
     return {
@@ -54,25 +52,23 @@ export default class ExtensionRow {
       check: { checked: isEnabled, disabled: !constraint.canToggle, title: constraint.reason || undefined },
       status: error ? null : (notRunning ? { text: 'Not running', tone: 'warn' } : null),
       error,
-      primary: isEnabled ? { label: 'Configure', cls: 'ext-list-configure-btn' } : null,
+      primary: isEnabled ? { action: 'configure', label: 'Configure', cls: 'ext-list-configure-btn' } : null,
       details: [{ label: 'ID', value: ext.id, mono: true }],
-      extraHtml: [
-        tagsHtml ? `<div class="ext-list-item-tags">${tagsHtml}</div>` : '',
-        reasons.length ? `<p class="ext-item-desc ext-list-item-reason">${reasons.map((r) => HtmlEscaper.escape(r)).join(' ')}</p>` : '',
-      ].join(''),
+      tags: ExtensionRow._tags(ext.dependencies || []),
+      reason: this._reasons(ext, constraint).join(' '),
       actions: constraint.deletable
-        ? [{ label: 'Delete', cls: 'ext-list-delete-btn', danger: true, title: 'Permanently delete this extension and its files' }]
+        ? [{ action: 'delete', label: 'Delete', cls: 'ext-list-delete-btn', danger: true, title: 'Permanently delete this extension and its files' }]
         : [],
     };
   }
 
-  static _tagsHtml(deps) {
-    const esc = HtmlEscaper.escape;
-    return deps.filter((d) => !d.isCore).map((d) => {
-      const color = d.installed ? 'ok' : 'bad';
-      const stateHtml = d.installed ? '' : ' <span class="ext-tag-state">missing</span>';
-      return `<span class="luma-badge ${color}" title="Extension: ${esc(d.name)}, ${d.installed ? 'installed' : 'missing'}${d.isRequired ? ' (required)' : ' (optional)'}">${esc(d.name)}${stateHtml}</span>`;
-    }).join('');
+  static _tags(deps) {
+    return deps.filter((d) => !d.isCore).map((d) => ({
+      name: d.name,
+      tone: d.installed ? 'ok' : 'bad',
+      title: `Extension: ${d.name}, ${d.installed ? 'installed' : 'missing'}${d.isRequired ? ' (required)' : ' (optional)'}`,
+      missing: !d.installed,
+    }));
   }
 
   _reasons(ext, constraint) {
@@ -93,26 +89,6 @@ export default class ExtensionRow {
     return `${last}${more}`;
   }
 
-  _wireToggle(item, ext) {
-    const toggle = item.querySelector('.ext-item-check');
-    toggle.addEventListener('change', () => this._toggle(item, toggle, ext));
-  }
-
-  async _toggle(item, toggle, ext) {
-    const newState = toggle.checked;
-    toggle.disabled = true;
-    try {
-      const result = await window.ipcBridge.invoke(ExtensionRow.TOGGLE_CHANNEL, ext.id, newState);
-      if (!result.success) {
-        this._revert(item, toggle, newState, result.error || `Could not ${newState ? 'enable' : 'disable'} ${ext.name}`);
-        return;
-      }
-      await this._applyToggle(ext.id, newState);
-    } catch (e) {
-      this._revert(item, toggle, newState, e.message);
-    }
-  }
-
   async _applyToggle(id, enabled) {
     const meta = this._meta.get(id);
     if (meta) meta.enabled = enabled;
@@ -122,16 +98,9 @@ export default class ExtensionRow {
     this._onChanged();
   }
 
-  _revert(item, toggle, attempted, message) {
-    toggle.checked = !attempted;
-    toggle.disabled = false;
-    ExtensionRow.rowError(item, message);
-  }
-
-  _wireButtons(item, ext) {
-    const cfgBtn = item.querySelector('.ext-list-configure-btn');
-    if (cfgBtn) cfgBtn.addEventListener('click', () => this._onConfigure(ext.id));
-    const delBtn = item.querySelector('.ext-list-delete-btn');
-    if (delBtn) delBtn.addEventListener('click', () => this._onDelete(ext.id, ext.name));
+  static _revert(card, attempted, message) {
+    card.checked = !attempted;
+    card.checkDisabled = false;
+    ExtCard.setError(card, message);
   }
 }

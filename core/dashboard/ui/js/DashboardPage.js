@@ -1,3 +1,4 @@
+import DashboardChrome from './DashboardChrome.js';
 import DashboardGrid from './DashboardGrid.js';
 import DashboardMode from './DashboardMode.js';
 import DashboardTabs from './DashboardTabs.js';
@@ -25,7 +26,7 @@ export default class DashboardPage {
     if (!this._checkEnvironment()) return;
     this._build();
     this._wireGrid();
-    this._wireControls();
+    this._wireNarrow();
     this._wireLifecycle();
     this._wirePinned();
     await this._restoreLayout();
@@ -34,8 +35,8 @@ export default class DashboardPage {
   addWidget(rootId, pos) {
     if (!this._grid.isReady() || this._grid.isPlaced(rootId)) return;
     const meta = this._catalog.get(rootId);
-    const card = meta ? this._cards.card(rootId, meta.title, { kind: meta.kind }) : this._cards.tombstone();
-    this._grid.add(rootId, card, DashboardPage._sizedPos(pos, meta));
+    const card = meta ? this._cards.card(rootId, meta.title, { kind: meta.kind }) : this._cards.tombstone(rootId);
+    this._grid.add(rootId, card.element, DashboardPage._sizedPos(pos, meta));
     this._grid.readingOrder();
     if (meta) this._mounts.mount(rootId, card);
     this._dock.render();
@@ -52,7 +53,7 @@ export default class DashboardPage {
   _checkEnvironment() {
     if (!this._api) return this._fail(DashboardPage.NO_API);
     if (this._win.location.protocol === 'file:') return this._fail(DashboardPage.FILE_PROTOCOL);
-    if (!this._win.GridStack) return this._fail(DashboardPage.NO_ASSETS);
+    if (!this._win.GridStack || !this._win.Resonant) return this._fail(DashboardPage.NO_ASSETS);
     return true;
   }
 
@@ -65,16 +66,25 @@ export default class DashboardPage {
     const api = this._api;
     const doc = this._doc;
     const refreshDock = () => this.refreshDock();
+    this._chrome = new DashboardChrome(doc, this._chromeHandlers()).mount();
     this._catalog = new WidgetCatalog(api);
     this._grid = new DashboardGrid(this._win.GridStack).init();
     this._saver = new LayoutSaver(api, this._grid);
-    this._tasks = new DashboardTasks(api, doc, { onRunFinished: () => this._mounts.remountStale() });
     this._cards = new WidgetCards(doc, this._cardHandlers());
-    this._tabs = new DashboardTabs({ doc, win: this._win, api, catalog: this._catalog });
-    this._mounts = new WidgetMounts({ api, doc, catalog: this._catalog, cards: this._cards, refreshDock, tabs: this._tabs });
-    this._dock = new WidgetDock({ doc, catalog: this._catalog, grid: this._grid, onAdd: (rootId) => this._addAndSave(rootId) });
+    this._tasks = new DashboardTasks(api, doc, { onRunFinished: () => this._mounts.remountStale(), cards: this._cards });
+    this._tabs = new DashboardTabs({ chrome: this._chrome, win: this._win, api, catalog: this._catalog });
+    this._mounts = new WidgetMounts({ api, catalog: this._catalog, cards: this._cards, refreshDock, tabs: this._tabs });
+    this._dock = new WidgetDock({ doc, catalog: this._catalog, grid: this._grid, onAdd: (rootId) => this._addAndSave(rootId), onRefresh: refreshDock }).mount();
     this._narrow = typeof this._win.matchMedia === 'function' ? this._win.matchMedia(DashboardPage.NARROW_QUERY) : null;
-    this._mode = new DashboardMode({ doc, grid: this._grid, refreshDock, isNarrow: () => !!(this._narrow && this._narrow.matches) });
+    this._mode = new DashboardMode({ chrome: this._chrome, grid: this._grid, refreshDock, isNarrow: () => !!(this._narrow && this._narrow.matches) });
+  }
+
+  _chromeHandlers() {
+    return {
+      showLive: () => this._mode.set(false),
+      showEdit: () => this._mode.set(true),
+      showTab: (tab) => this._tabs.show(tab.pageId),
+    };
   }
 
   _cardHandlers() {
@@ -111,20 +121,13 @@ export default class DashboardPage {
 
   _onRemoved(nodes) {
     for (const n of nodes || []) {
-      if (n && n.id) this._mounts.dispose(String(n.id));
+      if (!n || !n.id) continue;
+      this._mounts.dispose(String(n.id));
+      this._cards.forget(String(n.id));
     }
-    this._dock.syncPlaced();
+    this._dock.render();
     this._mode.syncEmpty();
     this._saver.schedule();
-  }
-
-  _wireControls() {
-    this._doc.querySelectorAll('#dbModeSlider button').forEach((b) => {
-      b.addEventListener('click', () => this._mode.set(b.dataset.mode === 'edit'));
-    });
-    this._doc.getElementById('dbDockRefresh').addEventListener('click', () => this.refreshDock());
-    this._doc.getElementById('dbHiddenToggle').addEventListener('click', () => this._dock.toggleShowHidden());
-    this._wireNarrow();
   }
 
   _wireNarrow() {

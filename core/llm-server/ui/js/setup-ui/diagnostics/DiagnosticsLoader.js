@@ -4,15 +4,16 @@ import DiagnosticsCache from './DiagnosticsCache.js';
 import DiagnosticsPainter from './DiagnosticsPainter.js';
 
 export default class DiagnosticsLoader {
-  static CARD_BODIES = ['memBody', 'cpuBody', 'gpuBody', 'cudaBody', 'diskBody', 'budgetBody', 'runtimesBody', 'modelsBody'];
-
-  static LOADING_HTML = '<span class="card-loading"><span class="luma-spinner"></span>Loading…</span>';
+  static CARDS = ['runtimes', 'models'];
 
   static NO_API = 'llmDiagAPI not exposed: the preload script failed to load.';
 
   constructor(ctx) {
     this._ctx = ctx;
     this._painted = false;
+    this.painter = new DiagnosticsPainter(ctx.doc, ctx.cards.hostFixes);
+    this._apiSecurity = new ApiSecurityCard(ctx.doc);
+    this._apiServer = new ApiServerBanner(ctx.doc, ctx.api);
   }
 
   async load(opts) {
@@ -32,34 +33,30 @@ export default class DiagnosticsLoader {
     if (this._painted) return;
     const cached = DiagnosticsCache.read(this._ctx.win.localStorage);
     if (!cached) return;
-    try { DiagnosticsPainter.paint(this._ctx.doc, cached); this._painted = true; } catch (_) { this._painted = false; }
+    try { this.painter.paint(cached); this._painted = true; } catch (_) { this._painted = false; }
   }
 
   _showSpinners() {
-    for (const id of DiagnosticsLoader.CARD_BODIES) {
-      const el = this._ctx.doc.getElementById(id);
-      if (this._painted && el.className !== 'luma-muted') continue;
-      el.className = 'luma-muted';
-      el.innerHTML = DiagnosticsLoader.LOADING_HTML;
-    }
+    this.painter.loading(this._painted);
+    for (const card of this._cards()) card.showLoading();
   }
 
   _hostMeta(force) {
-    const meta = this._ctx.doc.getElementById('hostMeta');
-    if (force) meta.textContent = 'Re-probing host…';
-    else if (!this._painted) meta.textContent = 'Probing host…';
+    if (force) this.painter.hostText('Re-probing host…');
+    else if (!this._painted) this.painter.hostText('Probing host…');
   }
 
   _failAll(message) {
-    for (const id of DiagnosticsLoader.CARD_BODIES) {
-      const el = this._ctx.doc.getElementById(id);
-      el.className = 'luma-error';
-      el.textContent = message;
-    }
+    this.painter.fail(message);
+    for (const card of this._cards()) card.showError(message);
+  }
+
+  _cards() {
+    return DiagnosticsLoader.CARDS.map((name) => this._ctx.cards[name]).filter(Boolean);
   }
 
   _paintFresh(data) {
-    DiagnosticsPainter.paint(this._ctx.doc, data);
+    this.painter.paint(data);
     this._painted = true;
     DiagnosticsCache.write(data, this._ctx.win.localStorage);
     this._ctx.hostCaps.update(data);
@@ -71,8 +68,8 @@ export default class DiagnosticsLoader {
     if (cards.drivers) cards.drivers.render().catch(() => {});
     await cards.models.render();
     await cards.defaults.render();
-    ApiSecurityCard.render(this._ctx.doc, this._ctx.api.apiSecurity).catch(() => {});
-    ApiServerBanner.render(this._ctx.doc, this._ctx.api).catch(() => {});
+    this._apiSecurity.render(this._ctx.api.apiSecurity).catch(() => {});
+    this._apiServer.render().catch(() => {});
     cards.plan.refresh().catch(() => {});
   }
 }

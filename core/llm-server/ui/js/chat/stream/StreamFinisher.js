@@ -1,3 +1,5 @@
+import TurnView from '../turns/TurnView.js';
+
 export default class StreamFinisher {
   static REGEN_RELOAD_MS = 60;
 
@@ -60,10 +62,10 @@ export default class StreamFinisher {
     const fresh = this._ctx.turns.render(finished);
     el.replaceWith(fresh);
     this._ctx.stream.settle(fresh.querySelector('.cm-asst-body'));
-    const think = fresh.querySelector('.cm-think');
-    if (think && finished.reasoning && !finished._tc) {
-      think.classList.add('open');
-      requestAnimationFrame(() => requestAnimationFrame(() => think.classList.remove('open')));
+    const turn = TurnView.of(fresh);
+    if (turn && finished.reasoning && !finished._tc && finished._thinkOpen === undefined) {
+      turn.set({ thinkOpen: true });
+      requestAnimationFrame(() => requestAnimationFrame(() => turn.set({ thinkOpen: false })));
     }
   }
 

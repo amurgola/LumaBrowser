@@ -10,8 +10,11 @@ each entry's forward status.
 
 - `activate(context)`: registers the `settings-tab` slot
   (`notification-interceptor`, label `Notifications`, tabId `notifications`,
-  reloading on tab activation) through `context.slotManager`, binds the
-  controls when a container came back, then `load()`s.
+  reloading on tab activation) through `context.slotManager` with
+  `SETTINGS_HTML`, binds a ResonantView over the slot when a container came
+  back (variables `webhookDraft`, `webhookSet`, `statusText`, `testing`,
+  `testLabel`, `testResult`, `testStyle`, `countText`, `entries`; handlers
+  `webhookTyped`, `saveWebhook`, `testWebhook`, `clearLog`), then `load()`s.
 - `deactivate()`: clears the test-result timer, the container and the entries.
 - `load()`: the webhook URL (never overwriting the field while it has focus)
   and status line, then the log (`{ entries, count }`).
@@ -32,7 +35,8 @@ only when it differs from the stored one; it then flashes
 shows `Sending`, then `Test payload delivered.` (green), `Test failed: <error>`
 or `Test failed.` (red), cleared after 6 s. Clear asks
 `Clear the notification log?` through Dialogs.confirm, then clears and
-reloads. List markup: [NotificationLogMarkup](NotificationLogMarkup.md).
+reloads. List rows and card: [NotificationLogTemplates](NotificationLogTemplates.md);
+a card keeps its element as new entries arrive.
 
 ## IPC
 

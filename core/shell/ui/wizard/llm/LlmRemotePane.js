@@ -1,88 +1,73 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
-
 export default class LlmRemotePane {
+  static FETCH_LABEL = 'Fetch models';
+
+  static FIELDS = { setupLlmEndpoint: 'endpoint', setupLlmKey: 'apiKey', setupLlmModel: 'selectedModel' };
+
   constructor(wizard, step) {
     this._w = wizard;
     this._step = step;
   }
 
-  render(pane) {
-    const esc = HtmlEscaper.escape;
+  section() {
     const llm = this._w.state.llm;
-    pane.innerHTML = `
-        <div class="setup-wizard__field">
-          <label class="setup-wizard__label" for="setupLlmEndpoint">Endpoint</label>
-          <input id="setupLlmEndpoint" type="url" class="setup-wizard__input" value="${esc(llm.endpoint)}">
-          <div class="setup-wizard__help">Anthropic: <code>https://api.anthropic.com</code> · LM Studio: <code>http://localhost:1234</code> · Ollama: <code>http://localhost:11434</code></div>
-        </div>
-        <div class="setup-wizard__field">
-          <label class="setup-wizard__label" for="setupLlmKey">API key</label>
-          <input id="setupLlmKey" type="password" class="setup-wizard__input"
-            value="${esc(llm.apiKey)}" autocomplete="off" spellcheck="false"
-            placeholder="sk-ant-... / sk-..." style="font-family: var(--font-mono); font-size: 12px;">
-          <div class="setup-wizard__help">Stored locally in your user database. For a local server with no auth, enter any placeholder string.</div>
-        </div>
-        <div class="setup-wizard__field">
-          <div style="display:flex; gap:10px; align-items:flex-end;">
-            <div style="flex:1;">
-              <label class="setup-wizard__label" for="setupLlmModel">Default model</label>
-              <select id="setupLlmModel" class="setup-wizard__select">${LlmRemotePane._optionsHtml(llm)}</select>
-            </div>
-            <button class="setup-wizard__btn setup-wizard__btn--secondary" id="setupLlmFetch" type="button">Fetch models</button>
-          </div>
-          <div class="setup-wizard__status" id="setupLlmStatus"></div>
-        </div>
-      `;
-    this._wireInputs(pane);
-    pane.querySelector('#setupLlmFetch').addEventListener('click', () => this._fetchModels(pane));
+    return {
+      key: 'remote',
+      kind: 'remote',
+      endpoint: llm.endpoint,
+      apiKey: llm.apiKey,
+      selectedModel: llm.selectedModel,
+      modelOptions: LlmRemotePane._options(llm),
+      fetchLabel: LlmRemotePane.FETCH_LABEL,
+      fetching: false,
+      statusText: '',
+      statusTone: '',
+      run: (_entry, event) => this._edit(event.target),
+      onPress: () => this._fetchModels(),
+    };
   }
 
-  static _optionsHtml(llm) {
-    const esc = HtmlEscaper.escape;
-    if (llm.models.length === 0) return '<option value="">Fetch models to populate…</option>';
+  static _options(llm) {
+    if (llm.models.length === 0) return [{ value: '', label: 'Fetch models to populate…' }];
     return llm.models.map((m) => {
       const id = m && m.id ? m.id : String(m);
-      return `<option value="${esc(id)}" ${id === llm.selectedModel ? 'selected' : ''}>${esc(id)}</option>`;
-    }).join('');
+      return { value: id, label: id };
+    });
   }
 
-  _wireInputs(pane) {
+  _edit(control) {
+    const field = control && LlmRemotePane.FIELDS[control.id];
+    if (!field) return;
     const llm = this._w.state.llm;
-    const endpointEl = pane.querySelector('#setupLlmEndpoint');
-    const keyEl = pane.querySelector('#setupLlmKey');
-    const modelEl = pane.querySelector('#setupLlmModel');
-    endpointEl.addEventListener('input', () => { llm.endpoint = endpointEl.value.trim(); this._w.renderFooter(); });
-    keyEl.addEventListener('input', () => { llm.apiKey = keyEl.value; this._w.renderFooter(); });
-    modelEl.addEventListener('change', () => { llm.selectedModel = modelEl.value; this._w.renderFooter(); });
+    llm[field] = field === 'endpoint' ? String(control.value || '').trim() : control.value;
+    this._w.renderFooter();
   }
 
-  async _fetchModels(pane) {
+  async _fetchModels() {
     const llm = this._w.state.llm;
-    const fetchBtn = pane.querySelector('#setupLlmFetch');
-    const statusEl = pane.querySelector('#setupLlmStatus');
-    const status = (variant, text) => { statusEl.className = `setup-wizard__status setup-wizard__status--${variant}`; statusEl.textContent = text; };
-    if (!llm.endpoint) { status('err', 'Enter an endpoint first.'); return; }
-    fetchBtn.disabled = true;
-    fetchBtn.textContent = 'Fetching…';
-    status('info', 'Contacting provider…');
+    if (!llm.endpoint) { this._write({ statusTone: 'err', statusText: 'Enter an endpoint first.' }); return; }
+    this._write({ fetching: true, fetchLabel: 'Fetching…', statusTone: 'info', statusText: 'Contacting provider…' });
     try {
       const result = await window.ipcBridge.fetchModelsForEndpoint(llm.type, llm.endpoint, llm.apiKey || null);
-      if (result && result.success && Array.isArray(result.models) && result.models.length > 0) this._loaded(result.models, status);
-      else status('err', (result && result.error) || 'No models returned. Check endpoint and key.');
+      if (result && result.success && Array.isArray(result.models) && result.models.length > 0) this._loaded(result.models);
+      else this._write({ statusTone: 'err', statusText: (result && result.error) || 'No models returned. Check endpoint and key.' });
     } catch (err) {
-      status('err', err.message || 'Fetch failed.');
+      this._write({ statusTone: 'err', statusText: err.message || 'Fetch failed.' });
     } finally {
-      fetchBtn.disabled = false;
-      fetchBtn.textContent = 'Fetch models';
+      this._write({ fetching: false, fetchLabel: LlmRemotePane.FETCH_LABEL });
     }
   }
 
-  _loaded(models, status) {
+  _loaded(models) {
     const llm = this._w.state.llm;
     llm.models = models;
     llm.selectedModel = (models[0] && models[0].id) || '';
-    status('ok', `Loaded ${models.length} model${models.length === 1 ? '' : 's'}.`);
     this._step.render();
     this._w.renderFooter();
+    this._write({ statusTone: 'ok', statusText: `Loaded ${models.length} model${models.length === 1 ? '' : 's'}.` });
+  }
+
+  _write(values) {
+    const section = this._step.liveSection('remote');
+    if (section) Object.assign(section, values);
   }
 }

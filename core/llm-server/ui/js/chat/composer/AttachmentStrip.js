@@ -1,13 +1,12 @@
-import ChatIcons from '../ChatIcons.js';
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-import DashboardContext from './DashboardContext.js';
-import RegionStaging from '../region/RegionStaging.js';
+import ChatIcons from '../ChatIcons.js';
 import TabContext from './TabContext.js';
+import RegionStaging from '../region/RegionStaging.js';
 
 export default class AttachmentStrip {
   static MAX_CONTEXT_CHIPS = 12;
   static PREVIEW_MIME = /^image\/(png|jpeg|gif|webp|bmp)$/;
+  static REGION_PREVIEW = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -37,24 +36,29 @@ export default class AttachmentStrip {
   }
 
   render() {
-    const { state, root } = this._ctx;
-    root.querySelectorAll('[data-cm-attachments]').forEach((strip) => {
-      const docsOn = state.docsSource === true;
-      if (state.attachments.length === 0 && state.context.length === 0 && !state.tabSuggestion && !docsOn) {
-        strip.hidden = true;
-        strip.innerHTML = '';
-        return;
-      }
-      strip.hidden = false;
-      strip.innerHTML = state.context.map((c) => AttachmentStrip.contextChipHtml(c, true)).join('')
-        + (docsOn ? this._ctx.docs.pillHtml() : '')
-        + state.attachments.map((f, i) => AttachmentStrip._fileChipHtml(f, i)).join('')
-        + (state.tabSuggestion ? TabContext.suggestionHtml(state.tabSuggestion) : '');
-      this._wireRemoves(strip);
-      this._wireSuggestion(strip);
-      this._wireDocs(strip);
-    });
+    const chips = this._chips();
+    this._ctx.composer.draw({ chips, chipsShown: chips.length > 0 });
     this._ctx.composer.refreshSendState();
+  }
+
+  removeAt(index) {
+    if (!Number.isFinite(index)) return;
+    this._ctx.state.attachments.splice(index, 1);
+    this.render();
+  }
+
+  removeContext(id) {
+    const { state } = this._ctx;
+    state.context = state.context.filter((c) => c.id !== id);
+    this.render();
+  }
+
+  _chips() {
+    const { state } = this._ctx;
+    return state.context.map((c) => AttachmentStrip._contextChip(c))
+      .concat(state.docsSource === true ? [this._ctx.docs.chip()] : [])
+      .concat(state.attachments.map((f, index) => AttachmentStrip._fileChip(f, index)))
+      .concat(state.tabSuggestion ? [this._ctx.tabs.suggestionChip()] : []);
   }
 
   static contextLabel(c) {
@@ -63,34 +67,48 @@ export default class AttachmentStrip {
     return name + ':' + c.startLine + (c.endLine && c.endLine !== c.startLine ? '-' + c.endLine : '');
   }
 
-  static contextChipHtml(c, removable) {
-    const esc = HtmlEscaper.escape;
-    return '<span class="cm-att" title="' + esc(c.path || '') + '">'
-      + '<span class="cm-att-ic">' + ChatIcons.doc + '</span>'
-      + '<span class="cm-att-name">' + esc(AttachmentStrip.contextLabel(c)) + '</span>'
-      + (removable ? '<button class="cm-att-x" data-ctx-rm="' + esc(c.id) + '" type="button" title="Remove">×</button>' : '')
-      + '</span>';
+  static _contextChip(c) {
+    return { key: 'ctx:' + c.id, kind: 'context', id: c.id, name: AttachmentStrip.contextLabel(c), title: c.path || '' };
   }
 
-  static _fileChipHtml(f, i) {
-    if (f.kind === 'region') return RegionStaging.chipHtml(f, i);
-    const esc = HtmlEscaper.escape;
-    const sz = f.size ? ByteFormatter.bytes(f.size, { zero: '' }) : '';
+  static _fileChip(f, index) {
+    const key = 'att:' + AttachmentStrip._keyOf(f);
+    if (f.kind === 'region') return AttachmentStrip._regionChip(f, index, key);
+    const size = f.size ? ByteFormatter.bytes(f.size, { zero: '' }) : '';
+    const name = f.name || 'attachment';
     const src = AttachmentStrip.previewSrc(f);
-    const ic = f.page ? TabContext.iconHtml(f.page.favicon) : (f.dashboard ? DashboardContext.iconHtml() : (f.kind === 'image' ? ChatIcons.image : ChatIcons.doc));
+    if (src) {
+      const regionTitle = f.region ? 'Marked area: ' + (f.region.note || 'no note') + ' (' + RegionStaging.share(f.region.coverage) + '). Click to change' : 'Mark an area to edit';
+      return { key, kind: 'image', index, name, size, src, hasRegion: !!f.region, regionTitle };
+    }
     const what = f.page ? f.page.url : (f.dashboard ? AttachmentStrip._dashboardTitle(f) : (f.kind || 'file'));
-    const cls = (f.page ? ' page' : '') + (f.dashboard ? ' dashboard' : '') + (f.error ? ' err' : '') + (src ? ' has-preview' : '');
-    return '<span class="cm-att' + cls + '"' + (src ? ' tabindex="0"' : ' title="' + esc(f.error || what + (sz ? ' · ' + sz : '')) + '"') + '>'
-      + (src
-        ? '<img class="cm-att-thumb" src="' + src + '" alt="">'
-          + '<span class="cm-att-preview" aria-hidden="true"><img src="' + src + '" alt=""></span>'
-        : '<span class="cm-att-ic">' + ic + '</span>')
-      + '<span class="cm-att-name">' + esc(f.name || 'attachment') + '</span>'
-      + (sz ? '<span class="cm-att-sz">' + esc(sz) + '</span>' : '')
-      + (src ? RegionStaging.imageButtonHtml(f, i) : '')
-      + '<button class="cm-att-x" data-att-rm="' + i + '" type="button" title="Remove">×</button>'
-      + '</span>';
+    const classes = [f.page ? 'page' : '', f.dashboard ? 'dashboard' : '', f.error ? 'err' : ''].filter(Boolean).join(' ');
+    return {
+      key, kind: 'file', index, name, size, classes,
+      title: f.error || what + (size ? ' · ' + size : ''),
+      iconSrc: f.page ? TabContext.faviconSrc(f.page.favicon) : '',
+      icon: ChatIcons[f.page ? 'globe' : (f.dashboard ? 'grid' : (f.kind === 'image' ? 'image' : 'doc'))],
+    };
   }
+
+  static _regionChip(f, index, key) {
+    const src = typeof f.preview === 'string' && AttachmentStrip.REGION_PREVIEW.test(f.preview) ? f.preview : '';
+    return {
+      key, kind: 'region', index, src,
+      name: f.name || RegionStaging.CHIP_PREFIX + (f.title || 'Image'),
+      size: RegionStaging.share(f.coverage),
+      title: RegionStaging.describe(f),
+    };
+  }
+
+  static _keyOf(f) {
+    if (!AttachmentStrip._keys.has(f)) AttachmentStrip._keys.set(f, String(++AttachmentStrip._lastKey));
+    return AttachmentStrip._keys.get(f);
+  }
+
+  static _keys = new WeakMap();
+
+  static _lastKey = 0;
 
   static previewSrc(f) {
     if (!f || f.kind !== 'image' || f.error || typeof f.base64 !== 'string' || !f.base64) return '';
@@ -102,35 +120,5 @@ export default class AttachmentStrip {
   static _dashboardTitle(f) {
     const titles = ((f.dashboard && f.dashboard.widgets) || []).map((w) => w.title).filter(Boolean);
     return titles.length ? 'Dashboard: ' + titles.join(', ') : 'Dashboard';
-  }
-
-  _wireSuggestion(strip) {
-    const go = strip.querySelector('[data-tab-suggest]');
-    if (go) go.addEventListener('click', () => this._ctx.tabs.acceptSuggestion());
-    const x = strip.querySelector('[data-tab-suggest-x]');
-    if (x) x.addEventListener('click', () => this._ctx.tabs.dismissSuggestion());
-  }
-
-  _wireDocs(strip) {
-    const off = strip.querySelector('[data-docs-off]');
-    if (off) off.addEventListener('click', () => this._ctx.docs.disable());
-  }
-
-  _wireRemoves(strip) {
-    const { state } = this._ctx;
-    strip.querySelectorAll('[data-att-rm]').forEach((btn) => btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.attRm);
-      if (!Number.isFinite(i)) return;
-      state.attachments.splice(i, 1);
-      this.render();
-    }));
-    strip.querySelectorAll('[data-att-region]').forEach((btn) => btn.addEventListener('click', () => {
-      const i = Number(btn.dataset.attRegion);
-      if (Number.isFinite(i)) this._ctx.regions.edit(i);
-    }));
-    strip.querySelectorAll('[data-ctx-rm]').forEach((btn) => btn.addEventListener('click', () => {
-      state.context = state.context.filter((c) => c.id !== btn.dataset.ctxRm);
-      this.render();
-    }));
   }
 }

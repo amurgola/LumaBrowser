@@ -2,13 +2,16 @@
 
 `extensions/ext-test-harness/ui/TestListView.js`
 
-Markup for the Test Harness "Available Tests" list.
+The Test Harness "Available tests" list as ResonantJs pieces, drawn by the
+[TestHarnessRenderer](TestHarnessRenderer.md) bottom-bar view.
 
-## Methods
+## Members
 
-- `TestListView.render(tests)`: one `.th-test-item` per test (grouped by
-  suite in first-seen order) with a `.th-run-test-btn` per variant
-  (`data-test-id`, `data-variant-id`, title `Run: <label>`), or one primary
-  `Run` button with an empty `data-variant-id`. An empty list renders the
-  `No tests found. Add .test.js files in extensions/<ext>/tests/` hint.
-  Every value is escaped with HtmlEscaper.
+- `ROW`, `EMPTY`, `TEMPLATES` (`thTestRow`, `thNoTests`): a `.th-test-item`
+  (suite, name, buttons) and the `No tests found...` hint. The buttons are the
+  shared `action` template ([UiTemplates](../../../core/llm-server/ui/js/templates/UiTemplates.md)),
+  so a click calls the view's `action` handler with the button's entry.
+- `rows(tests)`: one keyed row per test, grouped by suite in first-seen order;
+  `buttons` holds one entry per variant (`label`, `title` `Run: <label>`) or a
+  single primary `Run`. Each entry also carries `testId` and `variantId`
+  (`''` for the plain Run).

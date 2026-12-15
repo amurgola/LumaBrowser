@@ -56,13 +56,16 @@ export default class PeoplePageStyles {
 .hub-pp-identity { display: flex; flex-direction: column; min-width: 0; }
 .hub-pp-identity-handle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-pp-identity-meta { color: var(--hub-muted); font-size: var(--text-xs); }
+/* The wrapper a nested list needs (tags, messages, a line's error), out of the layout. */
+.hub-pp-contents { display: contents; }
+.hub-pp-line > .hub-pp-contents > .hub-error { flex-basis: 100%; padding: 0; }
 .hub-pp-about .ext-hub-profile { margin: 0 !important; }
 .hub-pp-about .ext-form-row-inline, .hub-pp-rules .ext-form-row-inline { display: flex; gap: var(--space-2); align-items: center; }
 .hub-pp-about .ext-form-row-inline > .luma-field-input, .hub-pp-about .ext-form-row-inline > .luma-field-select,
 .hub-pp-rules .ext-form-row-inline > .luma-field-input { flex: 1; min-width: 0; }
 .hub-pp-about .ext-mt-8, .hub-pp-rules .ext-mt-8 { margin-top: var(--space-2); }
 .hub-pp-rules .ext-mb-8 { margin-bottom: var(--space-2); }
-.hub-pp-rules .luma-section-label, .hub-pp-rules > .luma-field-help { display: none; }
+.hub-pp-rules .luma-section-label, .hub-pp-rules > #ext-hub-ctxSection > .luma-field-help { display: none; }
 .hub-pp-card { border: 1px solid var(--hub-border); border-radius: var(--radius-md); background: var(--hub-sunken); padding: var(--space-3); font-size: var(--text-sm); }
 .hub-pp-card-head { font-weight: var(--weight-medium); margin-bottom: 4px; }
 

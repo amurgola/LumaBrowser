@@ -1,7 +1,5 @@
 import ChatIcons from '../ChatIcons.js';
 import SettingLink from './SettingLink.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class ErrorCard {
   static KINDS = [
@@ -42,39 +40,51 @@ export default class ErrorCard {
     return { title: kind.title, hint: kind.hint, setting: hosted || kind.setting || null, continuable: !!kind.continuable, muted: false };
   }
 
-  create(m) {
+  static MARKUP = '<div class="cm-error" role="alert" res-display="errorShown" res-style="errorMuted ? \'muted\' : \'\'">'
+    + '<div class="cm-error-main"><div class="cm-error-title" res="errorTitle"></div>'
+    + '<div class="cm-error-hint" res-display="errorHint" res="errorHint"></div>'
+    + '<div class="cm-error-detail" res-display="errorDetail" res="errorDetail"></div></div>'
+    + '<div class="cm-error-btns">'
+    + '<button type="button" class="cm-error-btn" data-err="setting" title="Open this setting, outlined" res-display="errorSetting" '
+    + 'res-onclick="res.openSetting"><span style="display:contents" res="errorSettingIcon" res-html></span><span res="errorSetting"></span></button>'
+    + '<button type="button" class="cm-error-btn primary" data-err="continue" res-display="errorContinue" res-onclick="res.continueRun">Continue</button>'
+    + '<button type="button" class="cm-error-btn primary" data-err="retry" res-display="errorRetry" res-onclick="res.regenerate">'
+    + `${ChatIcons.retry}<span>Retry</span></button></div></div>`;
+
+  model(m) {
     const d = ErrorCard.describe(m.error, m.errorMeta);
-    const esc = HtmlEscaper.escape;
-    const card = Dom.el('div', 'cm-error' + (d.muted ? ' muted' : ''));
-    card.setAttribute('role', 'alert');
     const raw = String(m.error || '');
-    const setting = this._ctx.settingLink && this._ctx.settingLink.available(d.setting) ? d.setting : null;
-    card.innerHTML = '<div class="cm-error-main">'
-      + '<div class="cm-error-title">' + esc(d.title) + '</div>'
-      + (d.hint ? '<div class="cm-error-hint">' + esc(d.hint) + '</div>' : '')
-      + (raw && raw !== ErrorCard.STOPPED ? '<div class="cm-error-detail">' + esc(raw) + '</div>' : '')
-      + '</div>'
-      + '<div class="cm-error-btns">'
-      + (setting ? '<button type="button" class="cm-error-btn" data-err="setting" title="Open this setting, outlined">'
-        + (setting.tune ? ChatIcons.sliders : ChatIcons.gear) + '<span>' + esc(SettingLink.label(setting)) + '</span></button>' : '')
-      + (d.continuable && this._newest(m) ? '<button type="button" class="cm-error-btn primary" data-err="continue">Continue</button>' : '')
-      + (!d.continuable && this._newest(m) ? '<button type="button" class="cm-error-btn primary" data-err="retry">' + ChatIcons.retry + '<span>Retry</span></button>' : '')
-      + '</div>';
-    this._wire(card, m, setting);
-    return card;
+    const setting = this._setting(m, d);
+    const newest = !!m.error && this._newest(m);
+    return {
+      errorShown: !!m.error,
+      errorMuted: d.muted,
+      errorTitle: d.title,
+      errorHint: d.hint || '',
+      errorDetail: raw && raw !== ErrorCard.STOPPED ? raw : '',
+      errorSetting: setting ? SettingLink.label(setting) : '',
+      errorSettingIcon: setting && setting.tune ? ChatIcons.sliders : ChatIcons.gear,
+      errorContinue: d.continuable && newest,
+      errorRetry: !d.continuable && newest,
+    };
+  }
+
+  handlers(m) {
+    return {
+      openSetting: () => {
+        const setting = this._setting(m, ErrorCard.describe(m.error, m.errorMeta));
+        if (setting) this._ctx.settingLink.open(setting);
+      },
+      continueRun: () => { if (!this._ctx.state.busy()) this._ctx.sender.submit(ErrorCard.CONTINUE_TEXT); },
+    };
+  }
+
+  _setting(m, described) {
+    return this._ctx.settingLink && this._ctx.settingLink.available(described.setting) ? described.setting : null;
   }
 
   _newest(m) {
     const { state } = this._ctx;
     return !state.busy() && state.isNewestMessage(m);
-  }
-
-  _wire(card, m, setting) {
-    const retry = card.querySelector('[data-err="retry"]');
-    if (retry) retry.addEventListener('click', () => this._ctx.sender.regenerate(m));
-    const cont = card.querySelector('[data-err="continue"]');
-    if (cont) cont.addEventListener('click', () => { if (!this._ctx.state.busy()) this._ctx.sender.submit(ErrorCard.CONTINUE_TEXT); });
-    const edit = card.querySelector('[data-err="setting"]');
-    if (edit) edit.addEventListener('click', () => this._ctx.settingLink.open(setting));
   }
 }

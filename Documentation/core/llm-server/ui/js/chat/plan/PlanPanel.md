@@ -41,5 +41,16 @@ later has none. A plan from a reply that was stopped, failed or never answered s
 it is cleared, replaced, or the next turn's answer clears it; a finished one left that
 way is retired when the next turn starts.
 
-Markup comes from [PlanPanelHtml](PlanPanelHtml.md); styles are the `.cm-plan-*` rules
-in `chat.css` (`.cm-plan-line` is the gear panel's launch-plan line, unrelated).
+## Drawing
+
+A [ComposerStrip](../composer/ComposerStrip.md): `createView()` is a
+[ResonantView](../../resonant/ResonantView.md) whose `MARKUP` is the head line (chevron,
+count, the folded current step, Clear), the bar and the step list, and whose `STEP`
+template (`planStep`) draws one `.cm-plan-step` from `{ text, kind, mark, word }`;
+`viewState()` turns the plan into those variables (null for no plan or a finished one).
+A step keeps its element while only its state changes. Step text and the reason are
+text, never markup. The static helpers `steps(plan)` (the steps this build draws) and
+`current(steps)` (the step in progress, else the first unfinished one) decide what
+the strip shows. The test hooks `data-plan-toggle` and `data-plan-clear` stay.
+Styles are the `.cm-plan-*` rules in `chat.css` (`.cm-plan-line` is the gear panel's
+launch-plan line, unrelated).

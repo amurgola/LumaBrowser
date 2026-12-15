@@ -3,15 +3,19 @@ export default class SlotModelOptions {
   static UNAVAILABLE_PREFIX = 'Unavailable: ';
   static SEPARATOR = '::';
 
-  static fill(select, models, slotConfig) {
+  static options(models, slotConfig) {
     const rows = Array.isArray(models) ? models : [];
+    const options = [{ value: '', label: SlotModelOptions.DEFAULT_LABEL }]
+      .concat(rows.map((row) => ({ value: SlotModelOptions._value(row.providerId, row.modelId), label: row.label })));
+    if (SlotModelOptions.isMissing(rows, slotConfig)) {
+      options.push({ value: SlotModelOptions.valueOf(slotConfig), label: SlotModelOptions.UNAVAILABLE_PREFIX + slotConfig.model, disabled: true });
+    }
+    return options;
+  }
+
+  static selected(options, slotConfig) {
     const chosen = SlotModelOptions.valueOf(slotConfig);
-    select.textContent = '';
-    select.appendChild(SlotModelOptions._option('', SlotModelOptions.DEFAULT_LABEL));
-    for (const row of rows) select.appendChild(SlotModelOptions._option(SlotModelOptions._value(row.providerId, row.modelId), row.label));
-    if (SlotModelOptions.isMissing(rows, slotConfig)) select.appendChild(SlotModelOptions._missingOption(slotConfig));
-    select.value = chosen;
-    if (select.value !== chosen) select.value = '';
+    return options.some((option) => option.value === chosen) ? chosen : '';
   }
 
   static isMissing(models, slotConfig) {
@@ -35,21 +39,7 @@ export default class SlotModelOptions {
     return provider && model ? { provider, model } : null;
   }
 
-  static _missingOption(slotConfig) {
-    const option = SlotModelOptions._option(SlotModelOptions.valueOf(slotConfig), SlotModelOptions.UNAVAILABLE_PREFIX + slotConfig.model);
-    option.disabled = true;
-    option.dataset.unavailable = 'true';
-    return option;
-  }
-
   static _value(providerId, modelId) {
     return `${providerId}${SlotModelOptions.SEPARATOR}${modelId}`;
-  }
-
-  static _option(value, text) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = text;
-    return option;
   }
 }

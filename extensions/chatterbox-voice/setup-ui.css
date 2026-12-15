@@ -9,7 +9,6 @@
 @media (max-width: 900px) { .cv-engine-grid { grid-template-columns: 1fr; } }
 .cv-engine-col > .cv-sub { margin-bottom: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); }
 .cv-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--text-sm); color: var(--text-primary); border-top: 1px solid var(--border-soft); }
-.cv-row:first-of-type { border-top: 0; }
 .cv-row-main { flex: 1 1 auto; min-width: 0; }
 .cv-row-name { font-weight: var(--weight-medium); }
 .cv-row-desc { margin-top: 2px; font-size: var(--text-xs); color: var(--text-secondary); }
@@ -36,6 +35,15 @@
 .cv-notice-body { flex: 1 1 auto; min-width: 0; }
 .cv-notice-title { font-size: var(--text-md); font-weight: var(--weight-semibold); color: var(--text-primary); overflow-wrap: anywhere; }
 .cv-notice-line { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+
+.cv-engine-item, .cv-engine-rows { display: contents; }
+.cv-cpu-note { margin-top: 8px; }
+.cv-file-btn { cursor: pointer; }
+.cv-file-input { display: none; }
+.cv-trim { margin-top: 4px; }
+.cv-trim-input { width: 5em; }
+.cv-transcribe { margin-top: 6px; }
+.luma-field.cv-make-default { flex-direction: row; align-items: center; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .cv-progress > div { transition: none; }

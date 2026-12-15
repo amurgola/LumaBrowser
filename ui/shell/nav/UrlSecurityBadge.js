@@ -1,4 +1,8 @@
+import BoundElement from '../app/BoundElement.js';
+
 export default class UrlSecurityBadge {
+  static BADGE = new BoundElement('urlBarSecurity');
+
   static TITLES = {
     secure: 'Connection is secure (HTTPS). Click for site settings',
     insecure: 'Not secure: this page is loaded over plain HTTP. Click for site settings',
@@ -11,16 +15,11 @@ export default class UrlSecurityBadge {
   }
 
   static update(url) {
-    const el = document.getElementById('urlBarSecurity');
-    if (!el) return;
     const state = UrlSecurityBadge.stateFor(url);
-    if (el.dataset.state === state) return;
-    const title = state ? UrlSecurityBadge.TITLES[state] : '';
-    el.dataset.state = state;
-    el.title = title;
-    el.setAttribute('aria-label', title);
-    el.hidden = !state;
-    const use = el.querySelector('use');
-    if (use) use.setAttribute('href', state === 'secure' ? '#i-lock' : '#i-alert');
+    UrlSecurityBadge.BADGE.set({
+      level: state,
+      title: state ? UrlSecurityBadge.TITLES[state] : '',
+      glyph: state === 'secure' ? '#i-lock' : '#i-alert',
+    });
   }
 }

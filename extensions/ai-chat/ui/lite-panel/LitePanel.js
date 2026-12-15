@@ -1,15 +1,18 @@
+import AiChatMarkup from '../AiChatMarkup.js';
 import ChatPanelApi from '../ChatPanelApi.js';
 import HostTurns from '../../../../core/llm-server/ui/js/chat/stream/HostTurns.js';
+import LiteArtifactCards from './LiteArtifactCards.js';
 import LiteChatReducer from './LiteChatReducer.js';
 import LiteConfirm from './LiteConfirm.js';
 import LiteHistoryList from './LiteHistoryList.js';
 import LiteModelPicker from './LiteModelPicker.js';
-import LiteNoModelNotice from './LiteNoModelNotice.js';
 import LitePanelStyles from './LitePanelStyles.js';
+import LitePanelTemplates from './LitePanelTemplates.js';
 import LiteServerBadge from './LiteServerBadge.js';
 import LiteTaskLine from './LiteTaskLine.js';
 import LiteThreadView from './LiteThreadView.js';
 import LiteToolsPopover from './LiteToolsPopover.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import RunZoom from './RunZoom.js';
 
 export default class LitePanel {
@@ -21,6 +24,7 @@ export default class LitePanel {
     this._initState();
     LitePanelStyles.install(document);
     this._bindDom();
+    this._mountView();
     this._buildParts(opts);
     this._bindEvents();
     this._subscribe();
@@ -32,7 +36,7 @@ export default class LitePanel {
       const res = await this.api.listModels();
       this.models = (res && res.models) || [];
       await this._pickModelRef(res);
-      LiteModelPicker.render(this.modelSelect, this.models, this.modelRef);
+      this._view.set(LiteModelPicker.state(this.models, this.modelRef)).flush();
       this._applyServerState(await this._serverState());
       return this.models.length > 0;
     } catch (_) {
@@ -64,48 +68,67 @@ export default class LitePanel {
   }
 
   _bindDom() {
-    const q = (id) => document.getElementById(id);
-    this.panel = q('aiChatPanel');
-    this.toggleBtn = q('aiChatToggle');
-    this.closeBtn = q('aiChatClose');
-    this.messagesEl = q('aiChatMessages');
-    this.historyListEl = q('aiChatHistoryList');
-    this.inputEl = q('aiChatInput');
-    this.sendBtn = q('aiChatSend');
-    this.stopBtn = q('aiChatStop');
-    this.contextEl = q('aiChatContext');
-    this.modelSelect = q('aiChatModel');
-    this.statusEl = q('aiChatStatus');
-    this.newBtn = q('aiChatNewConversation');
-    this.deleteBtn = q('aiChatClear');
-    this.jobsEl = q('aiChatJobs');
+    this.panel = document.getElementById('aiChatPanel');
+    this.toggleBtn = document.getElementById('aiChatToggle');
+    this.messagesEl = document.getElementById('aiChatMessages');
+  }
+
+  _mountView() {
+    this._view = new ResonantView({
+      templates: LitePanelTemplates.TEMPLATES,
+      state: LitePanel._initialViewState(),
+      handlers: this._handlers(),
+    });
+    this._view.mount(this.panel || LitePanel._detachedPanel());
+  }
+
+  static _detachedPanel() {
+    const holder = document.createElement('div');
+    holder.innerHTML = AiChatMarkup.CHAT_PANEL_HTML;
+    return holder.firstElementChild;
+  }
+
+  static _initialViewState() {
+    return {
+      open: false, configured: true, running: false, draft: '', statusText: '', jobsText: '',
+      placeholder: AiChatMarkup.INPUT_PLACEHOLDER, noModelPlaceholder: AiChatMarkup.NO_MODEL_PLACEHOLDER,
+      modelOptions: [], pickedModel: '', modelsListed: false, toolsOpen: false, toolEntries: [], conversations: [], rows: [],
+    };
+  }
+
+  _handlers() {
+    return {
+      send: () => this._onSend(),
+      stop: () => this._onStop(),
+      close: () => this._closePanel(),
+      newConversation: () => this._startNewConversation(),
+      deleteConversation: () => this._deleteActiveConversation(),
+      openSetup: () => this._openSetup(),
+      pickModel: () => this._onModelPicked(),
+      inputKey: (item, e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._onSend(); } },
+      toggleTools: (item, e) => { e.stopPropagation(); this._tools.toggle(); },
+      toggleTool: (entry) => this._tools.toggled(entry),
+      openConversation: (conversation) => this._openConversation(conversation.id),
+      openArtifact: (artifact) => LiteArtifactCards.open(this.api, artifact.artifactId),
+      answerCard: (button) => this._thread.answer(button),
+    };
   }
 
   _buildParts(opts) {
-    const q = (id) => document.getElementById(id);
-    this._thread = new LiteThreadView({ messagesEl: this.messagesEl, api: this.api });
+    this._thread = new LiteThreadView({ view: this._view, messagesEl: this.messagesEl, api: this.api });
     this._tools = new LiteToolsPopover({
-      button: q('aiChatTools'),
-      pop: q('aiChatToolsPop'),
+      view: this._view,
       api: this.api,
       getDisabled: () => this.disabledTools,
       onToggle: (name, enabled) => this._setToolEnabled(name, enabled),
     });
-    this._confirm = new LiteConfirm({
-      modal: q('aiChatConfirmModal'),
-      message: q('aiChatConfirmMessage'),
-      okBtn: q('aiChatConfirmOkBtn'),
-      cancelBtn: q('aiChatConfirmCancelBtn'),
-    });
-    this._badge = new LiteServerBadge({ toggleBtn: this.toggleBtn, stateDot: q('aiChatStateDot'), contextEl: this.contextEl });
-    this._notice = new LiteNoModelNotice({
-      messagesEl: this.messagesEl, inputEl: this.inputEl, sendBtn: this.sendBtn, onOpenSetup: () => this._openSetup(),
-    });
+    this._confirm = new LiteConfirm({ modal: document.getElementById('aiChatConfirmModal') });
+    this._badge = new LiteServerBadge({ toggleBtn: this.toggleBtn, stateDot: document.getElementById('aiChatStateDot') });
     this._zoom = new RunZoom({
       tabAPI: opts.tabAPI || window.tabAPI || null,
       getActiveTabId: opts.getActiveTabId || LitePanel._shellActiveTabId,
     });
-    this._taskLine = new LiteTaskLine({ el: this.jobsEl, api: this.api });
+    this._taskLine = new LiteTaskLine({ view: this._view, api: this.api });
     this._hostTurns = new HostTurns(this._hostTurnSurface(), { isOnScreen: (conversationId) => conversationId === this.state.conversationId });
   }
 
@@ -119,21 +142,13 @@ export default class LitePanel {
   }
 
   _bindEvents() {
-    const on = (el, type, fn) => { if (el) el.addEventListener(type, fn); };
-    on(this.toggleBtn, 'click', () => this._togglePanel());
-    on(this.closeBtn, 'click', () => this._closePanel());
-    on(this.sendBtn, 'click', () => this._onSend());
-    on(this.stopBtn, 'click', () => this._onStop());
-    on(this.newBtn, 'click', () => this._startNewConversation());
-    on(this.deleteBtn, 'click', () => this._deleteActiveConversation());
-    on(this.inputEl, 'keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._onSend(); }
-    });
-    on(this.modelSelect, 'change', () => this._onModelPicked());
-    on(document.getElementById('aiChatTools'), 'click', (e) => { e.stopPropagation(); this._tools.toggle(); });
-    on(document.getElementById('aiChatToolsPop'), 'click', (e) => e.stopPropagation());
-    document.addEventListener('click', () => this._tools.close());
+    if (this.toggleBtn) this.toggleBtn.addEventListener('click', () => this._togglePanel());
+    document.addEventListener('click', (e) => { if (!LitePanel._inToolsWrap(e.target)) this._tools.close(); });
     document.addEventListener('keydown', (e) => this._onEscape(e));
+  }
+
+  static _inToolsWrap(target) {
+    return !!(target && typeof target.closest === 'function' && target.closest('.ai-chat-tools-wrap'));
   }
 
   _subscribe() {
@@ -181,11 +196,11 @@ export default class LitePanel {
     if (e.key !== 'Escape') return;
     if (this._tools.isOpen()) this._tools.close();
     else if (this._confirm.isOpen()) this._confirm.hide();
-    else if (this.panel && this.panel.classList.contains('active')) this._closePanel();
+    else if (this._view.state.open) this._closePanel();
   }
 
   _onModelPicked() {
-    const ref = this.modelSelect.value || null;
+    const ref = this._view.state.pickedModel || null;
     if (!ref) return;
     this.modelRef = ref;
     this._pickedRef = ref;
@@ -198,15 +213,21 @@ export default class LitePanel {
       this._openSetup();
       return;
     }
-    const open = this.panel.classList.toggle('active');
+    const open = !this._view.state.open;
+    this._view.set({ open }).flush();
     if (this.toggleBtn) this.toggleBtn.classList.toggle('is-open', open);
-    if (open && this.inputEl) this.inputEl.focus();
+    if (open) this._focusInput();
   }
 
   _closePanel() {
-    if (this.panel) this.panel.classList.remove('active');
+    this._view.set({ open: false }).flush();
     if (this.toggleBtn) this.toggleBtn.classList.remove('is-open');
     this._tools.close();
+  }
+
+  _focusInput() {
+    const input = document.getElementById('aiChatInput');
+    if (input) input.focus();
   }
 
   _openSetup() {
@@ -245,18 +266,12 @@ export default class LitePanel {
   _applyServerState(st) {
     if (!st || typeof st !== 'object') return;
     this.serverState = st;
-    this._badge.paint(st, this._contextLabel());
+    this._badge.paint(st);
     this._renderNotice();
   }
 
-  _contextLabel() {
-    if (this.modelSelect) return null;
-    const m = this.models.find((x) => x.ref === this.modelRef);
-    return m ? (m.label || m.ref) : '';
-  }
-
   _renderNotice() {
-    this._notice.render(!this.serverState || this.serverState.configured !== false, this.state.running);
+    this._view.set({ configured: !this.serverState || this.serverState.configured !== false }).flush();
   }
 
   async _loadConversations() {
@@ -270,7 +285,7 @@ export default class LitePanel {
   }
 
   _renderHistory() {
-    LiteHistoryList.render(this.historyListEl, this._conversations, this.state.conversationId, (id) => this._openConversation(id));
+    this._view.set({ conversations: LiteHistoryList.rows(this._conversations, this.state.conversationId) }).flush();
   }
 
   async _openConversation(conversationId) {
@@ -305,7 +320,7 @@ export default class LitePanel {
     this.state = LiteChatReducer.createInitialState();
     this.disabledTools = [];
     this._showConversation();
-    if (this.inputEl) this.inputEl.focus();
+    this._focusInput();
   }
 
   _showConversation() {
@@ -330,7 +345,7 @@ export default class LitePanel {
   }
 
   async _onSend() {
-    const text = this.inputEl ? this.inputEl.value.trim() : '';
+    const text = String(this._view.state.draft || '').trim();
     if (!text || this.state.running) return;
     if (!(await this._ensureModel())) return;
     const context = this._pushUserMessage(text);
@@ -349,7 +364,7 @@ export default class LitePanel {
   _pushUserMessage(text) {
     this.thread.push({ role: 'user', content: text });
     this._thread.appendMessage('user', text);
-    if (this.inputEl) this.inputEl.value = '';
+    this._view.set({ draft: '' });
     return this.thread.filter((m) => m.content).map((m) => ({ role: m.role, content: m.content }));
   }
 
@@ -417,12 +432,7 @@ export default class LitePanel {
   }
 
   _setRunning(running) {
-    if (this.sendBtn) this.sendBtn.style.display = running ? 'none' : '';
-    if (this.stopBtn) {
-      this.stopBtn.style.display = running ? '' : 'none';
-      this.stopBtn.classList.toggle('active', running);
-    }
-    if (this.inputEl) this.inputEl.disabled = running;
+    this._view.set({ running }).flush();
     this._zoom.set(running);
     if (!running) this._setStatus('');
   }
@@ -441,7 +451,7 @@ export default class LitePanel {
   }
 
   _setStatus(text) {
-    if (this.statusEl) this.statusEl.textContent = text || '';
+    this._view.set({ statusText: text || '' }).flush();
   }
 
   static _shellActiveTabId() {

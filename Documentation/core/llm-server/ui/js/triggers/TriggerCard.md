@@ -17,7 +17,14 @@ across the composer re-renders of the open conversation.
 - `leave()`: unmounts and clears the per-conversation state (base URLs, watch,
   composer text and form choices outlive it, as in legacy).
 - `refresh()`, `paint()`, `unmount()`, `setNote(text, cls)` (clears after 6 s).
-- Fields: `state` (the card state the markup builders read), `element`.
+- `secretText()`, `composeText()`: what the user typed into the secret box and
+  the sample composer.
+- Fields: `state` (the card state the row builders read), `element`.
+
+The card element owns a ResonantView of [TriggerCardRows](TriggerCardRows.md):
+`paint()` sets the new state and flushes, so a repaint changes only what
+changed and keeps focus and typed text. Opening the secret entry empties its
+box; opening the composer fills it with the last sent text or `DEFAULT_SAMPLE`.
 
 Events: `run-started` for this trigger shows Running at once; other triggers'
 events are ignored once a trigger is known; with none known every event
@@ -26,4 +33,4 @@ re-checks (`create_trigger` may have just made one).
 ## Collaborators
 
 - `chatMode.openTrigger(id)` (legacy `window.LumaChatMode.openTrigger`, A1): View runs.
-- [TriggerCardData](TriggerCardData.md), [TriggerCardHtml](TriggerCardHtml.md), [TriggerCardActions](TriggerCardActions.md).
+- [TriggerCardData](TriggerCardData.md), [TriggerCardRows](TriggerCardRows.md), [TriggerCardActions](TriggerCardActions.md).

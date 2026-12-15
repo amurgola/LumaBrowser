@@ -67,12 +67,12 @@ export default class CodeEditor {
 
   _build() {
     if (this._ws) return;
-    const els = CodeEditorLayout.build(this._root);
-    this._ws = new CodeWorkspace(this._root, els, {
+    const layout = new CodeEditorLayout(this._root, this._viewHandlers());
+    this._ws = new CodeWorkspace(this._root, layout, {
       onSave: () => this._saver.saveActive(),
       onAsk: () => this._sendToChat(this._editorContext(), true),
       onAddSelection: () => this._sendToChat(this._editorContext(), false),
-    });
+    }, (modelRef) => this._chatKeepsCacheOn(modelRef));
     this._pane = new EditorPane(this._ws);
     this._saver = new FileSaver(this._ws);
     this._sync = new DiskSync(this._ws);
@@ -81,23 +81,30 @@ export default class CodeEditor {
       contextFromPath: (path) => EditorContext.fromPath(path, this._ws.files, this._ws.client),
     });
     this._follower = new AgentWriteFollower(this._ws, this._pane, this._sync, (id) => !!this._conversationId && id === this._conversationId);
-    this._wire(els);
+    this._wire(layout);
   }
 
-  _wire(els) {
-    const b = els.buttons;
-    ChatDock.paintButton(b.chat);
-    b.newFile.addEventListener('click', () => this._actions.create('file'));
-    b.newDir.addEventListener('click', () => this._actions.create('dir'));
-    b.refresh.addEventListener('click', () => this._sync.refresh(true));
-    b.save.addEventListener('click', () => this._saver.saveActive());
-    b.diff.addEventListener('click', () => this._pane.toggleDiff());
-    b.chat.addEventListener('click', () => ChatDock.setWanted(!ChatDock.wanted(), b.chat));
+  _viewHandlers() {
+    return {
+      newFile: () => this._actions.create('file'),
+      newDir: () => this._actions.create('dir'),
+      refresh: () => this._sync.refresh(true),
+      save: () => this._saver.saveActive(),
+      diff: () => this._pane.toggleDiff(),
+      chat: () => this._setDocked(!ChatDock.wanted()),
+      treeClick: (row) => this._onTreeClick(row),
+      rowMenu: (row, event) => { event.stopPropagation(); this._actions.openMenu(event, row); },
+      treeMenu: (item, event) => this._actions.openMenu(event, null),
+      tabClick: (tab) => this._pane.activate(tab.path),
+      tabClose: (tab, event) => { event.stopPropagation(); this._pane.close(tab.path); },
+      menuPick: (entry) => this._actions.menu.pick(entry),
+    };
+  }
+
+  _wire(layout) {
+    layout.set(ChatDock.buttonState());
     window.addEventListener('luma-chat-tool', (e) => this._follower.onTool(e && e.detail));
     ChatDock.buildGrip(() => { if (this._ws.editor) this._ws.editor.layout(); });
-    els.tree.addEventListener('click', (e) => this._onTreeClick(e));
-    els.tree.addEventListener('contextmenu', (e) => this._actions.openMenu(e));
-    els.tabs.addEventListener('click', (e) => this._onTabClick(e));
     this._root.addEventListener('keydown', (e) => this._onKeydown(e));
     window.addEventListener('resize', () => { if (this._ws.editor && !this._root.hidden) this._ws.editor.layout(); });
   }
@@ -109,18 +116,14 @@ export default class CodeEditor {
     else this._saver.saveActive();
   }
 
-  _onTreeClick(e) {
-    const row = e.target.closest('.ce-row');
-    if (!row) return;
-    if (row.dataset.type === 'dir') this._ws.tree.toggle(row.dataset.path, this._ws.files.activePath);
-    else this._pane.open(row.dataset.path);
+  _onTreeClick(row) {
+    if (row.type === 'dir') this._ws.tree.toggle(row.path, this._ws.files.activePath);
+    else this._pane.open(row.path);
   }
 
-  _onTabClick(e) {
-    const close = e.target.closest('[data-close]');
-    if (close) { this._pane.close(close.dataset.close); return; }
-    const tab = e.target.closest('.ce-tab');
-    if (tab) this._pane.activate(tab.dataset.path);
+  _setDocked(on) {
+    ChatDock.setWanted(on);
+    this._ws.layout.set(ChatDock.buttonState());
   }
 
   async _openFolder(conversationId) {
@@ -130,7 +133,7 @@ export default class CodeEditor {
     ws.client.conversationId = conversationId;
     ws.folderRoot = '';
     ws.label = '';
-    ws.tree.showMessage('<div class="ce-empty">Loading…</div>');
+    ws.tree.showMessage('Loading…');
     const info = await ws.client.call('info', {});
     if (!info || !info.success) {
       ws.tree.showMessage('');
@@ -151,10 +154,15 @@ export default class CodeEditor {
     return EditorContext.fromEditor(ws.editor, ws.files.activePath, ws.files.active());
   }
 
+  _chatKeepsCacheOn(modelRef) {
+    const chat = this._chatMode;
+    return !!(chat && chat.keepsPromptCacheOn && chat.keepsPromptCacheOn(modelRef));
+  }
+
   _sendToChat(item, focus) {
     const chat = this._chatMode;
     if (!item || !chat || !chat.addContext) { this._ws.status.show('Nothing to add to the chat here.', 'error'); return; }
-    if (!ChatDock.wanted()) ChatDock.setWanted(true, this._ws.els.buttons.chat);
+    if (!ChatDock.wanted()) this._setDocked(true);
     chat.addContext(item, !!focus);
     if (!focus) this._ws.status.show('Added to the chat.', 'ok');
   }

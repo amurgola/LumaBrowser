@@ -31,14 +31,17 @@ the Lab service for the core `core.rpLab.*` IPC controller.
 
 - `manifest.js`: unchanged id `roleplay-mode`,
   `distributable: true`, optional `core:llm-service` and `core:database`,
-  `chatUi: { file: './chat-ui.js', assets: ['./roleplay.css', './rp-lab.js', './shared.js'] }`,
+  `chatUi: { file: './chat-ui.js', assets: ['./roleplay.css', './rp-lab.js', './shared.js', './timeline.js', ...the ui/ modules, ...the ui/lab/ files] }`,
   `settings` tab `roleplay-mode` with `./settings.html`, `main`, `renderer`.
   Purpose header added; comments reworded.
 - `main.js`: `{ activate, deactivate }` delegating to one RoleplayExtension.
-- `chat-ui.js`, `rp-lab.js`, `renderer.js`, `shared.js` (the page copy):
-  classic-script exceptions, see [chat-ui](chat-ui.md), [rp-lab](rp-lab.md),
-  [renderer](renderer.md), [shared](shared.md). `roleplay.css` and
-  `settings.html` are copied unchanged (em-dashes removed from CSS comments).
+- `chat-ui.js`: a module entry over the `ui/` classes, see [chat-ui](chat-ui.md).
+- `renderer.js`: a module entry over `ui/RoleplaySettingsTab.js`, see
+  [renderer](renderer.md); `settings.html` carries its `res` bindings.
+- `rp-lab.js`: the Lab Setup tab's classic entry (a runtime-registered Setup tab loads as a classic script), which
+  imports the Lab's module `ui/lab/RoleplayLab.js`, see [rp-lab](rp-lab.md).
+- `shared.js` (the page copy): a classic-script exception, see [shared](shared.md). `roleplay.css` is copied
+  unchanged (em-dashes removed from CSS comments).
 - `emotions.catalog.json`: data, copied unchanged.
 
 ## Renderer contract (for the renderer porter)

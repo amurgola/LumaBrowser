@@ -1,4 +1,5 @@
 import VoiceDownloadProgress from './VoiceDownloadProgress.js';
+import VoicePanelWrite from './VoicePanelWrite.js';
 
 export default class VoiceSetupRows {
   static FALLBACK_STT = { id: 'parakeet-tdt-0.6b-v3', name: 'Parakeet v3', sizeBytes: 465 * 1024 * 1024 };
@@ -7,19 +8,45 @@ export default class VoiceSetupRows {
 
   constructor(api) {
     this._api = api;
+    this._view = null;
+    this._items = [];
+    this._ttsOnly = false;
   }
 
-  async render(rows, note, views, purpose) {
-    const ttsOnly = purpose === 'read';
-    const loaded = await this._views(views, ttsOnly);
-    if (!loaded) { note.textContent = 'Could not read voice setup state.'; return; }
+  async render(view, views, purpose) {
+    this._view = view;
+    this._ttsOnly = purpose === 'read';
+    const loaded = await this._views(views, this._ttsOnly);
+    if (!loaded) { this._note('Could not read voice setup state.'); return; }
     const { stt, tts } = loaded;
-    rows.innerHTML = '';
-    const items = this.missingItems(stt, tts, ttsOnly);
-    if (!tts.platformSupported) note.textContent = 'Text-to-speech has no prebuilt engine for this platform yet.';
-    if (!items.length) { note.textContent = VoiceSetupRows._readyText(ttsOnly, false); return; }
-    if (this._api.voice.remote === true) { this._renderRemote(rows, note, items, stt, tts); return; }
-    this._renderInstall(rows, note, items, ttsOnly);
+    this._items = this.missingItems(stt, tts, this._ttsOnly);
+    if (!tts.platformSupported) this._note('Text-to-speech has no prebuilt engine for this platform yet.');
+    if (!this._items.length) { this._note(VoiceSetupRows._readyText(this._ttsOnly, false)); return; }
+    this._list(this._items);
+    if (this._api.voice.remote === true) { this._note(VoiceSetupRows._remoteText(stt, tts)); return; }
+    this._write({ installShown: true, installLabel: VoiceSetupRows._installLabel(this._items.length) });
+  }
+
+  async install() {
+    this._write({ installBusy: true });
+    const unsubscribe = VoiceDownloadProgress.listen(this._api, (text) => this._note(text), {
+      label: (evt) => (evt.payload && evt.payload.pkg) || evt.id || '',
+    });
+    try {
+      for (const item of this._items) {
+        this._note(item.label + '…');
+        const r = await item.run();
+        if (!r || r.success === false) {
+          this._note('Failed: ' + ((r && r.error) || item.label));
+          this._write({ installBusy: false });
+          return;
+        }
+      }
+      this._note(VoiceSetupRows._readyText(this._ttsOnly, true));
+      this._write({ installShown: false, installBusy: false });
+    } finally {
+      if (unsubscribe) unsubscribe();
+    }
   }
 
   missingItems(stt, tts, ttsOnly) {
@@ -60,44 +87,6 @@ export default class VoiceSetupRows {
     }
   }
 
-  _renderRemote(rows, note, items, stt, tts) {
-    rows.appendChild(VoiceSetupRows._list(items));
-    note.textContent = stt.shared === false || tts.shared === false
-      ? 'The host is not sharing voice. Turn on "Voice" under Settings, Network Sharing, on the host computer.'
-      : 'Not installed on the host yet. Open the chat on the host computer and click its microphone to download these, then try again here.';
-  }
-
-  _renderInstall(rows, note, items, ttsOnly) {
-    const button = document.createElement('button');
-    button.className = 'cm-voice-install';
-    button.textContent = 'Download & set up (' + items.length + (items.length === 1 ? ' item)' : ' items)');
-    rows.appendChild(VoiceSetupRows._list(items));
-    rows.appendChild(button);
-    button.addEventListener('click', () => this._install(button, note, items, ttsOnly));
-  }
-
-  async _install(button, note, items, ttsOnly) {
-    button.disabled = true;
-    const unsubscribe = VoiceDownloadProgress.listen(this._api, note, {
-      label: (evt) => (evt.payload && evt.payload.pkg) || evt.id || '',
-    });
-    try {
-      for (const item of items) {
-        note.textContent = item.label + '…';
-        const r = await item.run();
-        if (!r || r.success === false) {
-          note.textContent = 'Failed: ' + ((r && r.error) || item.label);
-          button.disabled = false;
-          return;
-        }
-      }
-      note.textContent = VoiceSetupRows._readyText(ttsOnly, true);
-      button.remove();
-    } finally {
-      if (unsubscribe) unsubscribe();
-    }
-  }
-
   static _readyText(ttsOnly, justInstalled) {
     if (ttsOnly) return 'Ready: click play again to hear the reply.';
     return justInstalled ? 'Voice is ready: click the microphone to start talking.' : 'Voice is ready: click the microphone again to start.';
@@ -107,14 +96,25 @@ export default class VoiceSetupRows {
     return (view.modelCatalog || []).find((m) => m.id === view.recommendedModelId) || fallback;
   }
 
-  static _list(items) {
-    const list = document.createElement('ul');
-    list.className = 'cm-voice-list';
-    for (const item of items) {
-      const li = document.createElement('li');
-      li.textContent = item.label;
-      list.appendChild(li);
-    }
-    return list;
+  static _remoteText(stt, tts) {
+    return stt.shared === false || tts.shared === false
+      ? 'The host is not sharing voice. Turn on "Voice" under Settings, Network Sharing, on the host computer.'
+      : 'Not installed on the host yet. Open the chat on the host computer and click its microphone to download these, then try again here.';
+  }
+
+  static _installLabel(count) {
+    return 'Download & set up (' + count + (count === 1 ? ' item)' : ' items)');
+  }
+
+  _list(items) {
+    this._write({ setupListed: true, setupItems: items.map((item, index) => ({ key: index, label: item.label })) });
+  }
+
+  _note(text) {
+    this._write({ note: text });
+  }
+
+  _write(values) {
+    VoicePanelWrite.to(this._view, values);
   }
 }

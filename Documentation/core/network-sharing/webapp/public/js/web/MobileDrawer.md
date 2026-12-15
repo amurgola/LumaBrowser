@@ -16,17 +16,22 @@ sidebar as it was.
 
 ## Methods
 
-- `new MobileDrawer({ chatApi, win })`: `chatApi` is the llmDiagAPI shim (its `setSidebarCollapsed`).
+- `new MobileDrawer({ chatApi, chatMode, win })`: `chatApi` is the llmDiagAPI shim (its `setSidebarCollapsed`);
+  `chatMode` the chat, whose `sidebarExpanded()` and `collapseSidebar()` are the drawer's open state and its close
+  ([ChatMode](../../../../../llm-server/ui/js/chat/ChatMode.md)). Nothing is read from or clicked in the sidebar's
+  markup.
 - `prepare()`: before the chat mounts. On a narrow screen it stores the sidebar as collapsed, so
   `ChatMode._restoreSidebar` opens it closed. It also publishes `window.LumaHandleBack`.
 - `attach(root)`: after the chat mounted into `root` ([PairingGate](PairingGate.md)'s `onMounted`). It inserts
-  `<div class="web-drawer-scrim">` right after `.cm-sidebar`, which the stylesheet shows only as
+  `<div class="web-drawer-scrim">` right after `.cm-sidebar` and mounts a
+  [ResonantView](../../../../../llm-server/ui/js/resonant/ResonantView.md) on it (an empty host whose own
+  `res-onclick` is the tap that closes the drawer), which the stylesheet shows only as
   `.cm-sidebar.expanded + .web-drawer-scrim` inside the phone media query (`--scrim`, z-index 999 under the
   drawer's 1000). It also listens for clicks on the sidebar in the capture phase, so a row whose handler stops the
   click still closes the drawer.
-- `closeIfOpen()`: on a narrow screen with the drawer open, closes it through the sidebar's own
-  `[data-act="collapse"]` button (so `Sidebar.toggle` keeps the chat state and the stored preference in step) and
-  returns true; otherwise false. `window.LumaHandleBack` calls it.
+- `closeIfOpen()`: on a narrow screen with the drawer open, closes it through `chatMode.collapseSidebar()` (which
+  runs `Sidebar.toggle`, so the chat state and the stored preference stay in step) and returns true; otherwise
+  false. `window.LumaHandleBack` calls it.
 
 ## Destinations
 

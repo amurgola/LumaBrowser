@@ -2,11 +2,7 @@
 
 `ui/shell/settings/providers/PeerProviderCard.js`
 
-Card of a paired peer: model choice persists; Refresh and Remove go through the sharing client.
-
-## Methods
-
-- `PeerProviderCard.build(config, peer, ctx)`, `html(config, peer)`, `parts(config, peer)` (for [ProviderCardShell](ProviderCardShell.md); the summary is the folded row's line), `summary(config, peer)` (lists image generation, image editor and video generation when the peer shares them).
+The card of a paired Network Sharing peer. `TEMPLATE` is its `providerCard:peer` template ([ProviderCardShell](ProviderCardShell.md)`.template` around the summary and security line, endpoint, model select, Refresh and Remove, the Network Sharing link). `row(config, peer, open)` adds the summary, the Encrypted / Unencrypted line with its tooltip, the peer's error, the endpoint, the model options and the Refresh state. `pickModel`, `refresh(config, row, ctx)` (shows "Refreshing..." until the list is drawn again) and `remove` (asks first) go through the provider list and the sharing client and announce `sharing:peers-changed`. `summary(config, peer)`, `parts(config, peer)`.
 
 ## Globals
 

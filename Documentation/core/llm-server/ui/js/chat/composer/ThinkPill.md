@@ -18,7 +18,10 @@ greyed, with the reason as tooltip.
   profile's base model included) moved.
 - `load({ onlyIfUnknown }?)`: newer requests supersede older ones;
   `onlyIfUnknown` keeps a dial the host already answered definitively.
-- `render()`.
+- `render()`: draws the dial through [ComposerView](ComposerView.md)`.draw`
+  (`effortShown`, `effortInherited`, `effortTitle`, `effortSegments`, one
+  segment row per position from [ComposerTemplates](ComposerTemplates.md)).
+- `pick(segment)`: a segment's click; a greyed one does nothing.
 - `ThinkPill.labelFor(dial, id)`.
 
 Before the conversation row exists the position rides the next chat2 call;

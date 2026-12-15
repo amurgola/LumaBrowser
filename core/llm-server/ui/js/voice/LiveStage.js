@@ -1,3 +1,5 @@
+import ResonantView from '../resonant/ResonantView.js';
+
 export default class LiveStage {
   static EVENT = 'luma-voice-stage';
   static CLASS = 'cm-live';
@@ -5,6 +7,11 @@ export default class LiveStage {
   static GAIN = 6;
   static FALL = 0.12;
   static FRAME_MS = 16;
+  static MARKUP = '<div class="cm-live-orb"><div class="cm-live-halo"></div><div class="cm-live-core"></div></div>'
+    + '<div class="cm-live-status" aria-live="polite" res="statusText"></div>'
+    + '<div class="cm-live-caption" res="caption"></div>'
+    + '<button type="button" class="cm-live-end" res-onclick="res.end">End</button>';
+
   static STATE_LABEL = {
     starting: 'Connecting…',
     listening: 'Listening',
@@ -19,6 +26,7 @@ export default class LiveStage {
     this._onEnd = onEnd;
     this._win = win;
     this._el = null;
+    this._view = null;
     this._shown = 0;
     this._frame = null;
   }
@@ -35,13 +43,14 @@ export default class LiveStage {
     el.setAttribute('data-cm-overlay', '');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', 'Voice conversation');
-    el.innerHTML = '<div class="cm-live-orb"><div class="cm-live-halo"></div><div class="cm-live-core"></div></div>'
-      + '<div class="cm-live-status" aria-live="polite"></div>'
-      + '<div class="cm-live-caption"></div>'
-      + '<button type="button" class="cm-live-end">End</button>';
-    el.querySelector('.cm-live-end').addEventListener('click', () => this._onEnd());
+    el.setAttribute('res-attr', "{ 'data-voice-state': voiceState }");
     doc.body.appendChild(el);
     this._el = el;
+    this._view = new ResonantView({
+      markup: LiveStage.MARKUP,
+      state: { voiceState: '', statusText: '', caption: '' },
+      handlers: { end: () => this._onEnd() },
+    }).mount(el);
     this._shown = 0;
     this.setState(state || 'starting');
     this._animate();
@@ -51,20 +60,21 @@ export default class LiveStage {
   close() {
     if (!this._el) return;
     this._cancelFrame();
+    this._view.unmount();
     this._el.remove();
     this._el = null;
+    this._view = null;
     this._announce(false);
   }
 
   setState(state) {
     if (!this._el) return;
-    this._el.dataset.voiceState = state;
-    this._el.querySelector('.cm-live-status').textContent = LiveStage.STATE_LABEL[state] || '';
+    this._view.set({ voiceState: state, statusText: LiveStage.STATE_LABEL[state] || '' });
     if (state === 'listening') this.setCaption('');
   }
 
   setCaption(text) {
-    if (this._el) this._el.querySelector('.cm-live-caption').textContent = text || '';
+    if (this._view) this._view.set({ caption: text || '' });
   }
 
   _animate() {

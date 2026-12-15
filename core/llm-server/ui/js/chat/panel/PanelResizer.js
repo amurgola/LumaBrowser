@@ -1,10 +1,23 @@
-import Dom from '../../dom/Dom.js';
-
 export default class PanelResizer {
   static WIDTH_KEY = 'luma.chat.panelWidth';
   static MIN_PANEL = 320;
   static MIN_CHAT = 320;
   static KEY_STEP = 24;
+
+  static HANDLE = '<div class="cm-ap-resize" role="separator" aria-orientation="vertical" aria-label="Resize the artifact panel" '
+    + 'tabindex="0" title="Drag to resize. Double click to reset." res-onpointerdown="res.resizeDown" '
+    + 'res-onpointermove="res.resizeMove" res-onpointerup="res.resizeUp" res-onpointercancel="res.resizeUp" '
+    + 'res-ondblclick="res.resizeReset" res-onkeydown="res.resizeKey"></div>';
+
+  handlers() {
+    return {
+      resizeDown: (item, e) => this.down(e),
+      resizeMove: (item, e) => this.move(e),
+      resizeUp: (item, e) => this.up(e),
+      resizeReset: () => this.reset(),
+      resizeKey: (item, e) => this.key(e),
+    };
+  }
 
   constructor({ panel, stage, root, onResize }) {
     this._panel = panel;
@@ -13,24 +26,9 @@ export default class PanelResizer {
     this._onResize = onResize || (() => {});
     this._drag = null;
     this._frame = 0;
-    this._handle = null;
   }
 
   install() {
-    const h = Dom.el('div', 'cm-ap-resize');
-    h.setAttribute('role', 'separator');
-    h.setAttribute('aria-orientation', 'vertical');
-    h.setAttribute('aria-label', 'Resize the artifact panel');
-    h.tabIndex = 0;
-    h.title = 'Drag to resize. Double click to reset.';
-    h.addEventListener('pointerdown', (e) => this._down(e));
-    h.addEventListener('pointermove', (e) => this._move(e));
-    h.addEventListener('pointerup', (e) => this._up(e));
-    h.addEventListener('pointercancel', (e) => this._up(e));
-    h.addEventListener('dblclick', () => this.reset());
-    h.addEventListener('keydown', (e) => this._key(e));
-    this._panel.insertBefore(h, this._panel.firstChild);
-    this._handle = h;
     this.restore();
   }
 
@@ -64,21 +62,21 @@ export default class PanelResizer {
     this.setTheater(!this.isTheater());
   }
 
-  _down(e) {
+  down(e) {
     if (e.button !== 0 || this.isTheater()) return;
     e.preventDefault();
     this._drag = { id: e.pointerId };
-    try { this._handle.setPointerCapture(e.pointerId); } catch (_) {}
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
     document.body.classList.add('cm-ap-resizing');
   }
 
-  _move(e) {
+  move(e) {
     if (!this._drag || this._drag.id !== e.pointerId) return;
     const right = this._stage.getBoundingClientRect().right;
     this._apply(right - e.clientX, false);
   }
 
-  _up(e) {
+  up(e) {
     if (!this._drag || this._drag.id !== e.pointerId) return;
     this._drag = null;
     document.body.classList.remove('cm-ap-resizing');
@@ -86,7 +84,7 @@ export default class PanelResizer {
     this._notify();
   }
 
-  _key(e) {
+  key(e) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     const d = e.key === 'ArrowLeft' ? PanelResizer.KEY_STEP : -PanelResizer.KEY_STEP;

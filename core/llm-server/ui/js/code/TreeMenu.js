@@ -1,36 +1,41 @@
-import Dom from '../dom/Dom.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
-
 export default class TreeMenu {
-  constructor(host) {
-    this._host = host;
-    this._el = null;
+  constructor(layout) {
+    this._layout = layout;
+    this._items = [];
+    this._outside = null;
   }
 
   open(x, y, items) {
     this.close();
-    const menu = Dom.el('div', 'ce-menu');
-    for (const item of items) menu.appendChild(this._item(item));
-    menu.style.left = x + 'px';
-    menu.style.top = y + 'px';
-    this._host.appendChild(menu);
-    this._el = menu;
-    const outside = (ev) => {
-      if (this._el && !this._el.contains(ev.target)) { this.close(); document.removeEventListener('mousedown', outside, true); }
-    };
-    document.addEventListener('mousedown', outside, true);
+    this._items = items;
+    this._layout.set({
+      menuItems: items.map((item, index) => ({ key: index, index, label: item.label, danger: !!item.danger })),
+      menuPlace: `left:${x}px;top:${y}px`,
+      menuOpen: true,
+    });
+    this._watchOutside();
   }
 
   close() {
-    if (!this._el) return;
-    this._el.remove();
-    this._el = null;
+    this._forgetOutside();
+    if (!this._layout.state.menuOpen) return;
+    this._items = [];
+    this._layout.set({ menuItems: [], menuOpen: false });
   }
 
-  _item(item) {
-    const button = Dom.el('button', 'ce-menu-item' + (item.danger ? ' ce-menu-item--danger' : ''), HtmlEscaper.escape(item.label));
-    button.type = 'button';
-    button.addEventListener('click', () => { this.close(); item.run(); });
-    return button;
+  pick(menuItem) {
+    const item = this._items[menuItem.index];
+    this.close();
+    if (item) item.run();
+  }
+
+  _watchOutside() {
+    this._outside = (event) => { if (!this._layout.menu.contains(event.target)) this.close(); };
+    document.addEventListener('mousedown', this._outside, true);
+  }
+
+  _forgetOutside() {
+    if (this._outside) document.removeEventListener('mousedown', this._outside, true);
+    this._outside = null;
   }
 }

@@ -2,10 +2,13 @@
 
 `extensions/model-testing/setup-ui.js`, `extensions/model-testing/setup-ui.css`
 
-The Setup area's "Model testing" tab, registered with
-`window.LumaSetupExt.registerTab({ id: 'model-testing', label: 'Model testing', mount, onShow })`
-(logs "[model-testing] LumaSetupExt not present" without the host).
-Classic-script exception: the extension is `distributable: true`, so this stays one self-contained classic file (add-on scripts are injected as classic scripts).
+The Setup area's "Model testing" tab. `setup-ui.js` is an ES module entry (the Setup tab host loads a file with
+top-level `import` as a module, bundled or installed) that calls
+[ModelTestingTab](ui/ModelTestingTab.md)`.register(window)`, which registers
+`{ id: 'model-testing', label: 'Model testing', mount, onShow }` with `window.LumaSetupExt` (logs
+"[model-testing] LumaSetupExt not present" without the host). The pane is one ResonantJs view drawn by
+[ModelTestingTab](ui/ModelTestingTab.md), with each stored report drawn by [TestReportCard](ui/TestReportCard.md).
+The manifest's `setupTab.assets` lists both `ui/` files so the gateway serves them.
 
 ## Behaviour
 
@@ -22,7 +25,7 @@ Classic-script exception: the extension is `distributable: true`, so this stays 
   run and the default is put back afterwards.
 - While a run is in flight the pickers are locked and the row shows Cancel, a progress
   bar and where the run is (`loading the model`, `warming up`, or `done/total · group · task`),
-  from `status` polled every second. Only that row repaints on a poll.
+  from `status` polled every second. A poll only changes the run row's values; nothing is rebuilt.
 - When the run ends the state is read again: a refusal or failure shows in an error line,
   and each test with a stored result for the picked model shows its report (overall score,
   band, worst decile, a row per capability group, coverage and when it ran).

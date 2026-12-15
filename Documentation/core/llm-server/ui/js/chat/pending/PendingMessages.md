@@ -37,11 +37,22 @@ reply before it has finished.
 - Stop and errors hold the queue, so a wrong turn or a model that fails to load does
   not burn through it. "Send next" carries on, and so does the next reply that finishes.
 - Edit takes a message back to the reply box, ahead of what is typed there, with its
-  attachments and editor chips staged again. Remove drops it.
+  attachments and editor chips staged again (through
+  [ComposerView](../composer/ComposerView.md)`.putBack`, not by reading the textarea
+  from the page). Remove drops it.
 - Sending a queued message leaves the reply box alone: the user may be typing the next
   one.
 
-Markup comes from [PendingMessagesHtml](PendingMessagesHtml.md); styles are the
+## Drawing
+
+A [ComposerStrip](../composer/ComposerStrip.md): `createView()` is a
+[ResonantView](../../resonant/ResonantView.md) with the head line (`Queued (2)`, the
+`WAITING` or `HELD` note, "Send next" only while held, disabled while a reply is written)
+and the `ITEM` template (`pendingItem`) for one `.cm-pending-item` from
+`{ id, label, extras }`. Edit and Remove handlers get the row. `label(item)` (the message
+on one line, or `Attachments only`) and `extras(item)` (`2 attachments`, `''` for none)
+are the row's words. Removing a message keeps the other rows'
+elements. The `data-pending-*` attributes stay as test hooks. Styles are the
 `.cm-pending-*` rules in `chat.css`.
 
 ## Why queue instead of steering

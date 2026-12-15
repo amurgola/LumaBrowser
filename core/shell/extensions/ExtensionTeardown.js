@@ -9,6 +9,7 @@ const ModelCatalogRegistry = require('../../llm-server/models/ModelCatalogRegist
 const TtsEngineRegistry = require('../../tts-server/TtsEngineRegistry');
 const TerminalProfileContributions = require('../../terminal/shells/TerminalProfileContributions');
 const SiteSetupRegistry = require('../../site-setup/SiteSetupRegistry');
+const EditorFeatureRegistry = require('../../text-editor/EditorFeatureRegistry');
 
 class ExtensionTeardown {
   static sharedRegistries() {
@@ -22,6 +23,7 @@ class ExtensionTeardown {
       ttsEngines: TtsEngineRegistry.shared,
       terminalProfiles: TerminalProfileContributions.shared,
       siteSetups: SiteSetupRegistry.shared,
+      editorFeatures: EditorFeatureRegistry.shared,
     };
   }
 
@@ -74,6 +76,7 @@ class ExtensionTeardown {
     r.ttsEngines.unregisterByExtension(id);
     if (r.terminalProfiles) r.terminalProfiles.unregisterByExtension(id);
     if (r.siteSetups) r.siteSetups.unregisterByExtension(id);
+    if (r.editorFeatures) r.editorFeatures.unregisterByExtension(id);
   }
 
   _disableRoutes(id) {

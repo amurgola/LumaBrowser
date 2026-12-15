@@ -1,5 +1,6 @@
 import Dom from '../dom/Dom.js';
 import ModelList from '../models/ModelList.js';
+import ResonantView from '../resonant/ResonantView.js';
 import ImageDefaultsCard from './ImageDefaultsCard.js';
 import ImageModelActions from './ImageModelActions.js';
 import ImageModelsCard from './ImageModelsCard.js';
@@ -117,8 +118,10 @@ export default class ImageSetupPanel {
 
   _paintNoApi() {
     for (const id of ImageSetupPanel.BODY_IDS) {
-      const el = Dom.byId(id);
-      if (el) { el.className = ''; el.textContent = ImageSetupPanel.NO_API; }
+      const body = Dom.byId(id);
+      if (!body) continue;
+      body.className = '';
+      new ResonantView({ markup: '<span res="notice"></span>', state: { notice: ImageSetupPanel.NO_API } }).mount(body);
     }
   }
 

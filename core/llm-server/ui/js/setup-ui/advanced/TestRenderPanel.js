@@ -1,46 +1,59 @@
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
+import PlacementTemplates from './PlacementTemplates.js';
 import TestRenderTables from './TestRenderTables.js';
 
 export default class TestRenderPanel {
-  static RESULT_IDS = ['advTestRow', 'advTestVram', 'advTestPlacement'];
+  static PER_PROCESS_NOTE = 'Per-model VRAM unavailable on this GPU/driver (WDDM hides per-process memory): per-GPU peaks below.';
+
+  static MARKUP = '<div class="card-head"><h3 class="card-title">Test render</h3>'
+    + UiParts.button({ label: 'Run test', on: 'run', small: true, attrs: 'disabled: running' }).replace('<button ', '<button id="advTest" ')
+    + '</div>'
+    + '<div class="adv-lane-meta">Ask the LLM for a cat, then to add a funny hat: measures real time and records each model’s peak VRAM/RAM (required before allocation).</div>'
+    + '<div class="adv-status" id="advTestStatus" res="status"></div>'
+    + '<div class="adv-test-row" id="advTestRow" res="steps" res-use="advTestStep" res-container></div>'
+    + '<div id="advTestVram">'
+    + '<div class="adv-test-heading" res-display="vramRows.length">Peak VRAM / RAM during this run (saved as the model’s footprint)</div>'
+    + '<table class="luma-table" res-display="vramRows.length"><tbody res="vramRows" res-use="advVramRow" res-container></tbody></table>'
+    + `<div class="adv-grid-note" res-display="perProcessMissing">${TestRenderPanel.PER_PROCESS_NOTE}</div>`
+    + '<table class="luma-table" res-display="deviceRows.length"><tbody res="deviceRows" res-use="advDeviceRow" res-container></tbody></table>'
+    + '</div>'
+    + '<div id="advTestPlacement">'
+    + '<div class="adv-test-heading" res-display="placementRows.length">Where each model ran</div>'
+    + '<table class="luma-table" res-display="placementRows.length"><tbody res="placementRows" res-use="advPlacementRow" res-container></tbody></table>'
+    + '</div>';
 
   constructor(view) {
     this._view = view;
     this._unsubscribe = null;
-    this._lastResults = null;
+    this._panel = null;
   }
 
-  render(body) {
-    const panel = Dom.el('section', 'card adv-test',
-      '<div class="card-head"><h3 class="card-title">Test render</h3>'
-      + '<button type="button" class="luma-btn luma-btn--sm" id="advTest">Run test</button></div>'
-      + '<div class="adv-lane-meta">Ask the LLM for a cat, then to add a funny hat: measures real time and records each model’s peak VRAM/RAM (required before allocation).</div>'
-      + '<div class="adv-status" id="advTestStatus"></div>'
-      + '<div class="adv-test-row" id="advTestRow"></div>'
-      + '<div id="advTestVram"></div>'
-      + '<div id="advTestPlacement"></div>');
-    body.appendChild(panel);
-    panel.querySelector('#advTest').addEventListener('click', () => this.run(panel));
-    if (this._lastResults) this._restore(panel, this._lastResults);
+  mount(host) {
+    this._panel = new ResonantView({
+      markup: TestRenderPanel.MARKUP,
+      templates: PlacementTemplates.testRender(),
+      state: { running: false, status: '', steps: [], vramRows: [], perProcessMissing: false, deviceRows: [], placementRows: [] },
+      handlers: { run: () => this.run() },
+    }).mount(host);
+    return this;
   }
 
-  async run(panel) {
+  async run() {
     const api = this._view.placementApi();
     if (!api) return;
-    const btn = panel.querySelector('#advTest');
-    const status = panel.querySelector('#advTestStatus');
-    btn.disabled = true;
-    panel.querySelector('#advTestRow').innerHTML = '';
-    this._lastResults = null;
-    status.textContent = 'Starting…';
-    this._follow(api, status);
+    this._panel.set({ running: true, status: 'Starting…', steps: [], vramRows: [], perProcessMissing: false, deviceRows: [], placementRows: [] });
+    this._follow(api);
     try {
-      await this._runAndShow(api, panel, status);
-    } catch (e) { status.textContent = 'Test failed: ' + (e && e.message); } finally {
-      btn.disabled = false;
+      await this._runAndShow(api);
+    } catch (e) { this._say('Test failed: ' + (e && e.message)); } finally {
+      this._panel.set({ running: false });
       this._stopFollowing();
     }
+  }
+
+  settled() {
+    return this._panel.settled();
   }
 
   static statusText(evt) {
@@ -53,11 +66,11 @@ export default class TestRenderPanel {
     return null;
   }
 
-  async _runAndShow(api, panel, status) {
+  async _runAndShow(api) {
     const r = await api.runTest();
-    if (!(r && r.success)) { status.textContent = 'Test failed: ' + ((r && r.error) || 'unknown'); return; }
-    status.textContent = 'Total: ' + (r.totalMs / 1000).toFixed(1) + 's';
-    await this._showResults(panel, r);
+    if (!(r && r.success)) { this._say('Test failed: ' + ((r && r.error) || 'unknown')); return; }
+    this._say('Total: ' + (r.totalMs / 1000).toFixed(1) + 's');
+    await this._showResults(r);
     await this._refreshGate(api);
   }
 
@@ -71,12 +84,12 @@ export default class TestRenderPanel {
     } catch (_) {}
   }
 
-  _follow(api, status) {
+  _follow(api) {
     this._stopFollowing();
     this._unsubscribe = api.onTestEvent((evt) => {
       if (!evt) return;
       const text = TestRenderPanel.statusText(evt);
-      if (text != null) status.textContent = text;
+      if (text != null) this._say(text);
     });
   }
 
@@ -86,42 +99,42 @@ export default class TestRenderPanel {
     this._unsubscribe = null;
   }
 
-  async _showResults(panel, r) {
-    const row = panel.querySelector('#advTestRow');
-    for (const step of (r.steps || [])) row.appendChild(await this._stepCard(step));
+  async _showResults(r) {
+    const steps = [];
+    for (const step of (r.steps || [])) steps.push(await this._step(step, steps.length));
     const isAvailable = (key) => this._view.model.itemAvailable(key);
-    panel.querySelector('#advTestVram').innerHTML = TestRenderTables.vramHtml(r.vram, isAvailable);
-    panel.querySelector('#advTestPlacement').innerHTML = TestRenderTables.placementHtml(r.placement, isAvailable);
-    this._lastResults = TestRenderPanel._capture(panel);
+    this._panel.set({
+      steps,
+      vramRows: TestRenderTables.vramRows(r.vram, isAvailable),
+      perProcessMissing: !!(r.vram && !r.vram.perProcessAvailable),
+      deviceRows: r.vram ? TestRenderTables.deviceRows(r.vram.devices) : [],
+      placementRows: TestRenderTables.placementRows(r.placement, isAvailable),
+    });
   }
 
-  static _capture(panel) {
-    const html = {};
-    for (const id of TestRenderPanel.RESULT_IDS) html[id] = panel.querySelector('#' + id).innerHTML;
-    html.advTestStatus = panel.querySelector('#advTestStatus').textContent;
-    return html;
+  async _step(step, index) {
+    const detail = step.ok ? '' : (step.error ? ': ' + step.error : ' (no image)');
+    return {
+      key: 's' + index,
+      src: await this._imageSrc(step),
+      label: step.label,
+      detail: ' · ' + (step.ms / 1000).toFixed(1) + 's' + detail,
+      timing: TestRenderTables.timing(step.timing),
+    };
   }
 
-  _restore(panel, html) {
-    for (const id of TestRenderPanel.RESULT_IDS) panel.querySelector('#' + id).innerHTML = html[id];
-    panel.querySelector('#advTestStatus').textContent = html.advTestStatus;
-  }
-
-  async _stepCard(step) {
-    const esc = HtmlEscaper.escape;
-    const detail = step.ok ? '' : (step.error ? ': ' + esc(step.error) : ' (no image)');
-    return Dom.el('div', 'adv-test-card', (await this._imageHtml(step)) + '<div class="t"><b>' + esc(step.label) + '</b> · '
-      + (step.ms / 1000).toFixed(1) + 's' + detail + '</div>' + TestRenderTables.timingHtml(step.timing));
-  }
-
-  async _imageHtml(step) {
+  async _imageSrc(step) {
     const artifacts = this._view.artifactApi();
     if (!step.artifactId || !artifacts || !artifacts.get) return '';
     try {
       const ar = await artifacts.get(step.artifactId);
       const art = ar && ar.artifact;
-      if (art && art.content) return '<img alt="" src="data:' + (art.language || 'image/png') + ';base64,' + art.content + '">';
+      if (art && art.content) return 'data:' + (art.language || 'image/png') + ';base64,' + art.content;
     } catch (_) {}
     return '';
+  }
+
+  _say(text) {
+    this._panel.set({ status: text || '' });
   }
 }

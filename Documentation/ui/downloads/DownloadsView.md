@@ -3,9 +3,10 @@
 `ui/downloads/DownloadsView.js`
 
 The downloads page: every download main knows of, grouped by day ([DownloadGroups](DownloadGroups.md)) and narrowed
-by the search box, drawn as rows ([DownloadRowView](DownloadRowView.md)), kept current while downloads run. It reads
-and acts through `window.lumaDownloads`
-([DownloadsPageBridge](../../core/browser/tab-preload/DownloadsPageBridge.md)).
+by the search box, drawn as rows ([DownloadRowView](DownloadRowView.md)), kept current while downloads run. It binds
+the page's own markup ([downloads.html](downloads.md)) as a
+[ResonantView](../../core/llm-server/ui/js/resonant/ResonantView.md) mounted on the body, and reads and acts through
+`window.lumaDownloads` ([DownloadsPageBridge](../../core/browser/tab-preload/DownloadsPageBridge.md)).
 
 ## What the user can do
 
@@ -17,20 +18,20 @@ and acts through `window.lumaDownloads`
 - **Cancel** a running download.
 - **Remove from list** for one finished download; **Clear all** for every finished one. The files stay on disk.
 
+## View variables
+
+`query` (the search box, two-way), `groups` (`[{ key, label, downloads: rows }]`, drawn with the `downloadDay`
+template), `emptyText`, `canClear`, `notice`, `noticeShown`.
+
 ## How it stays current
 
-- `{ type: 'download', download }` from main is merged into what is known. A running download's progress updates
-  the row on screen in place (see DownloadRowView.refresh); a download that started, finished or failed redraws the
-  list. Progress of a download the search hides changes nothing on screen.
+- `{ type: 'download', download }` from main is merged into what is known and the list is given again. Rows and days
+  are keyed, so a running download's progress rewrites only its status and bar, and the other rows keep their
+  elements. Progress of a download the search hides changes nothing on screen.
 - `{ type: 'changed' }` (entries left the list, here or in the toolbar popup) reads the whole list again.
-- One click listener on the list acts on the row buttons' `data-action`.
 
 ## Methods
 
-- `new DownloadsView(document, bridge, { now })`, `start()`, `reload()`, `render()`.
-- Text constants: `EMPTY`, `NO_MATCH(query)`, `MISSING_BRIDGE`, `FILE_GONE`, `LINK_COPIED`; `NOTICE_MS`.
-
-## Globals
-
-Reads the elements `dlSearch`, `dlClear`, `dlList`, `dlEmpty`, `dlNotice` of
-[downloads.html](downloads.md).
+- `new DownloadsView(document, bridge, { now })`, `start()`, `reload()`, `render()`, `settled()`.
+- Text constants: `EMPTY`, `NO_MATCH(query)`, `MISSING_BRIDGE`, `FILE_GONE`, `LINK_COPIED`; `NOTICE_MS`; `DAY` (the day
+  template).

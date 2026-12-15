@@ -1,15 +1,13 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import CodeIcons from './CodeIcons.js';
 import WorkspacePath from './WorkspacePath.js';
-
-const esc = HtmlEscaper.escape;
 
 export default class FileTree {
   static INDENT_PX = 14;
   static BASE_PAD_PX = 6;
+  static EMPTY = 'This folder is empty. Use “New file” to start.';
 
-  constructor({ element, client, status, onRoot }) {
-    this.element = element;
+  constructor({ layout, client, status, onRoot }) {
+    this._layout = layout;
     this._client = client;
     this._status = status;
     this._onRoot = onRoot;
@@ -28,11 +26,11 @@ export default class FileTree {
   render(activePath) {
     const rows = [];
     this._walk('', 0, activePath, rows);
-    this.element.innerHTML = rows.join('') || '<div class="ce-empty">This folder is empty. Use “New file” to start.</div>';
+    this._layout.set({ treeRows: rows, treeMessage: rows.length ? '' : FileTree.EMPTY });
   }
 
-  showMessage(html) {
-    this.element.innerHTML = html;
+  showMessage(text) {
+    this._layout.set({ treeRows: [], treeMessage: text || '' });
   }
 
   async toggle(dir, activePath) {
@@ -82,9 +80,15 @@ export default class FileTree {
 
   static _row(entry, depth, open, active) {
     const isDir = entry.type === 'dir';
-    return `<div class="ce-row${active ? ' ce-row--active' : ''}" data-path="${esc(entry.path)}" data-type="${entry.type}" style="padding-left:${FileTree.BASE_PAD_PX + depth * FileTree.INDENT_PX}px">`
-      + `<span class="ce-tw${isDir ? '' : ' ce-tw--leaf'}${open ? ' ce-tw--open' : ''}">${isDir ? CodeIcons.CHEVRON : CodeIcons.FILE}</span>`
-      + `<span class="ce-name">${esc(entry.name)}</span>`
-      + '</div>';
+    return {
+      key: entry.path,
+      path: entry.path,
+      type: entry.type,
+      name: entry.name,
+      icon: isDir ? CodeIcons.CHEVRON : CodeIcons.FILE,
+      padding: FileTree.BASE_PAD_PX + depth * FileTree.INDENT_PX,
+      active,
+      twistClasses: [isDir ? '' : 'ce-tw--leaf', open ? 'ce-tw--open' : ''].filter(Boolean).join(' '),
+    };
   }
 }

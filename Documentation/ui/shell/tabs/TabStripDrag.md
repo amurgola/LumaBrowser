@@ -4,8 +4,9 @@
 
 Dragging tabs on the strip, Chrome-style.
 
-- Within the strip a regular tab reorders live; dropped on the strip, the order is
-  committed through [TabOrderCommit](TabOrderCommit.md).
+- Within the strip a regular tab reorders live (`TabStripView.moveNextTo`, which moves
+  its row, so a tab update during the drag keeps the new place); dropped on the strip,
+  the order is committed through [TabOrderCommit](TabOrderCommit.md).
 - Dropped off the strip, `tabAPI.dragOut(tabId)` lets main decide by the cursor
   ([TabWindows](../../../app/window/TabWindows.md)): another window's strip, a new
   window, or nothing. When the tab stayed, the live reorder is committed after all.

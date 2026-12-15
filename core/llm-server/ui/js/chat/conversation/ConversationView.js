@@ -1,7 +1,8 @@
 import ComposerView from '../composer/ComposerView.js';
-import Dom from '../../dom/Dom.js';
 
 export default class ConversationView {
+  static THREAD = '<div class="cm-thread"><div class="cm-thread-foot"></div></div>';
+
   constructor(ctx) {
     this._ctx = ctx;
   }
@@ -61,13 +62,12 @@ export default class ConversationView {
   render(title) {
     const { els, state } = this._ctx;
     this._ctx.main.showTitle(title || 'Conversation');
-    if (els.artifactsBtn) els.artifactsBtn.style.display = '';
+    this._ctx.main.showArtifactsButton(true);
     this._ctx.artsSidebar.refreshTopbarCount();
-    els.scroll.innerHTML = '';
-    const thread = Dom.el('div', 'cm-thread');
-    for (const m of state.messages) thread.appendChild(this._ctx.turns.render(m));
-    thread.appendChild(Dom.el('div', 'cm-thread-foot'));
-    els.scroll.appendChild(thread);
+    els.scroll.innerHTML = ConversationView.THREAD;
+    const thread = els.scroll.querySelector('.cm-thread');
+    const foot = thread.querySelector('.cm-thread-foot');
+    for (const m of state.messages) thread.insertBefore(this._ctx.turns.render(m), foot);
     els.composerBar.style.display = '';
     els.composerBar.innerHTML = ComposerView.html(false);
     this._ctx.composer.wire(els.composerBar);

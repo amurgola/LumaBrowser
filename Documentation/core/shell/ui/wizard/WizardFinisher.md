@@ -6,7 +6,8 @@ Applies the choices on Finish or Skip setup and closes the wizard.
 
 ## Methods
 
-- `new WizardFinisher(wizard)`, `finish()`: locks the footer ("Applying…"),
+- `new WizardFinisher(wizard)`, `finish()`: locks the footer through
+  `frame.setFooter({ locked: true, nextLabel: 'Applying…' })`,
   then in order: first run (`electronAPI.getSetupComplete()` falsy) writes the
   disabled set with `setDisabledExtensions` (known ids whose override is false),
   a re-run toggles each changed extension live (`core.shell.toggleExtension`);
@@ -24,8 +25,10 @@ Applies the choices on Finish or Skip setup and closes the wizard.
   could not be added, setup still completes, the status reads "Set up, but could
   not add <name> (<reason>). Add it later from Settings → Extensions." and the
   teardown waits 6 s. A failure reports
-  "Setup hit an error: ..." and turns Next into Retry. Status goes to
-  `#setupDoneStatus`, or the footer progress text when reached through Skip.
+  "Setup hit an error: ..." and turns Next into Retry. Status goes to the review
+  step's summary section (`statusTone`, `statusText`, shown in `#setupDoneStatus`),
+  or the footer progress text when reached through Skip; the update preference
+  is the summary's `autoUpdate`.
 
 ## Globals
 

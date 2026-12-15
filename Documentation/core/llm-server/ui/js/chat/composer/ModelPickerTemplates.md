@@ -1,0 +1,22 @@
+# ModelPickerTemplates
+
+`core/llm-server/ui/js/chat/composer/ModelPickerTemplates.js`
+
+The model picker's ResonantJs templates, drawn by `kind` from the rows
+[ModelPicker](ModelPicker.md) and [LocalModelRows](LocalModelRows.md) make.
+
+## Templates
+
+- `pickerRow:group`: a group heading ("Local", "Anthropic", "Providers").
+- `pickerRow:head`: a family and size heading (`.cm-model-head`, the size
+  badge, `is-family-start`).
+- `pickerRow:local`: a local model's block: the one-line row (`localPart`
+  pieces by kind: quant badge, name, "estimated"), "In use", the context button
+  (`aria-expanded`), the Tune button, the `.cm-ctx-panel` of `contextChip` rows
+  when unfolded, and its `profileOption` rows.
+- `pickerRow:remote`: a provider's model (`.cm-model-opt` with the ready dot,
+  its label and Tune button) and its profiles.
+- `contextChip`: one context size (`cls`, the size, a note).
+- `profileOption`: one profile line.
+
+`ModelPickerTemplates.TEMPLATES` is the map the picker registers.

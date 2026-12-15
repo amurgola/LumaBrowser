@@ -1,37 +1,51 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class AgentPicker {
   static MODE_ID = 'agent-chat';
   static MARGIN = 8;
 
+  static MARKUP = '<div class="cm-model-group">Chat with agent</div><div res="agents" res-use="agentOption"></div>';
+
+  static OPTION = '<div class="cm-model-opt cm-agent-opt" res-onclick="res.pick" res-attr="{ \'data-agent\': id }">'
+    + '<div class="cm-agent-text">'
+    + '<div class="cm-agent-name"><span res-prop="name"></span> <span class="cm-model-sub" res-prop="docsText" res-display="docsText"></span></div>'
+    + '<div class="cm-model-sub cm-agent-desc" res-prop="description" res-display="description"></div>'
+    + '</div></div>';
+
   static pick(agents) {
     return new Promise((resolve) => {
-      const pop = AgentPicker._popover(agents);
+      const pop = AgentPicker._popover();
       document.body.appendChild(pop);
+      const close = AgentPicker._closer(pop, resolve);
+      new ResonantView({
+        markup: AgentPicker.MARKUP,
+        templates: { agentOption: AgentPicker.OPTION },
+        state: { agents: agents.map((agent) => AgentPicker._row(agent)) },
+        handlers: { pick: (row) => close(agents.find((agent) => String(agent.id) === row.id) || null) },
+      }).mount(pop).flush();
       AgentPicker._position(pop);
-      AgentPicker._wire(pop, agents, resolve);
+      AgentPicker._listenOutside(pop, close);
     });
   }
 
-  static _popover(agents) {
+  static _popover() {
     const pop = document.createElement('div');
     pop.className = 'cm-model-pop cm-agent-pop';
     pop.style.position = 'fixed';
     pop.style.bottom = 'auto';
     pop.style.right = 'auto';
-    pop.innerHTML = '<div class="cm-model-group">Chat with agent</div>' + agents.map(AgentPicker._option).join('');
     pop.setAttribute('data-cm-overlay', '');
     return pop;
   }
 
-  static _option(a) {
-    const esc = HtmlEscaper.escape;
-    return '<div class="cm-model-opt cm-agent-opt" data-agent="' + esc(a.id) + '"><div class="cm-agent-text">'
-      + '<div class="cm-agent-name">' + esc(a.name)
-      + (a.kbDocs ? ' <span class="cm-model-sub">' + a.kbDocs + ' knowledge doc' + (a.kbDocs === 1 ? '' : 's') + '</span>' : '')
-      + '</div>'
-      + (a.description ? '<div class="cm-model-sub cm-agent-desc">' + esc(a.description) + '</div>' : '')
-      + '</div></div>';
+  static _row(agent) {
+    return {
+      key: String(agent.id),
+      id: String(agent.id),
+      name: agent.name,
+      docsText: agent.kbDocs ? agent.kbDocs + ' knowledge doc' + (agent.kbDocs === 1 ? '' : 's') : '',
+      description: agent.description || '',
+    };
   }
 
   static _position(pop) {
@@ -49,22 +63,28 @@ export default class AgentPicker {
     pop.style.top = Math.max(m, Math.min(r.bottom + 6, window.innerHeight - pop.offsetHeight - m)) + 'px';
   }
 
-  static _wire(pop, agents, resolve) {
+  static _closer(pop, resolve) {
     const close = (value) => {
-      document.removeEventListener('mousedown', onDoc, true);
-      document.removeEventListener('keydown', onKey, true);
+      if (close.done) return;
+      close.done = true;
+      if (close.stop) close.stop();
       pop.remove();
       resolve(value);
     };
+    return close;
+  }
+
+  static _listenOutside(pop, close) {
     const onDoc = (e) => { if (!pop.contains(e.target)) close(null); };
     const onKey = (e) => { if (e.key === 'Escape') close(null); };
-    pop.addEventListener('click', (e) => {
-      const opt = e.target.closest('[data-agent]');
-      if (opt) close(agents.find((a) => a.id === opt.dataset.agent) || null);
-    });
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       document.addEventListener('mousedown', onDoc, true);
       document.addEventListener('keydown', onKey, true);
     }, 0);
+    close.stop = () => {
+      clearTimeout(timer);
+      document.removeEventListener('mousedown', onDoc, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
   }
 }

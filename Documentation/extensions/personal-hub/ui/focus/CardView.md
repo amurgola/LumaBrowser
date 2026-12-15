@@ -1,0 +1,19 @@
+# CardView
+
+`extensions/personal-hub/ui/focus/CardView.js`
+
+The one card of the focus screen. It gives the card's screen row, which [FocusTemplates](FocusTemplates.md)`.CARD` draws as a `section.hub-fx-card` (`data-card`, `data-kind`, `aria-labelledby` the title's id) holding a list of parts, and answers the events of the card's buttons and box. Every StageCard is drawn the same way whatever produced it: one quiet label line saying what kind of card it is (`--text-sm`, `--text-secondary`, no colour, icon or dot; `KIND_LABELS`: Interrupt `Break-in`, OverdueDelegation `Hand-off overdue`, Ruling `Needs your answer`, ResurfacedTask `Came back`, Delegation `Handed off`, Debrief `While you were away`, EndNote `Session over`, NextTask `Next`), the title (`--text-xl`), the body lines (`--text-lg`), `Why you are seeing this: <why>`, the evidence folded in a `details` (`Evidence`; each entry its source, text and an `Open` link), the typed input ([CardInputView](CardInputView.md)), the actions (at most one primary, the accent button) and, when the card carries a decision, its one correction set apart below a hairline as a quiet text button.
+
+- With a primary action the input is the alternative and comes after the actions; without one (the end note of off-board work) it comes first and its submit button is the primary.
+- The stage's own end note (kind `EndNote`, producer `Focus`) always puts its note box first and starts the focus in it; on a session with a board task its primary action (`Finish for now`) carries the note, so the box has no Save button of its own (Enter in it still answers with the input).
+- The pulse's "Remind me tomorrow" card (kind `NextTask`, producer `Pulse`, `links.ask` equal to `REMIND_ASK`, see [RemindTomorrowCard](../../assistant/pulse/RemindTomorrowCard.md)) is drawn like that end note: the comment box first with the focus, no Save button, its primary answer carrying what was typed, Escape picking "Not now".
+- Every answer is `answer(actionId, input)`: the input with `actionId: 'input'`; an action with `input` null, except on a card with a short text input (`Text`), where the card's own actions (clicked, Enter on the primary, or a number key) carry what is typed in the box, trimmed. A correction never carries it, and a time, duration or choice input never travels with an action. Producers that ignore the input on an action (the off-board offer's decline, the hand-off person card's people, a source tag's answers) are unaffected; the off-board offer's `Add it as a task` now uses an edited title.
+- Keys: `Enter` the primary action, `Escape` an action with id `skip` or `finish` (`ESCAPE_ACTIONS`), always with no input, `1` to `9` the card's own actions in order, each showing its number as the same small keycap the session actions use. A number never picks a correction or a destructive answer (`UNNUMBERED`: the two correction ids and `BlockSender`): those have no keycap and are reached with Tab and Enter only.
+- Keyboard focus starts on the box of a note card (the stage's end note, the "Remind me tomorrow" card), else the primary action, else the input, else the first choice or action.
+
+## Methods
+
+- `new CardView({ card, answer, openUrl, now })`
+- `row()` -> `{ key: 'card:<id>', kind: 'card', cardId, cardKind, titleId, parts }`; the parts, in reading order and each with a `key`: `label`, `title`, `lines`, `why`, `evidence`, the input part ([CardInputView](CardInputView.md)) and `actions` in the order above, `corrections`. An action row is `{ id, label, primary, number, keycap }`; `keycap: 'plain'` (an unnumbered action) is drawn without a keycap, title or `aria-keyshortcuts`.
+- `focusTarget(root)`, `keys()`.
+- The card's events, passed on by [StageView](StageView.md)`.handle`: `cardAction(action)` (an action or a correction), `openEvidence(entry)`, `submitInput()`, `inputKey(part, event)`, `choose(option)`.

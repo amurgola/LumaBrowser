@@ -1,4 +1,4 @@
-import Notice from '../../../core/llm-server/ui/js/notice/Notice.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class SettingsFeedback {
   static SAVED_MS = 1400;
@@ -11,8 +11,18 @@ export default class SettingsFeedback {
 
   static BAD_KINDS = ['bad', 'error'];
 
+  static TOAST_HOST_ID = 'settingsToast';
+
   constructor({ log }) {
     this._log = log;
+    this._toastAction = null;
+    this._toastTimer = null;
+    this._toastView = new ResonantView({
+      state: { toastShown: false, toastBad: false, toastText: '', actionLabel: '' },
+      handlers: { runAction: () => this._runAction(), dismiss: () => this.hideToast() },
+    });
+    const host = document.getElementById(SettingsFeedback.TOAST_HOST_ID);
+    if (host) this._toastView.mount(host);
   }
 
   markSaved(control, ok = true, errorMessage = '') {
@@ -34,19 +44,15 @@ export default class SettingsFeedback {
   toast(message, kind = 'ok', opts = {}) {
     const bad = SettingsFeedback.isBad(kind);
     const action = SettingsFeedback._action(opts);
-    const el = document.getElementById('settingsToast');
-    if (!SettingsFeedback._onScreen(el)) {
+    if (!this._toastView.isMounted || !SettingsFeedback._onScreen(document.getElementById(SettingsFeedback.TOAST_HOST_ID))) {
       this._log.add(message, bad ? 'error' : 'success', ...(action ? [{ action }] : []));
       return;
     }
-    el.className = `settings-toast luma-toast ${bad ? 'bad' : 'ok'}`;
-    el.setAttribute('role', bad ? 'alert' : 'status');
-    el.setAttribute('aria-live', bad ? 'assertive' : 'polite');
-    el.replaceChildren(SettingsFeedback._text(message), this._controls(action));
-    el.hidden = false;
-    clearTimeout(el._t);
+    this._toastAction = action;
+    this._toastView.set({ toastShown: true, toastBad: bad, toastText: String(message), actionLabel: action ? String(action.label || 'Open') : '' }).flush();
+    clearTimeout(this._toastTimer);
     const ttl = SettingsFeedback.ttl(bad, !!action, !!opts.sticky);
-    if (ttl) el._t = setTimeout(() => this.hideToast(), ttl);
+    if (ttl) this._toastTimer = setTimeout(() => this.hideToast(), ttl);
   }
 
   static isBad(kind) {
@@ -59,10 +65,10 @@ export default class SettingsFeedback {
   }
 
   hideToast() {
-    const el = document.getElementById('settingsToast');
-    if (!el) return;
-    clearTimeout(el._t);
-    el.hidden = true;
+    clearTimeout(this._toastTimer);
+    if (!this._toastView.isMounted) return;
+    this._toastView.state.toastShown = false;
+    this._toastView.flush();
   }
 
   static _badgeIn(row) {
@@ -102,15 +108,9 @@ export default class SettingsFeedback {
     return action && typeof action.run === 'function' ? action : null;
   }
 
-  static _text(message) {
-    const text = document.createElement('span');
-    text.className = 'settings-toast-text luma-toast-text';
-    text.textContent = message;
-    return text;
-  }
-
-  _controls(action) {
-    const used = action ? { label: action.label, run: () => { this.hideToast(); action.run(); } } : null;
-    return Notice.controls(used, () => this.hideToast());
+  _runAction() {
+    const action = this._toastAction;
+    this.hideToast();
+    if (action) action.run();
   }
 }

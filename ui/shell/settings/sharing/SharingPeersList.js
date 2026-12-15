@@ -1,25 +1,54 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import Dialogs from '../../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
+import SettingsListTemplates from '../SettingsListTemplates.js';
 
 export default class SharingPeersList {
+  static GPUS_TITLE = "Borrow this peer's GPUs for local model runs (llama.cpp RPC). The next server start splits the model across both machines.";
+  static UNENCRYPTED_TITLE = 'This host does not offer an encrypted listener. Update the host, then hit Refresh to upgrade.';
+
+  static ROW = '<div class="gs-item-card">'
+    + '<div class="gs-item-row">'
+    + '<span class="gs-item-main gs-item-title" res-prop="name"></span>'
+    + UiParts.check('gpusAttached', { label: 'Attach GPUs', on: 'attachGpus' })
+      .replace('<label class="luma-check">', `<label class="luma-check gs-item-meta" title="${SharingPeersList.GPUS_TITLE.replace(/'/g, '&#39;')}" res-display="hasGpus">`)
+    + UiParts.switch('enabled', { on: 'enable' }).replace('<label class="luma-switch">', '<label class="luma-switch" title="Use this peer\'s resources">')
+    + '<span class="gs-item-slot" res-prop="actions" res-use="settingsAction"></span>'
+    + '</div>'
+    + '<div class="gs-item-details">'
+    + '<span res-prop="endpoint"></span>'
+    + '<span res-prop="capabilities"></span>'
+    + UiParts.badge('securityLabel', 'securityTone').replace('></span>', ' res-attr="{ title: securityTitle }"></span>')
+    + '<span class="gs-inline-error" res-prop="error" res-display="error"></span>'
+    + '</div>'
+    + '</div>';
+
   constructor({ sharingApi, renderProviders }) {
     this._api = sharingApi;
     this._renderProviders = renderProviders;
-    this._list = document.getElementById('gsPeersList');
+    this._host = document.getElementById('gsPeersList');
+    this._view = new ResonantView({
+      templates: { ...SettingsListTemplates.TEMPLATES, peerRow: SharingPeersList.ROW, noPeers: SettingsListTemplates.empty('No peers paired yet.') },
+      state: { peers: [] },
+      handlers: {
+        action: (entry) => this._act(entry),
+        enable: (row) => this._enable(row),
+        attachGpus: (row) => this._api.setPeerGpusAttached(row.id, row.gpusAttached),
+      },
+    });
   }
 
   install() {
-    this._list.addEventListener('click', (e) => this._onClick(e));
-    this._list.addEventListener('change', (e) => this._onChange(e));
+    if (!this._host) return;
+    this._view.mount(this._host);
     document.addEventListener('sharing:peers-changed', () => this.load());
   }
 
   async load() {
+    if (!this._view.isMounted) return;
     try {
       const peers = await this._api.listPeers();
-      this._list.innerHTML = peers.length
-        ? peers.map((p) => SharingPeersList.rowHtml(p)).join('')
-        : '<div class="gs-list-empty">No peers paired yet.</div>';
+      this._view.set({ peers: (peers || []).map((peer) => SharingPeersList._row(peer)) });
     } catch (e) { console.error('sharing peers load failed:', e); }
   }
 
@@ -28,62 +57,46 @@ export default class SharingPeersList {
     return `${p.llmCount} LLM${p.llmCount === 1 ? '' : 's'}${p.imageGen ? ', image-gen' : ''}${p.imageEdit ? ', image-edit' : ''}${p.videoGen ? ', video-gen' : ''}${gpus}`;
   }
 
-  static rowHtml(p) {
-    const esc = HtmlEscaper.escape;
-    return `
-          <div class="gs-item-card">
-            <div class="gs-item-row">
-              <span class="gs-item-main gs-item-title">${esc(p.name)}</span>
-              ${p.gpuCount ? `<label class="luma-check gs-item-meta" title="Borrow this peer's GPUs for local model runs (llama.cpp RPC). The next server start splits the model across both machines.">
-                <input type="checkbox" data-peer-gpus="${esc(p.id)}" ${p.gpusAttached ? 'checked' : ''}> Attach GPUs</label>` : ''}
-              <label class="luma-switch" title="Use this peer's resources">
-                <input type="checkbox" data-peer-enabled="${esc(p.id)}" ${p.enabled ? 'checked' : ''}>
-                <span class="luma-switch-track"></span>
-              </label>
-              <button class="gs-copy-btn" data-peer-refresh="${esc(p.id)}">Refresh</button>
-              <button class="gs-copy-btn" data-peer-remove="${esc(p.id)}">Remove</button>
-            </div>
-            <div class="gs-item-details">
-              <span>${esc(p.endpoint)}</span>
-              <span>${SharingPeersList.capabilities(p)}</span>
-              ${SharingPeersList._securityBadge(p)}
-              ${p.error ? `<span class="gs-inline-error">${esc(p.error)}</span>` : ''}
-            </div>
-          </div>`;
+  static security(p) {
+    if (p.secure) return ['encrypted', 'ok', p.tlsFingerprint ? `Pinned certificate ${p.tlsFingerprint}` : 'TLS'];
+    return ['unencrypted', 'warn', SharingPeersList.UNENCRYPTED_TITLE];
   }
 
-  static _securityBadge(p) {
-    if (p.secure) {
-      return `<span class="luma-badge ok" title="${p.tlsFingerprint ? 'Pinned certificate ' + HtmlEscaper.escape(p.tlsFingerprint) : 'TLS'}">encrypted</span>`;
-    }
-    return '<span class="luma-badge warn" title="This host does not offer an encrypted listener. Update the host, then hit Refresh to upgrade.">unencrypted</span>';
+  static _row(peer) {
+    const [securityLabel, securityTone, securityTitle] = SharingPeersList.security(peer);
+    return {
+      key: peer.id,
+      id: peer.id,
+      name: peer.name,
+      hasGpus: !!peer.gpuCount,
+      gpusAttached: peer.gpusAttached === true,
+      enabled: peer.enabled === true,
+      actions: [SettingsListTemplates.action('refresh', 'Refresh', peer.id), SettingsListTemplates.action('remove', 'Remove', peer.id)],
+      endpoint: peer.endpoint || '',
+      capabilities: SharingPeersList.capabilities(peer),
+      securityLabel,
+      securityTone,
+      securityTitle,
+      error: peer.error || '',
+    };
   }
 
-  async _onClick(e) {
-    const el = e.target;
-    const refresh = el.getAttribute && el.getAttribute('data-peer-refresh');
-    const remove = el.getAttribute && el.getAttribute('data-peer-remove');
-    if (refresh) {
-      el.textContent = '...';
-      await this._api.refreshPeer(refresh);
-      this.load();
-      this._renderProviders();
-    } else if (remove && await Dialogs.confirm('Remove this peer and its shared resources?', { okLabel: 'Remove', danger: true })) {
-      await this._api.removePeer(remove);
-      this.load();
-      this._renderProviders();
-    }
-  }
-
-  async _onChange(e) {
-    const gpuId = e.target.getAttribute && e.target.getAttribute('data-peer-gpus');
-    if (gpuId) {
-      await this._api.setPeerGpusAttached(gpuId, e.target.checked);
+  async _act(entry) {
+    if (entry.id === 'refresh') {
+      entry.label = '...';
+      await this._api.refreshPeer(entry.target);
+    } else if (entry.id === 'remove') {
+      if (!(await Dialogs.confirm('Remove this peer and its shared resources?', { okLabel: 'Remove', danger: true }))) return;
+      await this._api.removePeer(entry.target);
+    } else {
       return;
     }
-    const id = e.target.getAttribute && e.target.getAttribute('data-peer-enabled');
-    if (!id) return;
-    await this._api.setPeerEnabled(id, e.target.checked);
+    this.load();
+    this._renderProviders();
+  }
+
+  async _enable(row) {
+    await this._api.setPeerEnabled(row.id, row.enabled);
     this._renderProviders();
   }
 }

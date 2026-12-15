@@ -1,4 +1,4 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SearchEngineChoice from '../omnibox/SearchEngineChoice.js';
 
 export default class BrowserDataSettings {
@@ -12,47 +12,74 @@ export default class BrowserDataSettings {
     this._addressBar = addressBar;
     this._bookmarksBar = bookmarksBar;
     this._feedback = feedback;
+    this._browsing = new ResonantView({
+      state: { newTabMode: 'newtab', startPage: '', engine: SearchEngineChoice.DEFAULT, engines: BrowserDataSettings.engineOptions(), showBookmarksBar: true, darkMode: true },
+      handlers: {
+        saveNewTabMode: () => this._saveNewTabMode(),
+        saveStartPage: () => this._saveStartPage(),
+        saveEngine: () => this._saveEngine(),
+        saveBookmarksBar: this._toggleHandler(() => this._browsing, 'showBookmarksBar', (show) => {
+          this._bookmarksBar.applyVisibility(show);
+          return window.ipcBridge.invoke('core.settings.setShowBookmarksBar', show);
+        }),
+        saveDarkMode: (_item, event) => this._saveDarkMode(event.target),
+      },
+    });
+    this._lumaLive = new ResonantView({
+      state: { onDemand: true, autoListen: true },
+      handlers: {
+        saveOnDemand: this._toggleHandler(() => this._lumaLive, 'onDemand', (on) => window.ipcBridge.invoke('on-demand:set-enabled', on)),
+        saveAutoListen: this._toggleHandler(() => this._lumaLive, 'autoListen', (on) => window.ipcBridge.invoke('on-demand:set-auto-listen', on)),
+      },
+    });
+  }
+
+  static engineOptions() {
+    return Object.entries(SearchEngineChoice.ENGINES).map(([id, engine]) => ({ value: id, label: engine.name }));
   }
 
   async load() {
+    this._mount(this._browsing, 'gsBrowsingPrefs');
+    this._mount(this._lumaLive, 'gsLumaLivePrefs');
     await this._loadStartPage();
     await this._loadSearchEngine();
     await this._loadOnDemand();
-    await this._loadOnDemandAutoListen();
     await this._loadBookmarksBar();
     await this._loadDarkMode();
   }
 
+  _mount(view, hostId) {
+    const host = document.getElementById(hostId);
+    if (host) view.mount(host);
+  }
+
   async _loadStartPage() {
-    const input = document.getElementById('gsStartPage');
     const api = window.browserSettingsAPI;
-    if (!input || !api) return;
+    if (!this._browsing.isMounted || !api) return;
     try {
-      input.value = await api.getStartPage();
+      this._browsing.state.startPage = await api.getStartPage();
     } catch (_) {}
-    const save = () => {
-      api.setStartPage(input.value.trim()).then((saved) => {
-        input.value = saved;
-        this._syncNewTabUrl();
-      }).catch(() => {});
-    };
-    input.addEventListener('change', save);
-    input.addEventListener('blur', save);
     await this._loadNewTabMode();
   }
 
+  _saveStartPage() {
+    if (!window.browserSettingsAPI) return;
+    window.browserSettingsAPI.setStartPage(String(this._browsing.state.startPage || '').trim()).then((saved) => {
+      this._browsing.state.startPage = saved;
+      this._syncNewTabUrl();
+    }).catch(() => {});
+  }
+
   async _loadNewTabMode() {
-    const select = document.getElementById('gsNewTabMode');
     const bridge = window.ipcBridge;
     if (!bridge) return;
-    if (select) {
-      try { select.value = (await bridge.invoke('core.newtab.getMode')) || 'newtab'; } catch (_) {}
-      select.addEventListener('change', async () => {
-        try { await bridge.invoke('core.newtab.setMode', select.value); } catch (_) {}
-        this._syncNewTabUrl();
-      });
-    }
+    try { this._browsing.state.newTabMode = (await bridge.invoke('core.newtab.getMode')) || 'newtab'; } catch (_) {}
     await this._syncNewTabUrl();
+  }
+
+  async _saveNewTabMode() {
+    try { await window.ipcBridge.invoke('core.newtab.setMode', this._browsing.state.newTabMode); } catch (_) {}
+    this._syncNewTabUrl();
   }
 
   async _syncNewTabUrl() {
@@ -70,69 +97,42 @@ export default class BrowserDataSettings {
     }
     if (!stored) stored = localStorage.getItem(BrowserDataSettings.ENGINE_KEY);
     this._engine.select(stored);
-    const select = document.getElementById('gsSearchEngine');
-    if (select) this._wireEngineSelect(select, api);
+    if (this._browsing.isMounted) this._browsing.state.engine = this._engine.id;
     this._addressBar.setPlaceholder(this._engine.placeholder());
   }
 
-  _wireEngineSelect(select, api) {
-    select.innerHTML = Object.entries(SearchEngineChoice.ENGINES)
-      .map(([id, e]) => `<option value="${id}">${HtmlEscaper.escape(e.name)}</option>`).join('');
-    select.value = this._engine.id;
-    select.addEventListener('change', () => {
-      const v = SearchEngineChoice.isKnown(select.value) ? select.value : SearchEngineChoice.DEFAULT;
-      this._engine.select(v);
-      localStorage.setItem(BrowserDataSettings.ENGINE_KEY, v);
-      if (api && typeof api.setSearchEngine === 'function') api.setSearchEngine(v).catch(() => {});
-      this._addressBar.setPlaceholder(this._engine.placeholder());
-    });
+  _saveEngine() {
+    const api = window.browserSettingsAPI;
+    const chosen = this._browsing.state.engine;
+    const engine = SearchEngineChoice.isKnown(chosen) ? chosen : SearchEngineChoice.DEFAULT;
+    this._engine.select(engine);
+    localStorage.setItem(BrowserDataSettings.ENGINE_KEY, engine);
+    if (api && typeof api.setSearchEngine === 'function') api.setSearchEngine(engine).catch(() => {});
+    this._addressBar.setPlaceholder(this._engine.placeholder());
   }
 
   async _loadOnDemand() {
-    const toggle = document.getElementById('gsOnDemand');
-    if (!toggle) return;
-    try { toggle.checked = (await window.ipcBridge.invoke('on-demand:get-enabled')) !== false; }
-    catch (_) { toggle.checked = true; }
-    toggle.addEventListener('change', async () => {
-      try {
-        await window.ipcBridge.invoke('on-demand:set-enabled', toggle.checked);
-        this._feedback.markSaved(toggle, true);
-      } catch (e) {
-        this._feedback.markSaved(toggle, false, e.message);
-      }
-    });
-  }
-
-  async _loadOnDemandAutoListen() {
-    const toggle = document.getElementById('gsOnDemandAutoListen');
-    if (!toggle) return;
-    try { toggle.checked = (await window.ipcBridge.invoke('on-demand:get-auto-listen')) !== false; }
-    catch (_) { toggle.checked = true; }
-    toggle.addEventListener('change', async () => {
-      try {
-        await window.ipcBridge.invoke('on-demand:set-auto-listen', toggle.checked);
-        this._feedback.markSaved(toggle, true);
-      } catch (e) {
-        this._feedback.markSaved(toggle, false, e.message);
-      }
-    });
+    if (!this._lumaLive.isMounted) return;
+    const state = this._lumaLive.state;
+    try { state.onDemand = (await window.ipcBridge.invoke('on-demand:get-enabled')) !== false; } catch (_) { state.onDemand = true; }
+    try { state.autoListen = (await window.ipcBridge.invoke('on-demand:get-auto-listen')) !== false; } catch (_) { state.autoListen = true; }
   }
 
   async _loadBookmarksBar() {
-    const toggle = document.getElementById('gsShowBookmarksBar');
-    if (!toggle) return;
     const show = await BrowserDataSettings.bookmarksBarPreference();
-    toggle.checked = show;
+    if (this._browsing.isMounted) this._browsing.state.showBookmarksBar = show;
     this._bookmarksBar.applyVisibility(show);
-    toggle.addEventListener('change', async () => {
-      this._bookmarksBar.applyVisibility(toggle.checked);
+  }
+
+  _toggleHandler(view, name, write) {
+    return async (_item, event) => {
       try {
-        await window.ipcBridge.invoke('core.settings.setShowBookmarksBar', toggle.checked);
-        this._feedback.markSaved(toggle, true);
+        await write(view().state[name]);
+        this._feedback.markSaved(event.target, true);
       } catch (e) {
-        this._feedback.markSaved(toggle, false, e.message);
+        this._feedback.markSaved(event.target, false, e.message);
       }
-    });
+    };
   }
 
   static async bookmarksBarPreference() {
@@ -152,14 +152,16 @@ export default class BrowserDataSettings {
   }
 
   async _loadDarkMode() {
-    const toggle = document.getElementById('gsDarkMode');
     const api = window.browserSettingsAPI;
-    if (!toggle || !api || !api.getDarkMode) return;
-    try { toggle.checked = await api.getDarkMode(); } catch (_) {}
-    toggle.addEventListener('change', () => {
-      api.setDarkMode(toggle.checked)
-        .then((saved) => { toggle.checked = saved; this._feedback.markSaved(toggle, true); })
-        .catch((e) => this._feedback.markSaved(toggle, false, e.message));
-    });
+    if (!this._browsing.isMounted || !api || !api.getDarkMode) return;
+    try { this._browsing.state.darkMode = await api.getDarkMode(); } catch (_) {}
+  }
+
+  _saveDarkMode(control) {
+    const api = window.browserSettingsAPI;
+    if (!api || !api.setDarkMode) return;
+    api.setDarkMode(this._browsing.state.darkMode)
+      .then((saved) => { this._browsing.state.darkMode = saved; this._feedback.markSaved(control, true); })
+      .catch((e) => this._feedback.markSaved(control, false, e.message));
   }
 }

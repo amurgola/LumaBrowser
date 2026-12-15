@@ -1,5 +1,3 @@
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-
 export default class TurnTimings {
   static normalize(t, speculation = null) {
     if (!t || typeof t !== 'object') return null;
@@ -40,8 +38,8 @@ export default class TurnTimings {
     return lines;
   }
 
-  static pillHtml(t) {
-    if (!t) return '';
+  static pill(t) {
+    if (!t) return null;
     const parts = [];
     const titleBits = [];
     if (t.promptPerSec != null) {
@@ -52,10 +50,9 @@ export default class TurnTimings {
       parts.push('gen ' + t.genPerSec + ' t/s');
       titleBits.push('Generation: ' + t.genPerSec + ' tok/s' + TurnTimings._countText(t.predictedN, t.predictedMs));
     }
-    if (!parts.length) return '';
+    if (!parts.length) return null;
     titleBits.push(...TurnTimings.speculationLines(t));
-    return '<span class="cm-act-speed" title="' + HtmlEscaper.escape(titleBits.join('\n')) + '">'
-      + HtmlEscaper.escape(parts.join(' · ')) + '</span>';
+    return { text: parts.join(' · '), title: titleBits.join('\n') };
   }
 
   static _rate(perSecond, n, ms) {

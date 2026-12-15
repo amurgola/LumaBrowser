@@ -7,22 +7,23 @@ export default class MusicAiAssist {
 
   static TIMEOUT_MS = 300000;
 
-  static attach(lyricsEl, styleEl, chatExt, diag) {
+  static attach(lyricsEl, styleEl, chatExt, diag, fields) {
     if (!chatExt || !chatExt.attachAssist || !diag || !diag.chat || !diag.chat.complete) return false;
     if (!lyricsEl || !styleEl) return false;
+    const options = fields ? { api: diag, model: fields } : { api: diag };
     const current = () => ({ lyrics: (lyricsEl.value || '').trim(), style: (styleEl.value || '').trim() });
     chatExt.attachAssist(lyricsEl, {
       key: 'lyrics',
       assistTitle: 'Draft lyrics with your chat model',
       assist: ({ setStatus }) => { setStatus('Drafting lyrics…'); return MusicAiAssist.lyricsRequest(current()); },
       assistClean: AiTextCleaner.clean,
-    }, { api: diag });
+    }, options);
     chatExt.attachAssist(styleEl, {
       key: 'style',
       assistTitle: 'Suggest a style with your chat model',
       assist: ({ setStatus }) => { setStatus('Suggesting a style…'); return MusicAiAssist.styleRequest(current()); },
       assistClean: (t) => AiTextCleaner.firstLine(t, MusicAiAssist.STYLE_MAX_CHARS),
-    }, { api: diag });
+    }, options);
     return true;
   }
 

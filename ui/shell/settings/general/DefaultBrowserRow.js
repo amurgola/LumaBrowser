@@ -1,13 +1,20 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+
 export default class DefaultBrowserRow {
+  static CHECKING = 'Checking...';
+
   constructor({ feedback }) {
     this._feedback = feedback;
+    this._view = new ResonantView({
+      state: { stateText: DefaultBrowserRow.CHECKING, canMake: false },
+      handlers: { make: () => this._make() },
+    });
   }
 
   install() {
-    this._state = document.getElementById('gsDefaultBrowserState');
-    this._btn = document.getElementById('gsDefaultBrowserBtn');
-    if (!this._state || !this._btn || !window.ipcBridge) return false;
-    this._btn.addEventListener('click', () => this._make());
+    const host = document.getElementById('gsDefaultBrowserRow');
+    if (!host || !window.ipcBridge) return false;
+    this._view.mount(host);
     document.addEventListener('settings:open', () => this.refresh());
     window.addEventListener('focus', () => { if (this._waiting) this.refresh(); });
     return true;
@@ -21,8 +28,10 @@ export default class DefaultBrowserRow {
   async refresh() {
     let status = null;
     try { status = await window.ipcBridge.invoke('core.defaultBrowser.status'); } catch (_) { status = null; }
-    this._state.textContent = DefaultBrowserRow.text(status);
-    this._btn.hidden = !status || !status.supported || status.isDefault;
+    this._view.set({
+      stateText: DefaultBrowserRow.text(status),
+      canMake: !!(status && status.supported && !status.isDefault),
+    }).flush();
     if (status && status.isDefault) this._waiting = false;
   }
 

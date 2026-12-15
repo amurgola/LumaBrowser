@@ -11,8 +11,9 @@ last push error (`syncError`) and whether the user hid it from the board
 ## Methods
 
 - `get(id)`, `findRemote(sourceId, remoteId)`.
-- `list({ columnKey?, sourceId?, includeArchived?, includeHidden?, limit? })`:
-  by column, sort order, creation; archived and hidden rows only on request.
+- `list({ columnKey?, sourceId?, includeArchived?, includeHidden?, includeHeld = true, limit? })`:
+  by column, sort order, creation; archived and hidden rows only on request; `includeHeld: false` leaves out
+  rows with an `assistant_state` (parked or waiting).
 - `insert(row)`: camelCase fields (`sourceId, remoteId, title, description,
   columnKey, remoteStatus, remoteStatusColor, priority, dueAt, url, listId,
   listName, spaceName, assignees, tags, sortOrder, remoteUpdatedAt,
@@ -31,4 +32,4 @@ last push error (`syncError`) and whether the user hid it from the board
 
 Rows hydrate to camelCase with `assignees`/`tags` parsed and `archived` as a
 boolean, `hidden` likewise; `sync_error` becomes `syncError` (`null` when
-clear).
+clear); `assistantState` and `resurfaceAt` carry the focus assistant's hold.

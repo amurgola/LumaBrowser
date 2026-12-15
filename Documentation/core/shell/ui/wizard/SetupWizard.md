@@ -11,7 +11,7 @@ The first-run onboarding modal in the shell window. Non-dismissible
 | create | Automatic Local Setup, images on, music question (not on a Mac) |
 | build | Guided: Agent toolkit preset, LLM provider, Image, Webhook |
 | tune | Guided: Custom features; lands on the LLM tab's Setup view |
-| switch | Guided, LLM step first: existing-library scan with "Use this one" per model; lands on Setup with the launch plan expanded |
+| switch | Guided, LLM step first: existing-library scan, one row per model; lands on Setup with the launch plan expanded |
 
 SetupWizard holds the [state](WizardState.md) and step navigation
 ([WizardSteps](WizardSteps.md)); each step is a
@@ -22,6 +22,20 @@ SetupWizard holds the [state](WizardState.md) and step navigation
 [DoneStep](steps/DoneStep.md). Finish is [WizardFinisher](WizardFinisher.md);
 the IPC transports are [WizardApis](WizardApis.md). Installs run through the
 shared setup pipelines (`core/llm-server/ui/js/setup/`).
+
+## Drawing
+
+The whole modal is one ResonantJs view, [WizardFrame](WizardFrame.md), over
+`#setupWizard` (markup and the window's own templates in
+[SetupWizardTemplates](SetupWizardTemplates.md)). Its data is the step rail, the
+current step's panel and the footer values. A panel's content is drawn from the
+same templates as the LLM tab's Guided setup
+([WizardTemplates](../../../../llm-server/ui/js/wizard/WizardTemplates.md)): the
+choice cards, the questions, the recommendation or plan card, progress, done and
+error panes built by [WizardPanes](../../../../llm-server/ui/js/wizard/WizardPanes.md).
+A progress tick writes one value into the live pane, so nothing is repainted; a
+refresh keeps the elements (the speed previews keep typing). The first paint is
+flushed at once in `start()`.
 
 ## Public API (for the shell entry, C1)
 
@@ -41,8 +55,8 @@ that stays in the shell entry.
 ## Methods the steps use
 
 `state`, `extensions`, `extensionsReady`, `addons` ([WizardAddons](WizardAddons.md)),
-`addonsReady` (the catalog fetch started with the extension list), `bodyEl`, `progressEl`, `backBtn`,
-`nextBtn`, `skipBtn`, `step(id)`, `currentStepId()`, `steps()`,
+`addonsReady` (the catalog fetch started with the extension list), `frame`
+([WizardFrame](WizardFrame.md)), `bodyEl`, `step(id)`, `currentStepId()`, `steps()`,
 `applyPersona(id, { silent })` (saves `core.persona` unless silent),
 `applyWorkflow(presetId)`, `enabledExtensions()` (every id the choices switch on,
 installed or not), `pendingAddons()` (the enabled ids still to download),

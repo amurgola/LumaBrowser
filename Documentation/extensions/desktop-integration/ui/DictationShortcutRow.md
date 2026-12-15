@@ -32,8 +32,12 @@ A shortcut that could not be registered (another program holds it) is shown
 with the reason: "Ctrl + Alt + Shift + D is not active: Already in use by
 another program."
 
-The settings styles give buttons and rows a display of their own, so parts are
-hidden with both the `hidden` attribute and `display: none`.
+The section is a ResonantView of its own, mounted on the section element
+(its own `res-display="usable"` hides it): the button's label and tooltip,
+the Clear button and the note under the row are bindings, and the click,
+keydown and blur on the button are `res-on` handlers. Parts are hidden with
+`display: none` (`res-display`), which beats the display the settings styles
+give buttons and rows.
 
 ## Methods
 

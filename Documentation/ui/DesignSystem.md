@@ -2,7 +2,7 @@
 
 The rules every surface follows: the shell window, the LLM tab (setup and chat), the dashboard, overlays, extension panels and the web app. The goal is a calm, neutral frame where one accent color marks what is selected or what to do next, and nothing looks generated from a template.
 
-Tokens live in one file, [core/llm-server/ui/css/tokens.css](../core/llm-server/ui/css/tokens.css). `base.css` imports it, and `index.html` links it before every shell stylesheet. Components read tokens; they never define their own `:root` palette.
+Tokens live in one file, [core/llm-server/ui/css/tokens.css](../../core/llm-server/ui/css/tokens.css). `base.css` imports it, and `index.html` links it before every shell stylesheet. Components read tokens; they never define their own `:root` palette.
 
 ## Color
 
@@ -77,6 +77,10 @@ Rules:
   - Animate `transform`, `opacity`, `background-color` and `color`; never `transition: all`.
   - No bounce, shimmer, pulsing glows or hover scale.
   - An animated indicator means real work is happening.
+  - **Working rim:** while the AI works on a surface (a panel, a popover), a light runs round its edge: `.luma-rim` on the
+    positioned element plus `.is-working` while the work runs (`luma-components.css`). It is the one sanctioned
+    gradient, because it is motion that says "working". The text editor's selection actions and its star use it; the On Demand panel, the Lumabyte panel and
+    the activity island still carry their own copies of it.
   - Respect `prefers-reduced-motion`.
 
 ## Components

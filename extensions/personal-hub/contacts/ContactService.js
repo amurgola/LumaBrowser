@@ -92,9 +92,9 @@ class ContactService {
     const contacts = this._contacts.listContacts()
       .filter((contact) => confirmed == null || !!contact.confirmedAt === !!confirmed)
       .map((contact) => this._shape(contact, byContact.get(contact.id) || [], ties.get(contact.id) || []))
-      .filter((c) => c.identities.length)
+      .filter((c) => c.identities.length || c.addedAt)
       .filter((c) => !wanted || c.name.toLowerCase().includes(wanted) || c.about.toLowerCase().includes(wanted) || c.identities.some((i) => i.handle.includes(wanted) || i.app.includes(wanted)));
-    return contacts.sort((a, b) => String(b.lastAt || '').localeCompare(String(a.lastAt || ''))).slice(0, limit);
+    return contacts.sort((a, b) => String(b.lastAt || b.addedAt || '').localeCompare(String(a.lastAt || a.addedAt || ''))).slice(0, limit);
   }
 
   kinds() {
@@ -150,7 +150,7 @@ class ContactService {
 
   join(intoId, fromId) {
     this._merger.merge(intoId, fromId);
-    this._emit('contact.changed', { contactId: intoId, reason: 'merged' });
+    this._emit('contact.changed', { contactId: intoId, fromId, reason: 'merged' });
     return this.get(intoId);
   }
 
@@ -200,6 +200,15 @@ class ContactService {
     this._contacts.confirm(id);
     this._emit('contact.changed', { contactId: id, reason: 'renamed' });
     return this.get(id);
+  }
+
+  create({ name, kind = ContactProfile.PERSON } = {}) {
+    const clean = String(name || '').trim().slice(0, ContactService.MAX_NAME);
+    if (!clean) throw new Error('A contact needs a name.');
+    const contact = this._contacts.insertContact({ id: RecordId.create(ContactService.CONTACT_PREFIX), name: clean, addedAt: this._now().toISOString() });
+    this._contacts.saveProfile(contact.id, ContactProfile.cleanKind(kind), {});
+    this._contacts.confirm(contact.id);
+    return this._profileChanged(contact.id, 'new');
   }
 
   confirm(id) {
@@ -340,6 +349,7 @@ class ContactService {
       kind: contact.kind,
       contextId: contact.contextId || null,
       confirmed: !!contact.confirmedAt,
+      addedAt: contact.addedAt || null,
       profile: { fields, details, notes, suggested },
       role: ContactProfile.role(contact.kind, contact.profile),
       about: ContactProfile.about(contact.kind, contact.profile, { now: this._now() }),

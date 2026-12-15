@@ -1,8 +1,8 @@
 import FaviconCache from '../favicons/FaviconCache.js';
+import BoundElement from '../app/BoundElement.js';
 
 export default class PersistedTabsMenu {
   static WIDTH = 340;
-  static SIGNED_OUT_CLASS = 'needs-sign-in';
   static NORMAL_TITLE = 'Persisted tabs running in the background';
   static NORMAL_LABEL = 'Persisted tabs';
   static DEFAULT_REASON = 'The site asks to sign in again.';
@@ -17,16 +17,12 @@ export default class PersistedTabsMenu {
     this._store = store;
     this._menu = popupMenu;
     this._favicons = favicons;
+    this._button = new BoundElement('tabStripTools');
   }
 
   refreshButton() {
-    const btn = document.getElementById('persistedTabsBtn');
-    if (!btn) return;
     const count = this._store.keepAliveCount();
-    const countEl = document.getElementById('persistedTabsCount');
-    if (countEl) countEl.textContent = String(count);
-    btn.hidden = count === 0;
-    PersistedTabsMenu._showSignedOut(btn, count ? this._store.signedOutCount() : 0);
+    this._button.set({ count, ...PersistedTabsMenu.buttonLook(count ? this._store.signedOutCount() : 0) });
   }
 
   async show() {
@@ -57,11 +53,13 @@ export default class PersistedTabsMenu {
     return count === 1 ? '1 persisted tab is signed out' : `${count} persisted tabs are signed out`;
   }
 
-  static _showSignedOut(btn, signedOut) {
-    btn.classList.toggle(PersistedTabsMenu.SIGNED_OUT_CLASS, signedOut > 0);
+  static buttonLook(signedOut) {
     const phrase = signedOut > 0 ? PersistedTabsMenu.signedOutPhrase(signedOut) : null;
-    btn.title = phrase ? `${phrase}. Click to sign in again.` : PersistedTabsMenu.NORMAL_TITLE;
-    btn.setAttribute('aria-label', phrase || PersistedTabsMenu.NORMAL_LABEL);
+    return {
+      signedOut: signedOut > 0,
+      title: phrase ? `${phrase}. Click to sign in again.` : PersistedTabsMenu.NORMAL_TITLE,
+      label: phrase || PersistedTabsMenu.NORMAL_LABEL,
+    };
   }
 
   static _row(tab, map, favicons) {
@@ -72,7 +70,7 @@ export default class PersistedTabsMenu {
       action,
       label: tab.title || tab.url || 'Tab',
       sub: host,
-      icon: favicons ? favicons.html(tab.url, tab.title) : '',
+      icon: favicons ? favicons.rowIcon(tab.url, tab.title) : null,
     };
     if (!tab.signIn) return row;
     return { ...row, sub: host ? `Signed out, ${host}` : 'Signed out', title: tab.signIn.reason || PersistedTabsMenu.DEFAULT_REASON };

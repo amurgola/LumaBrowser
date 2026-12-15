@@ -1,4 +1,3 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import Clipboard from '../../../core/llm-server/ui/js/dom/Clipboard.js';
 import TimeText from '../../ui-kit/ui/TimeText.js';
 import RunDuration from './RunDuration.js';
@@ -11,43 +10,58 @@ export default class TaskRunList {
 
   static COPY_RESET_MS = 1500;
 
-  constructor(invoke) {
+  constructor(invoke, onChange) {
     this._invoke = invoke;
+    this._onChange = onChange;
     this._pages = new Map();
+    this._loaded = new Map();
+    this._expandedRuns = new Set();
+    this._copyLabels = new Map();
+  }
+
+  handlers() {
+    return {
+      newerRuns: (task) => this._turnPage(task.id, -1),
+      olderRuns: (task) => this._turnPage(task.id, 1),
+      toggleRunFull: (run, event) => this._toggleFull(run, event),
+      copyLog: (run) => this._copyRunLog(run.id),
+    };
   }
 
   resetPage(taskId) {
     this._pages.set(taskId, 0);
   }
 
-  async load(taskId, runsEl) {
-    if (!runsEl) return;
+  async load(taskId) {
     const page = this._pages.get(taskId) ?? 0;
     try {
       const runs = await this._invoke('getTaskRuns', taskId, TaskRunList.PAGE_SIZE + 1, page * TaskRunList.PAGE_SIZE);
-      this._render(taskId, runsEl, page, runs);
+      this._loaded.set(taskId, { page, runs });
     } catch (err) {
-      runsEl.innerHTML = '<div class="luma-error">Could not load runs.</div>';
+      this._loaded.set(taskId, { page, runs: null });
     }
+    this._onChange();
   }
 
-  _render(taskId, runsEl, page, runs) {
-    const hasNext = runs.length > TaskRunList.PAGE_SIZE;
-    const pageRuns = hasNext ? runs.slice(0, TaskRunList.PAGE_SIZE) : runs;
-    if (pageRuns.length === 0 && page === 0) {
-      runsEl.innerHTML = '<div class="luma-empty luma-empty--plain">No runs yet. Click Run to try it now.</div>';
-      return;
-    }
+  fields(taskId) {
+    const loaded = this._loaded.get(taskId);
+    if (!loaded) return TaskRunList._fields('loading', [], 0, false);
+    if (!loaded.runs) return TaskRunList._fields('error', [], 0, false);
+    const hasOlder = loaded.runs.length > TaskRunList.PAGE_SIZE;
+    const pageRuns = hasOlder ? loaded.runs.slice(0, TaskRunList.PAGE_SIZE) : loaded.runs;
+    if (pageRuns.length === 0 && loaded.page === 0) return TaskRunList._fields('empty', [], 0, false);
+    return TaskRunList._fields('list', pageRuns.map((run) => this._runRow(run)), loaded.page, hasOlder);
+  }
+
+  static _fields(runsState, runs, page, hasOlder) {
     const offset = page * TaskRunList.PAGE_SIZE;
-    runsEl.innerHTML = `
-          <div class="tt-runs">${pageRuns.map((r) => TaskRunList._runHtml(r)).join('')}</div>
-          <div class="tt-runs-pager">
-            <button class="luma-btn luma-btn--sm tt-runs-prev" ${page === 0 ? 'disabled' : ''}>Newer</button>
-            <span class="tt-runs-range">${offset + 1} to ${offset + pageRuns.length}</span>
-            <button class="luma-btn luma-btn--sm tt-runs-next" ${hasNext ? '' : 'disabled'}>Older</button>
-          </div>`;
-    this._bindRuns(runsEl);
-    this._bindPager(taskId, runsEl);
+    return {
+      runsState,
+      runs,
+      rangeText: runs.length ? `${offset + 1} to ${offset + runs.length}` : '',
+      hasNewer: page > 0,
+      hasOlder,
+    };
   }
 
   static _badgeFor(status) {
@@ -56,81 +70,65 @@ export default class TaskRunList {
     return status === 'running' ? 'warn' : 'muted';
   }
 
-  static _runHtml(r) {
-    const esc = HtmlEscaper.escape;
-    const response = r.response || '';
-    const error = r.error || '';
-    const hasMore = response.length > TaskRunList.PREVIEW_CHARS;
-    const preview = response.substring(0, TaskRunList.PREVIEW_CHARS);
-    const displayText = r.status === 'error' && error ? error : preview;
-    return `
-            <div class="tt-run${hasMore ? ' tt-run--expandable' : ''}" data-run-id="${esc(r.id)}">
-              <div class="tt-run-head">
-                <span class="luma-badge ${TaskRunList._badgeFor(r.status)}">${esc(r.status)}</span>
-                <span class="tt-run-time">${esc(TimeText.formatTime(r.started_at))}</span>
-                ${r.completed_at ? `<span class="tt-run-dur">${esc(RunDuration.between(r.started_at, r.completed_at))}</span>` : ''}
-                ${r.webhook_sent ? '<span class="luma-badge accent" title="Webhook delivered">webhook</span>' : ''}
-                <span class="ext-layout-spacer"></span>
-                <button class="luma-btn luma-btn--sm tt-copy-log-btn" data-run-id="${esc(r.id)}" title="Copy the full run log as Markdown">Copy log</button>
-              </div>
-              <div class="tt-run-preview">${esc(displayText)}${hasMore ? '...' : ''}</div>
-              ${hasMore ? `<pre class="tt-run-full ext-hidden">${esc(response)}</pre>` : ''}
-            </div>`;
-  }
-
-  _bindRuns(runsEl) {
-    runsEl.querySelectorAll('.tt-run--expandable').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        if (e.target.closest('.tt-copy-log-btn')) return;
-        TaskRunList._toggleFull(el);
-      });
-    });
-    runsEl.querySelectorAll('.tt-copy-log-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => { e.stopPropagation(); this._copyRunLog(btn.dataset.runId, btn); });
-    });
-  }
-
-  static _toggleFull(el) {
-    const full = el.querySelector('.tt-run-full');
-    const preview = el.querySelector('.tt-run-preview');
-    if (!full || !preview) return;
-    const isHidden = full.classList.contains('ext-hidden');
-    full.classList.toggle('ext-hidden', !isHidden);
-    preview.classList.toggle('ext-hidden', isHidden);
-  }
-
-  _bindPager(taskId, runsEl) {
-    const prevBtn = runsEl.querySelector('.tt-runs-prev');
-    const nextBtn = runsEl.querySelector('.tt-runs-next');
-    if (prevBtn) prevBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const cur = this._pages.get(taskId) ?? 0;
-      if (cur > 0) { this._pages.set(taskId, cur - 1); this.load(taskId, runsEl); }
-    });
-    if (nextBtn) nextBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._pages.set(taskId, (this._pages.get(taskId) ?? 0) + 1);
-      this.load(taskId, runsEl);
-    });
-  }
-
-  async _copyRunLog(runId, btn) {
-    const origText = btn.textContent;
-    btn.textContent = 'Copying';
-    btn.disabled = true;
-    const restore = (text) => {
-      btn.textContent = text;
-      setTimeout(() => { btn.textContent = origText; btn.disabled = false; }, TaskRunList.COPY_RESET_MS);
+  _runRow(run) {
+    const response = run.response || '';
+    const error = run.error || '';
+    const expandable = response.length > TaskRunList.PREVIEW_CHARS;
+    const preview = run.status === 'error' && error ? error : response.substring(0, TaskRunList.PREVIEW_CHARS);
+    const copyLabel = this._copyLabels.get(run.id);
+    return {
+      key: String(run.id),
+      id: run.id,
+      status: String(run.status || ''),
+      badge: TaskRunList._badgeFor(run.status),
+      time: TimeText.formatTime(run.started_at),
+      duration: run.completed_at ? RunDuration.between(run.started_at, run.completed_at) : '',
+      webhookSent: !!run.webhook_sent,
+      expandable,
+      fullShown: expandable && this._expandedRuns.has(run.id),
+      previewText: preview + (expandable ? '...' : ''),
+      response,
+      copyLabel: copyLabel || 'Copy log',
+      copyBusy: !!copyLabel,
     };
+  }
+
+  _turnPage(taskId, step) {
+    const current = this._pages.get(taskId) ?? 0;
+    if (current + step < 0) return;
+    this._pages.set(taskId, current + step);
+    this.load(taskId);
+  }
+
+  _toggleFull(run, event) {
+    if (!run.expandable || (event && event.target.closest && event.target.closest('.tt-copy-log-btn'))) return;
+    if (this._expandedRuns.has(run.id)) this._expandedRuns.delete(run.id);
+    else this._expandedRuns.add(run.id);
+    this._onChange();
+  }
+
+  async _copyRunLog(runId) {
+    this._setCopyLabel(runId, 'Copying');
     try {
       const data = await this._invoke('getRunLog', runId);
-      if (!data) return restore('No data');
+      if (!data) return this._showCopyResult(runId, 'No data');
       await TaskRunList._copy(RunLogMarkdown.format(data));
-      restore('Copied');
+      this._showCopyResult(runId, 'Copied');
     } catch (err) {
       console.error('timed-tasks: copy log failed:', err);
-      restore('Failed');
+      this._showCopyResult(runId, 'Failed');
     }
+  }
+
+  _showCopyResult(runId, text) {
+    this._setCopyLabel(runId, text);
+    setTimeout(() => this._setCopyLabel(runId, null), TaskRunList.COPY_RESET_MS);
+  }
+
+  _setCopyLabel(runId, text) {
+    if (text) this._copyLabels.set(runId, text);
+    else this._copyLabels.delete(runId);
+    this._onChange();
   }
 
   static _copy(text) {

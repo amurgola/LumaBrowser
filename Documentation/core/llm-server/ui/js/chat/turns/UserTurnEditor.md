@@ -2,8 +2,8 @@
 
 `core/llm-server/ui/js/chat/turns/UserTurnEditor.js`
 
-Edit and resend a prompt: the user bubble (and its action row) hide behind a
-textarea holding only what was typed; attached files stay attached. Send calls
+Edit and resend a prompt: the turn's [EditBox](EditBox.md) opens and the user
+bubble (and its action row) hide behind it, the field holding only what was typed; attached files stay attached. Send calls
 [TurnSender](../stream/TurnSender.md)`.resend`, which branches the conversation
 from that prompt with a fresh reply; the original prompt and everything after it
 stay reachable through the prompt's pager. Enter sends, Shift+Enter is a new
@@ -13,6 +13,8 @@ resends.
 ## Methods
 
 - `edit(message, turnEl)`: ignored while streaming or when already editing.
+- `handlers(message, turn)`: `editInput`, `editKey`, `editCancel`, `editSave`.
+- `UserTurnEditor.closed()`: the box's closed variables (hint, Send label).
 
 ## Globals
 

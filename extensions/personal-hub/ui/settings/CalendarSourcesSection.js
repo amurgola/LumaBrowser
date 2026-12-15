@@ -1,7 +1,10 @@
 import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import Dialogs from '../../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
 import IntervalPicker from '../../../ui-kit/ui/IntervalPicker.js';
 import HubSection from './HubSection.js';
+import HubSettingsTemplates from './HubSettingsTemplates.js';
 import SourceStatus from './SourceStatus.js';
 
 export default class CalendarSourcesSection extends HubSection {
@@ -15,159 +18,144 @@ export default class CalendarSourcesSection extends HubSection {
   static SITE_SETUPS = [{ value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft 365' }];
   static SITE_SETUP_NOTE = (label) => `${label} is in front. Sign in there if it asks, then press "Show calendar in Hub" at the top of the page.`;
   static NO_SIGN_IN_KINDS = ['ics', 'google-session', 'microsoft-session'];
+  static OAUTH_KINDS = ['google', 'microsoft'];
   static DEFAULT_INTERVAL_MS = 900000;
   static DEFAULT_COLOR = '#2563eb';
+  static DEFAULT_TENANT = 'common';
   static ICS_HELP = 'Google: calendar settings > Secret address in iCal format (an embed or share link also works when the calendar is public). Outlook: Publish calendar > ICS link. Proton: Share > link.';
   static SESSION_HELP = 'Paste the embed link of the calendar (calendar.google.com/calendar/embed?src=...), share link or id. Events are read as the Google account signed in in your persisted Google tab; no OAuth app needed. If the calendar is public it works without a sign-in too.';
+  static CLEARED_FIELDS = ['label', 'url', 'sessionCalendar', 'authUser', 'clientId', 'clientSecret', 'calendarId'];
+
+  static MARKUP = HubSettingsTemplates.heading('Calendars', { countVar: 'count', countId: 'calCount' })
+    + '<div class="luma-field-help">Every calendar here is synced into one agenda. Calendars of a signed-in Google or Microsoft tab are ticked under Connections; add the rest (a Proton share link, a published Outlook feed, an OAuth app) by hand.</div>'
+    + '<div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">'
+    + '<span class="luma-field-help" style="margin-top:0;">Set up from the calendar\'s site:</span>'
+    + CalendarSourcesSection.SITE_SETUPS.map((s) => HubSettingsTemplates.button(s.label, `siteSetup_${s.value}`).replace('<button ', `<button data-site-setup="${s.value}" `)).join('')
+    + '</div>'
+    + '<div class="luma-list ext-mt-8" id="ext-hub-calList" res="calendars" res-use="hubSourceRow" res-use-by="kind" res-empty="calEmpty" res-container></div>'
+    + '<details class="ext-details ext-mt-12" id="ext-hub-calAdd">'
+    + '<summary>Add a calendar by hand</summary>'
+    + '<div class="ext-form-grid ext-mt-8" res="form">'
+    + CalendarSourcesSection._field('Kind', '<select class="luma-field-select" id="ext-hub-calKind" res-prop="kind" res-options="kindOptions"></select>')
+    + CalendarSourcesSection._field('Label', '<input type="text" class="luma-field-input" id="ext-hub-calLabel" placeholder="Work (Acme)" res-prop="label">')
+    + CalendarSourcesSection._field('Colour', '<input type="color" class="luma-field-input" id="ext-hub-calColor" res-prop="color">')
+    + CalendarSourcesSection._field('ICS URL', '<input type="text" class="luma-field-input" id="ext-hub-calUrl" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" res-prop="url">'
+      + `<div class="luma-field-help">${HtmlEscaper.escape(CalendarSourcesSection.ICS_HELP)}</div>`, { kinds: ['ics'], full: true })
+    + CalendarSourcesSection._field('Calendar link or id', '<input type="text" class="luma-field-input" id="ext-hub-calSessionCalendar" placeholder="https://calendar.google.com/calendar/embed?src=...%40group.calendar.google.com" res-prop="sessionCalendar">'
+      + `<div class="luma-field-help">${HtmlEscaper.escape(CalendarSourcesSection.SESSION_HELP)}</div>`, { kinds: ['google-session'], full: true })
+    + CalendarSourcesSection._field('Google account number (optional)', '<input type="text" class="luma-field-input" id="ext-hub-calAuthUser" placeholder="0" res-prop="authUser">'
+      + '<div class="luma-field-help">When several Google accounts are signed in: 0 for the first, 1 for the second, as in calendar.google.com/calendar/u/1.</div>', { kinds: ['google-session'] })
+    + CalendarSourcesSection._field('OAuth client id', '<input type="text" class="luma-field-input" id="ext-hub-calClientId" res-prop="clientId">', { kinds: CalendarSourcesSection.OAUTH_KINDS })
+    + CalendarSourcesSection._field('OAuth client secret', '<input type="password" class="luma-field-input" id="ext-hub-calClientSecret" res-prop="clientSecret">', { kinds: CalendarSourcesSection.OAUTH_KINDS })
+    + CalendarSourcesSection._field('Tenant', `<input type="text" class="luma-field-input" id="ext-hub-calTenant" placeholder="${CalendarSourcesSection.DEFAULT_TENANT}" res-prop="tenant">`, { kinds: ['microsoft'] })
+    + CalendarSourcesSection._field('Calendar id (optional)', '<input type="text" class="luma-field-input" id="ext-hub-calCalendarId" placeholder="primary" res-prop="calendarId">', { kinds: CalendarSourcesSection.OAUTH_KINDS })
+    + `<div class="luma-field ext-form-grid-full" data-kind="google microsoft" ${CalendarSourcesSection._kindDisplay(CalendarSourcesSection.OAUTH_KINDS)}>`
+    + '<div class="luma-field-help">Register this redirect URI on the OAuth client: <code class="luma-code-inline" id="ext-hub-calRedirect" res-prop="callbackUrl"></code></div></div>'
+    + CalendarSourcesSection._field('Sync', HubSettingsTemplates.INTERVAL_SLOT)
+    + '</div>'
+    + HubSettingsTemplates.buttons(HubSettingsTemplates.button('Add calendar', 'add', { id: 'ext-hub-calAddBtn', small: false }))
+    + '</details>';
+
+  static TEMPLATES = {
+    ...HubSettingsTemplates.TEMPLATES,
+    calEmpty: UiParts.empty('No calendars yet.', { plain: true }),
+  };
 
   constructor(tab) {
     super(tab);
     this._sources = [];
+    this._view = null;
     this._interval = null;
     this._callbackUrl = '';
   }
 
   html() {
-    const esc = HtmlEscaper.escape;
-    return `
-    <h4 class="luma-section-label">Calendars <span class="luma-badge muted" id="ext-hub-calCount">0</span></h4>
-    <div class="luma-field-help">Every calendar here is synced into one agenda. Calendars of a signed-in Google or Microsoft tab are ticked under Connections; add the rest (a Proton share link, a published Outlook feed, an OAuth app) by hand.</div>
-    <div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">
-      <span class="luma-field-help" style="margin-top:0;">Set up from the calendar's site:</span>
-      ${CalendarSourcesSection.SITE_SETUPS.map((s) => `<button class="luma-btn luma-btn--sm" data-site-setup="${s.value}">${esc(s.label)}</button>`).join('')}
-    </div>
-    <div class="luma-list ext-mt-8" id="ext-hub-calList"></div>
-    <details class="ext-details ext-mt-12" id="ext-hub-calAdd">
-      <summary>Add a calendar by hand</summary>
-      <div class="ext-form-grid ext-mt-8">
-        <div class="luma-field">
-          <label class="luma-field-label">Kind</label>
-          <select class="luma-field-select" id="ext-hub-calKind">${CalendarSourcesSection.KINDS.filter((k) => k.manual !== false).map((k) => `<option value="${k.value}">${esc(k.label)}</option>`).join('')}</select>
-        </div>
-        <div class="luma-field">
-          <label class="luma-field-label">Label</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calLabel" placeholder="Work (Acme)">
-        </div>
-        <div class="luma-field">
-          <label class="luma-field-label">Colour</label>
-          <input type="color" class="luma-field-input" id="ext-hub-calColor" value="${CalendarSourcesSection.DEFAULT_COLOR}">
-        </div>
-        <div class="luma-field ext-form-grid-full" data-kind="ics">
-          <label class="luma-field-label">ICS URL</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calUrl" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">
-          <div class="luma-field-help">${esc(CalendarSourcesSection.ICS_HELP)}</div>
-        </div>
-        <div class="luma-field ext-form-grid-full" data-kind="google-session">
-          <label class="luma-field-label">Calendar link or id</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calSessionCalendar" placeholder="https://calendar.google.com/calendar/embed?src=...%40group.calendar.google.com">
-          <div class="luma-field-help">${esc(CalendarSourcesSection.SESSION_HELP)}</div>
-        </div>
-        <div class="luma-field" data-kind="google-session">
-          <label class="luma-field-label">Google account number (optional)</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calAuthUser" placeholder="0">
-          <div class="luma-field-help">When several Google accounts are signed in: 0 for the first, 1 for the second, as in calendar.google.com/calendar/u/1.</div>
-        </div>
-        <div class="luma-field" data-kind="google microsoft">
-          <label class="luma-field-label">OAuth client id</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calClientId">
-        </div>
-        <div class="luma-field" data-kind="google microsoft">
-          <label class="luma-field-label">OAuth client secret</label>
-          <input type="password" class="luma-field-input" id="ext-hub-calClientSecret">
-        </div>
-        <div class="luma-field" data-kind="microsoft">
-          <label class="luma-field-label">Tenant</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calTenant" value="common" placeholder="common">
-        </div>
-        <div class="luma-field" data-kind="google microsoft">
-          <label class="luma-field-label">Calendar id (optional)</label>
-          <input type="text" class="luma-field-input" id="ext-hub-calCalendarId" placeholder="primary">
-        </div>
-        <div class="luma-field ext-form-grid-full" data-kind="google microsoft">
-          <div class="luma-field-help">Register this redirect URI on the OAuth client: <code class="luma-code-inline" id="ext-hub-calRedirect"></code></div>
-        </div>
-        <div class="luma-field">
-          <label class="luma-field-label">Sync</label>
-          ${IntervalPicker.markup('ext-hub-calInterval', CalendarSourcesSection.DEFAULT_INTERVAL_MS)}
-        </div>
-      </div>
-      <div class="luma-form-actions ext-form-buttons--start ext-mt-8">
-        <button class="luma-btn" id="ext-hub-calAddBtn">Add calendar</button>
-      </div>
-    </details>`;
+    return HubSettingsTemplates.host('calSection');
   }
 
   bind(container) {
     super.bind(container);
-    this._interval = IntervalPicker.bind(this.$('calInterval'));
-    this.$('calKind').addEventListener('change', () => this._showKindFields());
-    this.$('calAddBtn').addEventListener('click', () => this._add());
-    this.$('calList').addEventListener('click', (e) => this._onRowAction(e));
-    for (const btn of this.$$('[data-site-setup]')) btn.addEventListener('click', () => this._openSiteSetup(btn.dataset.siteSetup));
-    this._showKindFields();
+    const siteSetups = Object.fromEntries(CalendarSourcesSection.SITE_SETUPS.map((s) => [`siteSetup_${s.value}`, () => this._openSiteSetup(s.value)]));
+    this._view = new ResonantView({
+      markup: CalendarSourcesSection.MARKUP,
+      templates: CalendarSourcesSection.TEMPLATES,
+      state: {
+        count: '0',
+        calendars: [],
+        kindOptions: CalendarSourcesSection.KINDS.filter((k) => k.manual !== false).map((k) => ({ value: k.value, label: k.label })),
+        form: CalendarSourcesSection._emptyForm(this._callbackUrl),
+      },
+      handlers: { ...siteSetups, add: () => this._add(), action: (entry) => this._onRowAction(entry) },
+    }).mount(this.$('calSection'));
+    this._view.flush();
+    this._interval = IntervalPicker.mount(this.$('calSection').querySelector('[data-interval-slot]'), CalendarSourcesSection.DEFAULT_INTERVAL_MS, { id: 'ext-hub-calInterval' });
+  }
+
+  unbind() {
+    this._view = null;
+    this._interval = null;
+    super.unbind();
   }
 
   setCallbackUrl(url) {
     this._callbackUrl = url || '';
-    const el = this.$('calRedirect');
-    if (el) el.textContent = this._callbackUrl;
+    if (!this._view) return;
+    this._view.state.form.callbackUrl = this._callbackUrl;
+    this._view.flush();
   }
 
   async load() {
     if (!this._root) return;
     const { sources } = await this.call('listCalendarSources');
     this._sources = sources || [];
-    this._renderList();
+    if (!this._view) return;
+    this._view.set({ count: String(this._sources.length), calendars: this._sources.map((s) => CalendarSourcesSection._row(s)) });
+    this._view.flush();
   }
 
-  _showKindFields() {
-    const kind = this.$('calKind').value;
-    for (const el of this.$$('[data-kind]')) el.classList.toggle('ext-hidden', !el.dataset.kind.split(' ').includes(kind));
+  static _field(label, controlHtml, { kinds = null, full = false } = {}) {
+    const kindAttrs = kinds ? ` data-kind="${kinds.join(' ')}" ${CalendarSourcesSection._kindDisplay(kinds)}` : '';
+    return `<div class="luma-field${full ? ' ext-form-grid-full' : ''}"${kindAttrs}>`
+      + `<label class="luma-field-label">${HtmlEscaper.escape(label)}</label>${controlHtml}</div>`;
   }
 
-  _renderList() {
-    const list = this.$('calList');
-    const count = this.$('calCount');
-    if (count) count.textContent = String(this._sources.length);
-    if (!list) return;
-    if (!this._sources.length) {
-      list.innerHTML = '<div class="luma-empty luma-empty--plain">No calendars yet.</div>';
-      return;
-    }
-    list.innerHTML = this._sources.map((s) => CalendarSourcesSection._row(s)).join('');
+  static _kindDisplay(kinds) {
+    return `res-display="${kinds.map((kind) => `kind === '${kind}'`).join(' || ')}"`;
+  }
+
+  static _emptyForm(callbackUrl) {
+    return {
+      kind: 'ics', label: '', color: CalendarSourcesSection.DEFAULT_COLOR, url: '', sessionCalendar: '', authUser: '',
+      clientId: '', clientSecret: '', tenant: CalendarSourcesSection.DEFAULT_TENANT, calendarId: '', callbackUrl,
+    };
   }
 
   static _row(s) {
-    const esc = HtmlEscaper.escape;
     const kind = (CalendarSourcesSection.KINDS.find((k) => k.value === s.kind) || { label: s.kind }).label;
     const needsConnect = !CalendarSourcesSection.NO_SIGN_IN_KINDS.includes(s.kind) && !s.connected;
-    return `<div class="luma-dockpanel-row" data-id="${esc(s.id)}">
-      <div class="luma-dockpanel-rowhead">
-        <span class="luma-dot ${SourceStatus.dotClass(s)}"></span>
-        <span class="hub-swatch" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(s.color || CalendarSourcesSection.DEFAULT_COLOR)}"></span>
-        <span class="luma-dockpanel-rowname">${esc(s.label)}</span>
-        <span class="luma-badge muted">${esc(kind)}</span>
-        ${s.config && s.config.account && s.config.account !== s.label ? `<span class="luma-badge muted">${esc(s.config.account)}</span>` : ''}
-        ${s.eventCount != null ? `<span class="luma-badge muted">${esc(String(s.eventCount))} events</span>` : ''}
-        <span class="luma-dockpanel-rowactions">
-          ${needsConnect ? '<button class="luma-btn luma-btn--sm" data-action="connect">Connect</button>' : ''}
-          <button class="luma-btn luma-btn--sm" data-action="sync">Sync now</button>
-          <button class="luma-btn luma-btn--sm" data-action="remove">Remove</button>
-        </span>
-      </div>
-      <div class="luma-dockpanel-rowmeta">${esc(needsConnect ? 'Not connected. Click Connect to sign in.' : SourceStatus.text(s))}</div>
-    </div>`;
+    const badges = [HubSettingsTemplates.badge(kind)];
+    if (s.config && s.config.account && s.config.account !== s.label) badges.push(HubSettingsTemplates.badge(s.config.account));
+    if (s.eventCount != null) badges.push(HubSettingsTemplates.badge(`${s.eventCount} events`));
+    const actions = needsConnect ? [HubSettingsTemplates.action('connect', 'Connect', s.id)] : [];
+    actions.push(HubSettingsTemplates.action('sync', 'Sync now', s.id), HubSettingsTemplates.action('remove', 'Remove', s.id));
+    return {
+      key: s.id,
+      kind: 'calendar',
+      attrs: { 'data-id': s.id },
+      dot: SourceStatus.dotClass(s),
+      swatch: s.color || CalendarSourcesSection.DEFAULT_COLOR,
+      name: s.label,
+      badges,
+      actions,
+      lines: [HubSettingsTemplates.line('meta', needsConnect ? 'Not connected. Click Connect to sign in.' : SourceStatus.text(s))],
+    };
   }
 
-  async _onRowAction(e) {
-    const button = e.target.closest('button[data-action]');
-    const row = e.target.closest('[data-id]');
-    if (!button || !row) return;
-    const id = row.dataset.id;
-    const action = button.dataset.action;
-    if (action === 'sync') return this.act(() => this.call('syncNow', { kind: 'calendar', sourceId: id }), 'Calendar synced.');
-    if (action === 'connect') return this._connect(id);
-    if (action === 'remove') {
+  async _onRowAction(entry) {
+    const id = entry.target;
+    if (entry.id === 'sync') return this.act(() => this.call('syncNow', { kind: 'calendar', sourceId: id }), 'Calendar synced.');
+    if (entry.id === 'connect') return this._connect(id);
+    if (entry.id === 'remove') {
       const ok = await Dialogs.confirm('Remove this calendar and its synced events?');
       if (ok) await this.act(() => this.call('removeCalendarSource', id), 'Calendar removed.');
     }
@@ -192,26 +180,17 @@ export default class CalendarSourcesSection extends HubSection {
   }
 
   _readForm() {
-    const kind = this.$('calKind').value;
-    const base = {
-      kind,
-      label: this.$('calLabel').value.trim(),
-      color: this.$('calColor').value || CalendarSourcesSection.DEFAULT_COLOR,
-      intervalMs: this._interval.get(),
-    };
-    if (kind === 'ics') return { ...base, config: { url: this.$('calUrl').value.trim() } };
-    if (kind === 'google-session') {
-      const config = { calendar: this.$('calSessionCalendar').value.trim() };
-      const authUser = this.$('calAuthUser').value.trim();
-      if (authUser !== '') config.authUser = authUser;
+    const form = this._view.state.form;
+    const text = (name) => String(form[name] || '').trim();
+    const base = { kind: form.kind, label: text('label'), color: form.color || CalendarSourcesSection.DEFAULT_COLOR, intervalMs: this._interval.get() };
+    if (form.kind === 'ics') return { ...base, config: { url: text('url') } };
+    if (form.kind === 'google-session') {
+      const config = { calendar: text('sessionCalendar') };
+      if (text('authUser') !== '') config.authUser = text('authUser');
       return { ...base, config };
     }
-    const config = {
-      clientId: this.$('calClientId').value.trim(),
-      clientSecret: this.$('calClientSecret').value,
-      calendarId: this.$('calCalendarId').value.trim(),
-    };
-    if (kind === 'microsoft') config.tenant = this.$('calTenant').value.trim() || 'common';
+    const config = { clientId: text('clientId'), clientSecret: String(form.clientSecret || ''), calendarId: text('calendarId') };
+    if (form.kind === 'microsoft') config.tenant = text('tenant') || CalendarSourcesSection.DEFAULT_TENANT;
     return { ...base, config };
   }
 
@@ -238,9 +217,8 @@ export default class CalendarSourcesSection extends HubSection {
   }
 
   _clearForm() {
-    for (const id of ['calLabel', 'calUrl', 'calSessionCalendar', 'calAuthUser', 'calClientId', 'calClientSecret', 'calCalendarId']) {
-      const el = this.$(id);
-      if (el) el.value = '';
-    }
+    if (!this._view) return;
+    for (const name of CalendarSourcesSection.CLEARED_FIELDS) this._view.state.form[name] = '';
+    this._view.flush();
   }
 }

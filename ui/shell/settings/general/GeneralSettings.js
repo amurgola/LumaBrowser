@@ -1,4 +1,5 @@
-import SettingToggle from './SettingToggle.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import BoundSave from './BoundSave.js';
 import RestartNotes from './RestartNotes.js';
 import TelemetrySwitch from './TelemetrySwitch.js';
 import PromptApiSwitch from './PromptApiSwitch.js';
@@ -13,24 +14,24 @@ import FoldGroups from './FoldGroups.js';
 
 export default class GeneralSettings {
   static API_DOCS_URL = 'https://lumabyte.com/apis';
+  static DNS_DEFAULT = 'default';
 
-  constructor({ feedback, settings, tabActions, cleaner }) {
+  static SECTIONS = { startup: 'gsSecStartup', protection: 'gsSecProtection', apiServer: 'gsSecApiServer', guides: 'gsSecGuides' };
+
+  constructor({ feedback, settings, tabActions }) {
     this._feedback = feedback;
     this._settings = settings;
     this._tabActions = tabActions;
-    this._cleaner = cleaner;
-    this._portInput = document.getElementById('gsApiPort');
-    this._el = GeneralSettings._elements();
+    this._hosts = GeneralSettings._hosts();
   }
 
   install() {
-    if (!this._portInput) return false;
+    if (!this._hosts.apiServer) return false;
     this._buildParts();
-    new RestartNotes({ feedback: this._feedback }).install();
+    this._buildViews();
     document.addEventListener('settings:open', () => this.load());
-    for (const part of [this._port, this._telemetry, this._promptApi, this._cliShim, this._terminal, this._jetbrains, this._vscode, this._windhawk, this._llm, this._endpoints]) part.install();
-    this._wireSwitches();
-    this._wireButtons();
+    for (const part of [this._telemetry, this._promptApi, this._cliShim, this._terminal, this._jetbrains, this._vscode, this._windhawk, this._llm, this._endpoints]) part.install();
+    this._mountViews();
     new FoldGroups().install();
     return true;
   }
@@ -43,43 +44,33 @@ export default class GeneralSettings {
     this._windhawk.load();
     try {
       await this._port.load();
-      this._el.apiEnabled.checked = await window.electronAPI.getApiEnabled();
-      this._el.mcpEnabled.checked = await window.electronAPI.getMcpEnabled();
+      this._views.apiServer.set({
+        apiEnabled: !!(await window.electronAPI.getApiEnabled()),
+        mcpEnabled: !!(await window.electronAPI.getMcpEnabled()),
+      });
       await this._loadStartup();
       this._telemetry.load();
       this._promptApi.load();
       await this._loadDns();
-      try { this._el.adblocker.checked = await window.ipcBridge.invoke('core.adblocker.getEnabled'); } catch (e) {}
+      try { this._views.protection.state.adblocker = !!(await window.ipcBridge.invoke('core.adblocker.getEnabled')); } catch (e) {}
       await this._llm.load();
-      RestartNotes.hideAll();
+      this._restartNotes.hideAll();
       await this._endpoints.load();
     } catch (e) {
       console.error('Failed to load general settings:', e);
     }
   }
 
-  static _elements() {
-    const $ = (id) => document.getElementById(id);
-    return {
-      apiEnabled: $('gsApiEnabled'),
-      mcpEnabled: $('gsMcpEnabled'),
-      runOnStartup: $('gsRunOnStartup'),
-      startHidden: $('gsStartHidden'),
-      startHiddenRow: $('gsStartHiddenRow'),
-      restoreTabs: $('gsRestoreTabs'),
-      adblocker: $('gsAdblockerEnabled'),
-      dns: $('gsDnsProvider'),
-      exportBtn: $('gsExportMcpConfig'),
-      apiGuideBtn: $('gsViewApiGuide'),
-      extGuideBtn: $('gsViewExtGuide'),
-      clearHistoryBtn: $('gsClearHistoryBtn'),
-      clearCacheBtn: $('gsClearCacheBtn'),
-    };
+  static _hosts() {
+    const hosts = {};
+    for (const [name, id] of Object.entries(GeneralSettings.SECTIONS)) hosts[name] = document.getElementById(id);
+    return hosts;
   }
 
   _buildParts() {
     const feedback = this._feedback;
-    this._port = new ApiPortSetting({ feedback, input: this._portInput });
+    this._restartNotes = new RestartNotes({ feedback });
+    this._port = new ApiPortSetting({ feedback, restartNotes: this._restartNotes });
     this._telemetry = new TelemetrySwitch({ feedback });
     this._promptApi = new PromptApiSwitch({ feedback });
     this._cliShim = new CliShimSwitch({ feedback });
@@ -92,60 +83,87 @@ export default class GeneralSettings {
     this._guides = new GuideViewer({ feedback });
   }
 
-  _wireSwitches() {
-    const { apiEnabled, mcpEnabled, runOnStartup, startHidden, restoreTabs, adblocker } = this._el;
+  _buildViews() {
     const api = window.electronAPI;
-    SettingToggle.wire(apiEnabled, (v) => api.setApiEnabled(v), this._feedback, () => RestartNotes.show('gsApiRestartNote'));
-    SettingToggle.wire(mcpEnabled, (v) => api.setMcpEnabled(v), this._feedback, () => RestartNotes.show('gsMcpRestartNote'));
-    SettingToggle.wire(runOnStartup, (v) => api.setRunOnStartup(v), this._feedback, () => this._syncStartHiddenRow());
-    SettingToggle.wire(startHidden, (v) => window.ipcBridge.invoke('core.settings.setStartHidden', v), this._feedback);
-    SettingToggle.wire(restoreTabs, (v) => window.ipcBridge.invoke('core.settings.setRestoreTabs', v), this._feedback);
-    SettingToggle.wire(adblocker, (v) => window.ipcBridge.invoke('core.adblocker.setEnabled', v), this._feedback);
-    if (this._el.dns) this._el.dns.addEventListener('change', () => this._saveDns());
+    const invoke = (channel) => (value) => window.ipcBridge.invoke(channel, value);
+    this._views = {
+      startup: new ResonantView({
+        state: { runOnStartup: false, startHidden: true, restoreTabs: false },
+        handlers: {
+          saveRunOnStartup: (_item, event) => this._saveSwitch('startup', 'runOnStartup', (v) => api.setRunOnStartup(v), event.target),
+          saveStartHidden: (_item, event) => this._saveSwitch('startup', 'startHidden', invoke('core.settings.setStartHidden'), event.target),
+          saveRestoreTabs: (_item, event) => this._saveSwitch('startup', 'restoreTabs', invoke('core.settings.setRestoreTabs'), event.target),
+        },
+      }),
+      protection: new ResonantView({
+        state: { adblocker: false, dns: GeneralSettings.DNS_DEFAULT },
+        handlers: {
+          saveAdblocker: (_item, event) => this._saveSwitch('protection', 'adblocker', invoke('core.adblocker.setEnabled'), event.target),
+          saveDns: (_item, event) => this._saveDns(event.target),
+        },
+      }),
+      apiServer: new ResonantView({
+        state: { ...ApiPortSetting.STATE, ...RestartNotes.STATE, apiEnabled: true, mcpEnabled: true },
+        handlers: {
+          ...this._port.handlers(),
+          ...this._restartNotes.handlers(),
+          saveApiEnabled: (_item, event) => this._saveSwitch('apiServer', 'apiEnabled', (v) => api.setApiEnabled(v), event.target,
+            () => this._restartNotes.show('apiRestart')),
+          saveMcpEnabled: (_item, event) => this._saveSwitch('apiServer', 'mcpEnabled', (v) => api.setMcpEnabled(v), event.target,
+            () => this._restartNotes.show('mcpRestart')),
+          exportMcpConfig: () => this._exportMcpConfig(),
+        },
+      }),
+      guides: new ResonantView({
+        state: {},
+        handlers: {
+          openApiGuide: () => this._openApiGuide(),
+          openExtGuide: () => this._guides.show('extensions'),
+        },
+      }),
+    };
   }
 
-  _wireButtons() {
-    const { clearHistoryBtn, clearCacheBtn, exportBtn, apiGuideBtn, extGuideBtn } = this._el;
-    if (clearHistoryBtn) clearHistoryBtn.addEventListener('click', () => this._cleaner.clearHistory());
-    if (clearCacheBtn) clearCacheBtn.addEventListener('click', () => this._cleaner.clearCache());
-    exportBtn.addEventListener('click', () => this._exportMcpConfig());
-    apiGuideBtn.addEventListener('click', () => {
-      this._tabActions.create(GeneralSettings.API_DOCS_URL, { activate: true });
-      this._settings.hideQuietly();
-    });
-    extGuideBtn.addEventListener('click', () => this._guides.show('extensions'));
+  _mountViews() {
+    for (const [name, view] of Object.entries(this._views)) {
+      if (this._hosts[name]) view.mount(this._hosts[name]);
+    }
+    this._port.attach(this._views.apiServer);
+    this._restartNotes.attach(this._views.apiServer);
   }
 
-  _syncStartHiddenRow() {
-    const { startHiddenRow, runOnStartup } = this._el;
-    if (startHiddenRow) startHiddenRow.style.display = runOnStartup.checked ? 'flex' : 'none';
+  _saveSwitch(viewName, name, write, control, saved = null) {
+    const state = this._views[viewName].state;
+    const value = state[name];
+    return BoundSave.save({ write: () => write(value), revert: () => { state[name] = !value; }, control, feedback: this._feedback, saved });
+  }
+
+  _openApiGuide() {
+    this._tabActions.create(GeneralSettings.API_DOCS_URL, { activate: true });
+    this._settings.hideQuietly();
   }
 
   async _loadStartup() {
-    const { runOnStartup, startHidden, restoreTabs } = this._el;
+    const startup = this._views.startup;
     try {
       const st = await window.ipcBridge.invoke('core.settings.getStartupConfig');
-      runOnStartup.checked = !!(st && st.openAtLogin);
-      if (startHidden) startHidden.checked = !st || st.startHidden !== false;
-      if (restoreTabs) restoreTabs.checked = !!(st && st.restoreTabs);
+      startup.set({ runOnStartup: !!(st && st.openAtLogin), startHidden: !st || st.startHidden !== false, restoreTabs: !!(st && st.restoreTabs) });
     } catch (_) {
-      runOnStartup.checked = await window.electronAPI.getRunOnStartup();
+      startup.state.runOnStartup = !!(await window.electronAPI.getRunOnStartup());
     }
-    this._syncStartHiddenRow();
   }
 
   async _loadDns() {
-    const dns = this._el.dns;
-    if (!dns || !window.electronAPI.getDnsProvider) return;
-    try { dns.value = (await window.electronAPI.getDnsProvider()) || 'default'; } catch (e) {}
+    if (!window.electronAPI.getDnsProvider) return;
+    try { this._views.protection.state.dns = (await window.electronAPI.getDnsProvider()) || GeneralSettings.DNS_DEFAULT; } catch (e) {}
   }
 
-  async _saveDns() {
-    const dns = this._el.dns;
-    const result = await window.electronAPI.setDnsProvider(dns.value);
-    if (result && result.success) { this._feedback.markSaved(dns, true); return; }
-    this._feedback.markSaved(dns, false, (result && result.error) || 'Could not change the DNS provider');
-    try { dns.value = (await window.electronAPI.getDnsProvider()) || 'default'; } catch (e) { dns.value = 'default'; }
+  async _saveDns(control) {
+    const state = this._views.protection.state;
+    const result = await window.electronAPI.setDnsProvider(state.dns);
+    if (result && result.success) { this._feedback.markSaved(control, true); return; }
+    this._feedback.markSaved(control, false, (result && result.error) || 'Could not change the DNS provider');
+    try { state.dns = (await window.electronAPI.getDnsProvider()) || GeneralSettings.DNS_DEFAULT; } catch (e) { state.dns = GeneralSettings.DNS_DEFAULT; }
   }
 
   async _exportMcpConfig() {

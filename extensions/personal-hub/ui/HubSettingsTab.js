@@ -1,3 +1,4 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SyncStatusSection from './settings/SyncStatusSection.js';
 import ConnectionsSection from './settings/ConnectionsSection.js';
 import CalendarSourcesSection from './settings/CalendarSourcesSection.js';
@@ -7,11 +8,15 @@ import AutomationSection from './settings/AutomationSection.js';
 import SummarySection from './settings/SummarySection.js';
 import ContextsSection from './settings/ContextsSection.js';
 import PeopleSection from './settings/PeopleSection.js';
+import AssistantSettingsGroup from './settings/AssistantSettingsGroup.js';
+import RulingsSection from './settings/RulingsSection.js';
+import SignalSourcesSection from './settings/SignalSourcesSection.js';
 
 export default class HubSettingsTab {
   static EXTENSION_ID = 'personal-hub';
   static CHANGED_CHANNEL = 'ext.personal-hub.changed';
   static NOTICE_MS = 6000;
+  static NOTICE_STYLE = 'margin-top:0;min-height:17px;';
   static RELOAD_EVENTS = new Set(['sync.status', 'calendar.changed', 'calendar.synced', 'board.changed', 'task.changed', 'connection.changed', 'context.changed']);
 
   constructor() {
@@ -19,6 +24,7 @@ export default class HubSettingsTab {
     this._container = null;
     this._detach = null;
     this._noticeTimer = null;
+    this._notice = null;
     this._sections = this._buildSections();
   }
 
@@ -26,6 +32,7 @@ export default class HubSettingsTab {
     this._ipc = context.ipcBridge;
     this._container = this._registerTab(context.slotManager);
     if (this._container) {
+      this._notice = this._mountNotice();
       for (const section of this._all()) section.bind(this._container);
       this._subscribe();
     }
@@ -40,6 +47,7 @@ export default class HubSettingsTab {
     }
     for (const section of this._all()) section.unbind();
     this._container = null;
+    this._notice = null;
   }
 
   invoke(channel, ...args) {
@@ -53,23 +61,25 @@ export default class HubSettingsTab {
   }
 
   notify(message, ok) {
-    const el = this._container ? this._container.querySelector('#ext-hub-notice') : null;
-    if (!el) return;
-    el.textContent = message || '';
-    el.style.color = ok ? 'var(--good)' : 'var(--bad)';
+    const notice = this._notice;
+    if (!notice) return;
+    notice.set({ notice: message || '', noticeColor: ok ? 'var(--good)' : 'var(--bad)' }).flush();
     clearTimeout(this._noticeTimer);
-    if (message) this._noticeTimer = setTimeout(() => { el.textContent = ''; }, HubSettingsTab.NOTICE_MS);
+    if (message) this._noticeTimer = setTimeout(() => { notice.set({ notice: '' }); }, HubSettingsTab.NOTICE_MS);
   }
 
   html() {
     const s = this._sections;
     return `
-    <div class="ext-status-row"><span class="luma-field-help" id="ext-hub-notice" style="margin-top:0;min-height:17px;"></span></div>
+    <div class="ext-status-row"><span class="luma-field-help" id="ext-hub-notice" style="${HubSettingsTab.NOTICE_STYLE}" res-scope res="notice"
+      res-attr="{ style: '${HubSettingsTab.NOTICE_STYLE}' + (noticeColor ? 'color:' + noticeColor : '') }"></span></div>
     ${s.summary.html()}
     <hr class="ext-divider">
     ${s.contexts.html()}
     <hr class="ext-divider">
     ${s.people.html()}
+    <hr class="ext-divider">
+    ${s.assistant.html()}
     <hr class="ext-divider">
     ${s.sync.html()}
     <hr class="ext-divider">
@@ -89,6 +99,7 @@ export default class HubSettingsTab {
     sections.summary = new SummarySection(this);
     sections.contexts = new ContextsSection(this);
     sections.people = new PeopleSection(this);
+    sections.assistant = new AssistantSettingsGroup(this, { more: [RulingsSection, SignalSourcesSection] });
     sections.sync = new SyncStatusSection(this);
     sections.connections = new ConnectionsSection(this);
     sections.calendars = new CalendarSourcesSection(this);
@@ -100,7 +111,12 @@ export default class HubSettingsTab {
 
   _all() {
     const s = this._sections;
-    return [s.summary, s.contexts, s.people, s.sync, s.connections, s.calendars, s.tasks, s.columns, s.automation];
+    return [s.summary, s.contexts, s.people, s.assistant, s.sync, s.connections, s.calendars, s.tasks, s.columns, s.automation];
+  }
+
+  _mountNotice() {
+    const line = this._container.querySelector('#ext-hub-notice');
+    return line ? new ResonantView({ state: { notice: '', noticeColor: '' } }).mount(line) : null;
   }
 
   _registerTab(slotManager) {

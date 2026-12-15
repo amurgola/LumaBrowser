@@ -8,6 +8,10 @@ the window is unknown, with the breakdown in the tooltip.
 
 ## Methods
 
-- `render()`: the window falls back to the active model's chosen context.
-- `UsageMeter.view(usage, window)`: `{ html, title }`.
+- `render()`: the window falls back to the active model's chosen context; the
+  result goes to [ComposerView](ComposerView.md)`.draw`.
+- `UsageMeter.view(usage, window)`: the composer's meter variables:
+  `usageShown`, `usageTitle`, `usageHasWindow`, `usagePercent`, `usageHeat`
+  (`''`, `warm`, `hot`), `usagePercentText`, `usageCount`, else `usagePlain`
+  (`↑in ↓out`).
 - `UsageMeter.num(n)`: locale-grouped number.

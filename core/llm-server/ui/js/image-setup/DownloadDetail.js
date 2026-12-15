@@ -1,25 +1,23 @@
 import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
+import ModelRowParts from '../models/ModelRowParts.js';
 import ProgressPercent from './ProgressPercent.js';
 
 export default class DownloadDetail {
-  static html(dl) {
-    const esc = HtmlEscaper.escape;
+  static blocks(dl) {
     const pct = ProgressPercent.of(dl.received, dl.total);
     const filesLine = dl.totalFiles
-      ? `File ${(dl.index || 0) + 1} of ${dl.totalFiles}${dl.role ? ' · ' + esc(dl.role) : ''}`
+      ? `File ${(dl.index || 0) + 1} of ${dl.totalFiles}${dl.role ? ' · ' + dl.role : ''}`
       : (dl.role || '');
     const bytes = pct == null
       ? 'starting…'
       : pct + '% · ' + ByteFormatter.bytes(dl.received) + (dl.total ? ' of ' + ByteFormatter.bytes(dl.total) : '');
     const recipe = DownloadDetail.recipeLine(dl.recipe);
-    return `
-      <div class="fit-progress">
-        <span>${esc(filesLine)}</span>
-        <div class="luma-progress"><div class="luma-progress-fill" style="width:${pct == null ? 30 : pct}%"></div></div>
-        <span class="fit-note">${bytes}</span>
-        ${recipe ? `<span class="fit-note img-dl-recipe">${esc(recipe)}</span>` : ''}
-      </div>`;
+    const parts = [
+      ModelRowParts.text('files', filesLine),
+      ModelRowParts.bar('bar', pct == null ? 30 : pct),
+      ModelRowParts.text('bytes', bytes, 'fit-note'),
+    ].concat(recipe ? [ModelRowParts.text('recipe', recipe, 'fit-note img-dl-recipe')] : []);
+    return [{ key: 'download', kind: 'fit', parts }];
   }
 
   static recipeLine(recipe) {

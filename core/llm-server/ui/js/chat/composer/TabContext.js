@@ -1,14 +1,26 @@
 import ChatIcons from '../ChatIcons.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import CaretMenu from '../../dom/CaretMenu.js';
 
 export default class TabContext {
+  static PICKER = '<div class="cm-gear-sec">Ask about an open tab</div>'
+    + '<div class="cm-tabs-list"><div class="cm-tabs-empty" res="emptyText" res-display="emptyText"></div>'
+    + '<div style="display:contents" res="tabRows" res-use="tabRow" res-container></div></div>';
+
+  static ROW = '<button type="button" class="cm-gear-row cm-tabs-row" res-onclick="res.pickTab" '
+    + 'res-attr="{ \'data-tab-id\': id, title: url, disabled: reading }">'
+    + CaretMenu.iconSlot('cm-gear-ic')
+    + '<span class="cm-tabs-text"><span class="cm-tabs-title" res-prop="name"></span><span class="cm-tabs-host" res-prop="host"></span></span>'
+    + '<span class="cm-tabs-badge" res-display="last">Last viewed</span></button>';
+
   static SUGGEST_MS = 30 * 60 * 1000;
 
   constructor(ctx) {
     this._ctx = ctx;
     this._onDocClick = (e) => this._docClick(e);
     this._listening = false;
+    this._view = null;
+    this._suggestionReading = false;
   }
 
   available() {
@@ -16,11 +28,8 @@ export default class TabContext {
     return !!(pc && typeof pc.listTabs === 'function' && typeof pc.readTab === 'function');
   }
 
-  wireButton(btn) {
-    if (!btn) return;
-    if (!this.available()) { btn.hidden = true; return; }
-    btn.hidden = false;
-    btn.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(btn); });
+  watch() {
+    if (!this.available()) return;
     this._listen();
     this.refreshSuggestion();
   }
@@ -43,6 +52,8 @@ export default class TabContext {
 
   close() {
     if (this._ctx.root) this._ctx.root.querySelectorAll('.cm-tabs-pop').forEach((e) => e.remove());
+    if (this._view) this._view.unmount();
+    this._view = null;
     document.removeEventListener('click', this._onDocClick);
   }
 
@@ -51,29 +62,25 @@ export default class TabContext {
     if (!composer) return;
     this._ctx.popovers.closeAll();
     this._ctx.gear.close();
-    const pop = Dom.el('div', 'cm-tabs-pop', '<div class="cm-gear-sec">Ask about an open tab</div>'
-      + '<div class="cm-tabs-list"><div class="cm-tabs-empty">Loading tabs…</div></div>');
-    composer.appendChild(pop);
+    const view = this._mountPicker(composer);
     setTimeout(() => document.addEventListener('click', this._onDocClick), 0);
     const tabs = await this.list();
-    const list = pop.querySelector('.cm-tabs-list');
-    if (!list) return;
-    if (!tabs.length) { list.innerHTML = '<div class="cm-tabs-empty">No web pages are open.</div>'; return; }
-    list.innerHTML = tabs.map((t, i) => TabContext._rowHtml(t, i === 0 && !!t.lastActivatedAt)).join('');
-    list.querySelectorAll('[data-tab-id]').forEach((row) => row.addEventListener('click', () => {
-      const tab = tabs.find((t) => String(t.id) === row.dataset.tabId);
-      if (tab) this.attach(tab, row);
-    }));
+    if (!view.isMounted) return;
+    view.set({
+      emptyText: tabs.length ? '' : 'No web pages are open.',
+      tabRows: tabs.map((t, index) => TabContext._row(t, index === 0 && !!t.lastActivatedAt)),
+    }).flush();
   }
 
   async attach(tab, row) {
     const { state } = this._ctx;
     if (state.attachments.some((f) => f.page && f.page.tabId === tab.id && f.page.url === tab.url)) { this._finish(); return; }
-    if (row) { row.disabled = true; row.querySelector('.cm-tabs-host').textContent = 'Reading…'; }
+    if (row) { row.reading = true; row.host = 'Reading…'; this._view.flush(); }
     let r;
     try { r = await this._ctx.api.pageContext.readTab(tab.id); } catch (e) { r = { success: false, error: (e && e.message) || 'read failed' }; }
     state.tabSuggestSkip.add(TabContext._key(tab));
     if (state.tabSuggestion && TabContext._key(state.tabSuggestion) === TabContext._key(tab)) state.tabSuggestion = null;
+    this._suggestionReading = false;
     const staged = (r && r.success !== false && typeof r.text === 'string')
       ? TabContext.pageAttachment(r, tab)
       : { kind: 'text', name: TabContext._cleanName(tab.title, tab.url), error: (r && r.error) || 'The page could not be read.' };
@@ -96,8 +103,8 @@ export default class TabContext {
   acceptSuggestion() {
     const t = this._ctx.state.tabSuggestion;
     if (!t) return;
-    const name = this._ctx.root.querySelector('[data-tab-suggest] .cm-att-name');
-    if (name) name.textContent = 'Reading…';
+    this._suggestionReading = true;
+    this._ctx.attachments.render();
     this.attach(t, null);
   }
 
@@ -109,21 +116,16 @@ export default class TabContext {
     this._ctx.attachments.render();
   }
 
-  static suggestionHtml(t) {
-    const esc = HtmlEscaper.escape;
-    return '<span class="cm-att cm-att-suggest" title="' + esc(t.url) + '">'
-      + '<button type="button" class="cm-att-suggest-go" data-tab-suggest>'
-      + '<span class="cm-att-ic">' + TabContext.iconHtml(t.favicon) + '</span>'
-      + '<span class="cm-att-name">Ask about ' + esc(TabContext._cleanName(t.title, t.url)) + '</span></button>'
-      + '<button class="cm-att-x" data-tab-suggest-x type="button" title="Not this page">×</button>'
-      + '</span>';
+  suggestionChip() {
+    const t = this._ctx.state.tabSuggestion;
+    return {
+      key: 'suggest', kind: 'suggest', title: t.url, iconSrc: TabContext.faviconSrc(t.favicon), icon: ChatIcons.globe,
+      name: this._suggestionReading ? 'Reading…' : 'Ask about ' + TabContext._cleanName(t.title, t.url),
+    };
   }
 
-  static iconHtml(favicon) {
-    if (typeof favicon === 'string' && /^data:image\//.test(favicon)) {
-      return '<img class="cm-tab-fav" alt="" src="' + HtmlEscaper.escape(favicon) + '">';
-    }
-    return ChatIcons.globe;
+  static faviconSrc(favicon) {
+    return typeof favicon === 'string' && /^data:image\//.test(favicon) ? favicon : '';
   }
 
   static pageAttachment(r, tab) {
@@ -156,17 +158,29 @@ export default class TabContext {
     return t.id + '|' + t.url;
   }
 
-  static _rowHtml(t, last) {
-    const esc = HtmlEscaper.escape;
-    return '<button type="button" class="cm-gear-row cm-tabs-row" data-tab-id="' + esc(String(t.id)) + '" title="' + esc(t.url) + '">'
-      + '<span class="cm-gear-ic">' + TabContext.iconHtml(t.favicon) + '</span>'
-      + '<span class="cm-tabs-text"><span class="cm-tabs-title">' + esc(TabContext._cleanName(t.title, t.url)) + '</span>'
-      + '<span class="cm-tabs-host">' + esc(TabContext.host(t.url)) + '</span></span>'
-      + (last ? '<span class="cm-tabs-badge">Last viewed</span>' : '')
-      + '</button>';
+  static _row(t, last) {
+    return {
+      key: String(t.id) + '|' + t.url, id: String(t.id), tab: t, name: TabContext._cleanName(t.title, t.url),
+      host: TabContext.host(t.url), url: t.url,
+      iconSrc: TabContext.faviconSrc(t.favicon), icon: ChatIcons.globe, last, reading: false,
+    };
+  }
+
+  _mountPicker(composer) {
+    const host = document.createElement('div');
+    host.className = 'cm-tabs-pop';
+    composer.appendChild(host);
+    this._view = new ResonantView({
+      markup: TabContext.PICKER,
+      templates: { tabRow: TabContext.ROW },
+      state: { emptyText: 'Loading tabs…', tabRows: [] },
+      handlers: { pickTab: (row) => this.attach(row.tab, row) },
+    }).mount(host);
+    return this._view;
   }
 
   _finish() {
+    this._suggestionReading = false;
     this.close();
     this._ctx.composer.focus();
   }

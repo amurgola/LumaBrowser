@@ -2,17 +2,22 @@
 
 `extensions/site-apis/ui/RunForm.js`
 
-The inline Run form under an endpoint row.
+The inline Run form under an endpoint row: a ResonantView of its own, mounted in the row's run slot, so the outer
+page's refreshes leave it alone.
 
 ## Methods
 
-- `new RunForm({ site, endpoint, invoke, onRan })`; `render()` builds one labelled input per declared param
-  (`number` inputs for numbers, a checkbox for booleans, the default as the value, the example or description as
-  the placeholder, `*` after a required name) and a Run button.
-- `values()`: the inputs keyed by name; blanks are left out so the endpoint's defaults apply, numbers are coerced.
-- `submit()`: `invoke('run', site.id, endpoint.name, values())`, then `showResult` and `onRan(result, values)` (the
-  row remembers both, then reloads so the last-run line updates).
-- `restore({ values, result })`: after `render()`, puts back the inputs and the result of an earlier run, so the
-  form survives the page re-render its own run causes.
-- `showResult(result)`: success renders `JSON.stringify(data, null, 2)` in a `.luma-code` block (capped at 20000
-  characters); a fault renders `StatusText.fault(fault, advice)` in a `.luma-error` block.
+- `new RunForm({ site, endpoint, invoke, onRan })`; `mount(host)` draws the form (`RunForm.MARKUP`) with the
+  declared params as a [FieldForm](../../../core/llm-server/ui/js/forms/FieldForm.md) (a number input for numbers,
+  a checkbox for booleans, the default as the value, the example or description as the placeholder, the
+  description as the label's tooltip, `*` after a required name), a help line when there are none, and a Run button.
+  The fields are in place when `mount` returns. `unmount()` forgets the view.
+- `values()`: the form's values keyed by param name; blanks are left out so the endpoint's defaults apply, and a
+  number field gives a number.
+- `submit()`: the button reads `Running` and is disabled, then `invoke('run', site.id, endpoint.name, values)`
+  with a plain copy of the values (`ResonantView.plain`: a param default that is a list or an object comes back
+  from its field row live, and the main process refuses a live value), `showResult` and `onRan(result, values)`
+  (the page remembers both, then reloads so the last-run line updates).
+- `restore({ values, result })`: after `mount()`, puts back the inputs and the result of an earlier run.
+- `showResult(result)`: success shows `RunForm.json(data)` (`JSON.stringify(data, null, 2)`, capped at 20000
+  characters) in the `.luma-code` block; a fault shows `StatusText.fault(fault, advice)` in the `.luma-error` block.

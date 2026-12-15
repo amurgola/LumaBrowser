@@ -1,12 +1,12 @@
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-import Notice from '../../notice/Notice.js';
+import UiTemplates from '../../templates/UiTemplates.js';
 import PlacementItems from './PlacementItems.js';
 
 export default class PlacementStaleNotice {
+  static KEY = 'stale';
   static TITLE = 'Saved, not applied yet';
   static EXPLAIN = 'A model keeps its place until it next loads.';
   static BUTTON = 'Unload to apply';
+  static BUTTON_TITLE = 'Unloads only these models. Each loads again, in its saved place, the next time it is used.';
   static SAVED_HINT = ' Running models keep their place until they reload (see the notice above the lanes).';
 
   constructor(view) {
@@ -17,35 +17,28 @@ export default class PlacementStaleNotice {
     return this._view.model.snapshot.stale || [];
   }
 
-  build() {
+  notice() {
     const entries = this.entries();
     if (!entries.length) return null;
-    let button = null;
-    const notice = Notice.render({
+    return UiTemplates.notice({
       kind: 'warn',
       title: PlacementStaleNotice.TITLE,
       text: PlacementStaleNotice.EXPLAIN,
-      action: { label: PlacementStaleNotice.BUTTON, run: () => this.reload(button) },
-    });
-    notice.classList.add('adv-stale');
-    const lines = Dom.el('ul', null, entries.map((entry) => '<li>' + HtmlEscaper.escape(PlacementStaleNotice.describe(entry)) + '</li>').join(''));
-    notice.querySelector('.luma-notice-body').appendChild(lines);
-    button = notice.querySelector('.luma-notice-action');
-    button.id = 'advReloadStale';
-    button.title = 'Unloads only these models. Each loads again, in its saved place, the next time it is used.';
-    return notice;
+      list: entries.map((entry) => PlacementStaleNotice.describe(entry)),
+      action: { label: PlacementStaleNotice.BUTTON, title: PlacementStaleNotice.BUTTON_TITLE, run: () => {} },
+    }, { key: PlacementStaleNotice.KEY, cls: 'adv-stale', dismissible: false });
   }
 
-  async reload(button) {
+  async reload(notice) {
     const api = this._view.placementApi();
     if (!api || typeof api.reloadStale !== 'function') return;
-    button.disabled = true;
+    notice.actionBusy = true;
     try {
       const reply = await api.reloadStale();
       await this._view.refreshSnapshot();
       this._view.status(PlacementStaleNotice.resultText(reply));
     } catch (e) {
-      button.disabled = false;
+      notice.actionBusy = false;
       this._view.status('Failed: ' + (e && e.message));
     }
   }

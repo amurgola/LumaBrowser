@@ -22,5 +22,10 @@ today. Extends [HubWidgetBase](HubWidgetBase.md); reloads on
 - Empty states: `Nothing on the calendar today.` / `... this week.`; with no
   calendar source at all (asked of `listCalendarSources` only when the window
   is empty) it points to Settings > Hub > Connections instead (`NO_CALENDARS`).
+- Drawn through its view (`MARKUP`, `TEMPLATES`): the range buttons are a
+  `ranges` list, the days a `dayGroups` list keyed by day, each with a nested
+  `lines` list of events (keyed by id) and the `now` marker (`line:now`, by
+  `res-use-by="kind"`) inside a plain div under the day label; a reload keeps
+  the rows that did not change. The empty sentence is the `emptyText` line.
 - `ATTENTION_AREA` `calendar`: the strip under the head lists signed-out
   calendar tabs (see [HubWidgetBase](HubWidgetBase.md)).

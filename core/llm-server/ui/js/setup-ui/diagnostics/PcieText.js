@@ -12,4 +12,11 @@ export default class PcieText {
       : null;
     return { cur, max, downtrained, bw };
   }
+
+  static notes(described) {
+    const notes = [];
+    if (described.bw) notes.push({ key: 'bw', kind: '', text: ` · ${described.bw}` });
+    if (described.max && described.max !== described.cur) notes.push({ key: 'max', kind: '', text: ` · max ${described.max}` });
+    return notes;
+  }
 }

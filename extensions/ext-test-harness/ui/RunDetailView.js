@@ -1,83 +1,88 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import HarnessText from './HarnessText.js';
 
 export default class RunDetailView {
-  static render(run, detail) {
-    if (!detail) return '';
+  static MARKUP = '<div res-display="assertions.length"><strong>Assertions:</strong></div>'
+    + '<div res-prop="assertions" res-use="thAssertion"></div>'
+    + '<div class="th-tool-timeline" res-display="toolCalls.length"><strong>Tool Calls:</strong></div>'
+    + '<div res-prop="toolCalls" res-use="thToolCall"></div>'
+    + '<div class="th-notes-section" res-display="notes.length"><strong>Notes (Manual Review):</strong></div>'
+    + '<div res-prop="notes" res-use="thNote"></div>'
+    + '<div class="th-detail-block" res-display="finalResponse"><strong>Final Response:</strong></div>'
+    + '<pre res-display="finalResponse" res-prop="finalResponse"></pre>'
+    + '<details class="th-conversation-details" res-display="messages.length">'
+    + '<summary><strong>Conversation Log</strong><span res-prop="messageCountText"></span></summary>'
+    + '<div res-prop="messages" res-use="thMessage"></div></details>'
+    + '<div class="th-run-error" res-display="error"><strong>Error:</strong> <span res-prop="error"></span></div>';
+
+  static ASSERTION = '<div class="th-assertion">'
+    + '<span class="th-assertion-badge" res-prop="badge" res-style="passed ? \'pass\' : \'fail\'"></span>'
+    + '<span res-prop="name"></span>'
+    + '<span class="th-assertion-detail" res-display="detail" res-prop="detail"></span>'
+    + '</div>';
+
+  static TOOL_CALL = '<div class="th-tool-call">'
+    + '<span class="th-tool-iteration" res-prop="iteration"></span>'
+    + '<span class="th-tool-name" res-prop="tool"></span>'
+    + '<span class="th-tool-params" res-prop="params"></span>'
+    + '<span class="th-tool-duration" res-prop="duration"></span>'
+    + '<span class="th-tool-outcome" res-prop="outcome"></span>'
+    + '</div>';
+
+  static NOTE = '<div class="th-note-item"><span res-prop="message"></span><pre res-display="data" res-prop="data"></pre></div>';
+
+  static MESSAGE = '<div class="th-conv-msg" res-style="\'th-conv-msg--\' + roleClass">'
+    + '<strong res-prop="roleLabel"></strong><pre res-prop="content"></pre></div>';
+
+  static TEMPLATES = {
+    thAssertion: RunDetailView.ASSERTION,
+    thToolCall: RunDetailView.TOOL_CALL,
+    thNote: RunDetailView.NOTE,
+    thMessage: RunDetailView.MESSAGE,
+  };
+
+  static parts(run, detail) {
+    if (!detail) return { assertions: [], toolCalls: [], notes: [], finalResponse: '', messages: [], messageCountText: '', error: '' };
     const parts = HarnessText.detailParts(run, detail);
-    return '<div class="th-run-detail">'
-      + RunDetailView._actions(run)
-      + RunDetailView._assertions(parts.assertions)
-      + RunDetailView._toolCalls(parts.toolCalls)
-      + RunDetailView._notes(parts.notes)
-      + RunDetailView._finalResponse(parts.fullLog.finalResponse || '')
-      + RunDetailView._conversation(parts.conversation)
-      + RunDetailView._error(parts.fullLog.error)
-      + '</div>';
+    return {
+      assertions: parts.assertions.map((assertion, index) => RunDetailView._assertion(assertion, index)),
+      toolCalls: parts.toolCalls.map((call, index) => RunDetailView._toolCall(call, index)),
+      notes: parts.notes.map((note, index) => RunDetailView._note(note, index)),
+      finalResponse: parts.fullLog.finalResponse || '',
+      messages: parts.conversation.map((message, index) => RunDetailView._message(message, index)),
+      messageCountText: ` (${parts.conversation.length} messages)`,
+      error: parts.fullLog.error ? String(parts.fullLog.error) : '',
+    };
   }
 
-  static _actions(run) {
-    return `<div class="th-run-detail-actions">
-        <button class="luma-btn luma-btn--sm th-copy-md-btn" data-run-id="${HtmlEscaper.escape(run.id)}">Copy as MD</button>
-      </div>`;
+  static _assertion(assertion, index) {
+    return {
+      key: index,
+      passed: !!assertion.passed,
+      badge: assertion.passed ? 'Passed' : 'Failed',
+      name: assertion.name == null ? '' : String(assertion.name),
+      detail: assertion.detail ? String(assertion.detail).substring(0, 100) : '',
+    };
   }
 
-  static _assertions(assertions) {
-    if (!assertions.length) return '';
-    const esc = HtmlEscaper.escape;
-    return '<div><strong>Assertions:</strong></div>' + assertions.map((a) => `
-          <div class="th-assertion">
-            <span class="th-assertion-badge ${a.passed ? 'pass' : 'fail'}">${a.passed ? 'Passed' : 'Failed'}</span>
-            <span>${esc(a.name)}</span>
-            ${a.detail ? `<span style="opacity:0.5;font-size:10px">${esc(String(a.detail).substring(0, 100))}</span>` : ''}
-          </div>
-        `).join('');
+  static _toolCall(call, index) {
+    return {
+      key: index,
+      iteration: `${call.iteration}.`,
+      tool: call.tool == null ? '' : String(call.tool),
+      params: String(JSON.stringify(call.params)).substring(0, 80),
+      duration: HarnessText.formatDuration(call.durationMs),
+      outcome: call.result?.success !== false ? 'ok' : 'err',
+    };
   }
 
-  static _toolCalls(toolCalls) {
-    if (!toolCalls.length) return '';
-    const esc = HtmlEscaper.escape;
-    return '<div class="th-tool-timeline"><strong>Tool Calls:</strong></div>' + toolCalls.map((tc) => `
-          <div class="th-tool-call">
-            <span style="opacity:0.4">${esc(tc.iteration)}.</span>
-            <span class="th-tool-name">${esc(tc.tool)}</span>
-            <span style="opacity:0.6">${esc(String(JSON.stringify(tc.params)).substring(0, 80))}</span>
-            <span class="th-tool-duration">${HarnessText.formatDuration(tc.durationMs)}</span>
-            <span style="opacity:0.5">${tc.result?.success !== false ? 'ok' : 'err'}</span>
-          </div>
-        `).join('');
+  static _note(note, index) {
+    let data = '';
+    if (note.data) data = typeof note.data === 'string' ? note.data : JSON.stringify(note.data, null, 2);
+    return { key: index, message: note.message == null ? '' : String(note.message), data };
   }
 
-  static _notes(notes) {
-    if (!notes.length) return '';
-    const esc = HtmlEscaper.escape;
-    return '<div class="th-notes-section"><strong>Notes (Manual Review):</strong></div>' + notes.map((n) => `
-          <div class="th-note-item">
-            ${esc(n.message)}
-            ${n.data ? `<pre>${esc(typeof n.data === 'string' ? n.data : JSON.stringify(n.data, null, 2))}</pre>` : ''}
-          </div>
-        `).join('');
-  }
-
-  static _finalResponse(text) {
-    if (!text) return '';
-    return '<div style="margin-top:8px"><strong>Final Response:</strong></div>' + `<pre>${HtmlEscaper.escape(text)}</pre>`;
-  }
-
-  static _conversation(messages) {
-    if (!messages.length) return '';
-    return '<details class="th-conversation-details"><summary><strong>Conversation Log</strong> (' + messages.length + ' messages)</summary>'
-      + messages.map((msg) => RunDetailView._message(msg)).join('')
-      + '</details>';
-  }
-
-  static _message(msg) {
-    const roleClass = msg.role === 'assistant' ? 'assistant' : msg.role === 'system' ? 'system' : 'user';
-    return `<div class="th-conv-msg th-conv-msg--${roleClass}"><strong>${HarnessText.roleLabel(msg.role)}:</strong><pre>${HtmlEscaper.escape(msg.content || '')}</pre></div>`;
-  }
-
-  static _error(error) {
-    if (!error) return '';
-    return `<div style="margin-top:8px;color:#f44336"><strong>Error:</strong> ${HtmlEscaper.escape(error)}</div>`;
+  static _message(message, index) {
+    const roleClass = message.role === 'assistant' ? 'assistant' : message.role === 'system' ? 'system' : 'user';
+    return { key: index, roleClass, roleLabel: `${HarnessText.roleLabel(message.role)}:`, content: message.content || '' };
   }
 }

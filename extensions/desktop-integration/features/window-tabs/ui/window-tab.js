@@ -1,325 +1,313 @@
-(function () {
-  const api = window.windowTab;
-  const params = new URLSearchParams(location.search);
-  const hwnd = Number(params.get('hwnd')) || 0;
-  const el = (id) => document.getElementById(id);
-  const els = {
-    icon: el('icon'), appIcon: el('app-icon'), title: el('title'), meta: el('meta'), status: el('status'),
-    control: el('control'), textToggle: el('text-toggle'), restore: el('restore'), pick: el('pick'),
-    stage: el('stage'), video: el('video'), overlay: el('overlay'), overlayTitle: el('overlay-title'), overlayText: el('overlay-text'),
-    overlayRestore: el('overlay-restore'), overlayRetry: el('overlay-retry'), overlayPick: el('overlay-pick'), hint: el('hint'),
-    textPanel: el('text-panel'), textNote: el('text-note'), text: el('text'), picker: el('picker'), windows: el('windows'), pickerClose: el('picker-close'), toast: el('toast'),
+import ResonantView from '../../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import StageInput from './StageInput.js';
+
+class WindowTabPage {
+  static HIDDEN_TEXT_MS = 45000;
+
+  static STATE_VISIBLE_MS = 1000;
+
+  static STATE_HIDDEN_MS = 5000;
+
+  static TOAST_MS = 3500;
+
+  static RESIZE_SETTLE_MS = 150;
+
+  static CONTROL_TITLE = 'Send your clicks, keys and scrolling on the view to the window';
+
+  static TEMPLATES = {
+    wtWindow: '<li res-style="open ? \'open\' : \'\'" res-onclick="res.openWindow"><span class="w-title" res-prop="title"></span><span class="w-app" res-prop="appLabel"></span></li>',
+    wtNoWindows: '<li>No other windows.</li>',
   };
-  const KEY_NAMES = {
-    ' ': 'space', Enter: 'enter', Backspace: 'backspace', Tab: 'tab', Escape: 'escape', Delete: 'delete', Insert: 'insert',
-    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end', PageUp: 'pageup', PageDown: 'pagedown',
+
+  static INITIAL_STATE = {
+    iconUrl: '', title: 'Window', meta: 'Live view of a desktop window in LumaBrowser.', statusKey: 'starting', statusLabel: 'Starting',
+    controlOn: false, controlAllowed: true, controlTitle: WindowTabPage.CONTROL_TITLE, restoreShown: false, videoOff: false,
+    overlayShown: false, overlayTitle: '', overlayText: '', overlayRestore: false, overlayRetry: false, overlayPick: false,
+    textOpen: false, textNote: '', text: '', pickerOpen: false, windows: [], toastText: '',
   };
-  const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'NumLock']);
-  const HIDDEN_TEXT_MS = 45000;
-  const STATE_VISIBLE_MS = 1000;
-  const STATE_HIDDEN_MS = 5000;
 
-  let state = null;
-  let stream = null;
-  let control = false;
-  let starting = false;
-  let stateTimer = null;
-  let textTimer = null;
-  let typed = '';
-  let typedTimer = null;
-  let wheel = { dx: 0, dy: 0, nx: 0, ny: 0, timer: null };
-  let toastTimer = null;
-  let iconDone = false;
-  let resizeTimer = null;
-
-  function toast(message) {
-    els.toast.textContent = message;
-    els.toast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3500);
+  constructor(api, search) {
+    this._api = api;
+    this._hwnd = Number(new URLSearchParams(search).get('hwnd')) || 0;
+    this._state = null;
+    this._stream = null;
+    this._starting = false;
+    this._iconDone = false;
+    this._timers = { state: null, text: null, toast: null, resize: null };
+    this._stage = document.getElementById('stage');
+    this._video = document.getElementById('video');
+    this._view = new ResonantView({ templates: WindowTabPage.TEMPLATES, state: { ...WindowTabPage.INITIAL_STATE }, handlers: this._handlers() })
+      .mount(document.body).flush();
+    this._input = new StageInput({ video: this._video, send: (event) => this._sendInput(event), isActive: () => this._controlActive() });
   }
 
-  function setStatus(key, label) {
-    els.status.dataset.state = key;
-    els.status.textContent = label;
-  }
-
-  function overlay(title, text, { restore = false, retry = false, pick = false } = {}) {
-    if (!title) { els.overlay.hidden = true; return; }
-    els.overlayTitle.textContent = title;
-    els.overlayText.textContent = text || '';
-    els.overlayRestore.hidden = !restore;
-    els.overlayRetry.hidden = !retry;
-    els.overlayPick.hidden = !pick;
-    els.overlay.hidden = false;
-  }
-
-
-  async function refreshState() {
-    let s;
-    try { s = await api.call('state', { stage: { width: els.stage.clientWidth, height: els.stage.clientHeight } }); } catch (err) { s = { success: false, error: String(err && err.message || err) }; }
-    if (!s || !s.success) { setStatus('error', 'Unavailable'); overlay('This tab cannot reach LumaBrowser', s && s.error ? s.error : '', { retry: true }); return;
-    }
-    const wasAlive = state && state.alive;
-    state = s;
-    const name = s.app ? s.app.name : '';
-    const title = s.title || (s.alive ? name : '');
-    document.title = title || name || 'Window';
-    els.title.textContent = title || (s.alive ? 'Untitled window' : 'Window closed');
-    els.meta.textContent = s.alive ? `Live view of ${name ? `${name}'s window` : 'a desktop window'} in LumaBrowser.` : 'This window is no longer open.';
-    els.restore.hidden = !(s.alive && s.minimized);
-    const allowed = s.control && s.control.allowed;
-    els.control.disabled = !allowed && !control;
-    els.control.title = allowed ? 'Send your clicks, keys and scrolling on the view to the window' : (s.control && s.control.reason) || 'Passing input through is not available';
-    if (!allowed && control) setControl(false);
-    if (!s.alive) {
-      stopCapture();
-      setStatus('closed', 'Closed');
-      overlay('This window is no longer open', 'Pick another window to show here, or close the tab.', { pick: true });
-      els.text.textContent = '';
+  start() {
+    this._wireWindow();
+    if (!this._api) {
+      this._setStatus('error', 'Unavailable');
+      this._overlay('This page must run inside a LumaBrowser window tab', '');
       return;
     }
-    if (!iconDone) loadIcon();
-    if (s.minimized) {
-      setStatus('minimized', 'Minimized');
-      overlay('The window is minimized', 'Its picture pauses while it sits in the taskbar.', { restore: true });
-    } else if (stream) {
-      setStatus('live', 'Live');
-      overlay(null);
+    if (!this._hwnd) {
+      this._setStatus('closed', 'No window');
+      this._overlay('No window chosen', 'Pick a window to show in this tab.', { pick: true });
+      this._scheduleState();
+      return;
     }
-    if (!stream && !starting) startCapture();
-    if (!wasAlive) scheduleText(0);
+    this._refreshState().then(() => { this._scheduleState(); this._scheduleText(0); });
   }
 
-  function scheduleState() {
-    clearTimeout(stateTimer);
-    stateTimer = setTimeout(async () => { await refreshState(); scheduleState(); }, document.visibilityState === 'visible' ? STATE_VISIBLE_MS : STATE_HIDDEN_MS);
+  _handlers() {
+    return {
+      toggleControl: () => this._setControl(!this._view.state.controlOn),
+      toggleText: () => this._toggleText(),
+      restore: () => this._restore(),
+      retry: () => { this._stopCapture(); this._refreshState(); },
+      openPicker: () => this._openPicker(),
+      closePicker: () => this._show({ pickerOpen: false }),
+      openWindow: (row) => this._openWindow(row),
+      stageMouseUp: (_, event) => this._input.mouseUp(event),
+      stageMouseDown: () => { if (this._view.state.controlOn) this._stage.focus(); },
+      stageWheel: (_, event) => this._input.wheel(event),
+      stageKey: (_, event) => this._input.key(event),
+      stageMenu: (_, event) => { if (this._view.state.controlOn) event.preventDefault(); },
+    };
   }
 
-  async function loadIcon() {
-    iconDone = true;
+  _wireWindow() {
+    window.addEventListener('resize', () => {
+      clearTimeout(this._timers.resize);
+      this._timers.resize = setTimeout(() => this._refreshState(), WindowTabPage.RESIZE_SETTLE_MS);
+    });
+    document.addEventListener('visibilitychange', () => {
+      this._scheduleState();
+      this._scheduleText(WindowTabPage._visible() ? 0 : WindowTabPage.HIDDEN_TEXT_MS);
+    });
+    window.addEventListener('beforeunload', () => {
+      this._stopCapture();
+      clearTimeout(this._timers.state);
+      clearTimeout(this._timers.text);
+    });
+  }
+
+
+  async _refreshState() {
+    const reply = await this._call('state', { stage: { width: this._stage.clientWidth, height: this._stage.clientHeight } });
+    if (!reply || !reply.success) {
+      this._setStatus('error', 'Unavailable');
+      this._overlay('This tab cannot reach LumaBrowser', reply && reply.error ? reply.error : '', { retry: true });
+      return;
+    }
+    const wasAlive = this._state && this._state.alive;
+    this._state = reply;
+    this._paintHeader(reply);
+    this._paintControl(reply);
+    if (!reply.alive) {
+      this._showClosed();
+      return;
+    }
+    this._paintAlive(reply);
+    if (!wasAlive) this._scheduleText(0);
+  }
+
+  _paintHeader(reply) {
+    const name = reply.app ? reply.app.name : '';
+    const title = reply.title || (reply.alive ? name : '');
+    document.title = title || name || 'Window';
+    this._show({
+      title: title || (reply.alive ? 'Untitled window' : 'Window closed'),
+      meta: reply.alive ? `Live view of ${name ? `${name}'s window` : 'a desktop window'} in LumaBrowser.` : 'This window is no longer open.',
+      restoreShown: !!(reply.alive && reply.minimized),
+    });
+  }
+
+  _paintControl(reply) {
+    const allowed = !!(reply.control && reply.control.allowed);
+    const reason = (reply.control && reply.control.reason) || 'Passing input through is not available';
+    this._show({ controlAllowed: allowed, controlTitle: allowed ? WindowTabPage.CONTROL_TITLE : reason });
+    if (!allowed && this._view.state.controlOn) this._setControl(false);
+  }
+
+  _showClosed() {
+    this._stopCapture();
+    this._setStatus('closed', 'Closed');
+    this._overlay('This window is no longer open', 'Pick another window to show here, or close the tab.', { pick: true });
+    this._show({ text: '' });
+  }
+
+  _paintAlive(reply) {
+    if (!this._iconDone) this._loadIcon();
+    if (reply.minimized) {
+      this._setStatus('minimized', 'Minimized');
+      this._overlay('The window is minimized', 'Its picture pauses while it sits in the taskbar.', { restore: true });
+    } else if (this._stream) {
+      this._setStatus('live', 'Live');
+      this._overlay(null);
+    }
+    if (!this._stream && !this._starting) this._startCapture();
+  }
+
+  _scheduleState() {
+    clearTimeout(this._timers.state);
+    const delay = WindowTabPage._visible() ? WindowTabPage.STATE_VISIBLE_MS : WindowTabPage.STATE_HIDDEN_MS;
+    this._timers.state = setTimeout(async () => { await this._refreshState(); this._scheduleState(); }, delay);
+  }
+
+  async _loadIcon() {
+    this._iconDone = true;
+    const reply = await this._call('icon');
+    if (!reply || !reply.dataUrl) return;
+    document.getElementById('icon').href = reply.dataUrl;
+    this._show({ iconUrl: reply.dataUrl });
+  }
+
+
+  async _startCapture() {
+    if (!this._hwnd || this._starting) return;
+    this._starting = true;
+    this._setStatus('starting', 'Starting');
+    this._overlay('Starting the capture', 'One moment.');
     try {
-      const r = await api.call('icon');
-      if (r && r.dataUrl) { els.icon.href = r.dataUrl; els.appIcon.src = r.dataUrl; els.appIcon.hidden = false; }
-    } catch (_) {}
-  }
-
-
-  async function startCapture() {
-    if (!hwnd || starting) return;
-    starting = true;
-    setStatus('starting', 'Starting');
-    overlay('Starting the capture', 'One moment.');
-    try {
-      const fps = state && state.frameRate ? state.frameRate : 30;
-      const media = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: fps, max: 60 } }, audio: false });
-      stream = media;
-      els.video.srcObject = media;
-      els.video.classList.remove('off');
-      const track = media.getVideoTracks()[0];
-      if (track) track.addEventListener('ended', () => { stopCapture(); if (state && state.alive) overlay('The capture ended', 'The window may have been recreated.', { retry: true }); });
-      setStatus('live', 'Live');
-      overlay(null);
+      const frameRate = this._state && this._state.frameRate ? this._state.frameRate : 30;
+      const media = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: frameRate, max: 60 } }, audio: false });
+      this._attachStream(media);
+      this._setStatus('live', 'Live');
+      this._overlay(null);
     } catch (err) {
-      setStatus('error', 'No picture');
-      overlay('The window could not be captured', String((err && err.message) || err), { retry: true, pick: true });
+      this._setStatus('error', 'No picture');
+      this._overlay('The window could not be captured', WindowTabPage._message(err), { retry: true, pick: true });
     } finally {
-      starting = false;
+      this._starting = false;
     }
   }
 
-  function stopCapture() {
-    if (stream) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
-    stream = null;
-    els.video.srcObject = null;
-    els.video.classList.add('off');
+  _attachStream(media) {
+    this._stream = media;
+    this._video.srcObject = media;
+    this._show({ videoOff: false });
+    const track = media.getVideoTracks()[0];
+    if (!track) return;
+    track.addEventListener('ended', () => {
+      this._stopCapture();
+      if (this._state && this._state.alive) this._overlay('The capture ended', 'The window may have been recreated.', { retry: true });
+    });
+  }
+
+  _stopCapture() {
+    if (this._stream) {
+      try { this._stream.getTracks().forEach((track) => track.stop()); } catch (_) {}
+    }
+    this._stream = null;
+    this._video.srcObject = null;
+    this._show({ videoOff: true });
   }
 
 
-  async function refreshText() {
-    if (!state || !state.alive) return;
-    let r;
-    try { r = await api.call('text'); } catch (err) { r = { success: false, error: String(err && err.message || err) }; }
-    if (!r || !r.success) { els.textNote.textContent = (r && r.error) || 'The window text could not be read.'; return; }
-    els.text.textContent = r.text || '';
-    els.textNote.textContent = r.text ? ((r.notes || []).join('; ')) : 'The window exposes no accessible text.';
+  async _refreshText() {
+    if (!this._state || !this._state.alive) return;
+    const reply = await this._call('text');
+    if (!reply || !reply.success) {
+      this._show({ textNote: (reply && reply.error) || 'The window text could not be read.' });
+      return;
+    }
+    this._show({
+      text: reply.text || '',
+      textNote: reply.text ? (reply.notes || []).join('; ') : 'The window exposes no accessible text.',
+    });
   }
 
-  function scheduleText(delay) {
-    clearTimeout(textTimer);
-    textTimer = setTimeout(async () => {
-      await refreshText();
-      const sec = state && state.textRefreshSec ? state.textRefreshSec : 10;
-      scheduleText(document.visibilityState === 'visible' ? sec * 1000 : HIDDEN_TEXT_MS);
+  _scheduleText(delay) {
+    clearTimeout(this._timers.text);
+    this._timers.text = setTimeout(async () => {
+      await this._refreshText();
+      const seconds = this._state && this._state.textRefreshSec ? this._state.textRefreshSec : 10;
+      this._scheduleText(WindowTabPage._visible() ? seconds * 1000 : WindowTabPage.HIDDEN_TEXT_MS);
     }, delay);
   }
 
-
-  function setControl(on) {
-    control = !!on;
-    els.control.setAttribute('aria-pressed', control ? 'true' : 'false');
-    els.stage.classList.toggle('control', control);
-    els.hint.hidden = !control;
-    if (control) els.stage.focus();
-    else flushTyped();
+  _toggleText() {
+    const open = !this._view.state.textOpen;
+    this._show({ textOpen: open, pickerOpen: false });
+    if (open) this._scheduleText(0);
   }
 
-  function pointOf(e) {
-    const r = els.video.getBoundingClientRect();
-    const vw = els.video.videoWidth;
-    const vh = els.video.videoHeight;
-    if (!vw || !vh || !r.width || !r.height) return null;
-    const scale = Math.min(r.width / vw, r.height / vh);
-    const dw = vw * scale;
-    const dh = vh * scale;
-    const ox = r.left + (r.width - dw) / 2;
-    const oy = r.top + (r.height - dh) / 2;
-    const nx = (e.clientX - ox) / dw;
-    const ny = (e.clientY - oy) / dh;
-    if (nx < 0 || ny < 0 || nx > 1 || ny > 1) return null;
-    return { nx, ny };
+
+  _setControl(on) {
+    this._show({ controlOn: !!on });
+    if (on) this._stage.focus();
+    else this._input.flushTyped();
   }
 
-  async function send(event) {
+  _controlActive() {
+    return this._view.state.controlOn && !!this._state && !!this._state.alive;
+  }
+
+  async _sendInput(event) {
+    const reply = await this._call('input', event);
+    if (!reply || !reply.success) this._toast((reply && reply.error) || 'The window did not take that.');
+    return reply;
+  }
+
+  async _restore() {
+    const reply = await this._call('restore');
+    if (!reply || !reply.success) this._toast('Windows would not bring the window back.');
+  }
+
+
+  async _openPicker() {
+    this._show({ pickerOpen: true, textOpen: false });
+    const reply = await this._call('windows');
+    const list = reply && reply.success ? reply.windows : [];
+    this._show({ windows: list.map((entry) => WindowTabPage._windowRow(entry)) });
+  }
+
+  static _windowRow(entry) {
+    return { hwnd: entry.hwnd, title: entry.title, open: !!entry.open, appLabel: entry.open ? `${entry.app} (already a tab)` : entry.app };
+  }
+
+  async _openWindow(row) {
+    const reply = await this._call('open', { hwnd: row.hwnd });
+    if (!reply || !reply.success) this._toast((reply && reply.error) || 'That window could not be opened.');
+  }
+
+
+  async _call(name, data) {
     try {
-      const r = await api.call('input', event);
-      if (!r || !r.success) toast((r && r.error) || 'The window did not take that.');
-      return r;
+      return await this._api.call(name, data);
     } catch (err) {
-      toast(String((err && err.message) || err));
-      return null;
+      return { success: false, error: WindowTabPage._message(err) };
     }
   }
 
-  function flushTyped() {
-    clearTimeout(typedTimer);
-    typedTimer = null;
-    if (!typed) return;
-    const text = typed;
-    typed = '';
-    send({ type: 'text', text });
+  _setStatus(key, label) {
+    this._show({ statusKey: key, statusLabel: label });
   }
 
-  function onKey(e) {
-    if (!control || !state || !state.alive) return;
-    if (MODIFIERS.has(e.key)) return;
-    e.preventDefault();
-    const plain = !e.ctrlKey && !e.altKey && !e.metaKey;
-    if (plain && e.key.length === 1) {
-      typed += e.key;
-      clearTimeout(typedTimer);
-      typedTimer = setTimeout(flushTyped, 160);
+  _overlay(title, text, { restore = false, retry = false, pick = false } = {}) {
+    if (!title) {
+      this._show({ overlayShown: false });
       return;
     }
-    let key = KEY_NAMES[e.key];
-    if (!key && /^F\d{1,2}$/.test(e.key)) key = e.key.toLowerCase();
-    if (!key && e.key.length === 1) key = e.key.toLowerCase();
-    if (!key) return;
-    flushTyped();
-    const combo = [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', e.metaKey && 'win', key].filter(Boolean).join('+');
-    send({ type: 'keys', keys: combo });
+    this._show({ overlayShown: true, overlayTitle: title, overlayText: text || '', overlayRestore: restore, overlayRetry: retry, overlayPick: pick });
   }
 
-  function onMouseUp(e) {
-    if (!control || !state || !state.alive) return;
-    const p = pointOf(e);
-    if (!p) return;
-    flushTyped();
-    const button = e.button === 2 ? 'right' : e.button === 1 ? 'middle' : 'left';
-    send({ type: 'click', nx: p.nx, ny: p.ny, button });
+  _toast(message) {
+    this._show({ toastText: message });
+    clearTimeout(this._timers.toast);
+    this._timers.toast = setTimeout(() => this._show({ toastText: '' }), WindowTabPage.TOAST_MS);
   }
 
-  function onWheel(e) {
-    if (!control || !state || !state.alive) return;
-    const p = pointOf(e);
-    if (!p) return;
-    e.preventDefault();
-    wheel.dx += e.deltaX;
-    wheel.dy += e.deltaY;
-    wheel.nx = p.nx;
-    wheel.ny = p.ny;
-    if (wheel.timer) return;
-    wheel.timer = setTimeout(() => {
-      wheel.timer = null;
-      const horizontal = Math.abs(wheel.dx) > Math.abs(wheel.dy);
-      const delta = horizontal ? wheel.dx : wheel.dy;
-      wheel.dx = 0;
-      wheel.dy = 0;
-      if (!delta) return;
-      const direction = horizontal ? (delta > 0 ? 'right' : 'left') : (delta > 0 ? 'down' : 'up');
-      send({ type: 'wheel', nx: wheel.nx, ny: wheel.ny, direction, amount: Math.max(1, Math.round(Math.abs(delta) / 100)) });
-    }, 90);
+  _show(values) {
+    this._view.set(values).flush();
   }
 
-
-  async function openPicker() {
-    els.picker.hidden = false;
-    els.textPanel.classList.add('collapsed');
-    els.textToggle.setAttribute('aria-pressed', 'false');
-    els.windows.innerHTML = '';
-    let r;
-    try { r = await api.call('windows'); } catch (_) { r = null; }
-    const list = r && r.success ? r.windows : [];
-    if (!list.length) {
-      const li = document.createElement('li');
-      li.textContent = 'No other windows.';
-      els.windows.appendChild(li);
-      return;
-    }
-    for (const w of list) {
-      const li = document.createElement('li');
-      if (w.open) li.className = 'open';
-      const t = document.createElement('span');
-      t.className = 'w-title';
-      t.textContent = w.title;
-      const a = document.createElement('span');
-      a.className = 'w-app';
-      a.textContent = w.open ? `${w.app} (already a tab)` : w.app;
-      li.appendChild(t);
-      li.appendChild(a);
-      li.addEventListener('click', async () => {
-        const res = await api.call('open', { hwnd: w.hwnd });
-        if (!res || !res.success) toast((res && res.error) || 'That window could not be opened.');
-      });
-      els.windows.appendChild(li);
-    }
+  static _visible() {
+    return document.visibilityState === 'visible';
   }
 
-
-  els.control.addEventListener('click', () => setControl(!control));
-  els.textToggle.addEventListener('click', () => {
-    const open = els.textPanel.classList.contains('collapsed');
-    els.textPanel.classList.toggle('collapsed', !open);
-    els.picker.hidden = true;
-    els.textToggle.setAttribute('aria-pressed', open ? 'true' : 'false');
-    if (open) scheduleText(0);
-  });
-  const restore = async () => { const r = await api.call('restore'); if (!r || !r.success) toast('Windows would not bring the window back.'); };
-  els.restore.addEventListener('click', restore);
-  els.overlayRestore.addEventListener('click', restore);
-  els.overlayRetry.addEventListener('click', () => { stopCapture(); refreshState(); });
-  els.pick.addEventListener('click', openPicker);
-  els.overlayPick.addEventListener('click', openPicker);
-  els.pickerClose.addEventListener('click', () => { els.picker.hidden = true; });
-  els.stage.addEventListener('mouseup', onMouseUp);
-  els.stage.addEventListener('contextmenu', (e) => { if (control) e.preventDefault(); });
-  els.stage.addEventListener('wheel', onWheel, { passive: false });
-  els.stage.addEventListener('keydown', onKey);
-  els.stage.addEventListener('mousedown', () => { if (control) els.stage.focus(); });
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refreshState, 150); });
-  document.addEventListener('visibilitychange', () => { scheduleState(); scheduleText(document.visibilityState === 'visible' ? 0 : HIDDEN_TEXT_MS); });
-  window.addEventListener('beforeunload', () => { stopCapture(); clearTimeout(stateTimer); clearTimeout(textTimer); });
-
-  if (!api) {
-    setStatus('error', 'Unavailable');
-    overlay('This page must run inside a LumaBrowser window tab', '');
-    return;
+  static _message(err) {
+    return String((err && err.message) || err);
   }
-  if (!hwnd) {
-    setStatus('closed', 'No window');
-    overlay('No window chosen', 'Pick a window to show in this tab.', { pick: true });
-    scheduleState();
-    return;
-  }
-  refreshState().then(() => { scheduleState(); scheduleText(0); });
-})();
+}
+
+new WindowTabPage(window.windowTab, location.search).start();

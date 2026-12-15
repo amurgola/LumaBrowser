@@ -15,11 +15,12 @@ class TaskRepository {
     return row ? TaskRepository.hydrate(row) : null;
   }
 
-  list({ columnKey = null, sourceId = null, includeArchived = false, includeHidden = false, limit = 1000 } = {}) {
+  list({ columnKey = null, sourceId = null, includeArchived = false, includeHidden = false, includeHeld = true, limit = 1000 } = {}) {
     const where = [];
     const params = [];
     if (!includeArchived) where.push('archived = 0');
     if (!includeHidden) where.push('hidden = 0');
+    if (!includeHeld) where.push("assistant_state = ''");
     if (columnKey) { where.push('column_key = ?'); params.push(columnKey); }
     if (sourceId) { where.push('source_id = ?'); params.push(sourceId); }
     const sql = `SELECT * FROM hub_tasks${where.length ? ` WHERE ${where.join(' AND ')}` : ''} ORDER BY column_key ASC, sort_order ASC, created_at ASC LIMIT ?`;
@@ -110,6 +111,8 @@ class TaskRepository {
       hidden: !!row.hidden,
       pendingStatus: row.pending_status,
       syncError: row.sync_error || null,
+      assistantState: row.assistant_state || '',
+      resurfaceAt: row.resurface_at || null,
       remoteUpdatedAt: row.remote_updated_at,
       syncedAt: row.synced_at,
       createdAt: row.created_at,

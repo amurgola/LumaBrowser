@@ -1,5 +1,4 @@
 import MarkdownRenderer from '../../../core/llm-server/ui/js/markdown/MarkdownRenderer.js';
-import PageDom from './PageDom.js';
 import CodeDecorator from './CodeDecorator.js';
 
 export default class AssistantBlock {
@@ -9,7 +8,7 @@ export default class AssistantBlock {
     this._text = '';
     this._queued = false;
     this._sealed = false;
-    this.node = transcript.push(PageDom.div('block asst'));
+    this._row = transcript.push({ kind: 'asst', html: '' });
   }
 
   get text() {
@@ -25,14 +24,15 @@ export default class AssistantBlock {
 
   seal() {
     this._sealed = true;
-    if (!this._text.trim()) this.node.remove();
+    if (!this._text.trim()) this._transcript.remove(this._row);
     else this._paint();
   }
 
   _paint() {
     this._queued = false;
-    this.node.innerHTML = MarkdownRenderer.render(this._text, { streaming: !this._sealed });
-    CodeDecorator.decorate(this.node, this._host);
+    this._row.html = MarkdownRenderer.render(this._text, { streaming: !this._sealed });
+    const node = this._transcript.elementOf(this._row);
+    if (node) CodeDecorator.decorate(node, this._host);
     this._transcript.autoscroll();
   }
 }

@@ -1,5 +1,5 @@
 import NotificationDockState from './NotificationDockState.js';
-import NotificationDockHtml from './NotificationDockHtml.js';
+import NotificationDockSurface from './NotificationDockSurface.js';
 import NotificationDockRail from './NotificationDockRail.js';
 
 export default class NotificationDock {
@@ -76,7 +76,7 @@ export default class NotificationDock {
     const place = this._place();
     this._win.chromeOverlayAPI.show({
       id: NotificationDock.LAYER,
-      html: NotificationDockHtml.render(this.state.entries, { maxHeight: place.maxHeight }),
+      surface: NotificationDockSurface.build(this.state.entries, { maxHeight: place.maxHeight, activeIndex: this._activeIndex }),
       ...place,
     });
   }
@@ -149,7 +149,7 @@ export default class NotificationDock {
   }
 
   static _spoken(entry) {
-    const parts = [entry.message, NotificationDockHtml.timeText(entry.time)];
+    const parts = [entry.message, NotificationDockSurface.timeText(entry.time)];
     if (entry.action) parts.push(`press Enter to ${entry.action.label.toLowerCase()}`);
     return parts.join(', ');
   }

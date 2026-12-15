@@ -75,7 +75,8 @@ normalises its output onto the chat router's hooks.
    proxied turn) the tabs the model opened itself with `create_tab` (the run
    result's `openedTabIds`) are closed too; each scheduled task run used to leave
    one in the strip (ISSUES.md 23). An interactive chat turn keeps them: the user
-   asked for them.
+   asked for them. `keepTabs` (default false) closes nothing: a headless caller
+   asked to leave its work on screen (AI Chat's `autoCloseTab: false`).
 7. On the run's first request (the driver's `onFirstSend`): the task text as
    sent is written to the user row
    (`chatStore.updateMessage(userMessageId, { sentContent })`), so later turns
@@ -96,6 +97,12 @@ every call and narrowed to what is still installed,
 `webTabRender`, `allowTakeover`, `takeoverWait` and `takeoverAttention`.
 
 ## Outside the chat
+
+- Headless callers ([AiChatBridgeRunner](../../../../extensions/ai-chat/AiChatBridgeRunner.md)) get
+  three options the chat never sets: `includeScreenshot` (default false, passed to the agent run, which
+  attaches a screenshot of the work tab before it is closed), `keepTabs` (above), and the `onRunResult(result)`
+  hook, called with the AgentRunner result (work tab, steps, tool calls, summary, screenshot) after the run and
+  before the preview ends and any terminal hook. A throwing `onRunResult` is ignored.
 
 - The approval check gets a [DesktopCallRisk](../approval/DesktopCallRisk.md)
   assessor over [BridgeGlobals](BridgeGlobals.md)`.desktopService()`, so a

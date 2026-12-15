@@ -1,5 +1,7 @@
-import Dom from '../dom/Dom.js';
-import GroundingMarkup from './GroundingMarkup.js';
+import ResonantView from '../resonant/ResonantView.js';
+import CardHead from '../setup-ui/CardHead.js';
+import GroundingTemplates from './GroundingTemplates.js';
+import GroundingCardModel from './GroundingCardModel.js';
 import SystemStatus from '../setup-ui/system/SystemStatus.js';
 
 export default class GroundingSetupCard {
@@ -14,15 +16,15 @@ export default class GroundingSetupCard {
     this._busy = false;
     this._error = null;
     this._timer = null;
-    this._onChange = (event) => this._handleChange(event);
-    this._onClick = (event) => this._handleClick(event);
+    this._stopped = false;
+    this._head = new CardHead(document, 'groundingPill');
+    this._cardView = null;
   }
 
   start() {
     this._api = this._getRoot() && this._getRoot().grounding;
     if (!this._api) { SystemStatus.emit(document, 'grounding', SystemStatus.grounding(null)); return false; }
-    document.addEventListener('change', this._onChange);
-    document.addEventListener('click', this._onClick);
+    this._stopped = false;
     this._api.onEvent((event) => this._onEvent(event));
     this.refresh();
     this._timer = setInterval(() => { if (!document.hidden) this.refresh(); }, GroundingSetupCard.POLL_MS);
@@ -30,8 +32,7 @@ export default class GroundingSetupCard {
   }
 
   stop() {
-    document.removeEventListener('change', this._onChange);
-    document.removeEventListener('click', this._onClick);
+    this._stopped = true;
     if (this._timer) { clearInterval(this._timer); this._timer = null; }
   }
 
@@ -43,25 +44,50 @@ export default class GroundingSetupCard {
   }
 
   render() {
-    const body = Dom.byId('groundingBody');
-    if (!body || !this._view) return;
-    this._paintPill();
-    SystemStatus.emit(document, 'grounding', SystemStatus.grounding(this._view, GroundingMarkup.STATE_LABEL, this._error));
+    if (!this._view) return;
+    const body = this._mounted();
+    if (!body) return;
+    const pill = GroundingCardModel.pill(this._view);
+    this._head.pill(pill.text, pill.tone);
+    SystemStatus.emit(document, 'grounding', SystemStatus.grounding(this._view, GroundingCardModel.STATE_LABEL, this._error));
+    body.set(GroundingCardModel.state({ view: this._view, desktop: this._desktop, dl: this._dl, busy: this._busy, error: this._error }));
+  }
+
+  settled() {
+    this._head.flush();
+    if (!this._cardView) return Promise.resolve();
+    this._cardView.flush();
+    return this._cardView.settled();
+  }
+
+  _mounted() {
+    if (this._cardView) return this._cardView;
+    const body = document.getElementById('groundingBody');
+    if (!body) return null;
     body.className = '';
-    body.innerHTML = GroundingMarkup.html({ view: this._view, desktop: this._desktop, dl: this._dl, busy: this._busy, error: this._error });
+    body.textContent = '';
+    this._cardView = new ResonantView({
+      markup: GroundingTemplates.MARKUP,
+      templates: GroundingTemplates.TEMPLATES,
+      state: GroundingCardModel.state({ view: this._view, desktop: this._desktop, dl: this._dl, busy: this._busy, error: this._error }),
+      handlers: this._handlers(),
+    }).mount(body);
+    return this._cardView;
   }
 
-  _paintPill() {
-    const pill = Dom.byId('groundingPill');
-    if (!pill) return;
-    const { text, className } = GroundingMarkup.pill(this._view);
-    pill.textContent = text;
-    pill.className = className;
-  }
-
-  _handleChange(event) {
-    const box = event.target.closest('#groundingBody input[data-g-desktop]');
-    if (box) this._api.setDesktopEnabled(box.checked).then(() => this.refresh());
+  _handlers() {
+    const actions = {
+      download: (row) => this._download(row.id),
+      use: (row) => this._use(row.id),
+      cancel: () => this._api.cancelDownload(),
+      pick: () => this._act(() => this._api.pickModel()),
+      start: () => this._act(() => this._api.start()),
+      stop: () => this._act(() => this._api.stop()),
+      clear: () => this._act(() => this._api.setModel({ modelPath: null })),
+      desktop: () => this._api.setDesktopEnabled(this._cardView.state.desktopEnabled).then(() => this.refresh()),
+    };
+    return Object.fromEntries(Object.entries(actions)
+      .map(([name, action]) => [name, (row) => { if (!this._stopped) action(row); }]));
   }
 
   async _act(fn) {
@@ -75,19 +101,6 @@ export default class GroundingSetupCard {
       this._busy = false;
       await this.refresh();
     }
-  }
-
-  _handleClick(event) {
-    const button = event.target.closest('#groundingBody button');
-    if (!button) return;
-    const api = this._api;
-    if (button.hasAttribute('data-g-dl')) this._download(button.getAttribute('data-g-dl'));
-    else if (button.hasAttribute('data-g-use')) this._use(button.getAttribute('data-g-use'));
-    else if (button.hasAttribute('data-g-cancel')) api.cancelDownload();
-    else if (button.hasAttribute('data-g-pick')) this._act(() => api.pickModel());
-    else if (button.hasAttribute('data-g-start')) this._act(() => api.start());
-    else if (button.hasAttribute('data-g-stop')) this._act(() => api.stop());
-    else if (button.hasAttribute('data-g-clear')) this._act(() => api.setModel({ modelPath: null }));
   }
 
   _download(id) {

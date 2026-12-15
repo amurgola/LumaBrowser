@@ -1,36 +1,32 @@
 export default class ToolbarButton {
-  static SVG_NS = 'http://www.w3.org/2000/svg';
+  static ATTRS = 'res-attr="{ \'data-extension-id\': extensionId, \'data-icon\': icon, title: tooltip, \'aria-label\': label }" '
+    + 'res-style="open ? \'is-open\' : \'\'" res-onclick="res.press"';
 
-  static create(container, extensionId, config) {
-    const btn = document.createElement('button');
-    btn.setAttribute('data-extension-id', extensionId);
-    btn.setAttribute('title', config.tooltip || config.label || extensionId);
-    btn.setAttribute('aria-label', config.label || extensionId);
-    if (config.icon) ToolbarButton._renderIcon(btn, config.icon);
-    else ToolbarButton._renderLabel(btn, config.label || extensionId);
-    if (typeof config.onClick === 'function') btn.addEventListener('click', config.onClick);
-    container.appendChild(btn);
-    return btn;
+  static TEMPLATES = {
+    'slotEntry:icon': `<button class="toolbar-btn icon-btn" ${ToolbarButton.ATTRS}>`
+      + '<svg class="icon"><use res-attr="{ href: iconHref }"></use></svg></button>',
+    'slotEntry:text': `<button class="toolbar-btn" ${ToolbarButton.ATTRS}><span res-prop="label"></span></button>`,
+  };
+
+  static entry(extensionId, config) {
+    const label = config.label || extensionId;
+    const icon = config.icon ? `i-${config.icon}` : null;
+    return {
+      key: `button:${extensionId}`, kind: icon ? 'icon' : 'text', extensionId, label, icon,
+      iconHref: icon ? `#${icon}` : '', tooltip: config.tooltip || config.label || extensionId, open: false,
+      onClick: typeof config.onClick === 'function' ? config.onClick : null,
+    };
   }
 
-  static remove(container, extensionId) {
-    const btn = [...container.querySelectorAll('button.toolbar-btn[data-extension-id]')]
-      .find((el) => el.getAttribute('data-extension-id') === extensionId);
-    if (btn) btn.remove();
+  static all(container) {
+    return [...container.querySelectorAll('button.toolbar-btn[data-extension-id]')];
   }
 
-  static _renderIcon(btn, icon) {
-    btn.className = 'toolbar-btn icon-btn';
-    const svg = document.createElementNS(ToolbarButton.SVG_NS, 'svg');
-    svg.setAttribute('class', 'icon');
-    const use = document.createElementNS(ToolbarButton.SVG_NS, 'use');
-    use.setAttribute('href', `#i-${icon}`);
-    svg.appendChild(use);
-    btn.appendChild(svg);
-  }
-
-  static _renderLabel(btn, label) {
-    btn.className = 'toolbar-btn';
-    btn.textContent = label;
+  static describe(btn) {
+    return {
+      extensionId: btn.getAttribute('data-extension-id'),
+      label: btn.getAttribute('aria-label') || '',
+      icon: btn.getAttribute('data-icon') || null,
+    };
   }
 }

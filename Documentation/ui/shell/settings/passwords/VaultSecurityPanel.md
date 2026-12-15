@@ -14,7 +14,11 @@ the form and resolves when the user unlocks (false on Cancel or when Settings cl
 AddressesPanel call it before showing, copying, editing or exporting a password, and before opening an item to the
 assistant.
 
+## Drawing
+
+Two [ResonantViews](../../../../core/llm-server/ui/js/resonant/ResonantView.md) made without markup over `index.html`: the section `#gsVaultLockSection` (the `lock` object from `lockView(state)`: its words `text`, Set / Change, Lock now and Remove shown by `set` / `unlocked`, the "Lock after" select bound to `lock.idleMinutes` and disabled without a master password; the master password form bound to the `lockForm` object (`EMPTY_LOCK_FORM`: `open`, `mode` hiding the boxes a mode does not use, `current`, `next`, `confirm`, `error`); the outside-tools switch; the `audit` list (`res-container`) of [PasswordsTemplates](PasswordsTemplates.md) `auditRow`s and its empty line, Clear disabled while empty), and the unlock form's holder `#gsVaultUnlockHost` (the `unlock` object, `EMPTY_UNLOCK`: `open`, `password`, `error`).
+
 ## Methods
 
 - `new VaultSecurityPanel({ feedback })`, `install()`, `refresh()`, `render()`, `request()`, `onChange(fn)`, `state`.
-- Statics: `stateText(state)`, `auditRowHtml(row)`.
+- Statics: `stateText(state)`, `lockView(state)` (the section's `lock` object), `auditRow(entry, index)` (the audit row's view model), `EMPTY_LOCK_FORM`, `EMPTY_UNLOCK`.

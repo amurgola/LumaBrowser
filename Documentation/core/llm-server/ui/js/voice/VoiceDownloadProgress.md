@@ -7,4 +7,5 @@ note ("Downloading X: N%", then "Unpacking…").
 
 ## Methods
 
-- `listen(api, note, { accept?, label })` returns the unsubscribe function.
+- `listen(api, showNote, { accept?, label })`: `showNote(text)` writes the
+  line; returns the unsubscribe function.

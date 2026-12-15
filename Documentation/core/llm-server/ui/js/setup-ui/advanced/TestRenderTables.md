@@ -2,11 +2,12 @@
 
 `core/llm-server/ui/js/setup-ui/advanced/TestRenderTables.js`
 
-The HTML of a test render's results, rows in PlacementItems order.
+The rows of a test render's result tables, in PlacementItems order.
 
 ## Methods
 
-- `timingHtml(timing)`, `placementHtml(placement, isAvailable)`, `vramHtml(vram, isAvailable)`, `secs(ms)`.
+- `timing(timing)`, `placementRows(placement, isAvailable)`, `vramRows(vram, isAvailable)`, `deviceRows(devices)`,
+  `secs(ms)`: data for the [PlacementTemplates](PlacementTemplates.md) table row templates.
 
 ## Globals
 

@@ -8,7 +8,8 @@ never empty, `.` or `..`.
 
 ## Methods
 
-- `GameId.from({ exe, title })` from the exe's base name without `.exe`
+- `GameId.from({ exe, title })` from the exe's base name without `.exe` (cut on
+  either `/` or `\`, on every system)
   (`SlayTheSpire.exe` -> `slaythespire`), else the window title
   (`Into the Breach: Advanced` -> `into-the-breach-advanced`). Throws
   `Cannot derive a game id; pass gameId.`

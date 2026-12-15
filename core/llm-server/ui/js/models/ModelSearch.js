@@ -1,9 +1,9 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
-import Dom from '../dom/Dom.js';
+import ResonantView from '../resonant/ResonantView.js';
 import HostPlatform from '../wizard/HostPlatform.js';
 import FormatLabels from '../setup-ui/frameworks/FormatLabels.js';
 import ModelSearchDetail from './ModelSearchDetail.js';
 import ModelSearchDownload from './ModelSearchDownload.js';
+import ModelSearchMarkup from './ModelSearchMarkup.js';
 import ModelSearchRow from './ModelSearchRow.js';
 
 export default class ModelSearch {
@@ -23,15 +23,14 @@ export default class ModelSearch {
     return ModelSearch.FORMAT_LABELS[format] || FormatLabels.noun(format);
   }
 
-  static EMPTY_DETAIL = '<div class="ms-detail ms-empty-detail">'
-    + 'Search for a model on the left, then pick one to see its card and download a quant.</div>';
-
   constructor(opts) {
     const options = opts || {};
     this._getApi = options.getApi || (() => window.llmDiagAPI);
     this._isMac = options.isMac != null ? !!options.isMac : HostPlatform.isMac();
     this.overlay = null;
     this.state = null;
+    this._view = null;
+    this._download = null;
     this._searchTimer = null;
     this._searchSeq = 0;
     this._expandSeq = 0;
@@ -46,14 +45,14 @@ export default class ModelSearch {
   }
 
   open() {
-    if (!this.overlay) this._build();
-    this.state = { sort: ModelSearch.DEFAULT_SORT, format: ModelSearch.GGUF, fit: true, results: [], selectedRepo: null, sel: null, downloading: false };
+    if (!this._view) this._build();
+    this.state = { format: ModelSearch.GGUF, results: [], selectedRepo: null, sel: null, downloading: false };
+    this._download = null;
     this._repoLoads.clear();
-    this.overlay.hidden = false;
-    this._resetControls();
+    this._listenForEscape();
+    this._view.set({ shown: true, ...ModelSearch._openState([ModelSearch.GGUF]) });
     this._offerFormats();
-    const input = this.overlay.querySelector('.ms-search-in');
-    setTimeout(() => input.focus(), 30);
+    setTimeout(() => { const input = this.overlay.querySelector('.ms-search-in'); if (input) input.focus(); }, 30);
     this._runSearch();
   }
 
@@ -62,12 +61,13 @@ export default class ModelSearch {
     this.setModelEventOff(null);
     if (this.state && this.state.downloading) { try { this.api().cancelModelDownload(); } catch (_) {} }
     document.removeEventListener('keydown', this._onKeydown);
-    if (this.overlay) this.overlay.hidden = true;
+    if (this._view) this._view.set({ shown: false });
     this.state = null;
   }
 
   startDownload() {
-    return new ModelSearchDownload(this).start();
+    this._download = new ModelSearchDownload(this);
+    return this._download.start();
   }
 
   setModelEventOff(off) {
@@ -75,35 +75,88 @@ export default class ModelSearch {
     this._offModelEvent = off || null;
   }
 
-  _build() {
-    this.overlay = Dom.el('div', 'luma-modal-overlay ms-overlay');
-    this.overlay.hidden = true;
-    this.overlay.innerHTML = this._shellHtml();
-    this.overlay.querySelector('.ms-x').addEventListener('click', () => this.close());
-    this.overlay.addEventListener('click', (event) => { if (event.target === this.overlay) this.close(); });
-    this.overlay.querySelector('.ms-search-in').addEventListener('input', () => this._debounceSearch());
-    this.overlay.querySelector('.ms-sort').addEventListener('change', (event) => this._onSort(event.target.value));
-    this.overlay.querySelector('.ms-fit').addEventListener('change', (event) => this._onFit(event.target.checked));
-    this.overlay.querySelector('.ms-format').addEventListener('change', (event) => this._onFormat(event.target.value));
-    this.overlay.addEventListener('click', (event) => this._onOverlayClick(event));
-    this.overlay.addEventListener('mouseover', (event) => this._onOverlayHover(event));
-    document.body.appendChild(this.overlay);
+  livePane() {
+    const pane = this._view && this._view.state.pane;
+    return pane && pane[0] && pane[0].kind === 'ready' ? pane[0] : null;
   }
 
-  _resetControls() {
+  liveBar() {
+    const pane = this.livePane();
+    return pane && pane.bars[0] ? pane.bars[0] : null;
+  }
+
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
+  }
+
+  _build() {
+    this.overlay = document.createElement('div');
+    this.overlay.className = 'luma-modal-overlay ms-overlay';
+    this.overlay.setAttribute('res-attr', '{ hidden: !shown }');
+    this.overlay.setAttribute('res-onclick', 'res.backdrop');
+    document.body.appendChild(this.overlay);
+    this._view = new ResonantView({
+      markup: ModelSearchMarkup.MARKUP,
+      templates: ModelSearchMarkup.TEMPLATES,
+      state: { shown: false, sortOptions: ModelSearchMarkup.SORT_OPTIONS.slice(), ...ModelSearch._openState([ModelSearch.GGUF]) },
+      handlers: this._handlers(),
+    }).mount(this.overlay);
+  }
+
+  _handlers() {
+    return {
+      close: () => this.close(),
+      backdrop: (_data, event) => { if (event && event.target === this.overlay) this.close(); },
+      queryTyped: () => this._debounceSearch(),
+      refilter: () => this._runSearch(),
+      formatPicked: () => this._onFormat(),
+      pickRow: (row) => this._selectRepo(row.repoId),
+      hoverRow: (row) => { if (this.state) this._loadRepo(row.repoId); },
+      pickQuant: (picker) => this._detail.pickQuant(Number(picker.value)),
+      openRepoPage: (pane) => ModelSearch.openLink(this.api(), pane.hfUrl, true),
+      cardClick: (_pane, event) => this._cardClick(event),
+      download: () => this.startDownload(),
+      cancelDownload: () => { if (this._download) this._download.cancel(); },
+      showModel: () => { if (this._download) this._download.showModel(); },
+    };
+  }
+
+  static _openState(formats) {
+    return {
+      query: '',
+      sort: ModelSearch.DEFAULT_SORT,
+      fit: true,
+      ...ModelSearch._formatState(ModelSearch.GGUF),
+      ...ModelSearch._pickerState(formats),
+      statusText: '',
+      statusError: '',
+      hiddenText: '',
+      hiddenTitle: null,
+      rows: [],
+      pane: ModelSearch._emptyPane(),
+    };
+  }
+
+  static _emptyPane() {
+    return [{ key: 'empty', kind: 'empty' }];
+  }
+
+  static _formatState(format) {
+    return { format, subtitle: 'Hugging Face · ' + ModelSearch.formatLabel(format), fitOffered: format === ModelSearch.GGUF };
+  }
+
+  static _pickerState(formats) {
+    return { formatOptions: formats.map((id) => ({ value: id, label: ModelSearch.formatLabel(id) })), formatPickerShown: formats.length > 1 };
+  }
+
+  _listenForEscape() {
     document.removeEventListener('keydown', this._onKeydown);
     document.addEventListener('keydown', this._onKeydown);
-    this.overlay.querySelector('.ms-search-in').value = '';
-    this.overlay.querySelector('.ms-sort').value = ModelSearch.DEFAULT_SORT;
-    this.overlay.querySelector('.ms-fit').checked = true;
-    this._paintFormatPicker([ModelSearch.GGUF]);
-    this._applyFormat();
-    this.overlay.querySelector('.ms-right').innerHTML = ModelSearch.EMPTY_DETAIL;
   }
 
   async _offerFormats() {
     const formats = [ModelSearch.GGUF].concat(this._isMac ? [ModelSearch.MLX] : [], await this._frameworkFormats());
-    if (this.state) this._paintFormatPicker(formats);
+    if (this.state) this._view.set(ModelSearch._pickerState(formats));
   }
 
   async _frameworkFormats() {
@@ -118,16 +171,8 @@ export default class ModelSearch {
     }
   }
 
-  _paintFormatPicker(formats) {
-    const esc = HtmlEscaper.escapeKeepingApostrophes;
-    const select = this.overlay.querySelector('.ms-format');
-    select.innerHTML = formats.map((id) => '<option value="' + esc(id) + '">' + esc(ModelSearch.formatLabel(id)) + '</option>').join('');
-    select.value = this.state.format;
-    select.hidden = formats.length < 2;
-  }
-
   _handleKeydown(event) {
-    if (event.key === 'Escape' && this.overlay && !this.overlay.hidden) { event.stopPropagation(); this.close(); }
+    if (event.key === 'Escape' && this.state) { event.stopPropagation(); this.close(); }
   }
 
   _debounceSearch() {
@@ -135,30 +180,12 @@ export default class ModelSearch {
     this._searchTimer = setTimeout(() => this._runSearch(), ModelSearch.DEBOUNCE_MS);
   }
 
-  _onSort(sort) {
-    this.state.sort = sort;
+  _onFormat() {
+    if (!this.state) return;
+    const format = this._view.state.format;
+    Object.assign(this.state, { format, selectedRepo: null, sel: null });
+    this._view.set({ ...ModelSearch._formatState(format), pane: ModelSearch._emptyPane() });
     this._runSearch();
-  }
-
-  _onFit(checked) {
-    this.state.fit = checked;
-    this._runSearch();
-  }
-
-  _onFormat(format) {
-    this.state.format = format;
-    this.state.selectedRepo = null;
-    this.state.sel = null;
-    this.overlay.querySelector('.ms-right').innerHTML = ModelSearch.EMPTY_DETAIL;
-    this._applyFormat();
-    this._runSearch();
-  }
-
-  _applyFormat() {
-    const format = this.state ? this.state.format : ModelSearch.GGUF;
-    const sub = this.overlay.querySelector('.ms-sub');
-    if (sub) sub.textContent = 'Hugging Face · ' + ModelSearch.formatLabel(format);
-    this.overlay.querySelector('.ms-fit-toggle').hidden = format !== ModelSearch.GGUF;
   }
 
   _mode() {
@@ -167,56 +194,45 @@ export default class ModelSearch {
 
   async _runSearch() {
     if (!this.state) return;
-    const query = this.overlay.querySelector('.ms-search-in').value.trim();
+    const view = this._view.state;
+    const query = String(view.query || '').trim();
     const seq = ++this._searchSeq;
-    const status = this.overlay.querySelector('.ms-status');
-    status.textContent = 'Searching…';
+    this._view.set({ statusText: 'Searching…', statusError: '', hiddenText: '', hiddenTitle: null });
     let result;
     try {
-      result = await this.api().searchModels({ query, sort: this.state.sort, limit: ModelSearch.RESULT_LIMIT, ...this._mode(), fit: this.state.fit });
+      result = await this.api().searchModels({ query, sort: view.sort, limit: ModelSearch.RESULT_LIMIT, ...this._mode(), fit: !!view.fit });
     } catch (err) { result = { success: false, error: err.message }; }
     if (!this.state || seq !== this._searchSeq) return;
-    this._paintResults(result, query, status);
+    this._showResults(result, query);
   }
 
-  _paintResults(result, query, status) {
-    const resultsEl = this.overlay.querySelector('.ms-results');
+  _showResults(result, query) {
     if (!result || !result.success) {
-      status.innerHTML = '<span class="ms-bad">' + HtmlEscaper.escapeKeepingApostrophes((result && result.error) || 'Search failed.') + '</span>';
-      resultsEl.innerHTML = '';
+      this._view.set({ statusText: '', statusError: (result && result.error) || 'Search failed.', rows: [] });
       return;
     }
     this.state.results = result.results || [];
-    status.innerHTML = result.address ? 'Hugging Face address' : ModelSearchRow.statusHtml(this.state.results.length, query, result.hidden);
-    resultsEl.innerHTML = '';
-    for (const model of this.state.results) resultsEl.appendChild(this._resultRow(model));
+    const status = result.address
+      ? { statusText: 'Hugging Face address', hiddenText: '', hiddenTitle: null }
+      : ModelSearchRow.status(this.state.results.length, query, result.hidden);
+    this._view.set({ ...status, rows: this.state.results.map((model) => ModelSearchRow.row(model, this.state.selectedRepo === model.repoId)) });
     if (result.address) this._selectRepo(result.address.repoId, result.address.file);
   }
 
-  _resultRow(model) {
-    const row = Dom.el('button', 'ms-row' + (this.state.selectedRepo === model.repoId ? ' sel' : ''));
-    row.type = 'button';
-    row.dataset.repo = model.repoId;
-    row.innerHTML = ModelSearchRow.html(model);
-    return row;
-  }
-
   async _selectRepo(repoId, file = null) {
-    if (!this.state) return;
-    this.state.selectedRepo = repoId;
-    this.state.sel = null;
-    this.overlay.querySelectorAll('.ms-row').forEach((row) => row.classList.toggle('sel', row.dataset.repo === repoId));
-    const right = this.overlay.querySelector('.ms-right');
-    right.innerHTML = '<div class="ms-detail"><div class="ms-loading">Loading model card…</div></div>';
+    if (!this.state || !repoId) return;
+    Object.assign(this.state, { selectedRepo: repoId, sel: null });
+    for (const row of this._view.state.rows) row.selected = row.repoId === repoId;
+    this._view.set({ pane: [{ key: 'loading', kind: 'loading' }] });
     const seq = ++this._expandSeq;
     const [expanded, readme] = await this._loadRepo(repoId);
     if (!this.state || seq !== this._expandSeq) return;
     if (!expanded || !expanded.success) {
-      right.innerHTML = '<div class="ms-detail"><div class="ms-bad">'
-        + HtmlEscaper.escapeKeepingApostrophes((expanded && expanded.error) || 'Could not load this model.') + '</div></div>';
+      this._view.set({ pane: [{ key: 'error', kind: 'error', text: (expanded && expanded.error) || 'Could not load this model.' }] });
       return;
     }
-    this._detail.render(expanded.info, (readme && readme.success) ? readme.readme : null, file);
+    const pane = this._detail.pane(expanded.info, (readme && readme.success) ? readme.readme : null, file, this.state.format);
+    this._view.set({ pane: [pane] });
   }
 
   _loadRepo(repoId) {
@@ -234,55 +250,16 @@ export default class ModelSearch {
     return load;
   }
 
-  _onOverlayHover(event) {
-    if (!this.state) return;
-    const row = event.target.closest && event.target.closest('.ms-row');
-    if (row && row.dataset.repo) this._loadRepo(row.dataset.repo);
-  }
-
-  _onOverlayClick(event) {
-    const link = event.target.closest('[data-href]');
-    if (link) {
-      event.preventDefault();
-      ModelSearch.openLink(this.api(), link.dataset.href, link.hasAttribute('data-in-tab'));
-      return;
-    }
-    const row = event.target.closest('.ms-row');
-    if (row && row.dataset.repo) this._selectRepo(row.dataset.repo);
+  _cardClick(event) {
+    const link = event && event.target && event.target.closest ? event.target.closest('[data-href]') : null;
+    if (!link) return;
+    event.preventDefault();
+    ModelSearch.openLink(this.api(), link.dataset.href, link.hasAttribute('data-in-tab'));
   }
 
   static openLink(api, url, inTab) {
     if (!url || !/^https?:/i.test(url) || !api) return;
     if (inTab && api.liveApi && api.liveApi.openTab) api.liveApi.openTab({ url });
     else if (api.openExternal) api.openExternal(url);
-  }
-
-  _shellHtml() {
-    return '<div class="luma-modal ms-modal">'
-      + '<div class="ms-head">'
-      + '<div class="ms-title luma-modal-title">Search models <span class="ms-sub">Hugging Face · GGUF</span></div>'
-      + '<button class="luma-icon-btn luma-icon-btn--sq ms-x" title="Close" aria-label="Close">✕</button>'
-      + '</div>'
-      + '<div class="ms-body">'
-      + '<div class="ms-left">'
-      + '<div class="ms-search-bar">'
-      + '<input class="ms-search-in" type="text" placeholder="Search, or paste a Hugging Face address…" autocomplete="off" spellcheck="false" />'
-      + '<select class="ms-sort" title="Order results by">'
-      + '<option value="trending">Trending</option>'
-      + '<option value="downloads">Most downloaded</option>'
-      + '<option value="likes">Most liked</option>'
-      + '<option value="lastModified">Recently updated</option>'
-      + '</select>'
-      + '</div>'
-      + '<div class="ms-search-bar ms-toggles">'
-      + '<label class="ms-mlx-toggle ms-fit-toggle" title="Hide models whose Q4 quant would not fit the GPU or RAM of this PC">'
-      + '<input type="checkbox" class="ms-fit" checked /> Fits this PC</label>'
-      + '<select class="ms-sort ms-format" title="Kind of model to search for" aria-label="Model format" hidden></select>'
-      + '</div>'
-      + '<div class="ms-status"></div>'
-      + '<div class="ms-results"></div>'
-      + '</div>'
-      + '<div class="ms-right">' + ModelSearch.EMPTY_DETAIL + '</div>'
-      + '</div></div>';
   }
 }

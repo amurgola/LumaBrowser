@@ -1,4 +1,5 @@
 import TaskRowText from './TaskRowText.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SlotModelOptions from '../../../core/llm-server/ui/js/models/SlotModelOptions.js';
 
 export default class TimedTasksSettingsPage {
@@ -7,26 +8,33 @@ export default class TimedTasksSettingsPage {
   static NAVIGATOR_SLOT = 'ai-chat.navigator';
 
   constructor(root, panelContainer) {
-    this._root = root;
     this._panel = panelContainer;
-    this._summaryEl = root ? root.querySelector('#ext-tt-settingsSummary') : null;
-    this._modelEl = root ? root.querySelector('#ext-tt-modelLabel') : null;
-    this._bindOpenPanel();
+    this._view = root ? TimedTasksSettingsPage._mountView(root, () => this._openPanel()) : null;
   }
 
   renderSummary(tasks) {
-    if (this._summaryEl) this._summaryEl.textContent = TaskRowText.settingsSummary(tasks);
+    this._show({ summaryText: TaskRowText.settingsSummary(tasks) });
   }
 
   async loadModelLabel() {
-    const el = this._modelEl;
-    if (!el || !window.llmSlotAPI) return;
+    if (!this._view || !window.llmSlotAPI) return;
     try {
       const cfg = await window.llmSlotAPI.getSlotConfig(TimedTasksSettingsPage.NAVIGATOR_SLOT);
-      el.textContent = cfg && cfg.model ? await TimedTasksSettingsPage._modelLabel(cfg) : 'App default (active provider)';
+      this._show({ modelLabel: cfg && cfg.model ? await TimedTasksSettingsPage._modelLabel(cfg) : 'App default (active provider)' });
     } catch (_) {
-      el.textContent = 'Unavailable';
+      this._show({ modelLabel: 'Unavailable' });
     }
+  }
+
+  static _mountView(root, openPanel) {
+    return new ResonantView({
+      state: { summaryText: '', modelLabel: 'Checking...' },
+      handlers: { openPanel },
+    }).mount(root.querySelector('#ext-tt-settings') || root).flush();
+  }
+
+  _show(values) {
+    if (this._view) this._view.set(values).flush();
   }
 
   static async _modelLabel(cfg) {
@@ -35,11 +43,6 @@ export default class TimedTasksSettingsPage {
     } catch (_) {
       return cfg.model;
     }
-  }
-
-  _bindOpenPanel() {
-    const openBtn = this._root ? this._root.querySelector('#ext-tt-openPanelBtn') : null;
-    if (openBtn) openBtn.addEventListener('click', () => this._openPanel());
   }
 
   _openPanel() {

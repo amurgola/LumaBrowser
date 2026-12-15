@@ -43,6 +43,20 @@ tab does the rest and ends back in Settings at the account's calendars.
 - `Connect` calls `startOAuth(sourceId)` (the main side opens the tab) and
   says `Finish signing in in the tab that opened; the calendar syncs once you are back here.`
 
+## Drawing
+
+A `ResonantView` mounted on `#ext-hub-calSection`. `#ext-hub-calList` is a
+keyed list of `calendar` source rows
+([HubSettingsTemplates](HubSettingsTemplates.md), with the colour swatch;
+actions `connect`, `sync`, `remove`). The add form (`<details
+id="ext-hub-calAdd">`) is one bound object (`form`); each field group keeps
+its `data-kind` and shows by `res-display` on the chosen kind. The Sync
+picker is mounted into the form's interval slot as `#ext-hub-calInterval`.
+The site setup buttons keep `data-site-setup`; the field ids
+(`ext-hub-calKind`, `calLabel`, `calColor`, `calUrl`, `calSessionCalendar`,
+`calAuthUser`, `calClientId`, `calClientSecret`, `calTenant`,
+`calCalendarId`, `calRedirect`, `calAddBtn`) are unchanged.
+
 ## Methods
 
 - `setCallbackUrl(url)`: fills the redirect URI line.

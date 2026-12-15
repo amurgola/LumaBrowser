@@ -3,8 +3,9 @@
 `core/llm-server/agent/AgentRunner.js`
 
 The headless agentic tool loop for programmatic AI chat: the chat bridge, the
-ai-chat REST/MCP front doors, timed tasks and the eval adapter all drive the
-model through it. It is a facade: [AgentRun](AgentRun.md) does one run and
+eval adapter and, through the bridge since 2026-12-15, the ai-chat REST/MCP
+front doors and timed tasks ([AiChatBridgeRunner](../../../extensions/ai-chat/AiChatBridgeRunner.md))
+all drive the model through it. It is a facade: [AgentRun](AgentRun.md) does one run and
 [AgentSystemPromptBuilder](AgentSystemPromptBuilder.md) renders the prompt a
 run would send.
 

@@ -55,19 +55,42 @@ and `/dashboard-ui/lib/gridstack/gridstack-all.js` run first, then the module
 
 The modules import `core/llm-server/ui/js/...` by relative file path, which the
 browser resolves to `/llm-server/ui/...`. The page carries an import map
-`{ "imports": { "/llm-server/ui/": "/llm-ui/" } }` so those URLs reach the
-gateway's `/llm-ui/` mount; no gateway route is needed. A test resolves every
-import through the map against the gateway mounts.
+`{ "imports": { "/llm-server/ui/": "/llm-ui/", "/llm-ui/core/llm-server/ui/": "/llm-ui/" } }`
+so those URLs reach the gateway's `/llm-ui/` mount; no gateway route is needed.
+The second entry is for extension widget and page files: served at
+`/llm-ui/ext/<id>/<path>`, a file such as `extensions/<id>/ui/widgets/X.js`
+imports a shared module by its file path
+(`../../../../core/llm-server/ui/js/forms/FieldForm.js`), which the browser
+resolves to `/llm-ui/core/llm-server/ui/...`. So a widget can use the shared
+modules and templates, the [FieldForm](../../llm-server/ui/js/forms/FieldForm.md)
+included, and gets the same module instance the page itself uses. A test
+resolves every import through the map against the gateway mounts.
+
+## Drawing
+
+The page chrome is ResonantJs: [DashboardChrome](js/DashboardChrome.md) is a
+view over `#dbRoot` (mode classes, the Live/Edit pill, the tab strip, the
+helper line, the empty hint and the page views), the dock is a view over
+`#dbDock` ([WidgetDock](js/WidgetDock.md)), each grid card is its own view
+([WidgetFrame](js/WidgetFrame.md)) and the schedule modal and its contents are
+views ([DashboardModal](js/tasks/DashboardModal.md)). Elements other code
+draws into are isolated with a bare `res-scope`: the GridStack grid, the dock,
+each widget's `.cm-live-root` and each page view, so a redraw never touches a
+widget's own DOM. GridStack still owns the grid items (the one allowed
+exception), and [FatalNotice](js/FatalNotice.md) stays plain DOM because it
+must work when `resonant.js` failed to load (that case now also shows "Dashboard
+assets failed to load").
 
 ## Classes
 
 | Class | Role |
 |---|---|
 | [DashboardPage](js/DashboardPage.md) | builds, wires and restores the page |
+| [DashboardChrome](js/DashboardChrome.md) | the page chrome view (mode, tabs, hint, page views) |
 | [DashboardGrid](js/DashboardGrid.md) | the GridStack wrapper |
 | [WidgetCatalog](js/WidgetCatalog.md) | the live-module listing and hidden set |
 | [WidgetDock](js/WidgetDock.md) | the dock rail |
-| [WidgetCards](js/WidgetCards.md) | card and tombstone builders |
+| [WidgetCards](js/WidgetCards.md), [WidgetFrame](js/WidgetFrame.md) | the placed cards and one card's frame view |
 | [WidgetMounts](js/WidgetMounts.md) | mounting live modules and extension widgets into cards |
 | [ExtensionWidgetMount](js/ExtensionWidgetMount.md), [ExtensionWidgetHost](js/ExtensionWidgetHost.md) | importing an extension's widget module and the host it receives |
 | [LayoutSaver](js/LayoutSaver.md) | debounced layout persistence |

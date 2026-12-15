@@ -6,7 +6,9 @@ Curated LoRAs for the model's family (`loraCatalog`): Download (then attach it i
 
 ## Methods
 
-- `render()`; `LoraCuratedList.buttonLabel(entry)`.
+- `render()` loads the entries and writes them as the modal view's `curated` rows (`LoraCuratedList.row(entry)`, drawn by [LoraModalMarkup](LoraModalMarkup.md)'s `loraCurated` template).
+- `click(row)` (the modal's `curatedClick` handler): the row's button reads "Downloading…" or "Attaching…" while it works and goes back after a refusal.
+- `LoraCuratedList.buttonLabel(entry)`.
 
 ## Globals
 

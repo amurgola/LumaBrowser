@@ -2,12 +2,7 @@
 
 `ui/shell/settings/providers/ManagedProviderCard.js`
 
-Card of the auto-managed local LLM server. Endpoint and runtime are shown with Copy buttons; the model is a picker over every installed chat model (the entry's `models`, labelled by `luma_label`), and a pick becomes the server's default model. Folded, it is one row naming the model in use.
-
-## Methods
-
-- `ManagedProviderCard.build(config, ctx = null)`, `html(config)`, `parts(config)` (for [ProviderCardShell](ProviderCardShell.md)). `ctx` is the [ProviderList](ProviderList.md) context (`list`, `log`, `pingChat`); without it the picker is disabled.
-- A model pick sets `config.selectedModel`, saves through `ctx.list.save()` (main's `saveEditedConfigs` makes it the local default), logs the result, pings the chat and redraws the list, since the card name and the Default LLM choice carry the model's name.
+The card of the core-managed local LLM server. `TEMPLATE` is its `providerCard:managed` template ([ProviderCardShell](ProviderCardShell.md)`.template` around endpoint and Copy, the model select over installed models or a "not set" value with Copy, the runtime line). `row(config, open)` adds to the shell row the endpoint (or "not set"), `hasModels`, the model options (every installed chat model, or the one selected), the runtime id. `pickModel(config, model, ctx)` saves the pick through the provider list (main makes it the server's default model), logs it and draws the list again; `copy(row, valueProp)` copies the row's `endpoint` or `model` and flashes that Copy button's bound label (`<valueProp>CopyLabel`, `COPY` at rest) through [CopyButton](../CopyButton.md)`.flash`. `parts(config)` gives the row's name, meta and state word.
 
 ## Globals
 

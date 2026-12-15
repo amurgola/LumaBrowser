@@ -1,4 +1,4 @@
-import SiteSetupIslandHtml from './SiteSetupIslandHtml.js';
+import SiteSetupIslandSurface from './SiteSetupIslandSurface.js';
 
 export default class SiteSetupIsland {
   static LAYER = 'setup';
@@ -51,8 +51,8 @@ export default class SiteSetupIsland {
     const state = this.current();
     const page = state ? this._pageRect() : null;
     if (!state || !page) { overlay.hide(SiteSetupIsland.LAYER); return; }
-    const view = SiteSetupIslandHtml.render(state, this._expanded.has(state.tabId), page.height - SiteSetupIsland.TOP_GAP);
-    overlay.show({ id: SiteSetupIsland.LAYER, html: view.html, focusable: view.focusable, ...SiteSetupIsland._placement(page, view) });
+    const view = SiteSetupIslandSurface.build(state, this._expanded.has(state.tabId), page.height - SiteSetupIsland.TOP_GAP);
+    overlay.show({ id: SiteSetupIsland.LAYER, surface: view.surface, focusable: view.focusable, ...SiteSetupIsland._placement(page, view) });
   }
 
   handleAction(payload) {

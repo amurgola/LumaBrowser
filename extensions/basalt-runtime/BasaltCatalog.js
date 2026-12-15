@@ -147,6 +147,11 @@ class BasaltCatalog {
     return BasaltCatalog.BUILDS.find((build) => build.runtimeId === runtimeId) || null;
   }
 
+  static hasSleepEndpoint(runtimeId) {
+    const build = BasaltCatalog.buildFor(runtimeId);
+    return !!build && BasaltCatalog.SLEEP_OPTIONS.every((option) => build.options.includes(option));
+  }
+
   static sourceUrl(build) {
     return `https://github.com/${build.repo.owner}/${build.repo.repo}`;
   }

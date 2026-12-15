@@ -14,9 +14,16 @@ reaches the main process through its host's `invoke`. Ids are prefixed
   [HubSettingsTab](../HubSettingsTab.md) or the Dashboard's
   [HubSettingsPanel](../widgets/HubSettingsPanel.md)
   (`invoke(channel, ...args)`, `notify(message, ok)`, `reloadAll()`).
-- `html()`: the section's markup (subclasses implement).
+- `html()`: the section's markup (subclasses implement). A section drawn by
+  a ResonantJs view returns only its host,
+  [HubSettingsTemplates](HubSettingsTemplates.md)`.host(id)`.
 - `bind(container)`: finds and wires the section's elements (once per
-  activation); `unbind()` forgets the container.
+  activation); `unbind()` unmounts the section's view, if it has one, and
+  forgets the container.
+- `_mountView(hostId, options)` (for subclasses): mounts a
+  [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md)
+  with `options` (markup, templates, state, handlers) on `#ext-hub-<hostId>`
+  and keeps it as `this._view`, which `unbind()` unmounts.
 - `load()`: loads the section's data; called on activation and every tab show.
 - `invoke(channel, ...args)` / `call(channel, ...args)`: the raw reply, or the
   payload with a `{ success: false, error }` reply thrown as an Error.
@@ -30,8 +37,7 @@ This file and the three sections the Dashboard's settings panel shows
 ([SummarySection](SummarySection.md), [ContextsSection](ContextsSection.md),
 [PeopleSection](PeopleSection.md)) are listed in the manifest's
 `dashboard.assets`. Dashboard widget files are served as plain ES modules,
-not bundled, so an import that leaves the extension would not resolve
-there. The shared files therefore import only from the extension's own ui
-folder: [WidgetDom](../widgets/WidgetDom.md)`.esc` does the escaping in
-place of core's HtmlEscaper. The sections that stay in Settings alone still
-import from core and the ui kit.
+not bundled; the Dashboard page's import map resolves the core files they
+use (ResonantView, UiParts, FieldForm, HtmlEscaper), so a shared section can
+import those as the Settings-only ones do. Files of the extension itself
+that a shared section imports must be listed in `dashboard.assets` too.

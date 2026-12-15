@@ -1,43 +1,56 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiTemplates from '../../../core/llm-server/ui/js/templates/UiTemplates.js';
 import ToolCodeEditor from './ToolCodeEditor.js';
 import ToolEditView from './ToolEditView.js';
 import ToolListView from './ToolListView.js';
+import ToolSlotEditor from './ToolSlotEditor.js';
 
 export default class MyToolsTab {
   static CSS_ID = 'tf-css';
   static CSS_HREF = '/llm-ui/ext/tool-forge/setup-ui.css';
   static RESULT_PREVIEW_CHARS = 600;
+  static NOTICE_CLASS = 'tf-notice';
+
+  static MARKUP = '<div class="luma-error" res="loadError" res-display="loadError"></div>'
+    + '<div res-display="!loadError && mode === \'list\'">' + ToolListView.MARKUP + '</div>'
+    + '<div res="editing" res-use="toolEdit"></div>';
 
   constructor(el, api) {
     this._el = el;
     this._api = api;
-    this._tools = [];
-    this._encryptionAvailable = true;
-    this._view = 'list';
     this._editing = null;
-    this._editSlots = [];
-    this._canPublish = false;
-    this._notice = null;
     this._editor = new ToolCodeEditor();
+    this._view = new ResonantView({
+      markup: MyToolsTab.MARKUP,
+      templates: { ...ToolListView.TEMPLATES, ...ToolEditView.TEMPLATES },
+      state: { loadError: '', mode: 'list', encryptionAvailable: true, listNotices: [], tools: [], editing: [] },
+      handlers: this._handlers(),
+    });
   }
 
   mount() {
     MyToolsTab._injectCss();
     this._el.classList.add('luma-setup');
+    this._view.mount(this._el);
     return this.refresh();
+  }
+
+  settled() {
+    return this._view.settled();
   }
 
   async refresh() {
     try {
       const r = await this._inv('list');
-      this._tools = (r && r.tools) || [];
-      this._encryptionAvailable = !!(r && r.encryptionAvailable);
+      this._view.set({
+        loadError: '',
+        tools: ((r && r.tools) || []).map((tool) => ToolListView.row(tool)),
+        encryptionAvailable: !!(r && r.encryptionAvailable),
+      });
     } catch (e) {
-      this._el.innerHTML = '<div class="luma-error">Failed to load tools: ' + HtmlEscaper.escape(e.message) + '</div>';
-      return;
+      this._view.set({ loadError: 'Failed to load tools: ' + e.message });
     }
-    this._render();
   }
 
   async openEditor(name) {
@@ -45,53 +58,45 @@ export default class MyToolsTab {
     try {
       full = (await this._inv('get', { name })).tool;
     } catch (e) {
-      this._notice = { kind: 'bad', text: 'Could not open tool: ' + e.message };
-      this._render();
+      this._notice({ kind: 'bad', text: 'Could not open tool: ' + e.message });
       return;
     }
     this._editing = full;
-    this._editSlots = (full.configSlots || []).map((s) => ({ ...s }));
-    this._canPublish = !!(full.lastTest && full.lastTest.ok);
-    this._view = 'edit';
-    this._notice = null;
-    this._render();
+    this._view.set({ mode: 'edit', listNotices: [], editing: [ToolEditView.row(full, full.lastTest && full.lastTest.ok)] });
+    this._view.flush();
     await this._mountEditor();
   }
 
   closeEditor() {
     this._editor.dispose();
     this._editing = null;
-    this._editSlots = [];
-    this._canPublish = false;
-    this._view = 'list';
+    this._view.set({ mode: 'list', editing: [] });
     return this.refresh();
   }
 
   async saveTool() {
     try {
       const res = await this._saveDraft();
-      if (res && res.success) this._notice = { kind: 'ok', text: 'Saved as a draft (v' + res.version + '). Test it, then publish.' };
+      if (res && res.success) this._notice({ kind: 'ok', text: 'Saved as a draft (v' + res.version + '). Test it, then publish.' });
     } catch (e) {
-      this._notice = { kind: 'bad', text: e.message };
+      this._notice({ kind: 'bad', text: e.message });
     }
-    await this._rerender();
   }
 
   async testTool() {
     const args = this._testArgs();
-    if (!args) { await this._rerender(); return; }
+    if (!args) return;
     try {
       const saved = await this._saveDraft();
-      if (!saved || !saved.success) { await this._rerender(); return; }
+      if (!saved || !saved.success) return;
       const res = await this._inv('test', { name: this._editing.name, args: args.value });
-      this._canPublish = !!res.success;
-      this._notice = res.success
+      this._row().canPublish = !!res.success;
+      this._notice(res.success
         ? { kind: 'ok', title: 'Test passed', lines: [MyToolsTab._truncate(res.result, MyToolsTab.RESULT_PREVIEW_CHARS)] }
-        : { kind: 'bad', title: 'Test failed', lines: [res.error || 'unknown error'] };
+        : { kind: 'bad', title: 'Test failed', lines: [res.error || 'unknown error'] });
     } catch (e) {
-      this._notice = { kind: 'bad', text: e.message };
+      this._notice({ kind: 'bad', text: e.message });
     }
-    await this._rerender();
   }
 
   async publishTool() {
@@ -99,51 +104,45 @@ export default class MyToolsTab {
       const res = await this._inv('publish', { name: this._editing.name });
       if (res.success) {
         this._editing = { ...this._editing, status: 'published' };
-        this._notice = { kind: 'ok', text: 'Published and enabled. The chat can call it now; the gear panel toggles it per chat.' };
+        Object.assign(this._row(), ToolListView.status('published'));
+        this._notice({ kind: 'ok', text: 'Published and enabled. The chat can call it now; the gear panel toggles it per chat.' });
       } else {
-        this._notice = { kind: 'bad', text: res.error || 'Publish failed' };
+        this._notice({ kind: 'bad', text: res.error || 'Publish failed' });
       }
     } catch (e) {
-      this._notice = { kind: 'bad', text: e.message };
+      this._notice({ kind: 'bad', text: e.message });
     }
-    await this._rerender();
   }
 
   async saveSettings() {
     try {
-      await this._inv('config.set', { name: this._editing.name, values: ToolEditView.collectSettings(this._el) });
-      this._notice = { kind: 'ok', text: 'Saved configuration.' };
+      await this._inv('config.set', { name: this._editing.name, values: ToolEditView.collectSettings(this._row()) });
+      this._notice({ kind: 'ok', text: 'Saved configuration.' });
       await this._reloadConfig();
     } catch (e) {
-      this._notice = { kind: 'bad', text: e.message };
+      this._notice({ kind: 'bad', text: e.message });
     }
-    await this._rerender();
   }
 
   async exportTool(name) {
-    this._notice = null;
+    this._notice(null);
     try {
       const r = await this._inv('export', { name });
       if (r.canceled) return;
-      this._notice = { kind: 'ok', text: 'Exported to ' + r.filePath };
+      this._notice({ kind: 'ok', text: 'Exported to ' + r.filePath });
     } catch (e) {
-      this._notice = { kind: 'bad', text: 'Export failed: ' + e.message };
+      this._notice({ kind: 'bad', text: 'Export failed: ' + e.message });
     }
-    this._render();
   }
 
   async importTool() {
-    this._notice = null;
+    this._notice(null);
     try {
       const r = await this._inv('import');
       if (r.canceled) return;
-      this._notice = {
-        kind: r.warnings && r.warnings.length ? 'warn' : 'ok',
-        title: 'Imported "' + r.name + '"',
-        lines: r.warnings || [],
-      };
+      this._notice({ kind: r.warnings && r.warnings.length ? 'warn' : 'ok', title: 'Imported "' + r.name + '"', lines: r.warnings || [] });
     } catch (e) {
-      this._notice = { kind: 'bad', text: 'Import failed: ' + e.message };
+      this._notice({ kind: 'bad', text: 'Import failed: ' + e.message });
     }
     await this.refresh();
   }
@@ -152,12 +151,44 @@ export default class MyToolsTab {
     if (!(await Dialogs.confirm('Delete the tool "' + name + '"? This removes its code and configuration.'))) return;
     try {
       await this._inv('delete', { name });
-      this._notice = { kind: 'ok', text: 'Deleted "' + name + '".' };
+      this._notice({ kind: 'ok', text: 'Deleted "' + name + '".' });
       await this.refresh();
     } catch (e) {
-      this._notice = { kind: 'bad', text: 'Delete failed: ' + e.message };
-      this._render();
+      this._notice({ kind: 'bad', text: 'Delete failed: ' + e.message });
     }
+  }
+
+  _handlers() {
+    return {
+      importTool: () => this.importTool(),
+      edit: (row) => this.openEditor(row.name),
+      exportTool: (row) => this.exportTool(row.name),
+      deleteTool: (row) => this.deleteTool(row.name),
+      dismissNotice: () => this._notice(null),
+      back: () => this.closeEditor(),
+      saveSettings: () => this.saveSettings(),
+      test: () => this.testTool(),
+      save: () => this.saveTool(),
+      publish: () => this.publishTool(),
+      addSlot: (row) => row.slots.push(ToolSlotEditor.newRow()),
+      removeSlot: (slot) => this._removeSlot(slot),
+    };
+  }
+
+  _removeSlot(slot) {
+    const slots = this._row().slots;
+    const index = slots.findIndex((candidate) => candidate.key === slot.key);
+    if (index >= 0) slots.splice(index, 1);
+  }
+
+  _row() {
+    return this._view.state.editing[0];
+  }
+
+  _notice(notice) {
+    const notices = notice ? [UiTemplates.notice(notice, { cls: MyToolsTab.NOTICE_CLASS })] : [];
+    if (this._view.state.mode === 'edit' && this._row()) this._row().notices = notices;
+    else this._view.set({ listNotices: notices });
   }
 
   async _inv(action, payload) {
@@ -167,45 +198,40 @@ export default class MyToolsTab {
   }
 
   async _saveDraft() {
-    this._captureCode();
     let patch;
     try {
-      patch = ToolEditView.collectPatch(this._el, this._editSlots, this._currentCode());
+      patch = ToolEditView.collectPatch(this._row(), this._currentCode());
     } catch (e) {
-      this._notice = { kind: 'bad', text: e.message };
+      this._notice({ kind: 'bad', text: e.message });
       return null;
     }
     const res = await this._inv('save', { name: this._editing.name, patch });
     if (res.success) {
       this._editing = { ...this._editing, ...patch, status: 'draft', version: res.version };
-      this._canPublish = false;
+      Object.assign(this._row(), ToolListView.status('draft'), { canPublish: false });
     } else {
-      this._notice = { kind: 'bad', text: res.error || 'Save failed', lines: (res.diagnostics || []).map(MyToolsTab._diagnostic) };
+      this._notice({ kind: 'bad', text: res.error || 'Save failed', lines: (res.diagnostics || []).map(MyToolsTab._diagnostic) });
     }
     return res;
   }
 
   _testArgs() {
-    const text = this._el.querySelector('[name=tf-testargs]').value.trim();
+    const text = String(this._row().testArgs || '').trim();
     if (!text) return { value: {} };
     try {
       return { value: JSON.parse(text) };
     } catch (e) {
-      this._notice = { kind: 'bad', text: 'Test args are not valid JSON: ' + e.message };
+      this._notice({ kind: 'bad', text: 'Test args are not valid JSON: ' + e.message });
       return null;
     }
   }
 
   async _reloadConfig() {
     try {
-      const config = (await this._inv('get', { name: this._editing.name })).tool.config;
-      this._editing = { ...this._editing, config };
+      const tool = (await this._inv('get', { name: this._editing.name })).tool;
+      this._editing = { ...this._editing, config: tool.config };
+      ToolEditView.refreshSettings(this._row(), this._editing);
     } catch (_) {}
-  }
-
-  _captureCode() {
-    const code = this._editor.value();
-    if (code !== null && this._editing) this._editing = { ...this._editing, code };
   }
 
   _currentCode() {
@@ -213,47 +239,11 @@ export default class MyToolsTab {
     return code !== null ? code : (this._editing.code || '');
   }
 
-  _render() {
-    this._el.innerHTML = '';
-    if (this._view === 'edit' && this._editing) this._renderEdit();
-    else this._renderList();
-  }
-
-  async _rerender() {
-    if (this._view === 'edit') this._captureCode();
-    this._render();
-    if (this._view === 'edit') await this._mountEditor();
-  }
-
-  _renderList() {
-    ToolListView.render(this._el, {
-      tools: this._tools, encryptionAvailable: this._encryptionAvailable, notice: this._notice,
-    }, {
-      importTool: () => this.importTool(),
-      edit: (name) => this.openEditor(name),
-      exportTool: (name) => this.exportTool(name),
-      deleteTool: (name) => this.deleteTool(name),
-      dismiss: () => { this._notice = null; this._rerender(); },
-    });
-  }
-
-  _renderEdit() {
-    ToolEditView.render(this._el, {
-      tool: this._editing, slots: this._editSlots, canPublish: this._canPublish, notice: this._notice,
-    }, {
-      back: () => this.closeEditor(),
-      dismiss: () => { this._notice = null; this._rerender(); },
-      saveSettings: () => this.saveSettings(),
-      test: () => this.testTool(),
-      save: () => this.saveTool(),
-      publish: () => this.publishTool(),
-    });
-  }
-
   async _mountEditor() {
     const host = this._el.querySelector('[data-tf-editor]');
     if (!host) return;
-    await this._editor.mount(host, this._editing, () => this._view === 'edit');
+    const mounted = await this._editor.mount(host, this._editing, () => this._view.state.mode === 'edit');
+    if (!mounted && this._row()) this._row().editorFailed = true;
   }
 
   static _diagnostic(d) {

@@ -2,13 +2,19 @@
 
 `extensions/timed-tasks/ui/TaskRunList.js`
 
-The run history under an expanded timed-task row.
+The run history under an expanded timed-task row. It keeps each task's page
+and fetched runs and gives the row the fields its history template
+([TimedTasksTemplates](TimedTasksTemplates.md) `RUNS` and `ttRun`) reads.
 
 ## Methods
 
-- `new TaskRunList(invoke)`.
-- `load(taskId, runsEl)`: fetches `getTaskRuns(taskId, 6, page * 5)` (one
-  extra to know whether an older page exists) and renders five runs: status
+- `new TaskRunList(invoke, onChange)`: `onChange()` redraws the task rows.
+- `handlers()`: `newerRuns`, `olderRuns`, `toggleRunFull`, `copyLog` for the
+  view.
+- `load(taskId)`: fetches `getTaskRuns(taskId, 6, page * 5)` (one
+  extra to know whether an older page exists), then calls `onChange`.
+- `fields(taskId)`: `{ runsState, runs, rangeText, hasNewer, hasOlder }`;
+  `runsState` is `loading`, `error`, `empty` or `list`. A page shows five runs: status
   badge, start time, duration ([RunDuration](RunDuration.md)), webhook badge,
   Copy log, and a preview (the error for a failed run, else the first 160
   characters with `...`; clicking a longer run toggles the full response).

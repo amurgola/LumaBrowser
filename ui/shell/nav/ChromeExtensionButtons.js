@@ -1,3 +1,4 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 
 export default class ChromeExtensionButtons {
@@ -7,17 +8,32 @@ export default class ChromeExtensionButtons {
   static POPUP_GAP = 4;
   static MENU_WIDTH = 220;
 
+  static BUTTON = '<button class="icon-btn chrome-ext-btn" res-onclick="res.open" res-oncontextmenu="res.menu" '
+    + 'res-attr="{ title: name, \'aria-label\': name, \'data-ext-id\': id }">'
+    + '<img class="chrome-ext-btn-icon" alt="" res-display="icon" res-attr="{ src: icon || null }">'
+    + '<span class="chrome-ext-btn-letter" res-display="!icon" res-prop="letter"></span>'
+    + '<span class="chrome-ext-btn-badge" res-prop="badgeText" res-attr="{ style: badgeStyle }"></span></button>';
+
   constructor({ el = null, popupMenu = null, openSettings = null } = {}) {
     this._el = el;
     this._menu = popupMenu;
     this._openSettings = openSettings;
-    this._signature = '';
+    this._extensions = [];
     this._badges = {};
+    this._view = null;
   }
 
   install() {
     this._el = this._el || document.getElementById('chromeExtButtons');
     if (!this._el || !window.ipcBridge) return;
+    this._view = new ResonantView({
+      templates: { chromeExtButton: ChromeExtensionButtons.BUTTON },
+      state: { buttons: [] },
+      handlers: {
+        open: (row, event) => this._open(this._extension(row.id), event.currentTarget),
+        menu: (row, event) => { event.preventDefault(); this.showMenu(this._extension(row.id), event.currentTarget); },
+      },
+    }).mount(this._el);
     document.addEventListener(ChromeExtensionButtons.CHANGED_EVENT, (e) => this._render(e.detail));
     window.addEventListener('focus', () => this.refresh());
     if (typeof window.ipcBridge.on === 'function') window.ipcBridge.on(ChromeExtensionButtons.BADGES_CHANNEL, (badges) => this._showBadges(badges));
@@ -36,62 +52,37 @@ export default class ChromeExtensionButtons {
   }
 
   _render(extensions) {
-    if (!this._el || !Array.isArray(extensions)) return;
-    const shown = ChromeExtensionButtons.withPopup(extensions);
-    const signature = JSON.stringify(shown.map((ext) => [ext.id, ext.name, ext.icon]));
-    if (signature === this._signature) return;
-    this._signature = signature;
-    this._el.replaceChildren(...shown.map((ext) => this._button(ext)));
-    this._el.hidden = shown.length === 0;
-  }
-
-  _button(ext) {
-    const btn = document.createElement('button');
-    btn.className = 'icon-btn chrome-ext-btn';
-    btn.title = ext.name;
-    btn.setAttribute('aria-label', ext.name);
-    btn.dataset.extId = ext.id;
-    if (ext.icon) {
-      const img = document.createElement('img');
-      img.className = 'chrome-ext-btn-icon';
-      img.src = ext.icon;
-      img.alt = '';
-      btn.appendChild(img);
-    } else {
-      const letter = document.createElement('span');
-      letter.className = 'chrome-ext-btn-letter';
-      letter.textContent = String(ext.name || '?').trim().charAt(0).toUpperCase();
-      btn.appendChild(letter);
-    }
-    btn.addEventListener('click', () => this._open(ext, btn));
-    btn.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      this.showMenu(ext, btn);
-    });
-    this._paintBadge(btn);
-    return btn;
+    if (!this._view || !Array.isArray(extensions)) return;
+    this._extensions = ChromeExtensionButtons.withPopup(extensions);
+    this._draw();
   }
 
   _showBadges(badges) {
     this._badges = badges && typeof badges === 'object' ? badges : {};
-    if (!this._el) return;
-    for (const btn of this._el.querySelectorAll('.chrome-ext-btn')) this._paintBadge(btn);
+    if (this._view) this._draw();
   }
 
-  _paintBadge(btn) {
-    const badge = this._badges[btn.dataset.extId];
-    let label = btn.querySelector('.chrome-ext-btn-badge');
-    if (!badge || !badge.text) {
-      if (label) label.remove();
-      return;
-    }
-    if (!label) {
-      label = document.createElement('span');
-      label.className = 'chrome-ext-btn-badge';
-      btn.appendChild(label);
-    }
-    label.textContent = badge.text;
-    label.style.backgroundColor = badge.color || '';
+  _draw() {
+    this._view.set({ buttons: this._extensions.map((ext) => this._row(ext)) });
+    this._view.flush();
+  }
+
+  _extension(id) {
+    return this._extensions.find((ext) => ext.id === id);
+  }
+
+  _row(ext) {
+    const badge = this._badges[ext.id];
+    const badgeText = badge && badge.text ? String(badge.text) : '';
+    return {
+      key: ext.id,
+      id: ext.id,
+      name: ext.name,
+      icon: ext.icon || '',
+      letter: String(ext.name || '?').trim().charAt(0).toUpperCase(),
+      badgeText,
+      badgeStyle: badgeText ? (badge.color ? `background-color: ${badge.color}` : '') : 'display: none',
+    };
   }
 
   showMenu(ext, btn) {

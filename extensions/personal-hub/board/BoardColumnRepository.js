@@ -19,11 +19,11 @@ class BoardColumnRepository {
 
   upsert(row) {
     if (this.byKey(row.key)) {
-      this._db.run('UPDATE hub_board_columns SET title = ?, sort_order = ?, is_done = ? WHERE key = ?',
-        row.title, row.sortOrder || 0, row.isDone ? 1 : 0, row.key);
+      this._db.run('UPDATE hub_board_columns SET title = ?, sort_order = ?, is_done = ?, my_part_done = ? WHERE key = ?',
+        row.title, row.sortOrder || 0, row.isDone ? 1 : 0, row.myPartDone ? 1 : 0, row.key);
     } else {
-      this._db.run('INSERT INTO hub_board_columns (id, key, title, sort_order, is_done) VALUES (?, ?, ?, ?, ?)',
-        row.id, row.key, row.title, row.sortOrder || 0, row.isDone ? 1 : 0);
+      this._db.run('INSERT INTO hub_board_columns (id, key, title, sort_order, is_done, my_part_done) VALUES (?, ?, ?, ?, ?, ?)',
+        row.id, row.key, row.title, row.sortOrder || 0, row.isDone ? 1 : 0, row.myPartDone ? 1 : 0);
     }
     return this.byKey(row.key);
   }
@@ -33,7 +33,7 @@ class BoardColumnRepository {
   }
 
   static hydrate(row) {
-    return { id: row.id, key: row.key, title: row.title, sortOrder: row.sort_order, isDone: !!row.is_done };
+    return { id: row.id, key: row.key, title: row.title, sortOrder: row.sort_order, isDone: !!row.is_done, myPartDone: !!row.my_part_done };
   }
 }
 

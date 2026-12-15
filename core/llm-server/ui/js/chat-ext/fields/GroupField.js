@@ -1,4 +1,3 @@
-import Dom from '../../dom/Dom.js';
 import SchemaField from './SchemaField.js';
 
 export default class GroupField extends SchemaField {
@@ -6,12 +5,9 @@ export default class GroupField extends SchemaField {
     return ['group'];
   }
 
-  render(wrap, { field, model, api, rootModel, renderer }) {
-    wrap.className = 'cm-xgroup';
-    wrap.innerHTML = '';
-    wrap.appendChild(Dom.el('div', 'cm-xgroup-title', field.label || field.key));
+  field({ field, model, rootModel, renderer }) {
     model[field.key] = model[field.key] || {};
     const nested = model[field.key];
-    for (const sub of (field.fields || [])) wrap.appendChild(renderer.render(sub, nested, api, nested, rootModel));
+    return { fields: (field.fields || []).map((sub) => renderer.formField(sub, nested, nested, rootModel)) };
   }
 }

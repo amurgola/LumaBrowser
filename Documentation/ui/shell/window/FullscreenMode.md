@@ -10,4 +10,4 @@ says "Press F11 to exit full screen" or "Press Esc to exit full screen" for 3 s.
 ## Methods
 
 - `new FullscreenMode({ host })`, `install()`, `onWindowState(state)`, `onPageFullscreen(p)`,
-  `FullscreenMode.hintHtml(text)`.
+  `FullscreenMode.hintSurface(text)` (a `hint` surface, see [OverlayUi](../../../core/browser/ui/overlay/OverlayUi.md)).

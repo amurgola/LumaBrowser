@@ -17,7 +17,7 @@ class ProcessRunner {
 
   run({ command, args = [], cwd, env, onLine, isCanceled, timeoutMs = 0 }) {
     return new Promise((resolve) => {
-      const state = { tail: [], pending: '', canceled: false, timedOut: false, settled: false, timers: [] };
+      const state = { tail: [], pending: { stdout: '', stderr: '' }, canceled: false, timedOut: false, settled: false, timers: [] };
       const finish = (code) => this._finish(state, code, resolve);
       let child;
       try {
@@ -27,9 +27,8 @@ class ProcessRunner {
         return finish(null);
       }
       this._track(child);
-      const collect = (chunk) => ProcessRunner._collect(state, chunk, onLine);
-      child.stdout.on('data', collect);
-      child.stderr.on('data', collect);
+      child.stdout.on('data', (chunk) => ProcessRunner._collect(state, 'stdout', chunk, onLine));
+      child.stderr.on('data', (chunk) => ProcessRunner._collect(state, 'stderr', chunk, onLine));
       child.on('error', (err) => { state.tail.push(err.message); finish(null); });
       child.on('close', (code) => { ProcessRunner._flush(state, onLine); finish(code); });
       this._watch(state, child, isCanceled, timeoutMs);
@@ -65,16 +64,18 @@ class ProcessRunner {
     resolve({ ok, code, canceled: state.canceled, timedOut: state.timedOut, tail: state.tail.join('\n') });
   }
 
-  static _collect(state, chunk, onLine) {
-    const parts = (state.pending + chunk.toString('utf8')).split(ProcessRunner.LINE_BREAK);
-    state.pending = parts.pop();
+  static _collect(state, stream, chunk, onLine) {
+    const parts = (state.pending[stream] + chunk.toString('utf8')).split(ProcessRunner.LINE_BREAK);
+    state.pending[stream] = parts.pop();
     for (const part of parts) ProcessRunner._emit(state, part, onLine);
   }
 
   static _flush(state, onLine) {
-    const rest = state.pending;
-    state.pending = '';
-    ProcessRunner._emit(state, rest, onLine);
+    for (const stream of Object.keys(state.pending)) {
+      const rest = state.pending[stream];
+      state.pending[stream] = '';
+      ProcessRunner._emit(state, rest, onLine);
+    }
   }
 
   static _emit(state, raw, onLine) {

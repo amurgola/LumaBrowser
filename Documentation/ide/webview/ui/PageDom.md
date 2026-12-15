@@ -2,7 +2,8 @@
 
 `ide/webview/ui/PageDom.js`
 
-The page's one DOM helper.
+The page's one DOM helper, used only by [CodeDecorator](CodeDecorator.md) (code headers inside rendered markdown,
+the allowed exception); everything else is drawn by the page view.
 
 ## Methods
 

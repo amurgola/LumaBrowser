@@ -1,4 +1,5 @@
 import ChatContext from './ChatContext.js';
+import ConversationPromptCache from './ConversationPromptCache.js';
 import ChatSubscriptions from './ChatSubscriptions.js';
 import ChatShortcuts from './common/ChatShortcuts.js';
 import PopoverCloser from './common/PopoverCloser.js';
@@ -7,6 +8,7 @@ import Availability from './composer/Availability.js';
 import AttachmentStrip from './composer/AttachmentStrip.js';
 import ClipboardAttach from './composer/ClipboardAttach.js';
 import ComposerCommands from './composer/ComposerCommands.js';
+import ComposerEditor from './composer/ComposerEditor.js';
 import ComposerView from './composer/ComposerView.js';
 import DashboardContext from './composer/DashboardContext.js';
 import DocsSourceContext from './composer/DocsSourceContext.js';
@@ -79,7 +81,7 @@ export default class ChatMode {
     sidebar: Sidebar, sideModes: SidebarModes, convList: ConversationList, artsSidebar: ArtifactsSidebar,
     footAlign: SidebarFootAlignment, main: MainColumn, codeBar: CodeBlockBar, fileDrop: FileDrop,
     panel: ArtifactPanel, panelEditor: PanelEditor,
-    composer: ComposerView, availability: Availability, attachments: AttachmentStrip, paste: ClipboardAttach, regions: RegionStaging, tabs: TabContext, dashboard: DashboardContext,
+    composer: ComposerView, composerEditor: ComposerEditor, availability: Availability, attachments: AttachmentStrip, paste: ClipboardAttach, regions: RegionStaging, tabs: TabContext, dashboard: DashboardContext,
     docs: DocsSourceContext, commands: ComposerCommands, thinkPill: ThinkPill,
     gear: GearPanel, gearTools: GearToolList, models: ModelPicker, mediaModels: MediaModelChoice, usage: UsageMeter,
     turns: TurnRenderer, userTurns: UserTurnView, taskNotices: TaskNoticeView, chain: ToolChainView, previewSlot: PreviewSlot,
@@ -162,6 +164,18 @@ export default class ChatMode {
     return this._ctx.state.activeId || null;
   }
 
+  sidebarExpanded() {
+    return !!this._ctx.state.sidebarExpanded;
+  }
+
+  collapseSidebar() {
+    if (this._ctx.state.sidebarExpanded) this._ctx.sidebar.toggle();
+  }
+
+  keepsPromptCacheOn(modelRef) {
+    return ConversationPromptCache.livesOn(this._ctx.state, modelRef);
+  }
+
   _buildShell() {
     const ctx = this._ctx;
     const { els } = ctx;
@@ -184,7 +198,6 @@ export default class ChatMode {
     ctx.fileDrop.install();
     ctx.shortcuts.install();
     ctx.footAlign.install();
-    ctx.stream.register();
   }
 
   async _restoreSidebar() {

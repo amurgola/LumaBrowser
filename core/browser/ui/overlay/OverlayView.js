@@ -1,25 +1,56 @@
-import FaviconFallback from './FaviconFallback.js';
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
+import OverlayMenuTemplates from './OverlayMenuTemplates.js';
+import OverlayPanelTemplates from './OverlayPanelTemplates.js';
+import OverlayPromptTemplates from './OverlayPromptTemplates.js';
+import OverlaySetupTemplates from './OverlaySetupTemplates.js';
+import OverlayTips from './OverlayTips.js';
 
 export default class OverlayView {
-  constructor(root, api, win) {
+  static MARKUP = '<div class="bd-slot" res="surfaces" res-use="surface" res-use-by="kind" res-container></div>'
+    + '<div class="bd-row-tip" res="tipText" res-display="tipText" res-attr="{ style: tipStyle }"></div>';
+
+  static TEMPLATES = {
+    surface: '<div></div>',
+    ...OverlayMenuTemplates.TEMPLATES,
+    ...OverlayPanelTemplates.TEMPLATES,
+    ...OverlayPromptTemplates.TEMPLATES,
+    ...OverlaySetupTemplates.TEMPLATES,
+  };
+
+  constructor(root, api, win, input) {
     this._root = root;
     this._api = api;
     this._win = win;
-    this._html = null;
+    this._input = input;
+    this._view = null;
+    this._tips = new OverlayTips(win, {
+      draw: (state) => this._view.set(state).flush(),
+      element: () => this._root.querySelector('.bd-row-tip'),
+    });
   }
 
   attach() {
+    this._view = new ResonantView({
+      markup: OverlayView.MARKUP,
+      templates: OverlayView.TEMPLATES,
+      state: { surfaces: [], tipText: '', tipStyle: '' },
+      handlers: { ...this._input.handlers(), ...this._tips.handlers(), iconFailed: (row) => { row.iconSrc = ''; } },
+    }).mount(this._root);
+    this._tips.attach(this._root.ownerDocument);
     this._api.onContent((p) => this.render(p));
     this._api.onSetActive((p) => this.setActive(p));
     return this;
   }
 
-  render({ html } = {}) {
-    const unchanged = html === this._html && !!this._root.querySelector('input');
-    this._html = html;
-    if (!unchanged) this._root.innerHTML = html || '';
-    FaviconFallback.apply(this._root);
+  render({ surface } = {}) {
+    this._tips.hide();
+    const shown = surface ? [OverlayView._keepDraft(surface, this.current())] : [];
+    this._view.set({ surfaces: shown }).flush();
     this._win.requestAnimationFrame(() => this._win.requestAnimationFrame(() => this.measure()));
+  }
+
+  current() {
+    return this._view.state.surfaces[0] || null;
   }
 
   measure() {
@@ -29,8 +60,15 @@ export default class OverlayView {
   }
 
   setActive({ activeIndex } = {}) {
-    this._root.querySelectorAll('[data-bd-index]').forEach((el) => {
-      el.classList.toggle('bd-active', Number(el.dataset.bdIndex) === activeIndex);
-    });
+    const surface = this.current();
+    for (const row of (surface && surface.rows) || []) {
+      if (row.index != null) row.active = row.index === activeIndex;
+    }
+  }
+
+  static _keepDraft(surface, previous) {
+    if (!('draft' in surface)) return surface;
+    const draft = previous && previous.key === surface.key ? previous.draft : surface.draft;
+    return { ...surface, draft: draft || '' };
   }
 }

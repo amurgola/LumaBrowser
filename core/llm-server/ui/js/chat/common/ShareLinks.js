@@ -4,6 +4,15 @@ import ChatIcons from '../ChatIcons.js';
 export default class ShareLinks {
   static CACHE_MS = 4000;
 
+  static FLASH_MS = 1400;
+
+  static TITLE = 'Copy share link';
+
+  static COPIED_TITLE = 'Link copied';
+
+  static FAILED_TITLE = 'Share failed: is the web backend running?';
+
+
   constructor(ctx) {
     this._ctx = ctx;
     this._checkedAt = 0;
@@ -32,9 +41,13 @@ export default class ShareLinks {
     return null;
   }
 
-  static flash(btn, url) {
-    btn.innerHTML = url ? ChatIcons.check : ChatIcons.x;
-    btn.title = url ? 'Link copied' : 'Share failed: is the web backend running?';
-    setTimeout(() => { btn.innerHTML = ChatIcons.link; btn.title = 'Copy share link'; }, 1400);
+  static resting() {
+    return { shareIcon: ChatIcons.link, shareTitle: ShareLinks.TITLE };
+  }
+
+  static flash(state, url) {
+    state.shareIcon = url ? ChatIcons.check : ChatIcons.x;
+    state.shareTitle = url ? ShareLinks.COPIED_TITLE : ShareLinks.FAILED_TITLE;
+    setTimeout(() => Object.assign(state, ShareLinks.resting()), ShareLinks.FLASH_MS);
   }
 }

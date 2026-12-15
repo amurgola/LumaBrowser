@@ -1,30 +1,66 @@
 import ChatIcons from '../../ChatIcons.js';
-import Dom from '../../../dom/Dom.js';
+import ResonantView from '../../../resonant/ResonantView.js';
 
 export default class VideoControls {
   static SPEEDS = [0.25, 0.5, 1, 1.5, 2];
   static DEFAULT_FPS = 24;
+  static VIDEO_EVENTS = ['play', 'pause', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'ratechange'];
+
+  static HOST = '<div class="cm-vc" hidden res-scope res-attr="{ hidden: !vcShown }"></div>';
+
+  static MARKUP = '<button type="button" class="cm-mv-btn cm-vc-play" aria-label="Play or pause" res="vcPlayIcon" res-html '
+    + 'res-attr="{ title: vcPlayTitle || null }" res-onclick="res.vcPlay"></button>'
+    + '<button type="button" class="cm-mv-btn cm-vc-back" title="Previous frame (,)" aria-label="Previous frame" res-onclick="res.vcBack">'
+    + ChatIcons.frameBack + '</button>'
+    + '<button type="button" class="cm-mv-btn cm-vc-fwd" title="Next frame (.)" aria-label="Next frame" res-onclick="res.vcForward">'
+    + ChatIcons.frameFwd + '</button>'
+    + '<input type="range" class="cm-vc-seek" min="0" max="1000" step="1" aria-label="Seek" res="vcSeek" '
+    + 'res-oninput="res.vcScrub" res-onchange="res.vcScrubEnd"/>'
+    + '<span class="cm-vc-time" res="vcTime"></span>'
+    + '<select class="cm-vc-speed" title="Playback speed" aria-label="Playback speed" res="vcSpeed" res-options="vcSpeeds" '
+    + 'res-onchange="res.vcRate"></select>'
+    + '<button type="button" class="cm-mv-btn cm-vc-loop" title="Loop" aria-label="Loop" res-style="vcLoop ? \'is-on\' : \'\'" '
+    + 'res-attr="{ \'aria-pressed\': vcLoop ? \'true\' : \'false\' }" res-onclick="res.vcLoopToggle">' + ChatIcons.loop + '</button>'
+    + '<button type="button" class="cm-mv-btn cm-vc-mute" title="Mute" aria-label="Mute" res="vcMuteIcon" res-html res-onclick="res.vcMute"></button>';
 
   constructor() {
     this._video = null;
     this._fps = VideoControls.DEFAULT_FPS;
-    this._el = VideoControls._build();
-    this._wire();
+    this._scrubbing = false;
+    this._host = null;
+    this._view = null;
+  }
+
+  mount(host) {
+    this._host = host;
+    this._view = new ResonantView({
+      markup: VideoControls.MARKUP,
+      state: VideoControls._initialState(),
+      handlers: {
+        vcPlay: () => this.togglePlay(),
+        vcBack: () => this.stepFrame(-1),
+        vcForward: () => this.stepFrame(1),
+        vcScrub: () => this._scrub(),
+        vcScrubEnd: () => { this._scrubbing = false; this._sync(); },
+        vcRate: () => { if (this._video) this._video.playbackRate = Number(this._view.state.vcSpeed) || 1; },
+        vcLoopToggle: () => { if (this._video) { this._video.loop = !this._video.loop; this._sync(); } },
+        vcMute: () => { if (this._video) this._video.muted = !this._video.muted; },
+      },
+    }).mount(host).flush();
+    return this;
   }
 
   get element() {
-    return this._el;
+    return this._host;
   }
 
   attach(video, fps) {
     if (this._video) this._unbind(this._video);
     this._video = video || null;
     this._fps = fps > 0 ? fps : VideoControls.DEFAULT_FPS;
-    this._el.hidden = !this._video;
+    this._view.set({ vcShown: !!this._video }).flush();
     if (!this._video) return;
-    for (const ev of ['play', 'pause', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'ratechange']) {
-      this._video.addEventListener(ev, this._sync);
-    }
+    for (const ev of VideoControls.VIDEO_EVENTS) this._video.addEventListener(ev, this._sync);
     this._sync();
   }
 
@@ -49,58 +85,37 @@ export default class VideoControls {
     return m + ':' + r;
   }
 
+  static _initialState() {
+    return {
+      vcShown: false, vcPlayIcon: ChatIcons.play, vcPlayTitle: '', vcSeek: '0', vcTime: '0:00.0 / 0:00.0',
+      vcSpeed: '1', vcSpeeds: VideoControls.SPEEDS.map((s) => ({ value: String(s), label: s + '×' })),
+      vcLoop: true, vcMuteIcon: ChatIcons.muted,
+    };
+  }
+
   _sync = () => {
     const v = this._video;
     if (!v) return;
-    const q = (sel) => this._el.querySelector(sel);
-    q('.cm-vc-play').innerHTML = v.paused ? ChatIcons.play : ChatIcons.pause;
-    q('.cm-vc-play').title = v.paused ? 'Play (Space)' : 'Pause (Space)';
     const dur = Number.isFinite(v.duration) ? v.duration : 0;
-    const seek = q('.cm-vc-seek');
-    if (!this._scrubbing) seek.value = dur ? String(Math.round((v.currentTime / dur) * 1000)) : '0';
-    q('.cm-vc-time').textContent = VideoControls.formatTime(v.currentTime) + ' / ' + VideoControls.formatTime(dur);
-    q('.cm-vc-loop').classList.toggle('is-on', !!v.loop);
-    q('.cm-vc-loop').setAttribute('aria-pressed', v.loop ? 'true' : 'false');
-    q('.cm-vc-mute').innerHTML = v.muted ? ChatIcons.muted : ChatIcons.volume;
-    q('.cm-vc-speed').value = String(v.playbackRate || 1);
+    this._view.set({
+      vcPlayIcon: v.paused ? ChatIcons.play : ChatIcons.pause,
+      vcPlayTitle: v.paused ? 'Play (Space)' : 'Pause (Space)',
+      vcTime: VideoControls.formatTime(v.currentTime) + ' / ' + VideoControls.formatTime(dur),
+      vcLoop: !!v.loop,
+      vcMuteIcon: v.muted ? ChatIcons.muted : ChatIcons.volume,
+      vcSpeed: String(v.playbackRate || 1),
+      ...(this._scrubbing ? {} : { vcSeek: dur ? String(Math.round((v.currentTime / dur) * 1000)) : '0' }),
+    });
   };
 
-  _wire() {
-    const q = (sel) => this._el.querySelector(sel);
-    q('.cm-vc-play').addEventListener('click', () => this.togglePlay());
-    q('.cm-vc-back').addEventListener('click', () => this.stepFrame(-1));
-    q('.cm-vc-fwd').addEventListener('click', () => this.stepFrame(1));
-    q('.cm-vc-loop').addEventListener('click', () => { if (this._video) { this._video.loop = !this._video.loop; this._sync(); } });
-    q('.cm-vc-mute').addEventListener('click', () => { if (this._video) this._video.muted = !this._video.muted; });
-    q('.cm-vc-speed').addEventListener('change', (e) => { if (this._video) this._video.playbackRate = Number(e.target.value) || 1; });
-    const seek = q('.cm-vc-seek');
-    seek.addEventListener('input', () => {
-      const v = this._video;
-      if (!v || !Number.isFinite(v.duration)) return;
-      this._scrubbing = true;
-      v.currentTime = (Number(seek.value) / 1000) * v.duration;
-    });
-    seek.addEventListener('change', () => { this._scrubbing = false; this._sync(); });
+  _scrub() {
+    const v = this._video;
+    if (!v || !Number.isFinite(v.duration)) return;
+    this._scrubbing = true;
+    v.currentTime = (Number(this._view.state.vcSeek) / 1000) * v.duration;
   }
 
   _unbind(video) {
-    for (const ev of ['play', 'pause', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'ratechange']) {
-      video.removeEventListener(ev, this._sync);
-    }
-  }
-
-  static _build() {
-    const el = Dom.el('div', 'cm-vc');
-    el.hidden = true;
-    const speeds = VideoControls.SPEEDS.map((s) => '<option value="' + s + '">' + s + '×</option>').join('');
-    el.innerHTML = '<button type="button" class="cm-mv-btn cm-vc-play" aria-label="Play or pause">' + ChatIcons.play + '</button>'
-      + '<button type="button" class="cm-mv-btn cm-vc-back" title="Previous frame (,)" aria-label="Previous frame">' + ChatIcons.frameBack + '</button>'
-      + '<button type="button" class="cm-mv-btn cm-vc-fwd" title="Next frame (.)" aria-label="Next frame">' + ChatIcons.frameFwd + '</button>'
-      + '<input type="range" class="cm-vc-seek" min="0" max="1000" step="1" value="0" aria-label="Seek"/>'
-      + '<span class="cm-vc-time">0:00.0 / 0:00.0</span>'
-      + '<select class="cm-vc-speed" title="Playback speed" aria-label="Playback speed">' + speeds + '</select>'
-      + '<button type="button" class="cm-mv-btn cm-vc-loop" title="Loop" aria-label="Loop" aria-pressed="true">' + ChatIcons.loop + '</button>'
-      + '<button type="button" class="cm-mv-btn cm-vc-mute" title="Mute" aria-label="Mute">' + ChatIcons.muted + '</button>';
-    return el;
+    for (const ev of VideoControls.VIDEO_EVENTS) video.removeEventListener(ev, this._sync);
   }
 }

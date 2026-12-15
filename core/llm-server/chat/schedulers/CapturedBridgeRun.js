@@ -6,6 +6,7 @@ class CapturedBridgeRun {
     this._text = '';
     this._toolTrace = [];
     this._error = null;
+    this._runResult = null;
     this._settled = false;
     this._timer = null;
     this._armedAt = 0;
@@ -60,6 +61,7 @@ class CapturedBridgeRun {
       onContentRollback: (chars) => { this._text = chars >= this._text.length ? '' : this._text.slice(0, -chars); },
       onToolEvent: (ev) => { if (ev && !this._settled && this._onToolEvent) this._onToolEvent(ev); },
       onToolTrace: ({ tools } = {}) => { if (Array.isArray(tools)) this._toolTrace = [...tools]; },
+      onRunResult: (result) => { this._runResult = result || null; },
       onError: (err) => this._fail(err),
       onDone: () => this._finish(),
     };
@@ -88,7 +90,7 @@ class CapturedBridgeRun {
     this._settled = true;
     if (this._timer) clearTimeout(this._timer);
     this._timer = null;
-    this._resolve({ finalResponse: this._text, toolTrace: this._toolTrace, error: this._error });
+    this._resolve({ finalResponse: this._text, toolTrace: this._toolTrace, error: this._error, runResult: this._runResult });
   }
 
   static _asError(err) {

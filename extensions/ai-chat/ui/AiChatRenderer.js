@@ -36,16 +36,12 @@ export default class AiChatRenderer {
     if (document.getElementById('aiChatPanel')) return;
     const settingsModal = document.querySelector('.settings-modal');
     if (!settingsModal) return;
-    const holder = document.createElement('div');
-    holder.innerHTML = AiChatMarkup.CHAT_PANEL_HTML;
-    settingsModal.parentNode.insertBefore(holder.firstElementChild, settingsModal);
+    settingsModal.insertAdjacentHTML('beforebegin', AiChatMarkup.CHAT_PANEL_HTML);
   }
 
   static _injectModals() {
     if (document.getElementById('aiChatConfirmModal')) return;
-    const holder = document.createElement('div');
-    holder.innerHTML = AiChatMarkup.CHAT_MODALS_HTML;
-    document.body.appendChild(holder);
+    document.body.insertAdjacentHTML('beforeend', AiChatMarkup.CHAT_MODALS_HTML);
   }
 
   _publishPanel() {

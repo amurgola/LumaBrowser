@@ -1,10 +1,12 @@
-import CodePanelMarkup from './CodePanelMarkup.js';
+import CodePanelTemplates from './CodePanelTemplates.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class CodeBuildPanel {
   static GAP_PX = 12;
 
   constructor() {
     this._el = null;
+    this._view = null;
     this._build = null;
     this._lanes = null;
     this._followed = null;
@@ -29,30 +31,27 @@ export default class CodeBuildPanel {
 
   ensure() {
     if (this._el && this._el.isConnected) return this._el;
-    this._el = document.createElement('div');
-    this._el.className = 'cm-code-panel';
-    this._el.setAttribute('data-cm-overlay', '');
-    this._el.hidden = true;
-    document.body.appendChild(this._el);
+    document.body.insertAdjacentHTML('beforeend', CodePanelTemplates.MARKUP);
+    this._el = document.body.lastElementChild;
+    this._view = new ResonantView({ templates: CodePanelTemplates.TEMPLATES, state: { ...CodePanelTemplates.INITIAL_STATE } })
+      .mount(this._el).flush();
     return this._el;
   }
 
   render() {
-    if (!this._el) return;
-    if (Array.isArray(this._lanes) && this._lanes.length) return this._show(CodePanelMarkup.batchHtml(this._lanes));
+    if (!this._view) return;
+    if (Array.isArray(this._lanes) && this._lanes.length) return this._show(CodePanelTemplates.batchState(this._lanes));
     if (!this._build || !Array.isArray(this._build.files) || this._build.files.length === 0) return this.clear();
-    return this._show(CodePanelMarkup.buildHtml(this._build));
+    return this._show(CodePanelTemplates.buildState(this._build));
   }
 
   clear() {
-    if (!this._el) return;
-    this._el.hidden = true;
-    this._el.innerHTML = '';
+    if (!this._view) return;
+    this._view.set({ open: false }).flush();
   }
 
-  _show(html) {
-    this._el.hidden = false;
-    this._el.innerHTML = html;
+  _show(content) {
+    this._view.set({ ...content, open: true }).flush();
     this._followComposerBar();
   }
 
@@ -69,7 +68,7 @@ export default class CodeBuildPanel {
 
   _placeAbove(bar) {
     const height = bar.getBoundingClientRect().height;
-    if (height > 0) this._el.style.bottom = Math.round(height + CodeBuildPanel.GAP_PX) + 'px';
-    else this._el.style.removeProperty('bottom');
+    const offset = height > 0 ? `bottom: ${Math.round(height + CodeBuildPanel.GAP_PX)}px` : null;
+    this._view.set({ offset }).flush();
   }
 }

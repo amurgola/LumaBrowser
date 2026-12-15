@@ -1,25 +1,24 @@
-import Dom from '../../dom/Dom.js';
-
 export default class ReplyChoiceChips {
+  static MARKUP = '<div class="cm-choices" res="choices" res-use="replyChoice" res-container res-display="choices.length && !editing"></div>';
+
+  static CHIP = '<button type="button" class="cm-chip cm-choice" title="Send this reply" res-prop="text" res-onclick="res.chooseReply"></button>';
+
+  static TEMPLATES = { replyChoice: ReplyChoiceChips.CHIP };
+
   constructor(ctx) {
     this._ctx = ctx;
   }
 
-  create(items) {
-    const box = Dom.el('div', 'cm-choices');
-    for (const c of items) box.appendChild(this._chip(c));
-    return box;
+  static rows(items) {
+    return (items || []).map((text, index) => ({ key: index + ':' + text, text }));
   }
 
-  _chip(text) {
-    const b = Dom.el('button', 'cm-chip cm-choice');
-    b.type = 'button';
-    b.textContent = text;
-    b.title = 'Send this reply';
-    b.addEventListener('click', () => {
-      if (this._ctx.state.busy()) return;
-      this._ctx.sender.submit(text);
-    });
-    return b;
+  handlers() {
+    return {
+      chooseReply: (choice) => {
+        if (this._ctx.state.busy()) return;
+        this._ctx.sender.submit(choice.text);
+      },
+    };
   }
 }

@@ -7,21 +7,21 @@ export default class ImageModelActions {
     this._panel = panel;
   }
 
-  async handle(row, act, _event, btn) {
-    const id = (btn && btn.dataset.id) || (row && row.mlKey);
+  async handle(row, act, _event, action) {
+    const id = (action && action.target) || (row && row.key);
     if (!id && act !== 'dl-cancel') return;
-    if (act === 'dl' || act === 'dl-nc') await this._download(act, id, btn);
+    if (act === 'dl' || act === 'dl-nc') await this._download(act, id, row, action);
     else if (act === 'dl-cancel') await this._cancelDownload();
-    else if (act === 'pin') await this._pin(id, btn);
-    else if (act === 'move') await this._move(id, btn);
+    else if (act === 'pin') await this._pin(id, action);
+    else if (act === 'move') await this._move(id, action);
     else if (act === 'tune') await this._tune(id);
     else if (act === 'loras') this._panel.loraModal.open(id);
-    else if (act === 'update-file') await this._updateFile(id, btn);
-    else if (act === 'uninstall') await this._uninstall(id, btn);
-    else if (act === 'int8-build') await this._buildInt8(id, btn);
-    else if (act === 'int8-cancel') await this._cancelInt8(id, btn);
-    else if (act === 'int8-remove') await this._removeInt8(id, btn);
-    else if (act === 'civitai-page') await this._panel.openInTab(btn && btn.dataset.href);
+    else if (act === 'update-file') await this._updateFile(id, action);
+    else if (act === 'uninstall') await this._uninstall(id, action);
+    else if (act === 'int8-build') await this._buildInt8(id, action);
+    else if (act === 'int8-cancel') await this._cancelInt8(id, action);
+    else if (act === 'int8-remove') await this._removeInt8(id, action);
+    else if (act === 'civitai-page') await this._panel.openInTab(action && action.href);
   }
 
   async openDialog(id, dialog) {
@@ -29,15 +29,15 @@ export default class ImageModelActions {
     else if (dialog === 'loras') this._panel.loraModal.open(id);
   }
 
-  async _download(act, id, btn) {
+  async _download(act, id, row, action) {
     const store = this._panel.store;
-    const quant = QuantPicker.selected(id);
+    const quant = QuantPicker.selected(row);
     if (act === 'dl-nc') {
-      const note = (btn && btn.dataset.note) || 'This model has a restrictive license.';
+      const note = (action && action.note) || 'This model has a restrictive license.';
       if (!(await Dialogs.confirm(`${note}\n\nDo you agree to abide by the model's license and want to download it now?`))) return;
     }
     store.downloadError = null;
-    if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
+    ImageModelActions._busy(action, 'Starting…');
     try {
       const result = await this._panel.api().downloadModel({ id, quant });
       if (result && result.success === false && !result.canceled) { store.downloadError = result.error || 'Download failed to start.'; this._panel.modelsCard.paint(); }
@@ -51,8 +51,8 @@ export default class ImageModelActions {
     try { await this._panel.api().cancelModelDownload(); } catch (_) {}
   }
 
-  async _pin(id, btn) {
-    const kind = btn && btn.dataset.kind;
+  async _pin(id, action) {
+    const kind = action && action.pinKind;
     const patch = kind === 'edit' ? { editModelId: id } : (kind === 'video' ? { videoModelId: id } : { modelId: id });
     try {
       await this._panel.api().setDefaults(patch);
@@ -69,10 +69,10 @@ export default class ImageModelActions {
     await new ImageTunePanel({ imageApi: api, root: document.body }).open(id);
   }
 
-  async _move(id, btn) {
-    if (btn) btn.disabled = true;
+  async _move(id, action) {
+    ImageModelActions._busy(action);
     try {
-      const result = await this._panel.api().setModelKind(id, btn && btn.dataset.to);
+      const result = await this._panel.api().setModelKind(id, action && action.to);
       if (result && result.success === false) this._panel.store.downloadError = result.error || 'Move failed.';
     } finally {
       await this._panel.refreshModels();
@@ -81,11 +81,10 @@ export default class ImageModelActions {
     }
   }
 
-  async _updateFile(id, btn) {
-    const role = btn && btn.dataset.role;
+  async _updateFile(id, action) {
+    const role = action && action.role;
     if (!role) return;
-    btn.disabled = true;
-    btn.textContent = 'Updating…';
+    ImageModelActions._busy(action, 'Updating…');
     const store = this._panel.store;
     store.downloadError = null;
     try {
@@ -100,8 +99,8 @@ export default class ImageModelActions {
     }
   }
 
-  async _buildInt8(id, btn) {
-    if (btn) btn.disabled = true;
+  async _buildInt8(id, action) {
+    ImageModelActions._busy(action);
     this._panel.store.downloadError = null;
     try {
       const result = await this._panel.api().buildInt8Weights({ id });
@@ -113,13 +112,13 @@ export default class ImageModelActions {
     }
   }
 
-  async _cancelInt8(id, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = 'Stopping…'; }
+  async _cancelInt8(id, action) {
+    ImageModelActions._busy(action, 'Stopping…');
     try { await this._panel.api().cancelInt8Weights(id); } catch (_) {}
   }
 
-  async _removeInt8(id, btn) {
-    if (btn) btn.disabled = true;
+  async _removeInt8(id, action) {
+    ImageModelActions._busy(action);
     try {
       const result = await this._panel.api().removeInt8Weights(id);
       if (result && result.success === false) this._panel.store.downloadError = result.error || 'Could not remove faster weights.';
@@ -134,11 +133,11 @@ export default class ImageModelActions {
     this._panel.modelsCard.paint();
   }
 
-  async _uninstall(id, btn) {
+  async _uninstall(id, action) {
     const model = this._panel.store.findModel(id);
     const label = (model && (model.label || model.id)) || id;
     if (!(await Dialogs.confirm(`Remove ${label}? This deletes the model directory from disk.`))) return;
-    if (btn) { btn.disabled = true; btn.textContent = 'Removing…'; }
+    ImageModelActions._busy(action, 'Removing…');
     try {
       const result = await this._panel.api().removeInstalledModel(id);
       if (result && result.success === false) this._panel.store.downloadError = result.error || 'Remove failed.';
@@ -148,6 +147,12 @@ export default class ImageModelActions {
       await this._panel.reload('server');
       this._repaintBoth();
     }
+  }
+
+  static _busy(action, label) {
+    if (!action) return;
+    action.disabled = true;
+    if (label) action.label = label;
   }
 
   _repaintBoth() {

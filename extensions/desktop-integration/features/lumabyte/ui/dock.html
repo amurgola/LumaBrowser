@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="../../../../../core/llm-server/ui/css/tokens.css">
+<script src="../../../../../core/llm-server/ui/resonant.js"></script>
 <style>
 @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
@@ -35,19 +36,9 @@ body { display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
-<button class="dock" id="dock" type="button" aria-label="Lumabyte">
+<button class="dock" id="dock" type="button" aria-label="Lumabyte" res-style="(entered ? 'in' : '') + (open ? ' open' : '') + (busy ? ' busy' : '')" res-attr="{ title: title }" res-onclick="res.toggle">
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.4" y="2.4" width="19.2" height="19.2" rx="5.2" stroke="currentColor" stroke-width="1.8"/><path d="M8.4 7H10.7V14.7H16.8V17H8.4Z" fill="currentColor"/><path d="M12.6 7H16.8V11.2Z" fill="var(--accent, #f59034)"/></svg>
 </button>
-<script>
-  const dock = document.getElementById('dock');
-  const label = new URLSearchParams(location.search).get('label') || 'this window';
-  dock.title = `Lumabyte on ${label}`;
-  requestAnimationFrame(() => dock.classList.add('in'));
-  dock.addEventListener('click', () => window.lumabyte.dock('toggle'));
-  window.lumabyte.onDock((s) => {
-    dock.classList.toggle('open', !!(s && s.open));
-    dock.classList.toggle('busy', !!(s && s.busy));
-  });
-</script>
+<script type="module" src="dock.js"></script>
 </body>
 </html>

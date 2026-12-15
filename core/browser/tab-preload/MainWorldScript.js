@@ -1,4 +1,5 @@
 const ClickUpSocketScript = require('./ClickUpSocketScript');
+const WebPushPageScript = require('./WebPushPageScript');
 
 class MainWorldScript {
   static NOTIFY_KEY = '__lumaNotificationIntercept';
@@ -134,6 +135,9 @@ class MainWorldScript {
   // ClickUp only raises browser notifications through Web Push, which Electron
   // cannot subscribe to; its websocket carries the same notifications.
   try { ${ClickUpSocketScript.build()} } catch (_) {}
+
+  // Electron has no push service of its own; the app holds the subscriptions a site's pushManager asks for.
+  try { ${WebPushPageScript.build()} } catch (_) {}
 
   if ('serviceWorker' in navigator && navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', function(event) {

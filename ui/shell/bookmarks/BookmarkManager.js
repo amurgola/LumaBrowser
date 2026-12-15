@@ -1,13 +1,31 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
-import BookmarkFolderMenu from './BookmarkFolderMenu.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import FaviconTemplates from '../favicons/FaviconTemplates.js';
 
 export default class BookmarkManager {
+  static RENAME_DELETE = '<button class="bd-icon-btn" res-onclick="res.rename">Rename</button>'
+    + '<button class="bd-icon-btn" res-onclick="res.remove">Delete</button>';
+
+  static BOOKMARK = `<div class="bd-tree-row">${FaviconTemplates.ICON}`
+    + '<div class="bd-row-main" res-onclick="res.open"><span class="bd-row-title" res-prop="label"></span>'
+    + '<span class="bd-row-url" res-prop="url"></span></div>'
+    + '<div class="bd-tree-actions"><select title="Move to folder" res-prop="parentId" res-options="folderChoices" res-onchange="res.move"></select>'
+    + '<label class="bd-startup-toggle"><input type="checkbox" res-prop="openOnStartup" res-onchange="res.startup">Startup</label>'
+    + `${BookmarkManager.RENAME_DELETE}</div></div>`;
+
+  static FOLDER = '<div class="bd-tree-folder"><div class="bd-tree-folder-head">'
+    + `<span>${FaviconTemplates.FOLDER_SVG}</span><span class="bd-row-title" style="flex: 1" res-prop="label"></span>`
+    + `<div class="bd-tree-actions">${BookmarkManager.RENAME_DELETE}</div></div>`
+    + '<div class="bd-tree-children" res-prop="children" res-use="managerRow" res-use-by="type"></div></div>';
+
+  static FOLDER_EMPTY = '<div class="bd-folder-menu-empty">(empty)</div>';
+
   constructor({ tree, favicons, nodeActions, tabActions, bounds }) {
     this._tree = tree;
     this._favicons = favicons;
     this._actions = nodeActions;
     this._tabActions = tabActions;
     this._bounds = bounds;
+    this._view = null;
   }
 
   install() {
@@ -19,125 +37,78 @@ export default class BookmarkManager {
   }
 
   isOpen() {
-    const modal = document.getElementById('bookmarkManagerModal');
-    return !!modal && !modal.hidden;
+    return !!this._view && this._view.state.open;
   }
 
   open() {
-    const modal = document.getElementById('bookmarkManagerModal');
-    if (!modal) return;
-    modal.hidden = false;
+    if (!this._ensureView()) return;
+    this._view.set({ open: true });
     this.render();
     this._bounds.queue();
   }
 
   close() {
-    const modal = document.getElementById('bookmarkManagerModal');
-    if (modal) modal.hidden = true;
+    if (this._view) this._view.set({ open: false }).flush();
     this._bounds.queue();
   }
 
   render() {
-    const list = document.getElementById('bookmarkManagerList');
-    if (!list) return;
-    list.innerHTML = '';
-    if (!this._tree.nodes.length) {
-      list.appendChild(BookmarkManager._div('bd-empty', 'No bookmarks yet.'));
-      return;
-    }
-    for (const node of this._tree.nodes) {
-      list.appendChild(node.type === 'folder' ? this._folder(node) : this._row(node));
-    }
+    if (!this._ensureView()) return;
+    this._view.set({ folderChoices: this._tree.folderChoices(), nodes: this._tree.nodes.map((node) => this._row(node)) });
+    this._view.flush();
   }
 
-  folderOptions(selectedParentId) {
-    const opts = ['<option value="">Bookmarks bar</option>'];
-    for (const f of this._tree.folders()) {
-      const sel = f.id === selectedParentId ? ' selected' : '';
-      opts.push(`<option value="${HtmlEscaper.escape(f.id)}"${sel}>${HtmlEscaper.escape(f.title || 'Folder')}</option>`);
-    }
-    return opts.join('');
+  _ensureView() {
+    if (this._view) return true;
+    const host = document.getElementById('bookmarkManagerModal');
+    if (!host) return false;
+    this._view = new ResonantView({
+      templates: {
+        managerRow: BookmarkManager.BOOKMARK,
+        'managerRow:folder': BookmarkManager.FOLDER,
+        'managerRow:empty': BookmarkManager.FOLDER_EMPTY,
+        managerEmpty: '<div class="bd-empty">No bookmarks yet.</div>',
+      },
+      state: { open: false, folderChoices: [], nodes: [] },
+      handlers: this._handlers(),
+    }).mount(host);
+    return true;
   }
 
-  _folder(node) {
-    const wrap = BookmarkManager._div('bd-tree-folder');
-    const head = BookmarkManager._div('bd-tree-folder-head');
-    const icon = document.createElement('span');
-    icon.innerHTML = BookmarkFolderMenu.FOLDER_SVG;
-    const name = BookmarkManager._span('bd-row-title', node.title || 'Folder');
-    name.style.flex = '1';
-    const buttons = BookmarkManager._div('bd-tree-actions');
-    buttons.append(...this._renameDelete(node));
-    head.append(icon, name, buttons);
-    wrap.appendChild(head);
-    const children = BookmarkManager._div('bd-tree-children');
-    const kids = node.children || [];
-    if (!kids.length) children.appendChild(BookmarkManager._div('bd-folder-menu-empty', '(empty)'));
-    else for (const kid of kids) children.appendChild(this._row(kid));
-    wrap.appendChild(children);
-    return wrap;
+  _handlers() {
+    return {
+      iconFailed: FaviconTemplates.errorHandler(this._favicons, () => this.render()),
+      open: (row) => { if (row.url) { this._tabActions.navigate(row.url); this.close(); } },
+      move: async (row) => {
+        await window.bookmarksAPI.move(row.id, row.parentId || null);
+        this._tree.reload();
+      },
+      startup: async (row) => { await window.bookmarksAPI.update(row.id, { openOnStartup: row.openOnStartup }); },
+      rename: (row) => this._actions.rename(this._tree.findById(row.id)),
+      remove: (row) => this._actions.remove(this._tree.findById(row.id)),
+    };
   }
 
   _row(node) {
-    const el = BookmarkManager._div('bd-tree-row');
-    el.append(this._favicons.element(node.url, node.title));
-    const main = BookmarkManager._div('bd-row-main');
-    main.append(BookmarkManager._span('bd-row-title', node.title || node.url), BookmarkManager._span('bd-row-url', node.url || ''));
-    main.addEventListener('click', () => { if (node.url) { this._tabActions.navigate(node.url); this.close(); } });
-    const actions = BookmarkManager._div('bd-tree-actions');
-    actions.append(this._movePicker(node), BookmarkManager._startupToggle(node), ...this._renameDelete(node));
-    el.append(main, actions);
-    return el;
-  }
-
-  _renameDelete(node) {
-    return [
-      BookmarkManager._button('Rename', () => this._actions.rename(node)),
-      BookmarkManager._button('Delete', () => this._actions.remove(node)),
-    ];
-  }
-
-  _movePicker(node) {
-    const move = document.createElement('select');
-    move.innerHTML = this.folderOptions(node.parentId);
-    move.title = 'Move to folder';
-    move.addEventListener('change', async () => {
-      await window.bookmarksAPI.move(node.id, move.value || null);
-      this._tree.reload();
-    });
-    return move;
-  }
-
-  static _startupToggle(node) {
-    const startup = document.createElement('label');
-    startup.className = 'bd-startup-toggle';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = !!node.openOnStartup;
-    cb.addEventListener('change', async () => { await window.bookmarksAPI.update(node.id, { openOnStartup: cb.checked }); });
-    startup.append(cb, document.createTextNode('Startup'));
-    return startup;
-  }
-
-  static _button(text, onClick) {
-    const btn = document.createElement('button');
-    btn.className = 'bd-icon-btn';
-    btn.textContent = text;
-    btn.addEventListener('click', onClick);
-    return btn;
-  }
-
-  static _div(cls, text) {
-    const el = document.createElement('div');
-    el.className = cls;
-    if (text != null) el.textContent = text;
-    return el;
-  }
-
-  static _span(cls, text) {
-    const el = document.createElement('span');
-    el.className = cls;
-    el.textContent = text;
-    return el;
+    if (node.type === 'folder') {
+      const children = node.children || [];
+      return {
+        key: node.id,
+        id: node.id,
+        type: 'folder',
+        label: node.title || 'Folder',
+        children: children.length ? children.map((child) => this._row(child)) : [{ key: `${node.id}:empty`, type: 'empty' }],
+      };
+    }
+    return {
+      key: node.id,
+      id: node.id,
+      type: 'bookmark',
+      label: node.title || node.url,
+      url: node.url || '',
+      parentId: node.parentId || '',
+      openOnStartup: !!node.openOnStartup,
+      ...this._favicons.rowIcon(node.url, node.title),
+    };
   }
 }

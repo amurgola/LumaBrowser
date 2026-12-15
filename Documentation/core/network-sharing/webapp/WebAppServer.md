@@ -10,8 +10,9 @@ use the host's shared models without the Electron app. Extends
 
 ## Methods
 
-- `new WebAppServer({ hostService, assetDirs })`: `hostService` is the
-  SharingHostService (throws without one). `assetDirs` overrides any of
+- `new WebAppServer({ hostService, mcpAggregator, assetDirs })`: `hostService` is the
+  SharingHostService (throws without one). `mcpAggregator` (optional, the app's
+  [McpAggregator](../../shell/McpAggregator.md)) turns on `/mcp`. `assetDirs` overrides any of
   `WebAppServer.defaultAssetDirs()` (tests).
 - `WebAppServer.defaultAssetDirs()` returns `{ publicDir, llmUiDir, shellUiDir,
   monacoDir, chartDir, dashboardUiDir, gridstackDir }`: `webapp/public`, `core/llm-server/ui`, `core/shell/ui`,
@@ -40,6 +41,8 @@ use the host's shared models without the Electron app. Extends
 4. `/sharing`: [SharingRouter](../host/routes/SharingRouter.md) (PIN and token gated).
 5. `/share`: [ShareRouter](ShareRouter.md) with `publicDir` (anonymous, whitelist-only).
 6. `/hooks`: the hooks router, when set.
+6a. `/mcp`: [McpHttpRouter](McpHttpRouter.md) over [McpHttpService](McpHttpService.md), when an
+    `mcpAggregator` was given: the MCP tools switched on in Settings > API & MCP, for a core API key only.
 7. Registered mounts (dynamic dispatcher).
 7a. The Dashboard mirror: `/dashboard-ui` and `/llm-ui/ext` through
     [DashboardPageRouter](DashboardPageRouter.md) (browser credential plus `shareDashboard`), ahead of `/llm-ui` so
@@ -59,7 +62,9 @@ path; anything else (or a throwing handler, logged as
 
 Its own listener, not the REST gateway: the only surface is the PWA plus the
 gated APIs above, and the host's `/api/*` is never reachable (an `/api` path
-just gets the shell). Lifecycle is owned by SharingHostService through
+just gets the shell). `/mcp` is the one way to the app's tools from here, and it
+takes a core API key even when the local API requires none, because the web
+backend is the surface that gets published to the internet. Lifecycle is owned by SharingHostService through
 HostListeners: it runs iff sharing and the web toggle are on; bind errors are
 reported so the settings UI can revert the toggle. `sendFile` takes a `root`
 because a bare absolute path is dotfile-checked per segment and 404s under

@@ -2,11 +2,13 @@
 
 `core/llm-server/ui/js/image-setup/ImageModal.js`
 
-Base for the Image Setup's hand-rolled modals: an overlay closed by Escape, the surround or `[data-act="close"]`, with the footer error line. One modal may open another over itself (the LoRA dialog opens Browse CivitAI); Escape then closes only the top one (the last `.img-modal-wrap` in the document).
+Base for the Image Setup's own modals: a ResonantJs view drawn in an overlay closed by Escape, the surround or any button calling the `close` handler, with an error line bound to the `error` variable. One modal may open another over itself (the LoRA dialog opens Browse CivitAI); Escape then closes only the top one (the last `.img-modal-wrap` in the document).
 
 ## Methods
 
-- `show(innerHtml)`, `close()` (idempotent; drops the keydown listener), `isOpen()`, `setError(message)`, `ImageModal.resetButton(button, label)`.
+- `show({ markup, templates, state, handlers, transforms })`: mounts a [ResonantView](../resonant/ResonantView.md) on a host appended to `document.body`; the markup is the dialog inside the `.luma-modal-overlay.img-modal-wrap` overlay, `state` gets an `error` variable beside its own, `handlers` get `close` and `backdrop` beside their own. Returns the view, also at `modal.view`; `modal.wrap` is the overlay element.
+- `close()` (idempotent; unmounts the view and drops the keydown listener), `isOpen()`, `setError(message)` (writes `error`), `settled()` (the view's).
+- `ImageModal.errorLine(classes, tag = 'span')`: the `.img-modal-err` line every modal draws, red (`bad`) while `error` holds a message.
 
 ## Globals
 
@@ -15,3 +17,7 @@ Adds a document keydown listener while open.
 ## Notes
 
 Bug M28 (kept fixed): Escape closes both modals and the listener does not outlive them.
+
+## Changes (2026-12-14, structured rows)
+
+The older HTML-string path of `show` and `resetButton` are gone; [DrafterModal](../setup-ui/models/DrafterModal.md) is a view now.

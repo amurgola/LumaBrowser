@@ -7,30 +7,21 @@ export default class MicFailure {
     return 'Microphone error: ' + ((err && err.message) || name || 'unknown');
   }
 
-  static async explain(api, err, note) {
-    let msg = MicFailure.message(err);
+  static async explain(api, err) {
     try {
       if (api.voice.micAccessStatus && await MicFailure._osBlocked(api)) {
-        msg = 'Your operating system is blocking microphone access for this app. '
-          + 'Allow it under microphone privacy settings, then try again.';
-        MicFailure._addPrivacyButton(api, note);
+        return {
+          message: 'Your operating system is blocking microphone access for this app. '
+            + 'Allow it under microphone privacy settings, then try again.',
+          privacy: typeof api.voice.openMicPrivacySettings === 'function',
+        };
       }
     } catch (_) {}
-    if (note) note.textContent = msg;
+    return { message: MicFailure.message(err), privacy: false };
   }
 
   static async _osBlocked(api) {
     const s = await api.voice.micAccessStatus();
     return !!(s && s.success && (s.status === 'denied' || s.status === 'restricted'));
-  }
-
-  static _addPrivacyButton(api, note) {
-    if (!api.voice.openMicPrivacySettings || !note || !note.isConnected || note.parentElement.querySelector('.cm-voice-privacy')) return;
-    const button = document.createElement('button');
-    button.className = 'cm-voice-install cm-voice-privacy';
-    button.type = 'button';
-    button.textContent = 'Open microphone privacy settings';
-    button.addEventListener('click', () => api.voice.openMicPrivacySettings());
-    note.parentElement.insertBefore(button, note);
   }
 }

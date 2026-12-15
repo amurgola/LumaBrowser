@@ -3,24 +3,24 @@ import SlotModelOptions from '../../../core/llm-server/ui/js/models/SlotModelOpt
 export default class RunnerModelPicker {
   static SLOT_ID = 'ext-test-harness.runner';
 
-  constructor(select) {
-    this._select = select;
+  static initialState() {
+    return { modelOptions: SlotModelOptions.options([], null), runnerModel: '' };
   }
 
-  bind() {
-    if (this._select) this._select.addEventListener('change', () => this.save());
+  constructor(view) {
+    this._view = view;
   }
 
   async populate() {
     const api = window.llmSlotAPI;
-    if (!this._select || !api) return;
-    SlotModelOptions.fill(this._select, [], null);
+    if (!this._view || !api) return;
+    this._show([], null);
     try {
       const [models, slotConfig] = await Promise.all([
         api.getAllAvailableModels(),
         api.getSlotConfig(RunnerModelPicker.SLOT_ID),
       ]);
-      SlotModelOptions.fill(this._select, models, slotConfig);
+      this._show(models, slotConfig);
     } catch (err) {
       console.error('test-harness: failed to populate models:', err);
     }
@@ -28,13 +28,18 @@ export default class RunnerModelPicker {
 
   async save() {
     const api = window.llmSlotAPI;
-    if (!api) return;
-    const picked = SlotModelOptions.parse(this._select.value);
+    if (!this._view || !api) return;
+    const picked = SlotModelOptions.parse(this._view.state.runnerModel);
     try {
       if (picked) await api.setSlotConfig(RunnerModelPicker.SLOT_ID, picked.provider, picked.model);
       else await api.clearSlotConfig(RunnerModelPicker.SLOT_ID);
     } catch (err) {
       console.error('test-harness: failed to save model slot:', err);
     }
+  }
+
+  _show(models, slotConfig) {
+    const modelOptions = SlotModelOptions.options(models, slotConfig);
+    this._view.set({ modelOptions, runnerModel: SlotModelOptions.selected(modelOptions, slotConfig) }).flush();
   }
 }

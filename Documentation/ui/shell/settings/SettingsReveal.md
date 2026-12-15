@@ -27,6 +27,10 @@ through [ShellPalette](../palette/ShellPalette.md).
   row's control without scrolling, and clears after 2.6 s.
 - `SettingsReveal.isShown(el)`.
 
+## Outside Resonant
+
+DOM navigation, not UI state: it finds a row by a catalog selector in panes other views own, opens their `<details>`, scrolls, focuses and plays a one-off highlight class. No view holds any of it.
+
 ## Why
 
 Panels render some rows on `settings:open`, so `reveal` polls for the selector a

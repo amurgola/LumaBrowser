@@ -175,6 +175,9 @@ export default class HubWidgetStyles {
 .hub-detail-meta { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); align-items: center; font-size: var(--text-sm); }
 .hub-detail-meta dt { color: var(--hub-dim); font-size: var(--text-sm); margin: 0; }
 .hub-detail-meta dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+/* Boxes that only hold a view or a list (an overlay's holder, a dt/dd pair, the assistant's slots in the detail):
+   their children lay out as if the box were not there. */
+.hub-detail-meta-row, .hub-detail-slot { display: contents; }
 .hub-person { display: inline-flex; align-items: center; gap: 6px; }
 .hub-section-label { color: var(--hub-text); font-size: var(--text-md); font-weight: var(--weight-semibold); margin: 0 0 var(--space-2); }
 .hub-detail-desc { white-space: pre-wrap; color: var(--hub-text); line-height: var(--leading); overflow-wrap: anywhere; }
@@ -306,7 +309,6 @@ button.hub-link { border: 0; background: transparent; padding: 0; font: inherit;
 .hub-settings-notice { min-height: 20px; padding: 2px var(--space-5) 0; font-size: var(--text-sm); color: var(--hub-good); flex: 0 0 auto; }
 .hub-settings-notice.is-error { color: var(--hub-bad); }
 .hub-settings-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-2) var(--space-5) var(--space-5); }
-.hub-settings-pane[hidden] { display: none; }
 .hub-settings-foot { padding: var(--space-2) var(--space-5); border-top: 1px solid var(--hub-border); color: var(--hub-muted); font-size: var(--text-xs); flex: 0 0 auto; }
 /* The sections are written for the settings page; these are the few of its layout helpers they use. */
 .hub-settings .ext-form-row-inline { display: flex; gap: var(--space-2); align-items: center; }
@@ -316,6 +318,25 @@ button.hub-link { border: 0; background: transparent; padding: 0; font: inherit;
 .hub-settings .ext-mb-8 { margin-bottom: var(--space-2); }
 .hub-settings .luma-section-label { margin-top: var(--space-2); }
 .hub-settings .ext-form-row-inline > .luma-field-select { flex: 1; min-width: 0; }
+.hub-settings .ext-mt-12 { margin-top: var(--space-3); }
+.hub-settings .ext-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.hub-settings .ext-form-grid-full { grid-column: 1 / -1; }
+.hub-settings .ext-divider { margin: var(--space-6) 0; border: 0; border-top: 1px solid var(--hub-border); }
+@media (max-width: 640px) {
+  .hub-settings .ext-form-grid { grid-template-columns: 1fr; }
+  .hub-settings .ext-form-row-inline { flex-wrap: wrap; }
+}
+
+/* the focus assistant while it is off: one quiet sentence and the way to its settings (AssistantOffNote) */
+.hub-off { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); }
+.hub-off-text { margin: 0; color: var(--hub-dim); font-size: var(--text-sm); line-height: var(--leading); max-width: 60ch; }
+.hub-detail-body .hub-off, .hub-pp-section .hub-off, .hub-wl-column > .hub-off { padding: 0; }
+.hub-wl-column > .hub-off { padding-top: var(--space-3); }
+.hub-seg[hidden] { display: none; }
+.hub-fx-digest-slot .hub-dg { padding: 0; }
+.hub-fx .hub-off { padding: 0; margin-top: var(--space-3); gap: var(--space-5); }
+.hub-fx .hub-off-text { font-size: var(--text-lg); color: var(--text-secondary); }
+.hub-head .hub-waiting-open { font-size: var(--text-sm); }
 
 .hub-task-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .hub-task-form select { flex: 1 1 110px; min-width: 0; height: 28px; border: 1px solid var(--hub-border); background: var(--hub-input); color: var(--hub-text);

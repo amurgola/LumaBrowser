@@ -11,7 +11,11 @@ class LlmRuntimeServer extends BaseRuntimeServer {
   static HEALTH_REQUEST_TIMEOUT_MS = 1500;
   static ERROR_TAIL_LINES = 15;
   static SUSPEND_TIMEOUT_MS = 8000;
-  static ASLEEP = 'asleep';
+  static SUSPEND_BUSY_WAIT_MS = 10000;
+  static SUSPEND_BUSY_RETRY_MS = 500;
+  static RELEASED_WORDS = Object.freeze(['asleep', 'unloaded']);
+  static BUSY_WORD = 'busy';
+  static BUSY_ERROR_TYPE = 'model_busy';
   static NOT_SUSPENDED = Object.freeze({ suspended: false });
   static SUSPEND_PATH_PATTERN = /^(\/[A-Za-z0-9._~-]+)+$/;
 
@@ -26,7 +30,7 @@ class LlmRuntimeServer extends BaseRuntimeServer {
     this.modelPath = null;
     this.caps = null;
     this.recallProbe = null;
-    this.suspendPath = null;
+    this.suspendPaths = [];
     this._hosts = new WslHostFailover({ logTag: this._logTag() });
   }
 
@@ -43,11 +47,15 @@ class LlmRuntimeServer extends BaseRuntimeServer {
   }
 
   async suspend() {
-    if (this.state !== 'ready' || !this.suspendPath) return LlmRuntimeServer.NOT_SUSPENDED;
-    const answer = await this._requestSleep();
-    const asleep = answer.code === 200 && answer.word === LlmRuntimeServer.ASLEEP;
-    console.log(`${this._logTag()} hotswap suspend: ${LlmRuntimeServer._describeAnswer(answer)}${asleep ? '' : ', stopping instead'}`);
-    return asleep ? { suspended: true, freed: true } : LlmRuntimeServer.NOT_SUSPENDED;
+    for (const releasePath of this.suspendPaths) {
+      if (this.state !== 'ready') break;
+      const answer = await this._requestReleaseWhenIdle(releasePath);
+      const released = LlmRuntimeServer._isReleased(answer);
+      console.log(`${this._logTag()} hotswap release ${releasePath}: ${LlmRuntimeServer._describeAnswer(answer)}`);
+      if (released) return { suspended: true, freed: true };
+    }
+    if (this.suspendPaths.length) console.log(`${this._logTag()} hotswap release refused, stopping instead`);
+    return LlmRuntimeServer.NOT_SUSPENDED;
   }
 
   async ensureStopped() {
@@ -64,7 +72,7 @@ class LlmRuntimeServer extends BaseRuntimeServer {
     this.dirty = false;
     this.authKey = LlmRuntimeServer._nonEmptyString(launch.authKey);
     this.modelPath = LlmRuntimeServer._nonEmptyString(launch.modelPath);
-    this.suspendPath = LlmRuntimeServer.suspendPathOf(launch.suspend);
+    this.suspendPaths = LlmRuntimeServer.suspendPathsOf(launch.suspend);
     this._hosts = new WslHostFailover({
       plan: { ...(launch.plan || {}), host: null },
       logTag: this._logTag(),
@@ -95,7 +103,7 @@ class LlmRuntimeServer extends BaseRuntimeServer {
     this.dirty = false;
     this.caps = null;
     this.modelPath = null;
-    this.suspendPath = null;
+    this.suspendPaths = [];
     this._hosts.killPortDetached(this.port);
   }
 
@@ -120,28 +128,52 @@ class LlmRuntimeServer extends BaseRuntimeServer {
     return FailureInterpreter.interpret(`${this.lastError || ''}\n${tail}`);
   }
 
-  async _requestSleep() {
+  async _requestReleaseWhenIdle(releasePath) {
+    const deadline = Date.now() + LlmRuntimeServer.SUSPEND_BUSY_WAIT_MS;
+    let answer = await this._requestRelease(releasePath);
+    while (LlmRuntimeServer._isBusy(answer) && this.state === 'ready' && Date.now() < deadline) {
+      await BaseRuntimeServer.sleep(LlmRuntimeServer.SUSPEND_BUSY_RETRY_MS);
+      answer = await this._requestRelease(releasePath);
+    }
+    return answer;
+  }
+
+  async _requestRelease(releasePath) {
     try {
-      const res = await axios.post(`${this.baseUrl()}${this.suspendPath}`, {}, {
+      const res = await axios.post(`${this.baseUrl()}${releasePath}`, {}, {
         timeout: LlmRuntimeServer.SUSPEND_TIMEOUT_MS,
         headers: this.authKey ? { Authorization: `Bearer ${this.authKey}` } : {},
         validateStatus: () => true,
       });
-      return { code: res.status, word: res.data && typeof res.data.status === 'string' ? res.data.status : null };
+      const body = res.data || {};
+      return {
+        code: res.status,
+        word: typeof body.status === 'string' ? body.status : null,
+        errorType: body.error && typeof body.error.type === 'string' ? body.error.type : null,
+      };
     } catch (err) {
-      return { code: null, word: null, error: err && err.message };
+      return { code: null, word: null, errorType: null, error: err && err.message };
     }
+  }
+
+  static _isReleased(answer) {
+    return answer.code === 200 && LlmRuntimeServer.RELEASED_WORDS.includes(answer.word);
+  }
+
+  static _isBusy(answer) {
+    return answer.code === 409 && (answer.word === LlmRuntimeServer.BUSY_WORD || answer.errorType === LlmRuntimeServer.BUSY_ERROR_TYPE);
   }
 
   static _describeAnswer(answer) {
     if (answer.code == null) return `no answer (${answer.error || 'unknown error'})`;
-    return `${answer.code} ${answer.word || '(no status)'}`;
+    return `${answer.code} ${answer.word || answer.errorType || '(no status)'}`;
   }
 
-  static suspendPathOf(suspend) {
-    const value = suspend && typeof suspend === 'object' ? suspend.path : null;
-    return typeof value === 'string' && LlmRuntimeServer.SUSPEND_PATH_PATTERN.test(value) && !value.split('/').includes('..')
-      ? value : null;
+  static suspendPathsOf(suspend) {
+    if (!suspend || typeof suspend !== 'object') return [];
+    const listed = Array.isArray(suspend.paths) ? suspend.paths : [suspend.path];
+    return listed.filter((value) => typeof value === 'string' && LlmRuntimeServer.SUSPEND_PATH_PATTERN.test(value)
+      && !value.split('/').includes('..'));
   }
 
   async _reapAnyChild() {

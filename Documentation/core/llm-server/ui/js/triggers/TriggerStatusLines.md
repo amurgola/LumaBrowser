@@ -6,11 +6,14 @@ The card's status lines: pause reason or failure streak, payload drift with
 "Use latest as sample", restore of the last tested version, pending approval
 (Allow, Allow for this run, Always allow, Deny), retry, quiet-hours hold,
 batch, agent, gating, last refused delivery, expectations, sample, last test,
-note.
+note. Plain data for [TriggerCardRows](TriggerCardRows.md).
 
 ## Methods
 
-- `build(trigger, state, now?)`, `gating(trigger)`, `lastRefused(deliveries, now?)`; `REFUSED` labels.
+- `rows(trigger, state, now?)`: lines by `kind`: `line` (`cls`, `check`, `text`,
+  `links`), `approval` (`tool`, `detail`, `params`, `buttons`) and `sample`.
+- `line(key, cls, text, { check, links })`, `gating(trigger)`,
+  `lastRefused(deliveries, now?)` (a line, or null); `REFUSED` labels.
 
 ## Unattended runs
 

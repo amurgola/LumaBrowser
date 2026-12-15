@@ -1,34 +1,34 @@
+import ResonantView from '/llm-ui/js/resonant/ResonantView.js';
+
 export default class PageNotice {
+  static CHOICE = '<button type="button" res-prop="label" res-onclick="res.runChoice"></button>';
+
   constructor(root = document.getElementById('notice')) {
-    this._root = root;
-    this._text = root.querySelector('#notice-text');
-    this._list = root.querySelector('#notice-list');
-    this._action = root.querySelector('#notice-action');
+    this._action = null;
+    this._choiceRuns = new Map();
+    this._view = new ResonantView({
+      templates: { noticeChoice: PageNotice.CHOICE },
+      state: { shown: true, text: '', actionLabel: '', choices: [] },
+      handlers: {
+        runAction: () => { if (this._action) this._action.run(); },
+        runChoice: (choice) => { const run = this._choiceRuns.get(choice.key); if (run) run(); },
+      },
+    }).mount(root).flush();
   }
 
   show(text, action = null) {
-    this._root.hidden = false;
-    this._text.textContent = text;
-    this._list.replaceChildren();
-    this._action.hidden = !action;
-    if (action) {
-      this._action.textContent = action.label;
-      this._action.onclick = action.run;
-    }
+    this._action = action;
+    this._choiceRuns.clear();
+    this._view.set({ shown: true, text, actionLabel: action ? action.label : '', choices: [] }).flush();
   }
 
   choose(text, choices) {
     this.show(text);
-    this._list.replaceChildren(...choices.map((choice) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = choice.label;
-      button.addEventListener('click', choice.run);
-      return button;
-    }));
+    choices.forEach((choice, index) => this._choiceRuns.set(`choice-${index}`, choice.run));
+    this._view.set({ choices: choices.map((choice, index) => ({ key: `choice-${index}`, label: String(choice.label) })) }).flush();
   }
 
   hide() {
-    this._root.hidden = true;
+    this._view.set({ shown: false }).flush();
   }
 }

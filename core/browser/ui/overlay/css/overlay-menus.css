@@ -35,3 +35,7 @@
 .bd-context-menu .bd-menu-sub { font-size: var(--text-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-context-menu .bd-menu-hint,
 .bd-context-menu .bd-menu-check { flex: none; margin-left: auto; padding-left: var(--space-4); font-size: var(--text-xs); color: var(--text-muted); }
+
+.bd-context-menu button { justify-content: flex-start; }
+.bd-context-menu button[disabled] { opacity: 0.45; cursor: default; }
+.bd-context-menu button[disabled]:hover { background: transparent; }

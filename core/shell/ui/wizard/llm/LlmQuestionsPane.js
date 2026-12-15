@@ -1,83 +1,42 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
 import SetupQuestions from '../../../../llm-server/ui/js/setup/SetupQuestions.js';
-import SpeedSimulator from '../../../../llm-server/ui/js/setup/SpeedSimulator.js';
+import GuidedSteps from '../../../../llm-server/ui/js/wizard/GuidedSteps.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 
 export default class LlmQuestionsPane {
+  static INTRO = 'Everything runs locally. Your conversations never leave this device. Setup is one model download (a '
+    + 'few GB) and a couple of minutes.';
+
+  static SPEED_HELP = 'Each pane types in real time at that speed. Pick the slowest you\'d still be comfortable waiting '
+    + 'on. Faster picks favor speed, slower picks unlock more capable models.';
+
   constructor(wizard, step) {
     this._w = wizard;
     this._step = step;
   }
 
-  render(pane) {
+  pane() {
     const a = this._w.state.llm.local.answers;
     const Q = SetupQuestions.QUESTIONS;
-    pane.innerHTML = `
-        <div class="setup-wizard__callout">
-          Everything runs locally. Your conversations never leave this device.
-          Setup is one model download (a few GB) and a couple of minutes.
-        </div>
-        ${LlmQuestionsPane._groupHtml('useCase', Q.useCase, a)}
-        ${a.useCase ? LlmQuestionsPane._speedHtml(Q.tkPref, a) : ''}
-        ${(a.useCase && a.tkPref) ? LlmQuestionsPane._groupHtml('ctxPref', Q.ctxPref, a) : ''}
-        ${(a.useCase && a.tkPref && a.ctxPref) ? `
-        <div class="setup-wizard__actions setup-wizard__actions--tight">
-          <button class="setup-wizard__btn setup-wizard__btn--primary" id="llmRecBtn" type="button">See recommendation</button>
-        </div>` : ''}
-      `;
-    this._wire(pane);
+    const groups = [GuidedSteps.useCaseGroup(a.useCase, (v) => this._answer('useCase', v), { label: Q.useCase.label })];
+    if (a.useCase) groups.push(GuidedSteps.speedGroup(a.tkPref, (v) => this._answer('tkPref', v), { label: Q.tkPref.label, help: LlmQuestionsPane.SPEED_HELP }));
+    if (a.useCase && a.tkPref) groups.push(GuidedSteps.contextGroup(a.ctxPref, (v) => this._answer('ctxPref', v), { label: Q.ctxPref.label }));
+    const ready = !!(a.useCase && a.tkPref && a.ctxPref);
+    return WizardPanes.questions('llmQuestions', {
+      callout: LlmQuestionsPane.INTRO,
+      groups,
+      actions: ready ? [WizardPanes.action('recommend', 'See recommendation', () => this._recommend(), { tone: 'primary' })] : [],
+    });
   }
 
-  static _groupHtml(key, q, answers) {
-    const esc = HtmlEscaper.escape;
-    const cards = q.options.map((o) => `
-          <button class="setup-wizard__card${answers[key] === o.value ? ' setup-wizard__card--selected' : ''}"
-                  type="button" data-q="${key}" data-v="${esc(String(o.value))}">
-            <div class="setup-wizard__card-title">${esc(o.title)}</div>
-            <div class="setup-wizard__card-desc">${esc(o.desc)}</div>
-          </button>`).join('');
-    return `
-          <div class="setup-wizard__subhead">${esc(q.label)}</div>
-          <div class="setup-wizard__card-grid">${cards}</div>`;
+  _answer(question, value) {
+    this._w.state.llm.local.answers[question] = value;
+    this._step.render();
   }
 
-  static _speedHtml(q, answers) {
-    const esc = HtmlEscaper.escape;
-    const cols = q.options.map((o) => `
-        <div class="setup-wizard__speed${answers.tkPref === o.value ? ' setup-wizard__speed--sel' : ''}">
-          <div class="setup-wizard__speed-head">${esc(o.title)} · ${esc(o.desc)}</div>
-          <div class="setup-wizard__speed-text" data-speed-text="${o.value}"></div>
-          <button class="setup-wizard__speed-pick" type="button" data-speed-pick="${o.value}">${answers.tkPref === o.value ? 'Selected' : 'This is my limit'}</button>
-        </div>`).join('');
-    return `
-        <div class="setup-wizard__subhead">${esc(q.label)}</div>
-        <div class="setup-wizard__speed-help">Each pane types in real time at that speed. Pick the slowest you'd still be comfortable waiting on. Faster picks favor speed, slower picks unlock more capable models.</div>
-        <div class="setup-wizard__speed-row">${cols}</div>`;
-  }
-
-  _wire(pane) {
+  _recommend() {
     const L = this._w.state.llm.local;
-    pane.querySelectorAll('[data-q]').forEach((el) => {
-      el.addEventListener('click', () => {
-        L.answers[el.getAttribute('data-q')] = el.getAttribute('data-v');
-        this._step.render();
-      });
-    });
-    pane.querySelectorAll('[data-speed-text]').forEach((out) => {
-      this._w.addSpeedTimer(SpeedSimulator.start(out, Number(out.getAttribute('data-speed-text'))));
-    });
-    pane.querySelectorAll('[data-speed-pick]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        L.answers.tkPref = Number(btn.getAttribute('data-speed-pick'));
-        this._step.render();
-      });
-    });
-    const recBtn = pane.querySelector('#llmRecBtn');
-    if (recBtn) {
-      recBtn.addEventListener('click', () => {
-        L.view = 'recommend';
-        L.rec = null;
-        this._step.render();
-      });
-    }
+    L.view = 'recommend';
+    L.rec = null;
+    this._step.render();
   }
 }

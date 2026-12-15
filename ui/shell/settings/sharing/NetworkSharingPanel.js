@@ -1,3 +1,4 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SharingFirewall from './SharingFirewall.js';
 import SharingWebTools from './SharingWebTools.js';
 import SharingTokensList from './SharingTokensList.js';
@@ -13,18 +14,22 @@ export default class NetworkSharingPanel {
     shareConversations: 'gsShareConversations',
   };
 
+  static HOSTS = ['gsShareHead', 'gsShareEnableRow', 'gsShareHostRows', 'gsShareCallersRow', 'gsShareFlagsRow'];
+
+  static TYPED = { instanceName: 'gsShareName', webPort: 'gsShareWebPort', webPublicUrl: 'gsSharePublicUrl' };
+
   constructor({ feedback, renderProviders }) {
     this._feedback = feedback;
     this._renderProviders = renderProviders;
+    this._views = [];
   }
 
   install() {
     this._api = window.sharingAPI;
-    this._enabled = document.getElementById('gsShareEnabled');
-    if (!this._api || !document.getElementById('settingsBtn') || !this._enabled) return;
-    this._el = NetworkSharingPanel._elements();
+    if (!this._api || !document.getElementById('settingsBtn') || !document.getElementById('gsShareEnabled')) return;
+    this._mountViews();
     this._buildParts();
-    this._wireHost();
+    this._installParts();
     document.addEventListener('settings:open', () => this._onSettingsOpen());
   }
 
@@ -34,10 +39,7 @@ export default class NetworkSharingPanel {
 
   applyHostConfig(cfg) {
     if (!cfg) return;
-    this._applyHostFields(cfg);
-    this._applyWebFields(cfg);
-    const summary = document.getElementById('gsShareSummary');
-    if (summary) summary.textContent = NetworkSharingPanel.summary(cfg);
+    this._setShare(NetworkSharingPanel.shareFrom(cfg));
     this._webTools.render(cfg);
     this._tokens.render(cfg.tokens || []);
     this._users.render(cfg);
@@ -64,13 +66,49 @@ export default class NetworkSharingPanel {
     return ['', null];
   }
 
-  static _elements() {
-    const $ = (id) => document.getElementById(id);
-    return {
-      name: $('gsShareName'), pin: $('gsSharePin'), pinStatus: $('gsSharePinStatus'), hostBody: $('gsShareHostBody'),
-      webEnabled: $('gsShareWebEnabled'), webPort: $('gsShareWebPort'), webUrl: $('gsShareWebUrl'),
-      publicUrl: $('gsSharePublicUrl'), tlsInfo: $('gsShareTlsInfo'),
+  static shareFrom(cfg) {
+    const [webUrlText, color] = NetworkSharingPanel.webHint(cfg);
+    const share = {
+      summary: NetworkSharingPanel.summary(cfg),
+      enabled: !!cfg.enabled,
+      instanceName: cfg.instanceName || '',
+      hasPin: !!cfg.hasPin,
+      bindMode: cfg.bindMode || 'lan',
+      webEnabled: !!cfg.webEnabled,
+      webPort: cfg.webPort || 80,
+      webPublicUrl: cfg.webPublicUrl || '',
+      webUrlText,
+      webUrlStyle: color ? `color: ${color}` : null,
+      tlsInfo: NetworkSharingPanel.tlsHint(cfg),
     };
+    for (const flag of Object.keys(NetworkSharingPanel.SHARE_FLAGS)) share[flag] = cfg[flag] !== false;
+    return share;
+  }
+
+  _mountViews() {
+    const start = { ...NetworkSharingPanel.shareFrom({}), summary: '', pin: '', webUrlStyle: null };
+    for (const id of NetworkSharingPanel.HOSTS) {
+      const host = document.getElementById(id);
+      if (!host) continue;
+      const pane = {};
+      pane.view = new ResonantView({ state: { share: { ...start } }, handlers: this._handlers(() => pane.view.state.share) }).mount(host);
+      this._views.push(pane.view);
+    }
+  }
+
+  _handlers(share) {
+    const handlers = {
+      setEnabled: (_, event) => this._saveSwitch(event.target, 'enabled', share().enabled, (v) => this._api.setHostEnabled(v), 'Could not enable sharing.'),
+      setWebEnabled: (_, event) => this._saveSwitch(event.target, 'webEnabled', share().webEnabled, (v) => this._api.setWebEnabled(v), 'Could not start the web backend.'),
+      saveName: (_, event) => this._saveName(event.target, share().instanceName),
+      saveWebPort: (_, event) => this._saveField(event.target, () => this._api.setWebPort(parseInt(share().webPort, 10)), 'Invalid port.'),
+      savePublicUrl: (_, event) => this._saveField(event.target, () => this._api.setWebPublicUrl(share().webPublicUrl), 'Invalid URL.'),
+      setPin: () => this._setPin(share().pin),
+      clearPin: () => this._clearPin(),
+      setBindMode: (_, event) => this._saveBindMode(event.target, share().bindMode),
+    };
+    for (const flag of Object.keys(NetworkSharingPanel.SHARE_FLAGS)) handlers[flag] = (_, event) => this._saveFlag(flag, share()[flag], event.target);
+    return handlers;
   }
 
   _buildParts() {
@@ -80,8 +118,14 @@ export default class NetworkSharingPanel {
     this._tokens = new SharingTokensList({ sharingApi, reload: () => this.loadHost() });
     this._users = new SharingUsersList({ sharingApi, reload: () => this.loadHost(), visibleToolGroups: (groups) => this._webTools.visibleToolGroups(groups) });
     this._peers = new SharingPeersList({ sharingApi, renderProviders: this._renderProviders });
+  }
+
+  _installParts() {
     this._firewall.install();
     this._webTools.install();
+    this._tokens.install();
+    this._users.install();
+    this._peers.install();
   }
 
   async _onSettingsOpen() {
@@ -92,87 +136,46 @@ export default class NetworkSharingPanel {
     try { this._api.startDiscovery(); } catch (_) {}
   }
 
-  _applyHostFields(cfg) {
-    const el = this._el;
-    this._enabled.checked = !!cfg.enabled;
-    if (el.name && document.activeElement !== el.name) el.name.value = cfg.instanceName || '';
-    if (el.pinStatus) el.pinStatus.style.display = cfg.hasPin ? '' : 'none';
-    if (el.hostBody) el.hostBody.style.opacity = cfg.enabled ? '1' : '0.65';
-    const modeRadio = document.querySelector(`input[name="gsShareBindMode"][value="${cfg.bindMode || 'lan'}"]`);
-    if (modeRadio) modeRadio.checked = true;
-    for (const [flag, id] of Object.entries(NetworkSharingPanel.SHARE_FLAGS)) {
-      const box = document.getElementById(id);
-      if (box) box.checked = cfg[flag] !== false;
+  _setShare(values) {
+    const typing = Object.keys(NetworkSharingPanel.TYPED)
+      .filter((name) => document.activeElement && document.activeElement.id === NetworkSharingPanel.TYPED[name]);
+    for (const view of this._views) {
+      const share = view.state.share;
+      for (const [name, value] of Object.entries(values)) if (!typing.includes(name)) share[name] = value;
     }
   }
 
-  _applyWebFields(cfg) {
-    const el = this._el;
-    if (el.webEnabled) el.webEnabled.checked = !!cfg.webEnabled;
-    if (el.webPort && document.activeElement !== el.webPort) el.webPort.value = cfg.webPort || 80;
-    if (el.publicUrl && document.activeElement !== el.publicUrl) el.publicUrl.value = cfg.webPublicUrl || '';
-    if (el.tlsInfo) el.tlsInfo.textContent = NetworkSharingPanel.tlsHint(cfg);
-    if (!el.webUrl) return;
-    const [text, color] = NetworkSharingPanel.webHint(cfg);
-    el.webUrl.textContent = text;
-    if (color) el.webUrl.style.color = color;
+  async _saveSwitch(box, name, on, write, failure) {
+    this._setShare({ [name]: on });
+    const r = await write(on);
+    if (r && r.success === false) {
+      this._setShare({ [name]: false });
+      this._feedback.markSaved(box, false, r.error || failure);
+    } else {
+      this._feedback.markSaved(box, true);
+    }
+    if (r && r.config) this.applyHostConfig(r.config);
   }
 
-  _wireHost() {
-    const el = this._el;
-    this._wireSwitch(this._enabled, (v) => this._api.setHostEnabled(v), 'Could not enable sharing.');
-    if (el.name) el.name.addEventListener('change', () => this._saveName());
-    document.getElementById('gsSharePinSet').addEventListener('click', () => this._setPin());
-    document.getElementById('gsSharePinClear').addEventListener('click', () => this._clearPin());
-    document.querySelectorAll('input[name="gsShareBindMode"]').forEach((radio) => {
-      radio.addEventListener('change', () => this._saveBindMode(radio));
-    });
-    this._wireSwitch(el.webEnabled, (v) => this._api.setWebEnabled(v), 'Could not start the web backend.');
-    this._wireField(el.webPort, () => this._api.setWebPort(parseInt(el.webPort.value, 10)), 'Invalid port.');
-    this._wireField(el.publicUrl, () => this._api.setWebPublicUrl(el.publicUrl.value), 'Invalid URL.');
-    for (const [flag, id] of Object.entries(NetworkSharingPanel.SHARE_FLAGS)) this._wireFlag(flag, document.getElementById(id));
-    this._tokens.install();
-    this._users.install();
-    this._peers.install();
+  async _saveField(input, write, failure) {
+    const r = await write();
+    if (r && r.success === false) this._feedback.markSaved(input, false, r.error || failure);
+    else this._feedback.markSaved(input, true);
+    if (r && r.config) this.applyHostConfig(r.config);
   }
 
-  _wireSwitch(box, write, failure) {
-    if (!box) return;
-    box.addEventListener('change', async () => {
-      const r = await write(box.checked);
-      if (r && r.success === false) {
-        box.checked = false;
-        this._feedback.markSaved(box, false, r.error || failure);
-      } else {
-        this._feedback.markSaved(box, true);
-      }
-      if (r && r.config) this.applyHostConfig(r.config);
-    });
+  async _saveFlag(flag, on, box) {
+    try {
+      const r = await this._api.setShareFlag(flag, on);
+      this._feedback.markSaved(box, !(r && r.success === false), r && r.error);
+    } catch (e) {
+      this._setShare({ [flag]: !on });
+      this._feedback.markSaved(box, false, e.message);
+    }
   }
 
-  _wireField(input, write, failure) {
-    if (!input) return;
-    input.addEventListener('change', async () => {
-      const r = await write();
-      if (r && r.success === false) this._feedback.markSaved(input, false, r.error || failure);
-      else this._feedback.markSaved(input, true);
-      if (r && r.config) this.applyHostConfig(r.config);
-    });
-  }
-
-  _wireFlag(flag, box) {
-    if (!box) return;
-    box.addEventListener('change', async () => {
-      try {
-        const r = await this._api.setShareFlag(flag, box.checked);
-        this._feedback.markSaved(box, !(r && r.success === false), r && r.error);
-      } catch (e) { box.checked = !box.checked; this._feedback.markSaved(box, false, e.message); }
-    });
-  }
-
-  _saveName() {
-    const input = this._el.name;
-    this._api.setInstanceName(input.value)
+  _saveName(input, name) {
+    this._api.setInstanceName(name)
       .then((r) => {
         if (r && r.config) this.applyHostConfig(r.config);
         this._feedback.markSaved(input, !(r && r.success === false), r && r.error);
@@ -180,28 +183,28 @@ export default class NetworkSharingPanel {
       .catch((e) => this._feedback.markSaved(input, false, e.message));
   }
 
-  async _setPin() {
-    const pin = this._el.pin;
-    const r = await this._api.setPin((pin.value || '').trim());
+  async _setPin(pin) {
+    const pinInput = document.getElementById('gsSharePin');
+    const r = await this._api.setPin((pin || '').trim());
     if (r && r.success) {
-      pin.value = '';
+      this._setShare({ pin: '' });
       this.applyHostConfig(r.config);
-      this._feedback.markSaved(pin, true);
+      this._feedback.markSaved(pinInput, true);
     } else {
-      this._feedback.markSaved(pin, false, (r && r.error) || 'Enter 6 to 8 digits.');
+      this._feedback.markSaved(pinInput, false, (r && r.error) || 'Enter 6 to 8 digits.');
     }
   }
 
   async _clearPin() {
     const r = await this._api.clearPin();
     if (r && r.config) this.applyHostConfig(r.config);
-    this._feedback.markSaved(this._el.pin, true);
+    this._feedback.markSaved(document.getElementById('gsSharePin'), true);
   }
 
-  async _saveBindMode(radio) {
+  async _saveBindMode(radio, mode) {
     if (!radio.checked) return;
     try {
-      const r = await this._api.setBindMode(radio.value);
+      const r = await this._api.setBindMode(mode);
       this._feedback.markSaved(radio, !(r && r.success === false), r && r.error);
     } catch (e) { this._feedback.markSaved(radio, false, e.message); }
   }

@@ -1,7 +1,7 @@
 import ChatExtRegistry from './ChatExtRegistry.js';
 import SchemaPresenter from './SchemaPresenter.js';
 import ChatExtStyles from './ChatExtStyles.js';
-import AssistField from './AssistField.js';
+import AssistBox from './AssistBox.js';
 import ImageGenerator from './ImageGenerator.js';
 
 export default class LumaChatExt {
@@ -30,8 +30,7 @@ export default class LumaChatExt {
     if (!field.key) field.key = '_value';
     if (model[field.key] == null) model[field.key] = input.value || '';
     input.addEventListener('input', () => { model[field.key] = input.value; });
-    const statusHost = opts.statusHost || input.parentNode;
-    new AssistField(statusHost, input, field, {
+    new AssistBox(input, field, {
       api, model, rootModel: opts.rootModel || model, siblingModel: opts.siblingModel || null,
     }).attach();
     return model;

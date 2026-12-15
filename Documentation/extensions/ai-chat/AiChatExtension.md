@@ -2,18 +2,18 @@
 
 `extensions/ai-chat/AiChatExtension.js`
 
-Activates the AI Chat extension: the preferences IPC pair, the headless core
-[AgentRunner](../../core/llm-server/agent/AgentRunner.md) behind `ai_chat_run`,
-and the `run()` API other extensions use. The side-panel chat itself is a
+Activates the AI Chat extension: the preferences IPC pair, the headless
+[AiChatBridgeRunner](AiChatBridgeRunner.md) (a turn of the chat bridge) behind
+`ai_chat_run`, and the `run()` API other extensions use. The side-panel chat itself is a
 renderer surface over the unified chat router, not this extension.
 
 ## Methods
 
 - `activate(context)` registers `getPreferences` and `savePreferences` on
   `context.ipc` ([AiChatPreferences](AiChatPreferences.md)), builds the runner
-  ([AiChatAgentFactory](AiChatAgentFactory.md)), sets `mcp-tools.js`'s
+  (`new AiChatBridgeRunner({ llm: context.llm })`), sets `mcp-tools.js`'s
   `handler` to an [AiChatMcpHandler](AiChatMcpHandler.md), and resolves
-  `{ run(options) }`. `run` resolves the AgentRunner result and never touches
+  `{ run(options) }`. `run` resolves the AgentRunner-shaped result and never touches
   conversation history (timed-tasks uses it).
 - `deactivate()` drops the runner. There is no in-flight work to abort.
 

@@ -1,4 +1,5 @@
 import ChatIcons from '../ChatIcons.js';
+import ResonantView from '../../resonant/ResonantView.js';
 import ShareLinks from '../common/ShareLinks.js';
 import MonacoLanguages from '../../monaco/MonacoLanguages.js';
 import ArtifactDownloader from './ArtifactDownloader.js';
@@ -15,6 +16,31 @@ export default class ArtifactPanel {
 
   static VIEWER_TYPES = new Set(['image', 'video']);
 
+  static THEATER_ON_TITLE = 'Back to the chat (Esc)';
+  static THEATER_OFF_TITLE = 'Theater: give the panel the whole stage (F)';
+
+  static HEAD = '<div class="cm-ap-head">'
+    + '<span class="cm-ap-ic">' + ChatIcons.doc + '</span>'
+    + '<span class="cm-ap-title" res="headTitle"></span>'
+    + '<span class="cm-ap-badge" hidden res-attr="{ hidden: !building }">building…</span>'
+    + '<button class="cm-ap-btn cm-ap-mark" res-onclick="res.apMark" title="Mark an area to edit" hidden res-attr="{ hidden: !markShown }">' + ChatIcons.brush + '</button>'
+    + '<button class="cm-ap-btn cm-ap-share" res-onclick="res.apShare" disabled hidden res="shareIcon" res-html '
+    +   'res-attr="{ hidden: !shareShown, disabled: !shareEnabled, title: shareTitle }"></button>'
+    + '<button class="cm-ap-btn cm-ap-dl" res-onclick="res.apDl" title="Download artifact" disabled res-attr="{ disabled: !downloadEnabled }">' + ChatIcons.download + '</button>'
+    + '<button class="cm-ap-btn cm-ap-theater" res-onclick="res.apTheater" res-style="theater ? \'is-on\' : \'\'" '
+    +   'res-attr="{ title: theater ? \'' + ArtifactPanel.THEATER_ON_TITLE + '\' : \'' + ArtifactPanel.THEATER_OFF_TITLE + '\' }">' + ChatIcons.theater + '</button>'
+    + '<button class="cm-ap-btn cm-ap-pop" res-onclick="res.apPop" title="Open in a full browser tab" disabled res-attr="{ disabled: !popEnabled }">' + ChatIcons.expand + '</button>'
+    + '<button class="cm-ap-btn cm-ap-close" res-onclick="res.apClose" title="Close panel">' + ChatIcons.x + '</button>'
+    + '</div>';
+
+  static MARKUP = PanelResizer.HANDLE + ArtifactPanel.HEAD
+    + '<div class="cm-ap-body" data-layout="iframe" res-attr="{ \'data-layout\': layout }">'
+    +   '<div class="cm-ap-monaco" data-monaco-host></div>'
+    +   '<iframe class="cm-ap-frame" referrerpolicy="no-referrer" '
+    +     'sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"></iframe>'
+    +   '<div class="cm-ap-media"></div>'
+    + '</div>';
+
   constructor(ctx) {
     this._ctx = ctx;
     this._viewer = new MediaViewer(ctx, {
@@ -22,24 +48,22 @@ export default class ArtifactPanel {
       onDownload: () => ArtifactDownloader.download(this._ctx.api, this._ctx.state.panel),
     });
     this._resizer = null;
+    this._view = null;
   }
 
   build() {
-    const R = this._ctx.resonant;
-    this._registerHeader(R);
-    this._el().innerHTML =
-      '<div res-include="apHead"></div>'
-      + '<div class="cm-ap-body" data-layout="iframe">'
-      +   '<div class="cm-ap-monaco" data-monaco-host></div>'
-      +   '<iframe class="cm-ap-frame" referrerpolicy="no-referrer" '
-      +     'sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals"></iframe>'
-      +   '<div class="cm-ap-media"></div>'
-      + '</div>';
-    R.processIncludes(this._el());
-    PanelDocuments.installScrollbar(this._frame());
-    this._el().querySelector('.cm-ap-media').appendChild(this._viewer.element());
     const { els, root } = this._ctx;
     this._resizer = new PanelResizer({ panel: this._el(), stage: els.stage || this._el().parentNode, root, onResize: () => this._relayout() });
+    this._view = new ResonantView({
+      markup: ArtifactPanel.MARKUP,
+      state: {
+        headTitle: 'Artifact', building: false, markShown: false, shareShown: false, shareEnabled: false,
+        downloadEnabled: false, popEnabled: false, theater: false, layout: 'iframe', ...ShareLinks.resting(),
+      },
+      handlers: { ...this._headHandlers(), ...this._resizer.handlers() },
+    }).mount(this._el()).flush();
+    PanelDocuments.installScrollbar(this._frame());
+    this._viewer.mount(this._el().querySelector('.cm-ap-media'));
     this._resizer.install();
     this._trackWidth();
     document.addEventListener('keydown', (e) => this._onKey(e));
@@ -109,6 +133,7 @@ export default class ArtifactPanel {
     this._ctx.state.panel = null;
     this._viewer.reset();
     if (this._resizer) this._resizer.setTheater(false);
+    this._syncTheater();
     this.setOpen(false);
     const frame = this._frame();
     if (frame) { frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; }
@@ -121,10 +146,9 @@ export default class ArtifactPanel {
   }
 
   setLayout(layout) {
-    const body = this._el() && this._el().querySelector('.cm-ap-body');
-    if (!body) return;
-    if (layout !== 'media' && body.dataset.layout === 'media') this._viewer.reset();
-    body.dataset.layout = layout;
+    if (!this._view) return;
+    if (layout !== 'media' && this._layout() === 'media') this._viewer.reset();
+    this._draw({ layout });
     if (layout === 'monaco' || layout === 'split') this._editor().relayoutSoon();
   }
 
@@ -157,30 +181,27 @@ export default class ArtifactPanel {
   }
 
   _syncTheater() {
-    const btn = this._el().querySelector('.cm-ap-theater');
-    if (!btn) return;
-    const on = !!(this._resizer && this._resizer.isTheater());
-    btn.classList.toggle('is-on', on);
-    btn.title = on ? 'Back to the chat (Esc)' : 'Theater: give the panel the whole stage (F)';
+    this._draw({ theater: !!(this._resizer && this._resizer.isTheater()) });
   }
 
   _layout() {
-    const body = this._el() && this._el().querySelector('.cm-ap-body');
-    return body ? body.dataset.layout : '';
+    return this._view ? this._view.state.layout : '';
+  }
+
+  _draw(values) {
+    if (this._view) this._view.set(values).flush();
   }
 
   title(title, type, building) {
-    const el = this._el();
-    el.querySelector('.cm-ap-title').textContent = (title || 'Artifact') + (type ? '  ·  ' + type : '');
-    this._setMark(false);
-    const badge = el.querySelector('.cm-ap-badge');
-    if (badge) badge.hidden = !building;
-    const share = el.querySelector('.cm-ap-share');
-    if (!share) return;
     const { state } = this._ctx;
-    share.hidden = !state.shareAvail;
-    share.disabled = !(state.panel && state.panel.id);
-    this._ctx.share.refreshStatus().then((ok) => { if (share.isConnected) share.hidden = !ok; });
+    this._draw({
+      headTitle: (title || 'Artifact') + (type ? '  ·  ' + type : ''),
+      markShown: false,
+      building: !!building,
+      shareShown: !!state.shareAvail,
+      shareEnabled: !!(state.panel && state.panel.id),
+    });
+    this._ctx.share.refreshStatus().then((ok) => this._draw({ shareShown: !!ok }));
   }
 
   clearBuilding() {
@@ -190,25 +211,15 @@ export default class ArtifactPanel {
     this.title(p.title, p.type, false);
   }
 
-  _registerHeader(R) {
-    R.registerTemplate('apHead',
-      '<div class="cm-ap-head">'
-      + '<span class="cm-ap-ic">' + ChatIcons.doc + '</span>'
-      + '<span class="cm-ap-title">Artifact</span>'
-      + '<span class="cm-ap-badge" hidden>building…</span>'
-      + '<button class="cm-ap-btn cm-ap-mark" res-onclick="res.apMark" title="Mark an area to edit" hidden>' + ChatIcons.brush + '</button>'
-      + '<button class="cm-ap-btn cm-ap-share" res-onclick="res.apShare" title="Copy share link" disabled hidden>' + ChatIcons.link + '</button>'
-      + '<button class="cm-ap-btn cm-ap-dl" res-onclick="res.apDl" title="Download artifact" disabled>' + ChatIcons.download + '</button>'
-      + '<button class="cm-ap-btn cm-ap-theater" res-onclick="res.apTheater" title="Theater: give the panel the whole stage (F)">' + ChatIcons.theater + '</button>'
-      + '<button class="cm-ap-btn cm-ap-pop" res-onclick="res.apPop" title="Open in a full browser tab" disabled>' + ChatIcons.expand + '</button>'
-      + '<button class="cm-ap-btn cm-ap-close" res-onclick="res.apClose" title="Close panel">' + ChatIcons.x + '</button>'
-      + '</div>');
-    R.handler('apMark', () => this._mark());
-    R.handler('apShare', () => this._share());
-    R.handler('apDl', () => ArtifactDownloader.download(this._ctx.api, this._ctx.state.panel));
-    R.handler('apPop', () => this._popOut());
-    R.handler('apTheater', () => this.toggleTheater());
-    R.handler('apClose', () => this.close());
+  _headHandlers() {
+    return {
+      apMark: () => this._mark(),
+      apShare: () => this._share(),
+      apDl: () => ArtifactDownloader.download(this._ctx.api, this._ctx.state.panel),
+      apPop: () => this._popOut(),
+      apTheater: () => this.toggleTheater(),
+      apClose: () => this.close(),
+    };
   }
 
   _mark() {
@@ -217,16 +228,14 @@ export default class ArtifactPanel {
   }
 
   _setMark(on) {
-    const btn = this._el().querySelector('.cm-ap-mark');
-    if (btn) btn.hidden = !on;
+    this._draw({ markShown: !!on });
   }
 
   async _share() {
     const p = this._ctx.state.panel;
     if (!p || !p.id) return;
-    const btn = this._el().querySelector('.cm-ap-share');
     const url = await this._ctx.share.copyLink('artifact', p.id, p.title);
-    if (btn) ShareLinks.flash(btn, url);
+    ShareLinks.flash(this._view.state, url);
   }
 
   _popOut() {
@@ -384,8 +393,7 @@ export default class ArtifactPanel {
   }
 
   _setButtons(popEnabled, downloadEnabled) {
-    this._el().querySelector('.cm-ap-pop').disabled = !popEnabled;
-    this._el().querySelector('.cm-ap-dl').disabled = !downloadEnabled;
+    this._draw({ popEnabled: !!popEnabled, downloadEnabled: !!downloadEnabled });
   }
 
   _el() {

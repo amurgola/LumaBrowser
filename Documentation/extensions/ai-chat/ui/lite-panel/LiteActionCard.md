@@ -2,18 +2,21 @@
 
 `extensions/ai-chat/ui/lite-panel/LiteActionCard.js`
 
-The side panel's interactive cards, on the same IPC as the LLM tab's. Without
-them a gated tool sat unanswerable for two minutes and failed as "No answer".
+The side panel's interactive cards as step rows (`aiStep:card` in
+[LitePanelTemplates](LitePanelTemplates.md)): the approval card ("Approve this?": Allow
+once / Allow for this run / Decline) and the takeover card ("Needs you": I did it,
+continue / Skip this step), on the same IPC the LLM tab's cards use.
 
 ## Methods
 
-- `LiteActionCard.build(tool, { api, answered, onAnswer })`: an
-  `.ai-lite-card` with a title, a detail (first 200 characters) and buttons:
-  - approval: "Approve this?", detail `detail || tool`, buttons Allow once
-    (`approvalRespond('once')`), Allow for this run (`'run'`), Decline (`'reject'`);
-  - takeover: "Needs you", detail `params.reason` or "The page needs you (a
-    login or verification step).", buttons "I did it, continue"
-    (`takeoverRespond('continue')`) and "Skip this step" (`'skip'`).
-  A click calls `onAnswer()`, disables every button of the card, then sends;
-  `answered` renders the buttons disabled (a re-render between the click and
-  the router's reply must not resurrect them).
+- `LiteActionCard.row(tool, index, answered)`: `{ key: 'step-<index>', kind: 'card', index,
+  title, detail, buttons }`; the detail is the tool's `detail` (or name) for an approval,
+  `params.reason` (or `TAKEOVER_FALLBACK`) for a takeover, cut to `DETAIL_MAX` (200).
+  Each button is `{ label, tone ('primary' for the first), disabled: answered, choice }`
+  with `choice` `approval:once|run|reject` or `takeover:continue|skip`.
+- `LiteActionCard.answer(api, choice)`: `api.chat.approvalRespond(decision)` or
+  `api.chat.takeoverRespond(decision)`; a failure is swallowed (the router reports it).
+
+## Globals
+
+None.

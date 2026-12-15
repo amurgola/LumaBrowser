@@ -8,8 +8,10 @@ runs use the AI Chat Navigator model.
 
 ## Methods
 
-- `new TimedTasksSettingsPage(root, panelContainer)`: either may be null. Wires
-  `#ext-tt-openPanelBtn`: closes `#settingsModal` and clicks the
+- `new TimedTasksSettingsPage(root, panelContainer)`: either may be null.
+  Binds a view in place over `settings.html` (`#ext-tt-settings`; variables
+  `summaryText` and `modelLabel`, `Checking...` until read). Its `openPanel`
+  handler on `#ext-tt-openPanelBtn` closes `#settingsModal` and clicks the
   `.toolbar-btn[data-extension-id="timed-tasks"]` unless the panel is already
   showing.
 - `renderSummary(tasks)`: `No tasks yet.` or `3 tasks, 2 active.`

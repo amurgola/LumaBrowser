@@ -29,14 +29,12 @@ export default class ToolCodeEditor {
 
   async mount(host, tool, stillWanted) {
     const monaco = await MonacoLoader.ensureLoaded().catch(() => null);
-    if (!monaco) {
-      if (host.isConnected) host.innerHTML = '<div class="luma-error">Code editor unavailable.</div>';
-      return;
-    }
-    if (!stillWanted() || !host.isConnected) return;
+    if (!monaco) return false;
+    if (!stillWanted() || !host.isConnected) return true;
     this.dispose();
     this._editor = monaco.editor.create(host, { ...ToolCodeEditor.OPTIONS, value: (tool && tool.code) || '' });
     this._completions = ToolCompletions.register(monaco, tool);
+    return true;
   }
 
   dispose() {

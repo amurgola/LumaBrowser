@@ -32,6 +32,10 @@ export default class BookmarkTree {
     return this.nodes.filter((n) => n.type === 'folder');
   }
 
+  folderChoices() {
+    return [{ value: '', label: 'Bookmarks bar' }, ...this.folders().map((folder) => ({ value: folder.id, label: folder.title || 'Folder' }))];
+  }
+
   urls() {
     const urls = [];
     const collect = (nodes) => { for (const n of nodes || []) { if (n.url) urls.push(n.url); if (n.children) collect(n.children); } };

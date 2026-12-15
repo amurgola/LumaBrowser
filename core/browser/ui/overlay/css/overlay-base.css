@@ -16,3 +16,5 @@ body {
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb { background-color: var(--border-strong); border-radius: var(--radius-sm); }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--text-muted); }
+
+.bd-slot { display: contents; }

@@ -5,7 +5,8 @@
 
 The extension code editor: a file list and Monaco over one extension folder.
 Start with [ExtensionEditor](ExtensionEditor.md). The page loads
-`ui/luma-modal.js` (classic, themed alert/confirm/prompt), Monaco's vendor AMD
+`ui/luma-modal.js` (classic, themed alert/confirm/prompt), `../llm-server/ui/resonant.js`
+(classic, the ResonantJs runtime the toolbar and file list use), Monaco's vendor AMD
 loader `../../node_modules/monaco-editor/min/vs/loader.js` (classic), the three
 CSS files `css/editor-base.css`, `editor-toolbar.css`, `editor-files.css` (from
 the inline style, same rules) and one module, `ui/extension-editor/entry.js`.

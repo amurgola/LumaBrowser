@@ -1,5 +1,4 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class PlacementText {
   static gb(bytes) {
@@ -10,11 +9,19 @@ export default class PlacementText {
     return String(name || '').replace(/NVIDIA GeForce /, '');
   }
 
+  static part(text, kind = '') {
+    return { kind, text: String(text) };
+  }
+
   static tag(text, problem = false) {
-    return '<span class="' + (problem ? 'luma-badge bad' : 'luma-tag') + '">' + HtmlEscaper.escape(text) + '</span>';
+    return PlacementText.part(text, problem ? 'problem' : 'tag');
   }
 
   static remoteTag(rd) {
     return rd.online === false ? PlacementText.tag('offline', true) : PlacementText.tag('remote');
+  }
+
+  static keyed(parts) {
+    return parts.map((entry, index) => ({ ...entry, key: 'p' + index }));
   }
 }

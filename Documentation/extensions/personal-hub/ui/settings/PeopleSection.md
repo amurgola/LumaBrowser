@@ -15,11 +15,10 @@ contact ([ContactProfileForm](ContactProfileForm.md)): person or general,
 the context it belongs to, the fields of that kind, further details and
 notes, and what a model proposed from the conversations. Shown in Settings > Hub and in the
 Dashboard's settings panel
-([HubSettingsPanel](../widgets/HubSettingsPanel.md)), so it imports only
-from the extension's own ui folder (`WidgetDom.esc` for escaping and
-[ContactAbout](ContactAbout.md), which draws the About form and carries out
-its buttons, the same code the Dashboard's People page uses; see
-[HubSection](HubSection.md)). The help text also points to the Dashboard's
+([HubSettingsPanel](../widgets/HubSettingsPanel.md)), so every file it
+imports is served there (see [HubSection](HubSection.md));
+[ContactAbout](ContactAbout.md) mounts the About form and carries out its
+buttons, the same code the Dashboard's People page uses. The help text also points to the Dashboard's
 People tab, where a person's ties to contexts with roles, relations and
 timeline live ([HubPeoplePage](../pages/HubPeoplePage.md)).
 
@@ -62,7 +61,7 @@ timeline live ([HubPeoplePage](../pages/HubPeoplePage.md)).
   view. The form is given the contexts the section read (`[{ id, name }]`),
   which is what its `Belongs to` select offers. Inside it, the kind buttons redraw the fields for that kind, `Add a
   detail` adds a row and `Remove` drops one (nothing is saved until Save).
-- `Save` sends what the form says (`ContactProfileForm.read`) through
+- `Save` sends what the form says (`ContactProfileForm` `read()`) through
   `saveContactProfile(id, { kind, fields, details, notes, contextId? })`
   (the context only when the form has the select) and reports
   `Saved.`; the reload shows the profile as the Hub stored it (a birth date
@@ -79,10 +78,10 @@ timeline live ([HubPeoplePage](../pages/HubPeoplePage.md)).
   to what is known.` or `Dismissed.`). What is typed and unsaved is saved
   first (`_keepTyped`), so accepting builds on it instead of losing it.
 - A redraw keeps unsaved typing: before the list is drawn again (a search,
-  an action, a change event), `_unsaved` compares the open form with what it
-  said when it was drawn and, when it differs, takes it as typed
-  (`ContactProfileForm.capture`) and puts it back into the new form
-  (`ContactProfileForm.restore`), half-filled detail rows included.
+  an action, a change event), the open form's unsaved typing is taken
+  (`ContactAbout.unsaved`, which uses `ContactProfileForm.capture`) and put
+  back once the contact is shown again (`ContactProfileForm.restore`),
+  half-filled detail rows included. Closing the form drops it.
 - `Merge ticked` folds every ticked person into the first ticked one, one
   `mergeContacts` call each, so the first keeps its name. With fewer than
   two ticked it only says `Tick two or more people to merge.`.
@@ -91,6 +90,20 @@ timeline live ([HubPeoplePage](../pages/HubPeoplePage.md)).
   above, or the error) and reloads the section.
 - Empty state: `Nobody yet. People appear here as notifications arrive.`,
   or `Nobody matches.` while a search is typed.
+
+## How it is drawn
+
+One ResonantJs view on the host `html()` returns (`#ext-hub-peopleSection`):
+the suggested pairs (`#ext-hub-pplSuggestions`), the search box
+(`#ext-hub-pplSearch`, bound two-way), `#ext-hub-pplMergeBtn` and the
+people (`#ext-hub-pplList`), each a keyed row whose tick and name are bound
+two-way, so a reload keeps the rows' elements. The About button, the
+identities' Split buttons and the form's slot are lists of zero or one
+entry. The open form is mounted by ContactAbout into the About slot, a
+row of its own (`data-about-slot`, marked `res-scope`), so the section's
+view never binds what the form draws; the same form is shown
+again after a reload, which is how unsaved typing stays (`ContactAbout.unsaved`
+before the reload, `ContactAbout.mount` after it).
 
 ## Methods
 

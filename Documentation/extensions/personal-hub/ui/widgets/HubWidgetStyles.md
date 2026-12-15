@@ -43,7 +43,7 @@ helpers restyled inside the settings panel.
   the status picker (`.hub-picker-backdrop` over the widget, `.hub-picker`,
   `.hub-picker-title`, `.hub-picker-help`, `.hub-picker-list`,
   `.hub-picker-option`, `.hub-picker-actions`), `.hub-detail` (overlay) with
-  `.hub-detail-meta` (label/value grid), `.hub-msg`, `.hub-compose`. Agenda: `.hub-day`, `.hub-event` (`.hub-event-bar` is the calendar colour as a dot), `.hub-now`. Activity feed:
+  `.hub-detail-meta` (label/value grid), `.hub-msg`, `.hub-compose`. `.hub-detail-meta-row` and `.hub-detail-slot` are `display: contents`: wrappers a ResonantView needs (a row's one root, a slot for an inner view) that take no part in the layout. Agenda: `.hub-day`, `.hub-event` (`.hub-event-bar` is the calendar colour as a dot), `.hub-now`. Activity feed:
   `.hub-feed-day` (sticky day heading), `.hub-feed-more`, `.hub-undo` (the
   undo bar, hidden while empty) with `.hub-undo-text`, `.hub-thread` and its
   parts (`is-dismissed` dimmed), `.hub-row-action` (quiet text actions that
@@ -82,10 +82,19 @@ helpers restyled inside the settings panel.
   (the dialog on the pop surface, at most 820px wide and the page high),
   `.hub-settings-head`, `.hub-settings-notice` (good colour; `is-error` in
   the bad colour), `.hub-settings-body` (scrolling),
-  `.hub-settings-pane[hidden]` and `.hub-settings-foot` (one muted line).
+  `.hub-settings-pane` and `.hub-settings-foot` (one muted line).
   The shared sections are written for the settings page, so the few of its
   layout helpers they use are defined inside `.hub-settings`:
   `.ext-form-row-inline` (a flex row whose `.luma-field-input` grows, and
   whose `.luma-field-select` grows too),
-  `.ext-form-buttons--start`, `.ext-mt-8`, `.ext-mb-8` and the top margin
-  of `.luma-section-label`.
+  `.ext-form-buttons--start`, `.ext-mt-8`, `.ext-mt-12`, `.ext-mb-8`,
+  `.ext-form-grid` (two columns, one under 640px) with `.ext-form-grid-full`,
+  `.ext-divider` and the top margin of `.luma-section-label`.
+  The focus assistant while it is off ([AssistantOffNote](AssistantOffNote.md)):
+  `.hub-off` (a column: the sentence, then the button; padded in a widget,
+  flush inside the task detail, a People page section and the work log, larger
+  on the focus page) and `.hub-off-text` (muted, at most 60 characters wide).
+  Also `.hub-head .hub-waiting-open` (the board head's Waiting on action),
+  `.hub-seg[hidden]` (a hidden segmented switch takes no room) and
+  `.hub-fx-digest-slot .hub-dg` (the focus page's digest flush with its
+  label).

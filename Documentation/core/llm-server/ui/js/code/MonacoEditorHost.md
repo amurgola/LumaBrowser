@@ -8,4 +8,4 @@ with Ctrl+S and the IDE plugins' commands: Ask Luma About Selection
 
 ## Methods
 
-- `new MonacoEditorHost(host, { onSave, onAsk, onAddSelection }, loader?)`; `ensure()`; fields `monaco`, `editor`.
+- `new MonacoEditorHost(host, { onSave, onAsk, onAddSelection, onCreated? }, loader?)`; `ensure()`; fields `monaco`, `editor`. `onCreated(monaco, editor)` hears of the editor once it exists ([CodeWorkspace](CodeWorkspace.md) mounts [CodeSuggestions](CodeSuggestions.md) there).

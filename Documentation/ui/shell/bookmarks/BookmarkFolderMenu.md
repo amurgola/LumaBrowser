@@ -6,8 +6,8 @@ A folder dropdown (and the bar's overflow menu) in the overlay; picking a nested
 
 ## Methods
 
-- `open(folder, anchorEl)`, `html(children)`, `pick(index, host)`.
-- `FOLDER_SVG`, `FOLDER_ICON`.
+- `open(folder, anchorEl)`, `surface(children)` (a `folder` surface: one row per child with its favicon or the folder symbol, see [OverlayUi](../../../core/browser/ui/overlay/OverlayUi.md)), `pick(index, host)`.
+- The folder symbol is `FaviconTemplates.FOLDER_SVG` / `FOLDER_ICON` ([FaviconTemplates](../favicons/FaviconTemplates.md)).
 
 ## Globals
 

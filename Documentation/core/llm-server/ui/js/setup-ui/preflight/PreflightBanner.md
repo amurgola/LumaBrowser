@@ -12,7 +12,12 @@ client has no preflight API).
 
 Helpers: [PreflightIssues](PreflightIssues.md), [VramIssue](VramIssue.md),
 [PreflightRow](PreflightRow.md), [PreflightInstall](PreflightInstall.md),
-[PreflightProgress](PreflightProgress.md).
+[InstallProgress](../InstallProgress.md).
+
+The banner is a ResonantView: the head title and close button, then the rows
+(`PreflightRow.TEMPLATES`). Per-row state (busy, install progress, Copied) is
+kept by row key, so a re-check redraws rows in place; a row's buttons call the
+`action` handler with the entry, which finds the issue by `rowKey`.
 
 ## Methods
 
@@ -25,6 +30,7 @@ Helpers: [PreflightIssues](PreflightIssues.md), [VramIssue](VramIssue.md),
 - `scheduleCheck()`: coalesces bursts into one check after 300 ms.
 - `onVramPressure(card)`: applies one watchdog card; fresh pressure reopens a
   banner the user closed for the session.
+- `settled()`: resolves once the view has drawn (tests).
 
 ## Fixes
 
@@ -52,3 +58,7 @@ Reads `api` (`getPreflight`, `getVramPressure`, `dismissVramPressure`,
 `onModelEvent`, `onRuntimeEvent`, `installRuntime`, `openAppSettings`, `.image`, `.music`).
 Listens on `window` `luma-models-changed`; dispatches `luma-switch-mode` on
 `window`; appends to `document.body`.
+
+## Changes (2026-12-13, ResonantJs)
+
+The DOM-built banner became a view; `PreflightProgress` was removed. Buttons carry `data-action` (the old `data-pf-action` is gone).

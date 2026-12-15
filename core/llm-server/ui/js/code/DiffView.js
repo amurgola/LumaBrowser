@@ -8,9 +8,9 @@ export default class DiffView {
     renderWhitespace: 'selection',
   };
 
-  constructor({ diffHost, editorHost, getEditor }) {
+  constructor({ diffHost, showPane, getEditor }) {
     this._diffHost = diffHost;
-    this._editorHost = editorHost;
+    this._showPane = showPane;
     this._getEditor = getEditor;
     this._diffEditor = null;
     this._original = null;
@@ -23,8 +23,7 @@ export default class DiffView {
     this._original = monaco.editor.createModel(beforeText, model.getLanguageId());
     this._diffEditor.setModel({ original: this._original, modified: model });
     this.active = true;
-    this._editorHost.hidden = true;
-    this._diffHost.hidden = false;
+    this._showPane('diff');
     this._diffEditor.layout();
     requestAnimationFrame(() => { if (this.active && this._diffEditor) this._diffEditor.layout(); });
   }
@@ -33,8 +32,7 @@ export default class DiffView {
     this.active = false;
     if (this._diffEditor) this._diffEditor.setModel(null);
     this._disposeOriginal();
-    if (this._diffHost) this._diffHost.hidden = true;
-    if (this._editorHost) this._editorHost.hidden = false;
+    this._showPane('editor');
     const editor = this._getEditor();
     if (editor) editor.layout();
   }

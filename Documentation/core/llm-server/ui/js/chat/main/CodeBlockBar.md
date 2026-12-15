@@ -9,7 +9,9 @@ re-render). Insert shows only beside the Code surface's editor.
 ## Methods
 
 - `install()`: the bar lives on `<body>` (position fixed needs the viewport,
-  which the chat root is not while docked beside Code).
+  which the chat root is not while docked beside Code). It is a ResonantView:
+  `barShown` and `barPosition` on the host, `copyLabel`, `insertShown`; the
+  buttons keep `data-cb`.
 - `hide()`.
 
 Copy reports "Copied" or "Copy failed" for 1.4 s; Insert calls

@@ -1,8 +1,5 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
-import TriggerIcons from './TriggerIcons.js';
+import TriggerSourceRows from './TriggerSourceRows.js';
 import TriggerText from './TriggerText.js';
-
-const esc = HtmlEscaper.escape;
 
 export default class TriggerStatusLines {
   static UNATTENDED = 'runs state-changing tools unattended (desktop control too, when allowed)';
@@ -16,21 +13,25 @@ export default class TriggerStatusLines {
   static REFUSED_WINDOW_MS = 6 * 3600000;
   static DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  static build(t, state, now = Date.now()) {
+  static rows(t, state, now = Date.now()) {
     return [
       TriggerStatusLines._failures(t),
       TriggerStatusLines._drift(t),
       TriggerStatusLines._restore(t, state.versions),
       TriggerStatusLines._approval(state.pending),
-      TriggerStatusLines._pending(state.pending, now),
+      ...TriggerStatusLines._pending(state.pending, now),
       TriggerStatusLines._agent(state.agent),
       TriggerStatusLines.gating(t),
       TriggerStatusLines.lastRefused(state.deliveries, now),
       TriggerStatusLines._expectations(t),
       TriggerStatusLines._sample(t),
       TriggerStatusLines._lastTest(t, now),
-      state.note ? '<div class="cm-trig-note ' + esc(state.note.cls || '') + '">' + esc(state.note.text) + '</div>' : '',
-    ].join('');
+      state.note ? TriggerStatusLines.line('note', 'cm-trig-note ' + (state.note.cls || ''), state.note.text) : null,
+    ].filter(Boolean);
+  }
+
+  static line(key, cls, text, { check = false, links = [] } = {}) {
+    return { key, kind: 'line', cls: cls.trim(), check, text, links };
   }
 
   static gating(t) {
@@ -44,18 +45,18 @@ export default class TriggerStatusLines {
     if (s.quietHours) bits.push(TriggerStatusLines._quietHours(s.quietHours));
     if (t.kind === 'webhook' && (s.preset === 'slack' || s.preset === 'github')) bits.push(s.botGuard === false ? 'bot loop guard OFF' : 'ignores bot messages');
     if (s.memory) bits.push('remembers' + (s.memory.runs ? ' the last ' + s.memory.runs + ' runs' : '') + (t.memory ? ' · notes saved' : ''));
-    if (!bits.length) return '';
-    return '<div class="cm-trig-hint">' + esc(bits.join(' · ')) + '</div>';
+    if (!bits.length) return null;
+    return TriggerStatusLines.line('gating', 'cm-trig-hint', bits.join(' · '));
   }
 
   static lastRefused(deliveries, now = Date.now()) {
     const list = deliveries || [];
     const d = list.find((x) => TriggerStatusLines.REFUSED[x.outcome]);
-    if (!d || now - new Date(d.at).getTime() > TriggerStatusLines.REFUSED_WINDOW_MS) return '';
+    if (!d || now - new Date(d.at).getTime() > TriggerStatusLines.REFUSED_WINDOW_MS) return null;
     const newest = list[0];
     const stale = newest && newest.id !== d.id && (newest.outcome === 'fired' || newest.outcome === 'captured');
-    return '<div class="cm-trig-last ' + (stale ? '' : 'error') + '">Last ' + esc(TriggerStatusLines.REFUSED[d.outcome]) + ' ' + esc(TriggerText.when(d.at, now))
-      + (d.detail ? ': ' + esc(String(d.detail).slice(0, 120)) : '') + '</div>';
+    return TriggerStatusLines.line('refused', 'cm-trig-last ' + (stale ? '' : 'error'), 'Last ' + TriggerStatusLines.REFUSED[d.outcome] + ' ' + TriggerText.when(d.at, now)
+      + (d.detail ? ': ' + String(d.detail).slice(0, 120) : ''));
   }
 
   static _quietHours(q) {
@@ -64,91 +65,91 @@ export default class TriggerStatusLines {
   }
 
   static _failures(t) {
-    if (t.pausedReason) return '<div class="cm-trig-last error">' + esc(t.pausedReason) + '</div>';
+    if (t.pausedReason) return TriggerStatusLines.line('failures', 'cm-trig-last error', t.pausedReason);
     if (t.consecutiveFailures > 0 && t.status === 'armed') {
-      return '<div class="cm-trig-last error">' + esc(String(t.consecutiveFailures)) + ' failed run' + (t.consecutiveFailures === 1 ? '' : 's') + ' in a row</div>';
+      return TriggerStatusLines.line('failures', 'cm-trig-last error', t.consecutiveFailures + ' failed run' + (t.consecutiveFailures === 1 ? '' : 's') + ' in a row');
     }
-    return '';
+    return null;
   }
 
   static _drift(t) {
     const d = t.lastDrift;
-    if (!d) return '';
+    if (!d) return null;
     const bits = [];
     if (d.missing && d.missing.length) bits.push('missing ' + d.missing.join(', '));
     if (d.typeChanged && d.typeChanged.length) bits.push(d.typeChanged.map((c) => c.path + ' is now ' + c.to + ' (was ' + c.from + ')').join(', '));
     if (d.contentTypeChanged) bits.push('content type is now ' + d.contentTypeChanged.to);
-    return '<div class="cm-trig-last error">Payload shape changed since the test (' + esc(String(d.count || 1)) + '×): ' + esc(bits.join('; '))
-      + (d.added && d.added.length ? '; new: ' + esc(d.added.slice(0, 6).join(', ')) : '')
-      + ' <button type="button" class="cm-trig-link" data-act="adopt">Use latest as sample</button></div>';
+    const text = 'Payload shape changed since the test (' + (d.count || 1) + '×): ' + bits.join('; ')
+      + (d.added && d.added.length ? '; new: ' + d.added.slice(0, 6).join(', ') : '') + ' ';
+    return TriggerStatusLines.line('drift', 'cm-trig-last error', text, { links: [TriggerSourceRows.link('adopt', 'Use latest as sample')] });
   }
 
   static _restore(t, versions) {
-    if (!(versions && versions.previousTested && !t.enabled && t.status === 'needs_test')) return '';
-    const tested = esc(String(versions.previousTested));
-    return '<div class="cm-trig-last">Instruction v' + esc(String(versions.current)) + ' is untested. '
-      + '<button type="button" class="cm-trig-link" data-act="restore" data-version="' + tested + '">Restore tested v' + tested + '</button></div>';
+    if (!(versions && versions.previousTested && !t.enabled && t.status === 'needs_test')) return null;
+    const tested = String(versions.previousTested);
+    return TriggerStatusLines.line('restore', 'cm-trig-last', 'Instruction v' + versions.current + ' is untested. ',
+      { links: [TriggerSourceRows.link('restore', 'Restore tested v' + tested, tested)] });
   }
 
   static _approval(pending) {
     const a = pending && pending.approval;
-    if (!a) return '';
-    return '<div class="cm-trig-approval">'
-      + '<div class="cm-trig-last error">Waiting for your approval: <code>' + esc(a.tool) + '</code> ' + esc(a.detail || '') + '</div>'
-      + (a.params ? '<code class="cm-trig-approval-params">' + esc(a.params) + '</code>' : '')
-      + '<div class="cm-trig-actions">'
-      + '<button type="button" class="cm-sched-btn primary" data-act="approve" data-decision="allow">' + TriggerIcons.CHECK + 'Allow</button>'
-      + '<button type="button" class="cm-sched-btn" data-act="approve" data-decision="allow_run">Allow for this run</button>'
-      + '<button type="button" class="cm-sched-btn" data-act="approve" data-decision="allow_always">Always allow ' + esc(a.tool) + '</button>'
-      + '<button type="button" class="cm-sched-btn" data-act="approve" data-decision="deny">Deny</button>'
-      + '</div></div>';
+    if (!a) return null;
+    const answer = (decision, text, extra = {}) => TriggerSourceRows.button('approve', '', text, { key: decision, decision, ...extra });
+    return {
+      key: 'approval', kind: 'approval', tool: a.tool, detail: a.detail || '', params: a.params || '',
+      buttons: [
+        answer('allow', 'Allow', { icon: 'CHECK', primary: true }),
+        answer('allow_run', 'Allow for this run'),
+        answer('allow_always', 'Always allow ' + a.tool),
+        answer('deny', 'Deny'),
+      ],
+    };
   }
 
   static _pending(pending, now) {
-    if (!pending) return '';
-    let html = '';
+    if (!pending) return [];
+    const lines = [];
     if (pending.retry) {
       const secs = Math.max(0, Math.round((new Date(pending.retry.at).getTime() - now) / 1000));
-      html += '<div class="cm-trig-last">Retry ' + esc(String(pending.retry.attempt)) + ' in ' + esc(String(secs)) + ' s after a failed run</div>';
+      lines.push(TriggerStatusLines.line('retry', 'cm-trig-last', 'Retry ' + pending.retry.attempt + ' in ' + secs + ' s after a failed run'));
     }
     if (pending.deferred) {
       const d = pending.deferred;
       const at = new Date(d.resumesAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      html += '<div class="cm-trig-last">' + esc(String(d.count)) + ' event' + (d.count === 1 ? '' : 's') + ' held for quiet hours until ' + esc(at) + '</div>';
+      lines.push(TriggerStatusLines.line('deferred', 'cm-trig-last', d.count + ' event' + (d.count === 1 ? '' : 's') + ' held for quiet hours until ' + at));
     }
     if (pending.batch > 0) {
-      html += '<div class="cm-trig-last">' + esc(String(pending.batch)) + ' event' + (pending.batch === 1 ? '' : 's') + ' collected in the current batch window</div>';
+      lines.push(TriggerStatusLines.line('batch', 'cm-trig-last', pending.batch + ' event' + (pending.batch === 1 ? '' : 's') + ' collected in the current batch window'));
     }
-    return html;
+    return lines;
   }
 
   static _agent(agent) {
-    if (!agent) return '';
+    if (!agent) return null;
     return agent.missing
-      ? '<div class="cm-trig-last error">Runs through agent ' + esc(agent.id) + ', which no longer exists. Pick another agent in this chat.</div>'
-      : '<div class="cm-trig-hint">Runs through agent ' + esc(agent.name) + '</div>';
+      ? TriggerStatusLines.line('agent', 'cm-trig-last error', 'Runs through agent ' + agent.id + ', which no longer exists. Pick another agent in this chat.')
+      : TriggerStatusLines.line('agent', 'cm-trig-hint', 'Runs through agent ' + agent.name);
   }
 
   static _expectations(t) {
-    if (!(t.action && (t.action.expect || t.action.artifactRootId))) return '';
+    if (!(t.action && (t.action.expect || t.action.artifactRootId))) return null;
     const bits = [];
     if (t.action.expect) bits.push('result must have: ' + Object.keys(t.action.expect).join(', '));
     if (t.action.artifactRootId) bits.push('feeds artifact ' + t.action.artifactRootId);
-    return '<div class="cm-trig-hint">' + esc(bits.join(' · ')) + '</div>';
+    return TriggerStatusLines.line('expectations', 'cm-trig-hint', bits.join(' · '));
   }
 
   static _sample(t) {
-    if (!t.sample || t.status === 'awaiting_sample') return '';
-    return '<div class="cm-trig-sample"><span class="cm-trig-label">Sample</span><code>' + esc(TriggerText.preview(t.sample)) + '</code></div>';
+    if (!t.sample || t.status === 'awaiting_sample') return null;
+    return { key: 'sample', kind: 'sample', text: TriggerText.preview(t.sample) };
   }
 
   static _lastTest(t, now) {
     const test = t.lastTest;
-    if (!test || t.status === 'awaiting_sample') return '';
-    return '<div class="cm-trig-last ' + (test.ok ? 'ok' : 'error') + '">'
-      + (test.ok ? TriggerIcons.CHECK + 'Test passed ' : 'Test failed ') + esc(TriggerText.when(test.at, now))
-      + (test.error ? ': ' + esc(String(test.error).slice(0, 160)) : '')
-      + (test.configHash && !t.armable && test.ok ? ' (before the last edit)' : '')
-      + '</div>';
+    if (!test || t.status === 'awaiting_sample') return null;
+    const text = (test.ok ? 'Test passed ' : 'Test failed ') + TriggerText.when(test.at, now)
+      + (test.error ? ': ' + String(test.error).slice(0, 160) : '')
+      + (test.configHash && !t.armable && test.ok ? ' (before the last edit)' : '');
+    return TriggerStatusLines.line('last-test', 'cm-trig-last ' + (test.ok ? 'ok' : 'error'), text, { check: !!test.ok });
   }
 }

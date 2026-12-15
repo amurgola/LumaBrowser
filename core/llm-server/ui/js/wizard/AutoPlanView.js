@@ -1,24 +1,54 @@
-import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
-import Dom from '../dom/Dom.js';
-import AutoImageChoice from '../setup/AutoImageChoice.js';
-import ExistingImagePlan from '../setup/ExistingImagePlan.js';
 import HardwareText from '../setup/HardwareText.js';
 import QuantText from '../setup/QuantText.js';
+import ExistingImagePlan from '../setup/ExistingImagePlan.js';
 import ExistingLibraries from './ExistingLibraries.js';
-import LoadingSteps from './LoadingSteps.js';
 import StorageLine from './StorageLine.js';
+import WizardPanes from './WizardPanes.js';
+import WritingHelpChoice from './WritingHelpChoice.js';
 
 export default class AutoPlanView {
-  static async render(w, body) {
-    const A = w.state.auto;
-    if (!A.plan && !(await AutoPlanView._loadPlan(w, body))) return;
-    AutoPlanView._card(w, body, A.plan);
+  static LOADING = ['Reading your hardware', 'Choosing models', 'Preparing the plan'];
+
+  static pane(plan, { hw, plain = false, summary, extraMeta = [], actions = [] }) {
+    const tier = plan.tier;
+    return WizardPanes.rec('plan', {
+      head: tier ? `${tier.name}: ${tier.whatYouGet}` : 'Picked for your hardware',
+      name: plan.llm.label,
+      quant: plain ? '' : (plan.llm.quant || ''),
+      quantTitle: plain ? '' : QuantText.title(plan.llm.quant),
+      metaLines: [...WizardPanes.lines([WizardPanes.downloadLine(plan).text]), ...extraMeta],
+      whyLines: WizardPanes.lines(summary || plan.summary || []),
+      hw: HardwareText.hardwareLine(hw) || '',
+      actions,
+    });
   }
 
-  static async _loadPlan(w, body) {
+  static useImage(A, found) {
+    const base = A.basePlan || A.plan;
+    A.plan = found ? ExistingImagePlan.withExisting(base, found) : base;
+  }
+
+  static async render(w) {
     const A = w.state.auto;
-    LoadingSteps.mount(body, ['Reading your hardware', 'Choosing models', 'Preparing the plan'], w.timers);
+    if (!A.plan && !(await AutoPlanView._loadPlan(w))) return;
+    const plan = A.plan;
+    w.showPane(AutoPlanView.pane(plan, {
+      hw: w.state.hw,
+      actions: [
+        WizardPanes.action('go', 'Set it up', () => w.autoFlow.run(), { tone: 'primary', block: true }),
+        WizardPanes.action('guided', 'Customize instead', () => w.startGuided(), { tone: 'link' }),
+      ],
+    }));
+    const live = () => w.livePane('plan');
+    AutoPlanView._fillImageChoice(w, live);
+    ExistingLibraries.fill(w, live, () => ({ runtimeId: plan.llm.runtimeId, contextSize: plan.llm.contextSize, kvCacheType: plan.llm.kvCacheType }));
+    StorageLine.fill(live, WizardPanes.downloadLine(plan).total, w.api());
+    WritingHelpChoice.fill(live);
+  }
+
+  static async _loadPlan(w) {
+    const A = w.state.auto;
+    w.showLoading(AutoPlanView.LOADING);
     let result;
     try { result = await w.api().planAutoSetup({ wantImage: A.wantImage, wantMusic: !!A.wantMusic }); } catch (e) { result = { success: false, error: e.message }; }
     if (!w.state || w.state.mode !== 'auto' || A.view !== 'plan') return false;
@@ -33,72 +63,21 @@ export default class AutoPlanView {
     A.imageScan = null;
     w.state.hw = result.hardware || w.state.hw;
     w.timers.clear();
-    body.innerHTML = '';
     return true;
   }
 
-  static downloadLine(plan) {
-    const total = plan.llm.approxBytes
-      + ((plan.image && plan.image.approxTotalBytes) || 0)
-      + ((plan.music && plan.music.approxTotalBytes) || 0);
-    const have = Math.min(total, Number(plan.onDisk && plan.onDisk.totalBytes) || 0);
-    if (have <= 0) return { total, text: '~' + ByteFormatter.gb(total) + ' total download' };
-    if (have >= total) return { total, text: 'Already downloaded, nothing more to fetch' };
-    return { total, text: '~' + ByteFormatter.gb(total - have) + ' left to download (already have ' + ByteFormatter.gb(have) + ' of ' + ByteFormatter.gb(total) + ')' };
-  }
-
-  static _card(w, body, plan) {
-    const download = AutoPlanView.downloadLine(plan);
-    const card = Dom.el('div', 'wz-rec');
-    card.innerHTML = AutoPlanView.html(plan, download.text, w.state.hw);
-    StorageLine.mount(card.querySelector('.wz-storage'), download.total, w.api());
-    ExistingLibraries.mount(w, card.querySelector('.wz-existing-host'), () => ({
-      runtimeId: plan.llm.runtimeId, contextSize: plan.llm.contextSize, kvCacheType: plan.llm.kvCacheType,
-    }));
-    AutoPlanView._mountImageChoice(w, card.querySelector('.wz-auto-image-choice'));
-    card.querySelector('[data-auto-go]').addEventListener('click', () => w.autoFlow.run());
-    card.querySelector('[data-auto-guided]').addEventListener('click', () => w.startGuided());
-    body.appendChild(card);
-  }
-
-  static html(plan, downloadText, hw) {
-    const esc = HtmlEscaper.escape;
-    const hwLine = HardwareText.hardwareLine(hw);
-    return '<div class="wz-rec-head">Picked for your hardware</div>'
-      + '<div class="wz-rec-name">' + esc(plan.llm.label) + ' <span class="wz-rec-q" title="'
-      + esc(QuantText.title(plan.llm.quant)) + '">' + esc(plan.llm.quant) + '</span></div>'
-      + '<div class="wz-rec-meta">' + esc(downloadText) + '</div>'
-      + '<ul class="wz-rec-why" style="margin:10px 0 0;padding-left:18px;">'
-      + (plan.summary || []).map((s) => '<li>' + esc(s) + '</li>').join('')
-      + '</ul>'
-      + (hwLine ? '<div class="wz-rec-hw">' + esc(hwLine) + '</div>' : '')
-      + '<div class="wz-auto-image-choice"></div>'
-      + '<div class="wz-existing-host"></div>'
-      + '<div class="wz-storage"></div>'
-      + '<button class="luma-btn primary luma-btn--block wz-go" data-auto-go type="button">Set it up</button>'
-      + '<button class="luma-btn link wz-back-link" data-auto-guided type="button">Customize instead</button>';
-  }
-
-  static async _mountImageChoice(w, host) {
+  static async _fillImageChoice(w, live) {
     const A = w.state.auto;
     const api = w.imageApi();
-    if (!host || !A.plan || !A.plan.image || !api || !api.scanExistingLibraries) return;
+    if (!A.plan || !A.plan.image || !api || !api.scanExistingLibraries) return;
     if (!A.imageScan) {
       let scan;
       try { scan = await api.scanExistingLibraries(); } catch (_) { scan = { success: false }; }
       if (!w.state || w.state.mode !== 'auto' || w.state.auto !== A) return;
       A.imageScan = scan || { success: false };
-      if (A.view !== 'plan' || !host.isConnected) return;
     }
-    AutoImageChoice.mount(host, {
-      scan: A.imageScan,
-      plan: A.plan,
-      className: 'wz-dim',
-      onChange: (found) => {
-        const base = A.basePlan || A.plan;
-        A.plan = found ? ExistingImagePlan.withExisting(base, found) : base;
-        w.render();
-      },
-    });
+    const pane = live();
+    const choice = WizardPanes.imageChoice(A.imageScan, A.plan, 'wz-dim', (found) => { AutoPlanView.useImage(A, found); w.render(); });
+    if (pane && choice) pane.imageChoice = [choice];
   }
 }

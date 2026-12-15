@@ -32,8 +32,9 @@ and what it needs.
   fallback, unadvised, unsuited; order kept within a tier.
 - `TIERS`, `BADGES`.
 
-[RuntimesCard](RuntimesCard.md) computes the map on each paint and
-[RuntimeRowHtml](RuntimeRowHtml.md) renders the badge and the line.
+[RuntimesCard](RuntimesCard.md) computes the map on each draw,
+[FrameworksCardModel](../frameworks/FrameworksCardModel.md) orders the rows by it and
+[RuntimeRowModel](RuntimeRowModel.md) gives each row its badge and line.
 
 ## Why
 

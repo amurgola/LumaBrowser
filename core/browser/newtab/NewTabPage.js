@@ -13,7 +13,7 @@ class NewTabPage {
   static DEFAULT_START_PAGE = 'https://duckduckgo.com';
   static DIR = path.join(__dirname, '..', '..', '..', 'ui', 'newtab');
   static INDEX = 'newtab.html';
-  static FILES = { '/': 'newtab.html', '/newtab.html': 'newtab.html', '/newtab.css': 'newtab.css', '/newtab.js': 'newtab.js' };
+  static FILES = { '/': 'newtab.html', '/newtab.html': 'newtab.html', '/newtab.css': 'newtab.css', '/newtab.js': 'newtab.js', '/NewTabView.js': 'NewTabView.js' };
   static MAX_SITES = 8;
 
   static privilegedScheme() {

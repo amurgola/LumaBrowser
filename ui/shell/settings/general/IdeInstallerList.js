@@ -1,8 +1,24 @@
-import SettingToggle from './SettingToggle.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import FoldGroups from './FoldGroups.js';
 import SettingJump from '../SettingJump.js';
+import BoundSave from './BoundSave.js';
 
 export default class IdeInstallerList {
+  static WORKING = 'Working…';
+
+  static ROW = '<div class="gs-ide-row" res-style="item.old ? \'old\' : \'\'">'
+    + '<span class="gs-ide-name" res-prop="label" res-attr="{ title: item.description || null }"></span>'
+    + '<span class="gs-ide-state" res-prop="stateText" res-style="item.stale ? \'stale\' : \'\'" res-attr="{ title: item.stateTitle || null }"></span>'
+    + '<span class="gs-item-slot" res-prop="actions" res-use="ideAction"></span>'
+    + '</div>';
+
+  static ACTION = '<button type="button" class="luma-btn gs-action-btn" res-prop="label" res-style="item.quiet ? \'gs-quiet-btn\' : \'\'" '
+    + 'res-onclick="res.action" res-attr="{ disabled: item.disabled === true }"></button>';
+
+  static MORE = '<button type="button" class="gs-ide-more" res-prop="label" res-onclick="res.toggleOlder"></button>';
+
+  static EMPTY = '<div class="gs-ide-empty" res-prop="label"></div>';
+
   static JETBRAINS = {
     ns: 'idePlugin',
     prefix: 'gsIdePlugin',
@@ -55,38 +71,40 @@ export default class IdeInstallerList {
     this._fold = config.fold || null;
     this._foldAction = null;
     this._copy = config.copy;
-    this._list = document.getElementById(`${config.prefix}List`);
-    this._help = document.getElementById(`${config.prefix}Help`);
-    this._installAll = document.getElementById(`${config.prefix}InstallAll`);
-    this._refresh = document.getElementById(`${config.prefix}Refresh`);
-    this._auto = config.autoInstall ? document.getElementById(`${config.prefix}AutoInstall`) : null;
-    this._defaultHelp = this._help ? this._help.textContent : '';
+    this._hasAuto = config.autoInstall === true;
+    this._host = document.getElementById(`${config.prefix}Body`);
+    this._status = null;
     this._busy = false;
     this._showOlder = false;
+    this._view = new ResonantView({
+      templates: { ideRow: IdeInstallerList.ROW, 'ideRow:more': IdeInstallerList.MORE, 'ideRow:empty': IdeInstallerList.EMPTY, ideAction: IdeInstallerList.ACTION },
+      state: {
+        helpReplaced: false,
+        helpExtra: '',
+        ide: { rows: [], autoInstall: false, autoLocked: false, installAllLocked: false },
+      },
+      handlers: {
+        action: (entry) => this.run(entry.op, [entry.target]),
+        toggleOlder: () => this._toggleOlder(),
+        rescan: () => this.load(),
+        installAll: () => this.run('install', []),
+        saveAutoInstall: (_item, event) => this._saveAutoInstall(event.target),
+      },
+    });
   }
 
   install() {
-    if (this._installAll) this._installAll.addEventListener('click', () => this.run('install', []));
-    if (this._refresh) this._refresh.addEventListener('click', () => this.load());
-    SettingToggle.wire(this._auto, (v) => this._writeAutoInstall(v), this._feedback, () => this.load());
+    if (this._host) this._view.mount(this._host);
     if (this._fold) FoldGroups.onAction(this._fold, () => { if (this._foldAction) this.run(this._foldAction.op, this._foldAction.ids); });
   }
 
   async load() {
-    if (!this._list) return;
-    let s = null;
-    try { s = await window.ipcBridge.invoke(`core.settings.${this._ns}.status`); } catch (_) { s = null; }
-    this._list.innerHTML = '';
-    this._summarize(s);
-    if (!s || s.success === false || !s.available) {
-      if (this._help) this._help.textContent = (s && s.error) || this._copy.notBundled;
-      if (this._installAll) this._installAll.disabled = true;
-      if (this._auto) { this._auto.checked = false; this._auto.disabled = true; }
-      return;
-    }
-    if (this._help) this._help.textContent = this._defaultHelp + (s.sourceVersion ? ` ${this._copy.noun} version ${s.sourceVersion}.` : '') + (s.summary ? ` ${s.summary}` : '');
-    if (this._auto) { this._auto.checked = !!s.autoInstall; this._auto.disabled = this._busy; }
-    this._renderRows(s);
+    if (!this._view.isMounted) return;
+    let status = null;
+    try { status = await window.ipcBridge.invoke(`core.settings.${this._ns}.status`); } catch (_) { status = null; }
+    this._status = status;
+    this._summarize(status);
+    this._draw();
   }
 
   async run(op, ids) {
@@ -159,16 +177,25 @@ export default class IdeInstallerList {
     this._feedback.toast(message, kind, { action: SettingJump.action(`general.${this._fold}.list`, `Show ${this._copy.many}`) });
   }
 
-  async _writeAutoInstall(enabled) {
-    if (this._busy) return { success: false, error: 'Still working on the last change.' };
-    this._setBusy(true);
+  async _saveAutoInstall(control) {
+    const ide = this._view.state.ide;
+    const enabled = ide.autoInstall;
+    const wasBusy = this._busy;
+    if (!wasBusy) this._setBusy(true);
     try {
-      const r = await window.ipcBridge.invoke(`core.settings.${this._ns}.setAutoInstall`, !!enabled);
-      if (enabled && r && r.success !== false) this._report('install', r);
-      return r;
+      await BoundSave.save({
+        write: () => (wasBusy
+          ? { success: false, error: 'Still working on the last change.' }
+          : window.ipcBridge.invoke(`core.settings.${this._ns}.setAutoInstall`, enabled)),
+        revert: () => { ide.autoInstall = !enabled; },
+        control,
+        feedback: this._feedback,
+        saved: (result) => { if (enabled) this._report('install', result); },
+      });
     } finally {
-      this._busy = false;
+      if (!wasBusy) this._busy = false;
     }
+    if (!wasBusy) this.load();
   }
 
   _summarize(s) {
@@ -176,31 +203,49 @@ export default class IdeInstallerList {
     const sum = IdeInstallerList.summary(s, this._copy);
     this._foldAction = sum.action;
     FoldGroups.summarize(this._fold, sum.text, { attention: sum.attention });
-    FoldGroups.setAction(this._fold, sum.action ? { label: this._busy ? 'Working…' : sum.action.label, disabled: this._busy } : null);
+    FoldGroups.setAction(this._fold, sum.action ? { label: this._busy ? IdeInstallerList.WORKING : sum.action.label, disabled: this._busy } : null);
   }
 
   _setBusy(on) {
     this._busy = on;
-    if (this._fold && this._foldAction) FoldGroups.setAction(this._fold, { label: on ? 'Working…' : this._foldAction.label, disabled: on });
-    if (this._installAll) this._installAll.disabled = on;
-    if (this._auto) this._auto.disabled = on;
-    this._list.querySelectorAll('button.gs-action-btn').forEach((b) => { b.disabled = on; b.textContent = 'Working…'; });
+    if (this._fold && this._foldAction) FoldGroups.setAction(this._fold, { label: on ? IdeInstallerList.WORKING : this._foldAction.label, disabled: on });
+    this._draw();
   }
 
-  _renderRows(s) {
-    const { newest, older } = IdeInstallerList.split(s.ides);
-    if (this._installAll) this._installAll.disabled = !(newest.length || older.length) || this._busy;
-    if (!newest.length && !older.length) {
-      const empty = document.createElement('div');
-      empty.className = 'gs-ide-empty';
-      empty.textContent = s.emptyReason || this._copy.noneFound;
-      this._list.appendChild(empty);
-      return;
+  _toggleOlder() {
+    this._showOlder = !this._showOlder;
+    this.load();
+  }
+
+  _draw() {
+    if (!this._view.isMounted) return;
+    const s = this._status;
+    const available = !!s && s.success !== false && !!s.available;
+    const ide = this._view.state.ide;
+    this._view.set({ helpReplaced: !available, helpExtra: IdeInstallerList.helpExtra(s, this._copy) });
+    if (this._hasAuto) {
+      ide.autoInstall = available && !!s.autoInstall;
+      ide.autoLocked = !available || this._busy;
     }
-    for (const ide of newest) this._list.appendChild(this._row(ide, s.sourceVersion));
-    if (!older.length) return;
-    this._list.appendChild(this._olderToggle(older.length));
-    if (this._showOlder) for (const ide of older) this._list.appendChild(this._row(ide, s.sourceVersion));
+    const rows = available ? IdeInstallerList.rows(s, this._copy, { showOlder: this._showOlder, busy: this._busy }) : [];
+    ide.installAllLocked = !available || this._busy || !rows.some((row) => row.kind === 'ide');
+    ide.rows = rows;
+  }
+
+  static helpExtra(s, copy) {
+    if (!s || s.success === false || !s.available) return (s && s.error) || copy.notBundled;
+    return (s.sourceVersion ? ` ${copy.noun} version ${s.sourceVersion}.` : '') + (s.summary ? ` ${s.summary}` : '');
+  }
+
+  static rows(s, copy, { showOlder = false, busy = false } = {}) {
+    const { newest, older } = IdeInstallerList.split(s.ides);
+    if (!newest.length && !older.length) return [{ key: 'empty', kind: 'empty', label: s.emptyReason || copy.noneFound }];
+    const row = (ide) => IdeInstallerList._row(ide, s.sourceVersion, copy, busy);
+    const rows = newest.map(row);
+    if (!older.length) return rows;
+    rows.push({ key: 'more', kind: 'more', label: IdeInstallerList.olderLabel(older.length, showOlder) });
+    if (showOlder) rows.push(...older.map(row));
+    return rows;
   }
 
   static stateText(ide, sourceVersion, copy) {
@@ -210,39 +255,23 @@ export default class IdeInstallerList {
     return `Installed v${ide.installedVersion || '?'}, will update to v${sourceVersion} on next start.`;
   }
 
-  _row(ide, sourceVersion) {
-    const row = document.createElement('div');
-    row.className = 'gs-ide-row' + (ide.latest === false ? ' old' : '');
-    const name = document.createElement('span');
-    name.className = 'gs-ide-name';
-    name.textContent = ide.label;
-    const state = document.createElement('span');
-    state.className = 'gs-ide-state' + (ide.installed && !ide.current ? ' stale' : '');
-    state.textContent = IdeInstallerList.stateText(ide, sourceVersion, this._copy);
-    if (ide.installed && ide.current) state.title = this._copy.restartHint;
-    if (ide.description) name.title = ide.description;
-    const buttons = [];
-    if (this._copy.updateInPlace && ide.installed && !ide.current) buttons.push(this._button('Update', 'install', ide.id));
-    buttons.push(ide.installed ? this._button('Remove', 'uninstall', ide.id, true) : this._button('Install', 'install', ide.id));
-    row.append(name, state, ...buttons);
-    return row;
-  }
-
-  _olderToggle(count) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'gs-ide-more';
-    btn.textContent = IdeInstallerList.olderLabel(count, this._showOlder);
-    btn.addEventListener('click', () => { this._showOlder = !this._showOlder; this.load(); });
-    return btn;
-  }
-
-  _button(label, op, id, quiet = false) {
-    const btn = document.createElement('button');
-    btn.className = quiet ? 'gs-action-btn gs-quiet-btn' : 'gs-action-btn';
-    btn.textContent = this._busy ? 'Working…' : label;
-    btn.disabled = this._busy;
-    btn.addEventListener('click', () => this.run(op, [id]));
-    return btn;
+  static _row(ide, sourceVersion, copy, busy) {
+    const action = (op, label, quiet = false) => ({
+      key: `${op}:${label}`, id: op, op, target: ide.id, label: busy ? IdeInstallerList.WORKING : label, quiet, disabled: busy,
+    });
+    const actions = [];
+    if (copy.updateInPlace && ide.installed && !ide.current) actions.push(action('install', 'Update'));
+    actions.push(ide.installed ? action('uninstall', 'Remove', true) : action('install', 'Install'));
+    return {
+      key: ide.id,
+      kind: 'ide',
+      label: ide.label,
+      description: ide.description || '',
+      old: ide.latest === false,
+      stateText: IdeInstallerList.stateText(ide, sourceVersion, copy),
+      stale: !!(ide.installed && !ide.current),
+      stateTitle: ide.installed && ide.current ? copy.restartHint : '',
+      actions,
+    };
   }
 }

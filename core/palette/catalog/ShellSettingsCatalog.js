@@ -1285,7 +1285,7 @@ const ENTRIES = [
     keywords: ['update', 'upgrade', 'new version', 'updater'],
     path: ['About', 'Updates'],
     kind: 'section',
-    target: at('about', '#aboutSubpaneAbout > section.gs-subsection:nth-of-type(1) .gs-subsection-title', 'about'),
+    target: at('about', '#aboutPaneBody > section.gs-subsection:nth-of-type(1) .gs-subsection-title', 'about'),
   },
   {
     id: 'about.auto-update',

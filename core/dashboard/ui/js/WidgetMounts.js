@@ -3,15 +3,11 @@ import LiveModuleMounter from '../../../llm-server/ui/js/live/LiveModuleMounter.
 import LiveModuleSource from '../../../llm-server/ui/js/live/LiveModuleSource.js';
 import LumaBridge from '../../../llm-server/ui/js/live/LumaBridge.js';
 import ExtensionWidgetMount from './ExtensionWidgetMount.js';
-import WidgetCards from './WidgetCards.js';
 
 export default class WidgetMounts {
-  static LIVE_ROOT_HTML = '<div class="cm-live-root"></div>';
-
-  constructor({ api, doc, catalog, cards, refreshDock, tabs = null }) {
+  constructor({ api, catalog, cards, refreshDock, tabs = null }) {
     this._tabs = tabs;
     this._api = api;
-    this._doc = doc;
     this._catalog = catalog;
     this._cards = cards;
     this._refreshDock = refreshDock;
@@ -19,7 +15,7 @@ export default class WidgetMounts {
   }
 
   async mount(rootId, card) {
-    const root = card.querySelector('.cm-live-root');
+    const root = card.liveRoot();
     if (!root) return;
     if (this._catalog.isExtension(rootId)) {
       await this._mountExtension(rootId, root);
@@ -27,10 +23,10 @@ export default class WidgetMounts {
     }
     const meta = await this._fetchArtifact(rootId);
     if (!meta || meta.type !== 'live') {
-      card.replaceWith(this._cards.tombstone());
+      card.showTombstone();
       return;
     }
-    this._applyTitle(card, meta.title);
+    card.setTitle(meta.title);
     await this._mountSpec(rootId, root, meta);
   }
 
@@ -50,11 +46,9 @@ export default class WidgetMounts {
   }
 
   async remount(rootId, card) {
-    const body = card.querySelector('.db-card-body');
-    if (!body) return;
     this.dispose(rootId);
     await this._refreshDock();
-    body.innerHTML = WidgetMounts.LIVE_ROOT_HTML;
+    card.resetRoot();
     await this.mount(rootId, card);
   }
 
@@ -64,11 +58,10 @@ export default class WidgetMounts {
       if (m.kind === 'extension') continue;
       const meta = this._catalog.get(rootId);
       if (!meta || !meta.latestId || !m.latestId || meta.latestId === m.latestId) continue;
-      const card = WidgetCards.find(this._doc, rootId);
-      const body = card && card.querySelector('.db-card-body');
-      if (!body) continue;
+      const card = this._cards.find(rootId);
+      if (!card) continue;
       this.dispose(rootId);
-      body.innerHTML = WidgetMounts.LIVE_ROOT_HTML;
+      card.resetRoot();
       await this.mount(rootId, card);
     }
   }
@@ -94,11 +87,6 @@ export default class WidgetMounts {
       if (r && r.success) return r.artifact;
     } catch (_) {}
     return null;
-  }
-
-  _applyTitle(card, title) {
-    const titleEl = card.querySelector('.db-card-title');
-    if (titleEl && title) titleEl.textContent = title;
   }
 
   async _mountSpec(rootId, root, meta) {

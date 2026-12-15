@@ -1,9 +1,8 @@
 import ChatIcons from '../ChatIcons.js';
+import TabPreviewCard from './TabPreviewCard.js';
 import ToolCardText from './ToolCardText.js';
 import ToolLabels from './ToolLabels.js';
 import TurnData from './TurnData.js';
-import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class ToolChainView {
   static DETAIL_MAX = 120;
@@ -12,25 +11,63 @@ export default class ToolChainView {
 
   static KEPT_OPEN = ['create_scheduled_task'];
 
+  static SPINNER = '<span class="cm-tc-spin"></span>';
+
+  static MARKUP = '<div class="cm-chain" res-display="chainShown" '
+    + 'res-style="(chainOpen ? \'open\' : \'\') + (chainRunning ? \' running\' : \'\')">'
+    + '<button class="cm-chain-head" res-onclick="res.toggleChain"><span class="cm-chain-ic" res="chainIcon" res-html></span>'
+    + `<span class="cm-chain-label" res="chainLabel"></span><span class="cm-chain-caret">${ChatIcons.chevron}</span></button>`
+    + '<div class="cm-chain-body"><div class="cm-chain-steps" res="chainGroups" res-use="chainStep" res-use-by="kind" res-container></div>'
+    + TabPreviewCard.MARKUP + '</div></div>';
+
+  static STEP = '<div class="cm-toolcard" res-style="item.status + (item.viewPath ? \' cm-tc-view\' : \'\')" '
+    + 'res-attr="{ title: item.viewPath ? \'View \' + item.viewPath : null }" res-onclick="res.viewFile">'
+    + '<span class="cm-tc-node"></span><span class="cm-tc-ic" res-prop="iconHtml" res-html></span>'
+    + '<span class="cm-tc-main"><b res-prop="label"></b><span class="cm-tc-det" res-display="item.detailShown" res-prop="detail"></span></span>'
+    + '<span class="cm-tc-st" res-prop="statusHtml" res-html></span></div>';
+
+  static WAIT = '<div class="cm-toolcard run cm-takeover"><span class="cm-tc-node"></span>'
+    + `<span class="cm-tc-ic">${ToolChainView.SPINNER}</span>`
+    + '<span class="cm-tc-main"><b res-prop="label"></b><span class="cm-tc-det" res-prop="detail"></span>'
+    + '<span class="cm-takeover-actions" res-prop="buttons" res-use="chainAnswer"></span></span></div>';
+
+  static ANSWER = '<button type="button" class="cm-takeover-btn" res-prop="label" res-style="item.primary ? \'primary\' : \'\'" '
+    + 'res-onclick="res.answerWait" res-attr="{ disabled: item.disabled, \'data-approval\': item.kind === \'approval\' ? item.value : null, '
+    + '\'data-takeover\': item.kind === \'takeover\' ? item.value : null }"></button>';
+
+  static BATCH = '<div class="cm-chain-batch"><div class="cm-chain-batch-head" res-prop="label"></div>'
+    + '<div class="cm-chain-batch-cards" res-prop="cards" res-use="chainStep" res-use-by="kind"></div></div>';
+
+  static TEMPLATES = {
+    chainStep: ToolChainView.STEP,
+    'chainStep:approval': ToolChainView.WAIT,
+    'chainStep:takeover': ToolChainView.WAIT,
+    'chainStep:batch': ToolChainView.BATCH,
+    chainAnswer: ToolChainView.ANSWER,
+    ...TabPreviewCard.TEMPLATES,
+  };
+
   constructor(ctx) {
     this._ctx = ctx;
+    this._keys = new WeakMap();
+    this._nextKey = 0;
   }
 
-  create(m) {
+  model(m) {
     const tools = TurnData.tools(m);
-    if (!tools.length) return null;
     const streaming = m === this._ctx.state.streamMsg;
     const running = streaming || tools.some((x) => x.status === 'run');
-    if (running) m._chainOpen = true;
-    else if (!m._chainUserToggled) m._chainOpen = ToolChainView._keptOpen(tools);
-    const wrap = Dom.el('div', 'cm-chain' + (m._chainOpen ? ' open' : '') + (running ? ' running' : ''));
-    wrap.appendChild(this._head(m, tools, running, wrap));
-    wrap.appendChild(this._body(m, tools, streaming, running));
-    return wrap;
-  }
-
-  static _keptOpen(tools) {
-    return tools.some((tc) => tc.status === 'ok' && ToolChainView.KEPT_OPEN.includes(tc.tool));
+    if (tools.length && running) m._chainOpen = true;
+    else if (tools.length && !m._chainUserToggled) m._chainOpen = ToolChainView._keptOpen(tools);
+    return {
+      chainShown: tools.length > 0,
+      chainOpen: !!m._chainOpen,
+      chainRunning: running,
+      chainIcon: ToolChainView._headIcon(tools, running),
+      chainLabel: ToolChainView._headLabel(tools, running),
+      chainGroups: this._groupRows(tools),
+      ...this._ctx.tabPreview.model(m, streaming),
+    };
   }
 
   signature(m) {
@@ -41,49 +78,43 @@ export default class ToolChainView {
     return (running ? 'R' : 'S') + '|' + pv + '|' + tools.map(step).join(',');
   }
 
-  updateLiveDetail(chain, m) {
-    if (!chain) return;
-    const tools = TurnData.tools(m);
-    const cards = chain.querySelectorAll('.cm-toolcard');
-    tools.forEach((tc, i) => {
-      if (!tc._pending && !(tc.status === 'run' && tc._progress)) return;
-      const det = cards[i] && cards[i].querySelector('.cm-tc-det');
-      if (!det) return;
-      const text = String(ToolCardText.detail(tc)).slice(0, ToolChainView.DETAIL_MAX);
-      if (det.textContent !== text) det.textContent = text;
-    });
+  follow(turn, m) {
+    const signature = this.signature(m);
+    if (turn.chainSignature === signature) return;
+    turn.chainSignature = signature;
+    if (!turn.state.chainRunning) return;
+    const steps = turn.find('.cm-chain-steps');
+    requestAnimationFrame(() => { try { steps.scrollTop = steps.scrollHeight; } catch (_) {} });
   }
 
-  _head(m, tools, running, wrap) {
+  handlers(m, turn) {
+    return {
+      toggleChain: () => {
+        m._chainOpen = !m._chainOpen;
+        m._chainUserToggled = true;
+        turn.set({ chainOpen: m._chainOpen });
+      },
+      answerWait: (answer) => this._answer(m, turn, answer),
+      viewFile: (card) => { if (card && card.viewPath) this._ctx.panel.openWorkspaceFile(card.viewPath); },
+      ...this._ctx.tabPreview.handlers(),
+    };
+  }
+
+  static _keptOpen(tools) {
+    return tools.some((tc) => tc.status === 'ok' && ToolChainView.KEPT_OPEN.includes(tc.tool));
+  }
+
+  static _headLabel(tools, running) {
     const errs = tools.filter((x) => x.status === 'err').length;
-    const active = running ? [...tools].reverse().find((x) => x.status === 'run') : null;
-    const label = running
-      ? (active ? ToolLabels.stepLabel(active) : 'Working…')
-      : 'Ran ' + tools.length + ' step' + (tools.length === 1 ? '' : 's') + (errs ? ' · ' + errs + ' failed' : '');
-    const icon = running ? '<span class="cm-tc-spin"></span>' : errs ? '<span class="cm-chain-bang">' + ChatIcons.alert + '</span>' : ChatIcons.check;
-    const head = Dom.el('button', 'cm-chain-head',
-      '<span class="cm-chain-ic">' + icon + '</span><span class="cm-chain-label">' + HtmlEscaper.escape(label) + '</span>'
-      + '<span class="cm-chain-caret">' + ChatIcons.chevron + '</span>');
-    head.addEventListener('click', () => {
-      m._chainOpen = !m._chainOpen;
-      m._chainUserToggled = true;
-      wrap.classList.toggle('open', m._chainOpen);
-    });
-    return head;
+    if (!running) return 'Ran ' + tools.length + ' step' + (tools.length === 1 ? '' : 's') + (errs ? ' · ' + errs + ' failed' : '');
+    const active = [...tools].reverse().find((x) => x.status === 'run');
+    return active ? ToolLabels.stepLabel(active) : 'Working…';
   }
 
-  _body(m, tools, streaming, running) {
-    const body = Dom.el('div', 'cm-chain-body');
-    const steps = Dom.el('div', 'cm-chain-steps');
-    body.appendChild(steps);
-    for (const group of ToolChainView._groups(tools)) {
-      if (group.length === 1) steps.appendChild(this._stepCard(group[0]));
-      else steps.appendChild(this._batchRow(group));
-    }
-    const preview = this._previewCard(m, streaming);
-    if (preview) body.appendChild(preview);
-    if (running) requestAnimationFrame(() => { try { steps.scrollTop = steps.scrollHeight; } catch (_) {} });
-    return body;
+  static _headIcon(tools, running) {
+    if (running) return ToolChainView.SPINNER;
+    if (tools.some((x) => x.status === 'err')) return '<span class="cm-chain-bang">' + ChatIcons.alert + '</span>';
+    return ChatIcons.check;
   }
 
   static _groups(tools) {
@@ -99,74 +130,80 @@ export default class ToolChainView {
     return groups;
   }
 
-  _batchRow(group) {
-    const row = Dom.el('div', 'cm-chain-batch');
-    const running = group.some((x) => x.status === 'run');
-    const label = running ? ToolLabels.batchLabel(group) : 'Ran ' + group.length + ' together';
-    row.appendChild(Dom.el('div', 'cm-chain-batch-head', HtmlEscaper.escape(label)));
-    const cards = Dom.el('div', 'cm-chain-batch-cards');
-    for (const tc of group) cards.appendChild(this._stepCard(tc));
-    row.appendChild(cards);
-    return row;
+  _groupRows(tools) {
+    return ToolChainView._groups(tools).map((group) => {
+      if (group.length === 1) return this._stepRow(group[0], tools);
+      const running = group.some((x) => x.status === 'run');
+      return {
+        key: this._keyOf(group[0]) + ':batch', kind: 'batch',
+        label: running ? ToolLabels.batchLabel(group) : 'Ran ' + group.length + ' together',
+        cards: group.map((tc) => this._stepRow(tc, tools)),
+      };
+    });
   }
 
-  _stepCard(tc) {
-    const st = tc.status === 'ok' ? 'ok' : tc.status === 'err' ? 'err' : 'run';
-    if (tc._approval && st === 'run') return this._approvalCard(tc);
-    if (tc.tool === 'ask_user_takeover' && st === 'run') return this._takeoverCard(tc);
-    return this._plainCard(tc, st);
+  _stepRow(tc, tools) {
+    const status = tc.status === 'ok' ? 'ok' : tc.status === 'err' ? 'err' : 'run';
+    const base = { key: this._keyOf(tc), stepIndex: tools.indexOf(tc) };
+    if (tc._approval && status === 'run') return { ...base, ...this._approvalRow(tc, base.stepIndex) };
+    if (tc.tool === 'ask_user_takeover' && status === 'run') return { ...base, ...ToolChainView._takeoverRow(tc, base.stepIndex) };
+    const detail = String(ToolCardText.detail(tc)).slice(0, ToolChainView.DETAIL_MAX);
+    return {
+      ...base,
+      kind: 'step',
+      status,
+      iconHtml: ToolChainView._icon(tc.tool),
+      label: tc._pending ? ToolLabels.stepLabel(tc) : ToolLabels.labelOf(tc.tool),
+      detail,
+      detailShown: !!detail || status === 'run',
+      statusHtml: ToolChainView._status(status),
+      viewPath: this._viewPath(tc, status) || '',
+    };
   }
 
-  _approvalCard(tc) {
-    const detail = String(tc._approval.detail || ToolLabels.labelOf(tc.tool)).slice(0, ToolChainView.REASON_MAX);
+  _approvalRow(tc, stepIndex) {
     const scope = tc._approval.grantScope === 'chat' ? 'chat' : 'run';
     const runLabel = tc._approval.grants ? `Allow ${tc._approval.grants} for this ${scope}` : 'Allow for this run';
-    return this._waitCard('Approve this?', detail, 'approval', [
-      ['once', 'Allow once', true], ['run', runLabel, false], ['reject', 'Decline', false],
-    ], (answer) => this._ctx.api.approvalRespond(answer));
+    return ToolChainView._waitRow('approval', 'Approve this?', tc._approval.detail || ToolLabels.labelOf(tc.tool), tc, stepIndex,
+      [['once', 'Allow once', true], ['run', runLabel, false], ['reject', 'Decline', false]]);
   }
 
-  _takeoverCard(tc) {
+  static _takeoverRow(tc, stepIndex) {
     const reason = (tc.params && tc.params.reason) ? String(tc.params.reason) : 'The page needs you (a login or verification step).';
-    return this._waitCard('Needs you', reason.slice(0, ToolChainView.REASON_MAX), 'takeover', [
-      ['continue', 'I did it, continue', true], ['skip', 'Skip this step', false],
-    ], (answer) => this._ctx.api.takeoverRespond(answer));
+    return ToolChainView._waitRow('takeover', 'Needs you', reason, tc, stepIndex,
+      [['continue', 'I did it, continue', true], ['skip', 'Skip this step', false]]);
   }
 
-  _waitCard(title, detail, attr, buttons, respond) {
-    const card = Dom.el('div', 'cm-toolcard run cm-takeover');
-    card.innerHTML = '<span class="cm-tc-node"></span>'
-      + '<span class="cm-tc-ic"><span class="cm-tc-spin"></span></span>'
-      + '<span class="cm-tc-main"><b>' + title + '</b>'
-      + '<span class="cm-tc-det">' + HtmlEscaper.escape(detail) + '</span>'
-      + '<span class="cm-takeover-actions">'
-      + buttons.map(([value, label, primary]) => '<button type="button" class="cm-takeover-btn' + (primary ? ' primary' : '')
-        + '" data-' + attr + '="' + value + '">' + label + '</button>').join('')
-      + '</span></span>';
-    const all = card.querySelectorAll('[data-' + attr + ']');
-    all.forEach((btn) => btn.addEventListener('click', async () => {
-      all.forEach((b) => { b.disabled = true; });
-      try { await respond(btn.dataset[attr]); } catch (_) {}
-    }));
-    return card;
+  static _waitRow(kind, label, detail, tc, stepIndex, buttons) {
+    return {
+      kind,
+      label,
+      detail: String(detail).slice(0, ToolChainView.REASON_MAX),
+      buttons: buttons.map(([value, text, primary]) => ({ key: value, kind, value, label: text, primary, disabled: !!tc._answered, stepIndex })),
+    };
   }
 
-  _plainCard(tc, st) {
-    const card = Dom.el('div', 'cm-toolcard ' + st);
-    const det = HtmlEscaper.escape(String(ToolCardText.detail(tc)).slice(0, ToolChainView.DETAIL_MAX));
-    card.innerHTML = '<span class="cm-tc-node"></span>'
-      + '<span class="cm-tc-ic">' + ToolChainView._icon(tc.tool) + '</span>'
-      + '<span class="cm-tc-main"><b>' + HtmlEscaper.escape(tc._pending ? ToolLabels.stepLabel(tc) : ToolLabels.labelOf(tc.tool)) + '</b>'
-      + (det || st === 'run' ? '<span class="cm-tc-det">' + det + '</span>' : '') + '</span>'
-      + '<span class="cm-tc-st">' + ToolChainView._status(st) + '</span>';
-    this._addViewFile(card, tc, st);
-    return card;
+  async _answer(m, turn, answer) {
+    const step = TurnData.tools(m)[answer.stepIndex];
+    if (!step || step._answered) return;
+    step._answered = true;
+    turn.refresh();
+    const api = this._ctx.api;
+    try {
+      if (answer.kind === 'approval') await api.approvalRespond(answer.value);
+      else await api.takeoverRespond(answer.value);
+    } catch (_) {}
   }
 
-  static _status(st) {
-    if (st === 'ok') return ChatIcons.check;
-    if (st === 'err') return '<span class="cm-tc-st-word">Failed</span>' + ChatIcons.alert;
-    return '<span class="cm-tc-spin"></span>';
+  _keyOf(tc) {
+    if (!this._keys.has(tc)) this._keys.set(tc, 'step' + (this._nextKey++));
+    return this._keys.get(tc);
+  }
+
+  static _status(status) {
+    if (status === 'ok') return ChatIcons.check;
+    if (status === 'err') return '<span class="cm-tc-st-word">Failed</span>' + ChatIcons.alert;
+    return ToolChainView.SPINNER;
   }
 
   static _icon(tool) {
@@ -175,29 +212,13 @@ export default class ToolChainView {
     return ChatIcons.tools;
   }
 
-  _addViewFile(card, tc, st) {
-    const viewPath = this._viewPath(tc, st);
-    if (!viewPath) return;
-    card.classList.add('cm-tc-view');
-    card.title = 'View ' + viewPath;
-    card.addEventListener('click', () => { this._ctx.panel.openWorkspaceFile(viewPath); });
-  }
-
-  _viewPath(tc, st) {
-    if (st === 'run') return null;
+  _viewPath(tc, status) {
+    if (status === 'run') return null;
     const api = this._ctx.api;
     const vm = api.chat && api.chat.readWorkspaceFile ? ToolCardText.meta(tc) : null;
     if (vm && vm.path) return vm.path;
     if (vm || !this._ctx.codeEditorDocked()) return null;
     const isFileTool = /^(read|write|edit)_file$/.test(tc.tool || '');
     return isFileTool && tc.params && typeof tc.params.path === 'string' ? tc.params.path : null;
-  }
-
-  _previewCard(m, streaming) {
-    if (!m._preview) return null;
-    const api = this._ctx.api;
-    const live = !!m._preview.live && streaming && !!(api && api.tabPreview);
-    if (!live && m._preview.live) return null;
-    return this._ctx.tabPreview.create(m._preview, live);
   }
 }

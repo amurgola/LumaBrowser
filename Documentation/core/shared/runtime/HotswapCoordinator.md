@@ -79,10 +79,11 @@ so a reload is a PCIe upload rather than a disk read. This class does not
 manage the cache. Evicting the LLM by a stop drops its KV cache, so the next
 chat turn re-processes the prompt; image models reload cleanly.
 
-Suspend skips the reload altogether. Two engines can release VRAM without
-ending: Basalt sleeps (`POST /v1/sleep`, declared through its launch plan, see
-[LlmRuntimeServer](../../llm-server/server/LlmRuntimeServer.md)) and wakes on its
-next request in about 2 s, and an sd-server launched with `--offload-to-cpu`
+Suspend skips the process start altogether. Two engines can release VRAM without
+ending: Basalt sleeps (`POST /v1/sleep`) when a sleep is set up and unloads
+(`POST /v1/unload`) otherwise, as declared through its launch plan (see
+[LlmRuntimeServer](../../llm-server/server/LlmRuntimeServer.md)), and wakes or
+reloads on its next request, and an sd-server launched with `--offload-to-cpu`
 (every pooled image slot, see [ImageLaunchPlanner](../../image-server/server/ImageLaunchPlanner.md))
 holds only 0.5 to 1.3 GB between renders, so it is asleep already
 ([ImageRuntimeServer](../../image-server/server/ImageRuntimeServer.md) `suspend`).

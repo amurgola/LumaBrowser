@@ -6,8 +6,12 @@ The "Add-on models" fold: extension-contributed models bound to their own runtim
 
 ## Methods
 
-- `attach(controller)`, `render(body)`, `onAction(row, act, event, button)`, `bindEvents()`, `metaHtml(models)`. A license note is confirmed first; a failed setup shows its error on the row; success or cancel refreshes the library with runtimes.
+- `attach(controller, chrome)` (chrome(`{ shown, metaText }`) writes the fold's state in the [ModelsCard](ModelsCard.md) view), `render()`, `onAction(row, act, event, entry)` (the model id is the action's `target`, else the row's `key`), `bindEvents()`, `metaText(models)`. A license note is confirmed first; a failed setup shows its error on the row; success or cancel refreshes the library with runtimes.
 
 ## Globals
 
 Dialogs through [Dialogs](../../dialogs/Dialogs.md).
+
+## Changes (2026-12-14, structured rows)
+
+The fold's note moved into the ModelsCard markup and its visibility and chip into the card's view (`chrome`); progress patches write the row's `dl` blocks (`AddonRow.progress`) instead of `dlHtml`.

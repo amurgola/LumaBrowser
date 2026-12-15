@@ -17,5 +17,10 @@ Read aloud button on each settled reply (offered only when the API exposes
 - `onDelta(text)`, `onTurnDone(aborted)`, `onTurnError()`.
 - `canReadAloud()`, `readAloud(message, btn)` (the reply minus its choices fence;
   reasoning is never included), `stopReading()`.
-- `readButtonHtml(message)`, `paintReadButtons(key, state)` (the controller's
-  `onReadingChange`).
+- `readButton(messageId, readingKey, readingState)`: the variables of a reply's
+  read-aloud button (`reading`, `readingState`, `speakTitle`, `speakIcon`), which
+  [TurnActions](../turns/TurnActions.md) puts in each reply's model and its
+  `SPEAK` template binds.
+- The controller's `onReadingChange(key, state)` writes `readButton` again on
+  every reply's [TurnView](../turns/TurnView.md) on screen, so each button
+  follows the reading (start, playing, end).

@@ -25,6 +25,8 @@ const ActivityLogStore = require('../../core/activity-log/ActivityLogStore');
 const ActivityLogService = require('../../core/activity-log/ActivityLogService');
 const PromptApiService = require('../../core/prompt-api/PromptApiService');
 const PromptApiAccess = require('../../core/prompt-api/PromptApiAccess');
+const WebPushService = require('../../core/web-push/WebPushService');
+const PermissionManager = require('../../core/browser/PermissionManager');
 const ExtensionGlobals = require('../../core/shell/extensions/ExtensionGlobals');
 const ChatModeRegistry = require('../../core/llm-server/chat/ChatModeRegistry');
 const SiteSetupService = require('../../core/site-setup/SiteSetupService');
@@ -93,6 +95,13 @@ class FoundationServices {
     this._s.chromeExtensionService = new ChromeExtensionService(this._db, this._ctx.dataDir, { bridge: new ShimBridge() });
     this._s.adblockerService = new AdblockerService(this._db, this._ctx.dataDir);
     this._s.promptApiService = new PromptApiService({ db: this._db, getRouter: () => ExtensionGlobals.chatRouter(), access: new PromptApiAccess() });
+    this._s.webPushService = WebPushService.create({
+      db: this._db,
+      mayNotify: (webContents, origin) => {
+        const permissions = PermissionManager.current();
+        return !!permissions && permissions.check(webContents, 'notifications', origin) === true;
+      },
+    });
   }
 
   _buildSiteSetup() {

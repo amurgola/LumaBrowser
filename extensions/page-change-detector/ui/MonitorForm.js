@@ -4,15 +4,34 @@ import MonitorText from './MonitorText.js';
 export default class MonitorForm {
   static DEFAULT_INTERVAL_MS = 300000;
 
-  constructor(root, invoke, onSaved) {
+  static NEW_LABEL = '+ New monitor';
+
+  static STATE = {
+    formOpen: false, newLabel: MonitorForm.NEW_LABEL, formTitle: 'New monitor', formName: '', formUrl: '', formJitter: '0',
+    formWebhook: '', formNotifications: true, formNoRefresh: false, formError: '', submitLabel: 'Create', submitBusy: false,
+  };
+
+  constructor(invoke, onSaved) {
     this._invoke = invoke;
     this._onSaved = onSaved;
-    this._open = false;
+    this._view = null;
+    this._root = null;
     this._editingId = null;
     this._interval = null;
-    this._refs = MonitorForm._findRefs(root);
+  }
+
+  handlers() {
+    return {
+      toggleForm: () => (this.isOpen() ? this.close() : this.open(null)),
+      closeForm: () => this.close(),
+      submitForm: () => (this._editingId ? this.save() : this.create()),
+    };
+  }
+
+  attach(view, root) {
+    this._view = view;
+    this._root = root;
     this._mountInterval();
-    this._bindButtons();
   }
 
   get editingId() {
@@ -20,49 +39,44 @@ export default class MonitorForm {
   }
 
   isOpen() {
-    return this._open;
+    return !!(this._view && this._view.state.formOpen);
   }
 
   open(monitor) {
-    this._open = true;
     this._editingId = monitor ? monitor.id : null;
-    this._showOpenChrome(monitor);
-    this.setError('');
-    this._fill(monitor);
-    if (this._refs.nameEl) this._refs.nameEl.focus();
+    this._view.set({
+      formOpen: true, newLabel: 'Cancel', formTitle: monitor ? 'Edit monitor' : 'New monitor', submitLabel: monitor ? 'Save' : 'Create',
+      formError: '', ...MonitorForm._values(monitor),
+    });
+    if (this._interval) this._interval.set(monitor ? (monitor.check_interval_ms || MonitorForm.DEFAULT_INTERVAL_MS) : MonitorForm.DEFAULT_INTERVAL_MS);
+    this._view.flush();
+    this._focusName();
   }
 
   close() {
-    const r = this._refs;
-    this._open = false;
     this._editingId = null;
-    if (r.form) r.form.classList.add('ext-hidden');
-    if (r.newBtn) { r.newBtn.textContent = '+ New monitor'; r.newBtn.classList.add('primary'); }
-    if (r.createBtn) { r.createBtn.textContent = 'Create'; r.createBtn.disabled = false; }
-    this.setError('');
+    this._view.set({ formOpen: false, newLabel: MonitorForm.NEW_LABEL, submitLabel: 'Create', submitBusy: false, formError: '' });
+    this._view.flush();
   }
 
   closeIfEditing(id) {
     if (this._editingId === id) this.close();
   }
 
-  setError(msg) {
-    const el = this._refs.formErr;
-    if (!el) return;
-    el.textContent = msg || '';
-    el.classList.toggle('ext-hidden', !msg);
+  setError(message) {
+    this._view.set({ formError: message || '' });
   }
 
   read() {
-    const r = this._refs;
+    const state = this._view.state;
     return {
-      name: (r.nameEl?.value || '').trim(),
-      url: (r.urlEl?.value || '').trim(),
+      name: String(state.formName || '').trim(),
+      url: String(state.formUrl || '').trim(),
       checkIntervalMs: this._interval ? this._interval.get() : MonitorForm.DEFAULT_INTERVAL_MS,
-      intervalJitterPercent: parseInt(r.jitterEl?.value, 10) || 0,
-      webhookUrl: (r.webhookEl?.value || '').trim(),
-      desktopNotifications: r.notifEl ? !!r.notifEl.checked : true,
-      noRefreshRequired: r.noRefreshEl ? !!r.noRefreshEl.checked : false,
+      intervalJitterPercent: parseInt(state.formJitter, 10) || 0,
+      webhookUrl: String(state.formWebhook || '').trim(),
+      desktopNotifications: state.formNotifications === true,
+      noRefreshRequired: state.formNoRefresh === true,
     };
   }
 
@@ -81,62 +95,30 @@ export default class MonitorForm {
     return this._submit('Saving...', () => this._invoke('update', id, { ...v, url: v.url || undefined }), 'Could not save the monitor.', 'save');
   }
 
-  static _findRefs(root) {
-    const q = (id) => root.querySelector(`#${id}`);
+  static _values(monitor) {
     return {
-      newBtn: q('pcd-bar-new-btn'),
-      form: q('pcd-bar-create-form'),
-      formTitle: q('pcd-bar-form-title'),
-      formErr: q('pcd-bar-form-err'),
-      createBtn: q('pcd-bar-create-btn'),
-      cancelBtn: q('pcd-bar-cancel-btn'),
-      nameEl: q('pcd-bar-name'),
-      urlEl: q('pcd-bar-url'),
-      jitterEl: q('pcd-bar-jitter'),
-      webhookEl: q('pcd-bar-webhook'),
-      notifEl: q('pcd-bar-notifications'),
-      noRefreshEl: q('pcd-bar-no-refresh'),
-      intervalMount: q('pcd-bar-interval-mount'),
+      formName: monitor ? (monitor.name || '') : '',
+      formUrl: monitor ? (monitor.url || '') : '',
+      formJitter: MonitorText.jitterChoice(monitor),
+      formWebhook: monitor ? (monitor.webhook_url || '') : '',
+      formNotifications: monitor ? !!monitor.desktop_notifications : true,
+      formNoRefresh: monitor ? !!monitor.no_refresh_required : false,
     };
   }
 
   _mountInterval() {
-    const mount = this._refs.intervalMount;
+    const mount = this._root ? this._root.querySelector('#pcd-bar-interval-mount') : null;
     if (!mount) return;
-    mount.innerHTML = IntervalPicker.markup('pcd-bar-interval', MonitorForm.DEFAULT_INTERVAL_MS);
-    this._interval = IntervalPicker.bind(mount.querySelector('.luma-interval'));
+    this._interval = IntervalPicker.mount(mount, MonitorForm.DEFAULT_INTERVAL_MS, { id: 'pcd-bar-interval' });
   }
 
-  _bindButtons() {
-    const r = this._refs;
-    if (r.newBtn) r.newBtn.addEventListener('click', () => (this._open ? this.close() : this.open(null)));
-    if (r.cancelBtn) r.cancelBtn.addEventListener('click', () => this.close());
-    if (r.createBtn) r.createBtn.addEventListener('click', () => (this._editingId ? this.save() : this.create()));
-  }
-
-  _showOpenChrome(monitor) {
-    const r = this._refs;
-    if (r.form) r.form.classList.remove('ext-hidden');
-    if (r.newBtn) { r.newBtn.textContent = 'Cancel'; r.newBtn.classList.remove('primary'); }
-    if (r.formTitle) r.formTitle.textContent = monitor ? 'Edit monitor' : 'New monitor';
-    if (r.createBtn) r.createBtn.textContent = monitor ? 'Save' : 'Create';
-  }
-
-  _fill(monitor) {
-    const r = this._refs;
-    if (r.nameEl) r.nameEl.value = monitor ? (monitor.name || '') : '';
-    if (r.urlEl) r.urlEl.value = monitor ? (monitor.url || '') : '';
-    if (this._interval) this._interval.set(monitor ? (monitor.check_interval_ms || MonitorForm.DEFAULT_INTERVAL_MS) : MonitorForm.DEFAULT_INTERVAL_MS);
-    if (r.jitterEl) r.jitterEl.value = MonitorText.jitterChoice(monitor);
-    if (r.webhookEl) r.webhookEl.value = monitor ? (monitor.webhook_url || '') : '';
-    if (r.notifEl) r.notifEl.checked = monitor ? !!monitor.desktop_notifications : true;
-    if (r.noRefreshEl) r.noRefreshEl.checked = monitor ? !!monitor.no_refresh_required : false;
+  _focusName() {
+    const name = this._root ? this._root.querySelector('#pcd-bar-name') : null;
+    if (name) name.focus();
   }
 
   async _submit(busyLabel, call, fallbackError, action) {
-    const btn = this._refs.createBtn;
-    btn.disabled = true;
-    btn.textContent = busyLabel;
+    this._view.set({ submitBusy: true, submitLabel: busyLabel });
     try {
       const result = await call();
       if (result.success) {
@@ -149,8 +131,8 @@ export default class MonitorForm {
       console.error(`page-change-detector: ${action} failed:`, err);
       this.setError(fallbackError);
     } finally {
-      btn.disabled = false;
-      if (this._open) btn.textContent = this._editingId ? 'Save' : 'Create';
+      this._view.set({ submitBusy: false });
+      if (this.isOpen()) this._view.set({ submitLabel: this._editingId ? 'Save' : 'Create' });
     }
   }
 }

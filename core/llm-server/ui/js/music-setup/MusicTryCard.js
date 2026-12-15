@@ -1,26 +1,31 @@
 import Dom from '../dom/Dom.js';
+import ResonantView from '../resonant/ResonantView.js';
+import CardHead from '../setup-ui/CardHead.js';
 import MusicAiAssist from './MusicAiAssist.js';
 
 export default class MusicTryCard {
-  static FORM_HTML = `
-        <div class="music-gate-note" id="musicTryGate" hidden></div>
-        <div id="musicTryForm">
+  static MARKUP = `
+        <div class="music-gate-note" id="musicTryGate" res="gateText" res-display="gated"></div>
+        <div id="musicTryForm" res-style="gated ? 'music-gated' : ''">
+          <fieldset style="border:0;padding:0;margin:0;min-width:0" res-attr="{ disabled: gated }">
           <div class="defaults-row" style="align-items:start"><label>Lyrics</label>
-            <textarea id="musicLyricsInp" rows="6" placeholder="[Verse]&#10;Neon rivers through the midnight town…&#10;&#10;[Chorus]&#10;We're alive, we're alive…"></textarea></div>
+            <textarea id="musicLyricsInp" rows="6" res="lyrics" placeholder="[Verse]&#10;Neon rivers through the midnight town…&#10;&#10;[Chorus]&#10;We're alive, we're alive…"></textarea></div>
           <div class="defaults-row"><label>Style</label>
-            <input id="musicStyleInp" placeholder="Warm acoustic pop, female vocals, 95 BPM, gentle guitar and strings"></div>
+            <input id="musicStyleInp" res="style" placeholder="Warm acoustic pop, female vocals, 95 BPM, gentle guitar and strings"></div>
+          </fieldset>
           <div class="plan-action-row">
-            <button class="luma-btn primary luma-btn--sm" id="musicGenBtn">Generate</button>
-            <button class="luma-btn luma-btn--sm" id="musicAbortBtn" hidden>Cancel</button>
-            <span class="luma-muted" id="musicGenStatus"></span>
+            <button class="luma-btn primary luma-btn--sm" id="musicGenBtn" res-attr="{ disabled: genLocked }" res-onclick="res.generate">Generate</button>
+            <button class="luma-btn luma-btn--sm" id="musicAbortBtn" res-display="busy" res-onclick="res.abort">Cancel</button>
+            <span class="luma-muted" id="musicGenStatus" res="status"></span>
           </div>
-          <audio id="musicAudioEl" controls style="width:100%;margin-top:8px" hidden></audio>
+          <audio id="musicAudioEl" controls style="width:100%;margin-top:8px" res-display="audioUrl" res-attr="{ src: audioUrl || null }"></audio>
         </div>
       `;
 
   constructor(panel) {
     this._panel = panel;
-    this._audioUrl = null;
+    this._view = null;
+    this._head = null;
   }
 
   paint() {
@@ -33,19 +38,23 @@ export default class MusicTryCard {
     const busy = !!(gen && !gen.error && gen.phase !== 'done');
     this._paintPill(busy, ready);
     this._buildOnce(body);
-    this._paintGate(ready, runtime);
-    this._paintControls(body, ready, busy);
-    this._paintStatus(busy, gen);
+    this._view.set({
+      gated: !ready,
+      gateText: MusicTryCard.gateText(ready, runtime),
+      busy,
+      genLocked: !ready || busy,
+      status: MusicTryCard.statusText(busy, gen),
+    });
+  }
+
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
   }
 
   async startGeneration() {
-    const lyrics = Dom.byId('musicLyricsInp').value.trim();
-    const style = Dom.byId('musicStyleInp').value.trim();
-    if (!lyrics || !style) {
-      const status = Dom.byId('musicGenStatus');
-      if (status) status.textContent = 'Both lyrics and a style description are needed.';
-      return;
-    }
+    const lyrics = String(this._view.state.lyrics || '').trim();
+    const style = String(this._view.state.style || '').trim();
+    if (!lyrics || !style) { this._view.state.status = 'Both lyrics and a style description are needed.'; return; }
     const requestId = 'try-' + Date.now();
     this._panel.genState = { requestId, phase: 'starting', startedAt: Date.now() };
     this.paint();
@@ -62,52 +71,26 @@ export default class MusicTryCard {
   }
 
   _paintPill(busy, ready) {
-    const pill = Dom.byId('musicTryPill');
-    if (!pill) return;
-    pill.className = 'luma-badge ' + (busy ? 'accent' : ready ? 'ok' : '');
-    pill.textContent = busy ? 'Generating…' : ready ? 'Ready' : 'Needs setup';
+    if (!this._head) this._head = new CardHead(document, 'musicTryPill');
+    this._head.pill(busy ? 'Generating…' : ready ? 'Ready' : 'Needs setup', busy ? 'accent' : ready ? 'ok' : '');
   }
 
   _buildOnce(body) {
-    if (body.dataset.built) return;
-    body.dataset.built = '1';
+    if (this._view && this._view.isMounted) return;
     body.className = '';
-    body.innerHTML = MusicTryCard.FORM_HTML;
-    Dom.byId('musicGenBtn').addEventListener('click', () => this.startGeneration());
-    Dom.byId('musicAbortBtn').addEventListener('click', () => this._panel.api().gen.generateAbort());
-    MusicAiAssist.attach(Dom.byId('musicLyricsInp'), Dom.byId('musicStyleInp'), this._panel.chatExt(), this._panel.diagApi());
+    this._view = new ResonantView({
+      markup: MusicTryCard.MARKUP,
+      state: { gated: true, gateText: '', busy: false, genLocked: true, status: '', lyrics: '', style: '', audioUrl: '' },
+      handlers: { generate: () => this.startGeneration(), abort: () => this._panel.api().gen.generateAbort() },
+    }).mount(body);
+    MusicAiAssist.attach(Dom.byId('musicLyricsInp'), Dom.byId('musicStyleInp'), this._panel.chatExt(), this._panel.diagApi(), this._view.state);
   }
 
-  _paintGate(ready, runtime) {
-    const gate = Dom.byId('musicTryGate');
-    if (gate) {
-      gate.hidden = ready;
-      if (!ready) {
-        gate.textContent = runtime && runtime.installed
-          ? 'Download a music model above to try it out.'
-          : 'Install the SGLang-Omni server and download a model above to try it out.';
-      }
-    }
-    const form = Dom.byId('musicTryForm');
-    if (form) form.classList.toggle('music-gated', !ready);
-  }
-
-  _paintControls(body, ready, busy) {
-    const gen = Dom.byId('musicGenBtn');
-    if (gen) gen.disabled = !ready || busy;
-    for (const id of ['musicLyricsInp', 'musicStyleInp']) {
-      const el = Dom.byId(id);
-      if (el) el.disabled = !ready;
-    }
-    body.querySelectorAll('#musicTryForm .cm-xassist').forEach((b) => { b.disabled = !ready; });
-    const abort = Dom.byId('musicAbortBtn');
-    if (abort) abort.hidden = !busy;
-  }
-
-  _paintStatus(busy, gen) {
-    const status = Dom.byId('musicGenStatus');
-    if (!status) return;
-    status.textContent = MusicTryCard.statusText(busy, gen);
+  static gateText(ready, runtime) {
+    if (ready) return '';
+    return runtime && runtime.installed
+      ? 'Download a music model above to try it out.'
+      : 'Install the SGLang-Omni server and download a model above to try it out.';
   }
 
   static statusText(busy, gen) {
@@ -122,14 +105,11 @@ export default class MusicTryCard {
   }
 
   _play(audio) {
-    const player = Dom.byId('musicAudioEl');
-    if (!player) return;
-    if (this._audioUrl) { try { URL.revokeObjectURL(this._audioUrl); } catch (_) {} }
+    const previous = this._view.state.audioUrl;
+    if (previous) { try { URL.revokeObjectURL(previous); } catch (_) {} }
     const bin = atob(audio.b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    this._audioUrl = URL.createObjectURL(new Blob([bytes], { type: audio.mime || 'audio/wav' }));
-    player.src = this._audioUrl;
-    player.hidden = false;
+    this._view.state.audioUrl = URL.createObjectURL(new Blob([bytes], { type: audio.mime || 'audio/wav' }));
   }
 }

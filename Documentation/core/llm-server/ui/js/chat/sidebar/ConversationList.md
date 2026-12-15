@@ -3,7 +3,8 @@
 `core/llm-server/ui/js/chat/sidebar/ConversationList.js`
 
 The sidebar's reactive conversations list, rendered through the `cmConvRow`
-ResonantJs template into `cm.visible` so a repaint touches only changed rows.
+template into the sidebar view's `convRows` list (rows keyed by `stask:`,
+`trig:` or the conversation id) so a repaint touches only changed rows.
 Scheduled tasks, then triggers sit above every conversation group (hidden while
 searching); conversation rows carry a mode tag for extension modes. A
 sub-conversation whose `parentConversationId` is in the list follows that chat
@@ -12,8 +13,8 @@ orphan (parent deleted, or not in a search result) stands on its own.
 
 Background conversations (the ones not started in the chat tab: terminal and
 IDE Code sessions, the placement test) are left out of the list. The toggle
-row under it (`.cm-bg-toggle`, `els.backgroundToggle`, markup in
-[Sidebar](Sidebar.md)) reads "Show N background conversations" and, once on,
+row under it (`.cm-bg-toggle`, markup and state in [Sidebar](Sidebar.md),
+written through `sidebar.showBackgroundToggle`) reads "Show N background conversations" and, once on,
 "Hide background conversations"; it is hidden while there are none and the
 toggle is off. The choice is `state.showBackground`, remembered per device in
 `localStorage` (`luma.chat.showBackgroundConversations`) and read when the
@@ -21,11 +22,11 @@ list is constructed.
 
 ## Methods
 
-- `registerTemplates()`: the `cmConvTitle` transform (pin dot plus escaped
-  title), the `cmConvRow` and `cmEmptyChats` templates, and the `open`, `menu`
-  and `groupdel` handlers (a task row opens its runs view, a trigger row its
-  view, a conversation row the conversation; menus likewise).
-- `registerList()`: adds the `cm` namespace.
+- `ConversationList.MARKUP`, `ConversationList.TEMPLATES` (`cmConvRow`,
+  `cmEmptyChats`), `transforms()` (`cmConvTitle`: pin dot plus escaped title)
+  and `handlers()` (`open`, `menu`, `groupdel`: a task row opens its runs view,
+  a trigger row its view, a conversation row the conversation; menus likewise),
+  all merged into the [Sidebar](Sidebar.md) view.
 - `render(list)`, `rebuild()` (also re-syncs the mode launcher highlight).
 - `refresh()`: conversations (`api.conv.list({ includeBackground })`, which also
   answers `backgroundCount` into `state.backgroundCount`; a surface that

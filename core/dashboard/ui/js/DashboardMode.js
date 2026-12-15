@@ -4,9 +4,9 @@ export default class DashboardMode {
   static LIVE_HINT = 'Click Edit to add live modules and extension widgets to your dashboard.';
   static NARROW_HINT = 'Widgets are arranged on a computer. The ones placed there show here, one under another.';
 
-  constructor({ doc, grid, refreshDock, isNarrow = () => false }) {
+  constructor({ chrome, grid, refreshDock, isNarrow = () => false }) {
     this._isNarrow = isNarrow;
-    this._doc = doc;
+    this._chrome = chrome;
     this._grid = grid;
     this._refreshDock = refreshDock;
     this._edit = false;
@@ -18,38 +18,20 @@ export default class DashboardMode {
 
   set(edit) {
     this._edit = !!edit && !this._isNarrow();
-    this._doc.getElementById('dbRoot').classList.toggle('db-edit', this._edit);
-    this._paintDockAndSlider();
-    this._paintSubtitle();
+    this._chrome.set({ edit: this._edit, sub: this._edit ? DashboardMode.EDIT_SUB : '' });
     this._grid.setStatic(!this._edit);
     if (this._edit) this._refreshDock();
     this.syncEmpty();
   }
 
   syncEmpty() {
-    const empty = this._doc.getElementById('dbEmpty');
-    if (empty && this._grid.isReady()) empty.hidden = !this._grid.isEmpty();
-    const hint = this._doc.getElementById('dbEmptyHint');
-    if (hint) hint.textContent = this._hint();
+    const values = { emptyHint: this._hint() };
+    if (this._grid.isReady()) values.emptyShown = this._grid.isEmpty();
+    this._chrome.set(values);
   }
 
   _hint() {
     if (this._edit) return DashboardMode.EDIT_HINT;
     return this._isNarrow() ? DashboardMode.NARROW_HINT : DashboardMode.LIVE_HINT;
-  }
-
-  _paintDockAndSlider() {
-    const dock = this._doc.getElementById('dbDock');
-    if (dock) dock.hidden = !this._edit;
-    this._doc.querySelectorAll('#dbModeSlider button').forEach((b) => {
-      b.classList.toggle('active', (b.dataset.mode === 'edit') === this._edit);
-    });
-  }
-
-  _paintSubtitle() {
-    const sub = this._doc.getElementById('dbSub');
-    if (!sub) return;
-    sub.textContent = this._edit ? DashboardMode.EDIT_SUB : '';
-    sub.hidden = !this._edit;
   }
 }

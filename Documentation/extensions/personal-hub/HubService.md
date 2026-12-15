@@ -80,6 +80,11 @@ live modules all call these methods, so their names are the contract
   carries what is needed to answer. This runs after the reply: it never
   holds the task up and a failed read never fails it. It does nothing
   without a reader or a browser.
+- `readsMail(threadId)` -> whether the feed item behind a thread is a mail the
+  reader's mailbox reader can find and open (one-line delegation to
+  [ConversationReader](snapshot/ConversationReader.md)`.readsMail`; false
+  without a reader). The assistant's [SourceReader](assistant/signals/SourceReader.md)
+  asks it to read every mail at its source.
 - Conversation snapshots: `async snapshotThread(threadId, { force? })` ->
   `{ snapshot: { text, scope: 'conversation' | 'tab', url, takenAt,
   fresh } }` or `{ snapshot: null, reason }`: reads the conversation behind
@@ -87,7 +92,8 @@ live modules all call these methods, so their names are the contract
   ([ConversationReader](snapshot/ConversationReader.md)`.read`). A snapshot
   of the item's latest activity is reused unless `force`. The reasons here
   are `Snapshots are not available.` (no reader) and `Activity item not
-  found.`; the reader adds its own. The item is built by `_feedItem`: one
+  found.`; the reader adds its own. The item is built by `feedItem(threadId)` (public: the assistant's
+  reply adapters use it too): one
   feed item as `listThreads` gives it, with its `lastNotification` (title,
   body, time, sender, partition, host, url) and `contextId`.
 - `async openThread(threadId)` -> `{ success: true, opened: 'conversation'
@@ -95,7 +101,7 @@ live modules all call these methods, so their names are the contract
   feed item in the session that is signed in to it, its conversation when
   the Hub knows the address, its mail found in its mailbox, else the tab it came from
   ([ConversationOpener](snapshot/ConversationOpener.md)`.open` over
-  `_feedItem`). Answers `The browser is not available.` without an opener
+  `feedItem`). Answers `The browser is not available.` without an opener
   and `Activity item not found.` for an unknown id; the opener adds its
   own. The activity widget's `Open` calls it.
 - The People page (each throws `People are not available.` without the
@@ -172,7 +178,8 @@ live modules all call these methods, so their names are the contract
   `setFocusTask(taskId)` (a falsy id clears it; throws `Focus is not
   available.` without the service). See [FocusService](focus/FocusService.md).
 - Task board: `listColumns()`, `saveColumns(columns)`, `listTasks(query)`
-  (`includeHidden` adds hidden tasks), `getTask(id)`, `createTask(input)`
+  (`includeHidden` adds hidden tasks; tasks the assistant parked or is waiting on are left out unless
+  `includeHeld`), `getTask(id)`, `createTask(input)`
   (async; `{ title, columnKey?, description?, sourceId?, listId?, status? }`,
   with `sourceId` the task is created in that tracker too, or the reply is
   `{ needsStatus, statuses, column }` when a status must be picked first),

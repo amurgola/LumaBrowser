@@ -7,27 +7,17 @@ export default class MobileModelInfo {
     this._win = win;
   }
 
-  install(doc) {
-    doc.addEventListener('click', (e) => this.onClick(e), true);
+  takesPill() {
+    return this._win.matchMedia(MobileModelInfo.MOBILE_QUERY).matches;
   }
 
-  onClick(e) {
-    if (!this._win.matchMedia(MobileModelInfo.MOBILE_QUERY).matches) return;
-    const pill = e.target.closest && e.target.closest('.cm-model-pill');
-    if (!pill) return;
-    e.preventDefault();
-    e.stopPropagation();
-    this._show(MobileModelInfo.message(MobileModelInfo._modelName(pill), this._hostName()));
+  show(modelLabel) {
+    this._show(MobileModelInfo.message(modelLabel || 'Unknown', this._hostName()));
   }
 
   static message(model, host) {
     return 'Model: ' + model + '  ·  Host: ' + host
       + '.   The AI runs on the host; this device is a remote view, so the model is selected on the host.';
-  }
-
-  static _modelName(pill) {
-    const b = pill.querySelector('b');
-    return (b && b.textContent && b.textContent.trim()) || 'Unknown';
   }
 
   _hostName() {

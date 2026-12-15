@@ -1,7 +1,7 @@
 import ChatState from './ChatState.js';
 
 export default class ChatContext {
-  static COLLABORATORS = ['chatExt', 'voiceFactory', 'codeEditor', 'setupNav'];
+  static COLLABORATORS = ['chatExt', 'voiceFactory', 'codeEditor', 'setupNav', 'modelInfo'];
 
   constructor(collaborators) {
     this.api = null;
@@ -9,7 +9,7 @@ export default class ChatContext {
     this.resonant = null;
     this.state = new ChatState();
     this.els = {};
-    this.collaborators = { chatExt: null, voiceFactory: null, codeEditor: null, setupNav: null };
+    this.collaborators = { chatExt: null, voiceFactory: null, codeEditor: null, setupNav: null, modelInfo: null };
     this.setCollaborators(collaborators);
   }
 

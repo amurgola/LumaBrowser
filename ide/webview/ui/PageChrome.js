@@ -1,17 +1,26 @@
 import HeroCard from './HeroCard.js';
+import PageIcons from './PageIcons.js';
 
 export default class PageChrome {
-  constructor(el, page) {
-    this._el = el;
+  static initialState() {
+    return { logoIcon: PageIcons.ICONS.logo, agentName: 'Luma', metaText: '', connClass: '', streaming: false, connected: false };
+  }
+
+  constructor(view, page) {
+    this._view = view;
     this._page = page;
   }
 
   paint() {
     const state = this._page.state;
-    this._paintHeader(state);
-    this._paintButtons(state);
+    this._view.set({
+      agentName: state.status === 'ready' ? (state.agent ? state.agent.name : 'Code') : 'Luma',
+      metaText: PageChrome.metaText(state),
+      connClass: PageChrome.connClass(state),
+      streaming: state.streaming,
+      connected: state.status === 'ready',
+    });
     this._page.composer.setPlaceholder(PageChrome.placeholder(state));
-    this._page.composer.paintGhost();
     this._page.composer.paintHint();
     this._page.hero.paint();
   }
@@ -36,17 +45,5 @@ export default class PageChrome {
     else if (state.status === 'error') bits.push(state.statusMessage || 'error');
     else bits.push('not connected');
     return bits.join(' · ');
-  }
-
-  _paintHeader(state) {
-    this._el.whoAgent.textContent = state.status === 'ready' ? (state.agent ? state.agent.name : 'Code') : 'Luma';
-    this._el.whoMeta.textContent = PageChrome.metaText(state);
-    this._el.conn.className = PageChrome.connClass(state);
-  }
-
-  _paintButtons(state) {
-    this._el.sendBtn.hidden = state.streaming;
-    this._el.stopBtn.hidden = !state.streaming;
-    this._el.sendBtn.disabled = state.status !== 'ready';
   }
 }

@@ -1,25 +1,59 @@
+import ResonantView from '../../resonant/ResonantView.js';
 import GpuProcessPanel from './GpuProcessPanel.js';
-import PlanExplainerHtml from './PlanExplainerHtml.js';
+import PlanExplainerState from './PlanExplainerState.js';
 
 export default class PlanExplainer {
   static LOG_MAX_LINES = 400;
+
+  static MARKUP = '<div class="card-head"><h2 class="card-title">How your model is running</h2>'
+    + '<span class="luma-badge" id="planExplainerPill" res-style="pillClass" res="pillText"></span></div>'
+    + '<div id="planExplainerBody">'
+    + '<div class="plan-headline" res="headline"></div>'
+    + '<div class="plan-decision" res-display="decision" res="decision"></div>'
+    + '<div class="plan-error" res-display="errorTitle">'
+    + '<div class="plan-error-title" res="errorTitle"></div>'
+    + '<div class="plan-error-advice" res="errorAdvice"></div>'
+    + '<div class="plan-error-shortfall" res-display="shortfall" res="shortfall"></div>'
+    + '<div class="gpu-procs" id="planGpuProcs" res-scope res-display="gpuPanel"></div>'
+    + '</div>'
+    + '<details class="plan-notes-details"><summary>Why these choices</summary>'
+    + '<ul class="plan-notes" res="notes" res-use="planNote" res-container></ul></details>'
+    + '<details class="plan-log-details" res-attr="{ open: logOpen }" res-ontoggle="res.logToggled"><summary>Server log</summary>'
+    + '<pre class="plan-log" id="planLogPre" res="logLines" res-use="planLogLine" res-container></pre></details>'
+    + '<div class="plan-action-row">'
+    + '<button class="luma-btn luma-btn--sm danger" id="planStopBtn" res-display="running" res-attr="{ disabled: stopBusy }" res-onclick="res.stop">Stop server</button>'
+    + '<button class="luma-btn primary luma-btn--sm" id="planStartBtn" res-display="startShown" res-attr="{ disabled: startBusyState || startBusy }" res-onclick="res.start" res="startLabel"></button>'
+    + '<span class="plan-note-muted" res-display="stopped">The server is stopped; these notes describe its last start.</span>'
+    + '</div></div>';
+
+  static TEMPLATES = {
+    planNote: '<li res-prop="text"></li>',
+    planLogLine: '<span res-attr="{ class: item.err ? \'plan-log-err\' : null }" res-prop="text"></span>',
+  };
+
+  static STATE = {
+    shown: false, pillClass: 'accent', pillText: '…', headline: '', decision: '', errorTitle: '', errorAdvice: '',
+    shortfall: '', gpuPanel: false, notes: [], logOpen: false, logLines: [], running: false, startShown: true,
+    startBusyState: false, startBusy: false, startLabel: 'Start server', stopBusy: false, stopped: false,
+  };
 
   constructor(ctx) {
     this._ctx = ctx;
     this._startError = null;
     this._lastState = null;
+    this._logSequence = 0;
+    this._view = null;
     this._gpuProcesses = new GpuProcessPanel(ctx);
   }
 
   async refresh() {
-    const doc = this._ctx.doc;
+    const card = this._ctx.doc.getElementById('cardPlanExplainer');
     const api = this._ctx.api;
-    const card = doc.getElementById('cardPlanExplainer');
     if (!card || !api || !api.getServerStatus) return;
     let status = null;
     try { status = await api.getServerStatus(); } catch (_) { return; }
     const notes = status && status.plan && Array.isArray(status.plan.notes) ? status.plan.notes : [];
-    if (notes.length === 0) { card.hidden = true; return; }
+    if (notes.length === 0) { if (this._view) this._view.set({ shown: false }); return; }
     this._paint(card, status);
   }
 
@@ -34,58 +68,77 @@ export default class PlanExplainer {
   }
 
   appendLog(entry) {
-    const doc = this._ctx.doc;
-    const pre = doc.getElementById('planLogPre');
-    if (!pre || !entry || !entry.line) return;
-    const span = doc.createElement('span');
-    if (entry.stream === 'stderr') span.className = 'plan-log-err';
-    span.textContent = entry.line;
-    if (pre.childNodes.length > 0) pre.appendChild(doc.createTextNode('\n'));
-    pre.appendChild(span);
-    while (pre.childNodes.length > PlanExplainer.LOG_MAX_LINES * 2) pre.removeChild(pre.firstChild);
-    pre.scrollTop = pre.scrollHeight;
+    if (!this._view || !entry || !entry.line) return;
+    const lines = this._view.state.logLines.concat([this._logLine(entry)]);
+    this._view.set({ logLines: lines.slice(-PlanExplainer.LOG_MAX_LINES) });
+    this._view.settled().then(() => this._scrollLogToEnd());
+  }
+
+  settled() {
+    return this._view ? Promise.all([this._view.settled(), this._gpuProcesses.settled()]) : Promise.resolve();
   }
 
   _paint(card, status) {
-    const doc = this._ctx.doc;
-    const body = doc.getElementById('planExplainerBody');
-    const notesOpen = !!(body.querySelector('.plan-notes-details') || {}).open;
-    const logOpen = !!(body.querySelector('.plan-log-details') || {}).open || (status.state === 'error' && this._lastState !== 'error');
+    const view = this._ensureView(card);
+    const opensLog = status.state === 'error' && this._lastState !== 'error';
     if (status.state !== 'idle') this._startError = null;
     this._lastState = status.state;
-    const [pillClass, pillText] = PlanExplainerHtml.pill(status.state);
-    const pill = doc.getElementById('planExplainerPill');
-    pill.className = 'luma-badge ' + pillClass;
-    pill.textContent = pillText;
-    card.hidden = false;
-    body.className = '';
-    body.innerHTML = PlanExplainerHtml.html(status, { notesOpen, logOpen, startError: this._startError });
-    this._wireButtons(doc);
-    this._gpuProcesses.mount(doc.getElementById('planGpuProcs'));
+    const data = PlanExplainerState.from(status, this._startError);
+    const gpuPanel = data.outOfMemory && this._gpuProcesses.available();
+    view.set({
+      ...data,
+      gpuPanel,
+      startLabel: data.startText,
+      startBusy: false,
+      stopBusy: false,
+      logLines: (Array.isArray(status.logs) ? status.logs : []).map((entry) => this._logLine(entry)),
+      logOpen: view.state.logOpen || opensLog,
+    });
+    if (gpuPanel) this._gpuProcesses.show(this._ctx.doc.getElementById('planGpuProcs'));
   }
 
-  _wireButtons(doc) {
+  _ensureView(card) {
+    if (this._view) return this._view;
+    this._view = new ResonantView({
+      markup: PlanExplainer.MARKUP,
+      templates: PlanExplainer.TEMPLATES,
+      state: { ...PlanExplainer.STATE },
+      handlers: {
+        start: () => this._start(),
+        stop: () => this._stop(),
+        logToggled: (_item, event) => { this._view.state.logOpen = !!event.target.open; },
+      },
+    }).mount(card);
+    return this._view;
+  }
+
+  _logLine(entry) {
+    this._logSequence += 1;
+    return { key: 'l' + this._logSequence, text: entry.line + '\n', err: entry.stream === 'stderr' };
+  }
+
+  _scrollLogToEnd() {
+    const pre = this._ctx.doc.getElementById('planLogPre');
+    if (pre) pre.scrollTop = pre.scrollHeight;
+  }
+
+  async _start() {
     const api = this._ctx.api;
-    const start = doc.getElementById('planStartBtn');
-    if (start && api.startServer) start.addEventListener('click', () => this._start(start));
-    const stop = doc.getElementById('planStopBtn');
-    if (stop && api.stopServer) {
-      stop.addEventListener('click', async () => {
-        stop.disabled = true;
-        try { await api.stopServer(); } catch (_) {}
-        this.refresh();
-      });
-    }
-  }
-
-  async _start(button) {
-    button.disabled = true;
-    button.textContent = 'Starting…';
+    if (!api.startServer) return;
+    this._view.set({ startBusy: true, startLabel: 'Starting…' });
     this._startError = null;
     try {
-      const res = await this._ctx.api.startServer();
+      const res = await api.startServer();
       if (res && res.success === false) this._startError = res.error || 'Start failed.';
     } catch (e) { this._startError = (e && e.message) || 'Start failed.'; }
+    this.refresh();
+  }
+
+  async _stop() {
+    const api = this._ctx.api;
+    if (!api.stopServer) return;
+    this._view.set({ stopBusy: true });
+    try { await api.stopServer(); } catch (_) {}
     this.refresh();
   }
 }

@@ -17,9 +17,14 @@ main process `changed` event.
   [TimedTasksSettingsPage](TimedTasksSettingsPage.md); sets the settings tab's
   `onActivate` callback (reload tasks and the model label); loads the model
   label and the tasks; subscribes to `ext.timed-tasks.changed`; starts a 30 s
-  text-only tick (header and row meta lines, never rebuilding rows).
+  tick (header lines and rows; rows keep their elements).
 - `deactivate()`: stops the tick and pending reload, unsubscribes, closes any
   open overflow menu and forgets all state.
+
+The panel is one ResonantView bound in place over `panel.html` (`#ext-tt-panel`)
+with the [TimedTasksTemplates](TimedTasksTemplates.md) and the handlers of the
+form, the list and the run list; each part writes its own variables. The head's
+`countText` and `nextText` are written here.
 
 A `changed` burst is coalesced into one reload after 150 ms; when the payload
 is `run-finished` for the expanded task, its run history reopens at the newest

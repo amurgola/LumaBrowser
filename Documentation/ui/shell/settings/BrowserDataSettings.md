@@ -4,10 +4,12 @@
 
 Start page, search engine, Luma On Demand, bookmarks-bar visibility (migrating the old localStorage value once) and force dark mode.
 
+Two [ResonantView](../../../core/llm-server/ui/js/resonant/ResonantView.md)s made without markup, mounted by `load()`: over `#gsBrowsingPrefs` (the Browsing rows after Default browser: `newTabMode`, `startPage`, `engine` with `engines` as the select's `res-options` from `SearchEngineChoice.ENGINES`, `showBookmarksBar`, `darkMode`) and over `#gsLumaLivePrefs` (`onDemand`, `autoListen`). Both hosts are `.gs-view-host` boxes (`display: contents`), so the rows lay out as before. Every control is bound two-way and its `res-onchange` handler saves the value the binding wrote.
+
 ## Methods
 
 - `load()`.
-- `BrowserDataSettings.bookmarksBarPreference()`.
+- `BrowserDataSettings.bookmarksBarPreference()`, `BrowserDataSettings.engineOptions()`.
 
 ## Globals
 

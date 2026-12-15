@@ -41,6 +41,7 @@ class ExtensionHost {
       apiSecurity: s.apiSecurity,
       siteSetup: s.siteSetupService,
       get dashboard() { return s.dashboardService || null; },
+      get textEditor() { return s.textEditorService || null; },
     };
   }
 }

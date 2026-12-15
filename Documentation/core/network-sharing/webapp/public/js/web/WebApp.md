@@ -9,12 +9,12 @@ Builds the web chat client and publishes its page globals.
 - `WebApp.build(win = window, parts = {})`: [LumaApi](../transport/LumaApi.md),
   `LumaStore.open(win.indexedDB)`, the [LlmApiShim](../shim/LlmApiShim.md),
   `LumaChatExt.install(win)`, `ResonantTemplates.registerAll(ResonantRuntime.shared())`,
-  `new ChatMode({ chatExt, voiceFactory: VoiceController })`, and the
+  `new ChatMode({ chatExt, voiceFactory: VoiceController, modelInfo })` (a [MobileModelInfo](MobileModelInfo.md)
+  as the chat's `modelInfo` collaborator), and the
   [MobileDrawer](MobileDrawer.md) and the [PairingGate](PairingGate.md), whose `onMounted` attaches the drawer to
   the mounted chat. `parts` overrides `api`, `store`, `chatApi` or
   `chatMode` (tests). Returns `{ api, store, chatApi, chatExt, chatMode, drawer, gate }`.
 - `WebApp.boot(win = window, parts = {})`: `build`, then
-  [MobileModelInfo](MobileModelInfo.md) on the document,
   [ServiceWorkerRegistrar](ServiceWorkerRegistrar.md), `drawer.prepare()` (before the chat reads its sidebar
   preference), and `gate.start()`;
   resolves the built parts once the gate has decided and, when the chat was let in, `gate.whenMounted()`. A

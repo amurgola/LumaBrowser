@@ -12,7 +12,7 @@ Session-wide browser policy once the app is ready.
   ([DnsResolver](../../core/shell/DnsResolver.md)`.applyProvider`, never for
   `default`); one [PermissionManager](../../core/browser/PermissionManager.md)
   (installed as the shared instance) on the default session and `persist:main`,
-  resolving tabs (and the window each is drawn in) through the TabViewManager.
+  resolving tabs (and the window each is drawn in, and the tab showing a site) through the TabViewManager.
 - `hookSessions()`: every later `session-created` gets the enabled Chrome
   extensions and adblock rules (once those services are `ready`) and the
   [InternalBearerInjector](InternalBearerInjector.md); the default session and
@@ -48,3 +48,11 @@ handler on it when the user has switched "Local model for web pages" on. Nothing
 In-memory sessions (private windows, `isPersistent()` false) get no Chrome extensions or extension worker bridge.
 
 The `luma:` pages (new tab, terminal) are attached to each session through `LumaPages.attach`.
+
+## Web Push
+
+`_offerWebPush(sess)` hands persist:main (in `hookSessions()`) and every session created later to
+[WebPushService](../../core/web-push/WebPushService.md)`.attachSession`, which skips private windows.
+`_relayPushNotifications()` (once, in `hookSessions()`) passes each `notification` the service emits to
+`tabViewManager.relayWorkerNotification`, so a notification a site's service worker shows on a push arrives on that
+site's tab like any other. Nothing happens without a `webPushService`.

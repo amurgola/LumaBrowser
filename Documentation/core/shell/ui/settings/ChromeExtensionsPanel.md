@@ -55,6 +55,16 @@ head with Install unpacked folder:
 `_checkUpdates()` asks `core.chromeExtensions.checkUpdate` once per store
 install per Settings session, in the background, and redraws the cards as
 answers arrive. Update and Reinstall run the same `installFromStore`.
-Buttons are handled by one delegated click listener on the list; the
-checkboxes get their own `change` listeners. Open cards stay open across
+Buttons and checkboxes go through the view's card handlers, by action id
+(`options`, `update`, `remove`, `popup`). Open cards stay open across
 redraws.
+
+## ResonantJs view (2026-12-13)
+
+The panel is one ResonantView: the count (`#chromeExtCount`), Install unpacked
+folder (`#chromeExtInstallBtn`), the error and info lines, the reload notice
+(`#chromeExtReloadNotice`, shown as flex while it has text), the installed
+card list (`#chromeExtList`), the limitations, and `#chromeStoreSection`
+(`res-scope`) where [ChromeStorePanel](ChromeStorePanel.md) mounts its own
+view. `cardSpec(ext)` builds a card; Update changes its button through
+`ExtCard.setButton`.

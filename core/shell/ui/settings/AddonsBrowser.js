@@ -1,4 +1,4 @@
-import HtmlEscaper from '../../../llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ManifestCopy from './ManifestCopy.js';
 import ExtCard from './ExtCard.js';
 
@@ -11,50 +11,59 @@ export default class AddonsBrowser {
 
   static NEEDS_RESTART = { text: 'Restart to run', tone: 'warn', detail: 'Installed, but it could not be started right now. Restart LumaBrowser to run it.' };
 
+  static MARKUP = '<div class="ext-addons-view ext-pane-section">'
+    + `<p class="ext-pane-intro ext-pane-head">${AddonsBrowser.INTRO}</p>`
+    + '<div id="ext-addons-list" res-style="phase !== \'ready\' ? \'luma-muted ext-addons-loading\' : \'\'">'
+    + '<span res-display="phase === \'loading\'"><span class="luma-spinner"></span> Loading add-ons...</span>'
+    + '<div class="luma-callout bad" res-display="phase === \'error\'" res="error"></div>'
+    + '<div class="luma-empty" res-display="phase === \'empty\'">No optional add-ons are available right now.</div>'
+    + '<div class="ext-item-list ext-list-view" res="cards" res-use="extCard" res-container></div>'
+    + '</div></div>';
+
   constructor({ pane }) {
     this._pane = pane;
+    this._view = null;
   }
 
   async load() {
     if (!this._pane || !window.ipcBridge) return;
-    const listEl = this._renderShell();
+    this._mount();
+    this._view.set({ phase: 'loading', error: '', cards: [] });
     let res;
     try {
       res = await window.ipcBridge.invoke(AddonsBrowser.CATALOG_CHANNEL);
     } catch (e) {
-      listEl.innerHTML = `<div class="luma-callout bad">Failed to load add-ons: ${HtmlEscaper.escape(e.message)}</div>`;
+      this._view.set({ phase: 'error', error: `Failed to load add-ons: ${e.message}` });
       return;
     }
-    this._renderCatalog(listEl, res);
+    this._showCatalog(res);
   }
 
-  _renderShell() {
-    this._pane.innerHTML = `
-      <div class="ext-addons-view ext-pane-section">
-        <p class="ext-pane-intro ext-pane-head">${HtmlEscaper.escape(AddonsBrowser.INTRO)}</p>
-        <div id="ext-addons-list" class="luma-muted ext-addons-loading"><span class="luma-spinner"></span> Loading add-ons...</div>
-      </div>
-    `;
-    return this._pane.querySelector('#ext-addons-list');
+  _mount() {
+    if (this._view) return;
+    this._view = new ResonantView({
+      markup: AddonsBrowser.MARKUP,
+      templates: ExtCard.TEMPLATES,
+      state: { phase: 'loading', error: '', cards: [] },
+      handlers: {
+        cardFold: (card) => ExtCard.toggle(card),
+        cardPrimary: (card) => this._install(card, 'primary'),
+        cardAction: (entry) => this._install(this._card(entry.target), entry),
+      },
+    }).mount(this._pane);
   }
 
-  _renderCatalog(listEl, res) {
+  _showCatalog(res) {
     if (!res || !res.ok) {
-      listEl.innerHTML = `<div class="luma-callout bad">${HtmlEscaper.escape((res && res.error) || 'Could not load the add-on catalog.')}</div>`;
+      this._view.set({ phase: 'error', error: (res && res.error) || 'Could not load the add-on catalog.' });
       return;
     }
-    if (!res.extensions || res.extensions.length === 0) {
-      listEl.innerHTML = '<div class="luma-empty">No optional add-ons are available right now.</div>';
-      return;
-    }
-    listEl.className = '';
-    listEl.innerHTML = ExtCard.listHtml(res.extensions.map((addon) => ExtCard.html(AddonsBrowser.spec(addon))));
-    const view = listEl.querySelector('.ext-item-list');
-    ExtCard.wireFolding(view);
-    view.querySelectorAll('.ext-item').forEach((card) => {
-      const btn = card.querySelector('.ext-addon-get-btn');
-      if (btn) btn.addEventListener('click', () => this._install(card.dataset.cardId, btn));
-    });
+    const addons = res.extensions || [];
+    this._view.set({ phase: addons.length ? 'ready' : 'empty', cards: addons.map((addon) => ExtCard.card(AddonsBrowser.spec(addon))) });
+  }
+
+  _card(key) {
+    return this._view.state.cards.find((card) => card.key === key) || null;
   }
 
   static stateOf(addon) {
@@ -79,9 +88,9 @@ export default class AddonsBrowser {
       description,
       details,
       status: state === 'installed' ? { text: 'Installed' } : null,
-      primary: state === 'install' ? { label: 'Install', cls: 'ext-addon-get-btn' }
-        : state === 'update' ? { label: `Update to v${addon.version}`, cls: 'ext-addon-get-btn' } : null,
-      actions: state === 'installed' ? [{ label: 'Reinstall', cls: 'ext-addon-get-btn' }] : [],
+      primary: state === 'install' ? { action: 'install', label: 'Install', cls: 'ext-addon-get-btn' }
+        : state === 'update' ? { action: 'install', label: `Update to v${addon.version}`, cls: 'ext-addon-get-btn' } : null,
+      actions: state === 'installed' ? [{ action: 'install', label: 'Reinstall', cls: 'ext-addon-get-btn' }] : [],
     };
   }
 
@@ -99,29 +108,27 @@ export default class AddonsBrowser {
     return 0;
   }
 
-  async _install(addonId, btn) {
-    const card = btn.closest('.ext-item');
-    const originalText = btn.textContent;
+  async _install(card, button) {
+    if (!card) return;
+    const label = ExtCard.buttonLabel(card, button);
     ExtCard.setOutcome(card, null);
-    btn.disabled = true;
-    btn.textContent = 'Installing...';
+    ExtCard.setButton(card, button, { label: 'Installing...', disabled: true });
     try {
-      const result = await window.ipcBridge.invoke(AddonsBrowser.INSTALL_CHANNEL, addonId);
-      if (result && result.success) AddonsBrowser._installed(card, btn, result);
-      else AddonsBrowser._failed(card, btn, originalText, (result && result.error) || 'unknown error');
+      const result = await window.ipcBridge.invoke(AddonsBrowser.INSTALL_CHANNEL, card.id);
+      if (result && result.success) AddonsBrowser._installed(card, button, result);
+      else AddonsBrowser._failed(card, button, label, (result && result.error) || 'unknown error');
     } catch (e) {
-      AddonsBrowser._failed(card, btn, originalText, e.message);
+      AddonsBrowser._failed(card, button, label, e.message);
     }
   }
 
-  static _installed(card, btn, result) {
-    btn.textContent = 'Installed';
+  static _installed(card, button, result) {
+    ExtCard.setButton(card, button, { label: 'Installed', disabled: true });
     if (!result.activated) ExtCard.setOutcome(card, AddonsBrowser.NEEDS_RESTART);
   }
 
-  static _failed(card, btn, originalText, message) {
-    btn.disabled = false;
-    btn.textContent = originalText;
+  static _failed(card, button, label, message) {
+    ExtCard.setButton(card, button, { label, disabled: false });
     ExtCard.setOutcome(card, { text: 'Install failed', tone: 'bad', detail: message });
   }
 }

@@ -8,4 +8,5 @@
 
 ## Methods
 
-- `render(wrap, spec)`.
+- `field(spec)`: the `repeater` template with one item row per array entry (each keeps a stable key, so its row follows it when another is removed), "Add <itemLabel>", and the AI add when `assistAdd` is given.
+- `fieldAddItem`, `fieldRemoveItem` (renames the items after it), `fieldAssistAdd` (`row.busy` and `row.status` while it runs).

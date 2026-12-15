@@ -117,7 +117,7 @@ class ContextMenuTemplate {
     const flags = this._editFlags;
     if (this._isEditable) this._push(...ContextMenuTemplate._editableItems(flags));
     else if (this._hasSelection) this._push(...ContextMenuTemplate._selectionItems(flags));
-    else if (flags.canSelectAll && !this._isLink && !this._isImage) this._push({ role: 'selectAll' });
+    else if (this._tab.isTabPage && flags.canSelectAll && !this._isLink && !this._isImage) this._push({ role: 'selectAll' });
   }
 
   static _editableItems(flags) {

@@ -4,6 +4,7 @@ export default class ComposerStrip {
     this._className = className;
     this._order = order;
     this._element = null;
+    this._view = null;
     this._bar = null;
   }
 
@@ -14,34 +15,24 @@ export default class ComposerStrip {
 
   paint() {
     if (!this._bar) return;
-    const html = this.html();
-    if (!html) { this.unmount(); return; }
-    if (!this._element) this._createElement();
-    this._element.innerHTML = html;
+    const state = this.viewState();
+    if (!state) { this.unmount(); return; }
+    if (!this._element) this._mountView();
+    this._view.set(state).flush();
     this._place();
   }
 
   unmount() {
     if (this._element && this._element.parentNode) this._element.parentNode.removeChild(this._element);
     this._element = null;
+    this._view = null;
   }
 
-  html() {
-    return '';
-  }
-
-  onClick(_event) {}
-
-  static target(event, attribute) {
-    const from = event && event.target;
-    return from && from.closest ? from.closest('[' + attribute + ']') : null;
-  }
-
-  _createElement() {
+  _mountView() {
     this._element = document.createElement('div');
     this._element.className = this._className;
     this._element.dataset.stripOrder = String(this._order);
-    this._element.addEventListener('click', (event) => this.onClick(event));
+    this._view = this.createView().mount(this._element);
   }
 
   _place() {

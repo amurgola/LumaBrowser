@@ -1,5 +1,5 @@
 import ImageSetup from '../../../../llm-server/ui/js/setup/ImageSetup.js';
-import ProgressPane from '../ProgressPane.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 import WizardApis from '../WizardApis.js';
 
 export default class ImageRunner {
@@ -24,7 +24,7 @@ export default class ImageRunner {
       model: rec.model,
       found: I.found,
       isCanceled: () => I.canceled,
-      ...ProgressPane.hooks(this._step.pane(), 'img'),
+      ...WizardPanes.progressHooks(() => this._step.livePane('progress')),
     });
     if (r.ok) Object.assign(I, { busy: false, done: true, skipped: false, resolved: true, view: 'done' });
     else Object.assign(I, { busy: false, error: ImageRunner._failure(r), view: 'error' });

@@ -2,10 +2,13 @@
 
 `extensions/agent-manager/ui/AgentCard.js`
 
-## Methods
+One agent as a ResonantJs row template (`agentCard`), registered on the [AgentsTab](AgentsTab.md) view.
 
-- `AgentCard.render(agent, modelLabel, on)`: name, description ("No
-  description"), chips for the model, "N tool(s)" and "N knowledge doc(s)"
-  (when any); Edit, Export, Delete (asks "Delete agent "X"?" first). The card carries
-  `data-agent-id`, which is what an alert about that agent's model points at.
-- `AgentCard.plural(n, word)`: "1 tool", "2 tools".
+## Members
+
+- `AgentCard.TEMPLATES`: the card with `data-agent-id` (what an alert about the agent points at), name,
+  description, the chips (`chip` template in `.am-card-meta`) and Edit / Export / Delete, calling the view's
+  `edit`, `exportAgent`, `deleteAgent` handlers with the row.
+- `AgentCard.row(agent, modelLabel)`: `{ key, id, name, description ("No description" when empty), chips (model,
+  "N tool(s)", "N knowledge doc(s)" when any) }`.
+- `AgentCard.plural(n, word)`.

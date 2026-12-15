@@ -1,4 +1,3 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import TuneDialog from '../chat/composer/TuneDialog.js';
 
 export default class ImageTunePanel extends TuneDialog {
@@ -44,8 +43,8 @@ export default class ImageTunePanel extends TuneDialog {
     const r = await this._api.getModelTune(modelId);
     if (!(r && r.success && r.view)) return false;
     this._view = r.view;
-    this._show(this._root, this._cardHtml());
-    if (highlight) this._outline(highlight);
+    await this._showCard(this._root, this._cardSpec());
+    if (highlight) await this._outline(highlight);
     return true;
   }
 
@@ -74,18 +73,18 @@ export default class ImageTunePanel extends TuneDialog {
       + '; another step count samples on the runtime\'s schedule instead. Your value wins over what a chat asks for.';
   }
 
-  _cardHtml() {
-    const esc = HtmlEscaper.escape;
-    const rows = (fields) => '<div class="cm-tune-rows">' + fields.map((f) => this._rowHtml(f, this._view.overrides[f.id])).join('') + '</div>';
-    return '<div class="cm-modal-title">Tune <span class="cm-tune-model">' + esc(this._view.label) + '</span></div>'
-      + '<p class="cm-tune-intro">Applies wherever this model draws. Fields left on Inherit follow the model\'s own recipe.</p>'
-      + rows(this._samplingFields())
-      + '<div class="cm-tune-section">Defaults <span>a request\'s own value wins</span></div>'
-      + rows(ImageTunePanel.DEFAULT_FIELDS)
-      + '<div class="cm-tune-section">When this model loads <span>applies on its next load</span></div>'
-      + rows(this._launchFields())
-      + '<div class="cm-modal-actions"><button class="cm-modal-btn" data-act="cancel">Cancel</button>'
-      + '<button class="cm-modal-btn primary" data-act="save">Save</button></div>';
+  _cardSpec() {
+    const rows = (fields) => fields.map((field) => ({ field, value: this._view.overrides[field.id] }));
+    return {
+      title: 'Tune',
+      model: this._view.label,
+      intro: { lead: 'Applies wherever this model draws. Fields left on Inherit follow the model\'s own recipe.' },
+      sections: [
+        { fields: rows(this._samplingFields()) },
+        { label: 'Defaults', help: 'a request\'s own value wins', fields: rows(ImageTunePanel.DEFAULT_FIELDS) },
+        { label: 'When this model loads', help: 'applies on its next load', fields: rows(this._launchFields()) },
+      ],
+    };
   }
 
   _inheritText(field) {

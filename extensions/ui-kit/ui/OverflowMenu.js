@@ -1,74 +1,82 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+
 export default class OverflowMenu {
+  static MARKUP = '<div class="luma-menu" role="menu" res="entries" res-use="menuItem" res-use-by="kind" res-container '
+    + 'res-attr="{ style: placement }"></div>';
+
+  static EDGE_PX = 8;
+  static GAP_PX = 4;
+
   static _open = null;
 
   static open(anchor, items) {
     OverflowMenu.close();
-    const el = OverflowMenu._build(items);
-    document.body.appendChild(el);
-    OverflowMenu._position(el, anchor);
-    OverflowMenu._listen(el, anchor);
-    const first = el.querySelector('button:not([disabled])');
-    if (first) first.focus();
-    return el;
+    const host = document.body.appendChild(document.createElement('div'));
+    const actions = new Map();
+    const view = OverflowMenu._view(items, actions).mount(host);
+    view.flush();
+    const menu = host.querySelector('.luma-menu');
+    OverflowMenu._place(view, menu, anchor);
+    OverflowMenu._listen(host, menu, anchor);
+    OverflowMenu._focusFirst(menu);
+    return menu;
   }
 
   static close() {
     if (!OverflowMenu._open) return;
-    const { el, onDoc, onKey } = OverflowMenu._open;
+    const { host, onDoc, onKey } = OverflowMenu._open;
     document.removeEventListener('mousedown', onDoc, true);
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', OverflowMenu.close);
-    if (el.parentNode) el.parentNode.removeChild(el);
+    host.remove();
     OverflowMenu._open = null;
   }
 
-  static _build(items) {
-    const el = document.createElement('div');
-    el.className = 'luma-menu';
-    el.setAttribute('role', 'menu');
-    for (const item of items) el.appendChild(item.sep ? OverflowMenu._separator() : OverflowMenu._item(item));
-    return el;
-  }
-
-  static _separator() {
-    const sep = document.createElement('div');
-    sep.className = 'luma-menu-sep';
-    return sep;
-  }
-
-  static _item(item) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'luma-menu-item' + (item.danger ? ' danger' : '');
-    btn.textContent = item.label;
-    btn.setAttribute('role', 'menuitem');
-    if (item.disabled) btn.disabled = true;
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      OverflowMenu.close();
-      if (typeof item.onClick === 'function') item.onClick();
+  static _view(items, actions) {
+    const entries = items.map((item, index) => OverflowMenu._entry(item, index, actions));
+    return new ResonantView({
+      markup: OverflowMenu.MARKUP,
+      state: { entries, placement: 'visibility: hidden' },
+      handlers: { menu: (entry, event) => OverflowMenu._pick(actions.get(entry.id), event) },
     });
-    return btn;
   }
 
-  static _position(el, anchor) {
-    const r = anchor.getBoundingClientRect();
-    const mw = el.offsetWidth;
-    const mh = el.offsetHeight;
-    let left = r.right - mw;
-    let top = r.bottom + 4;
-    if (left < 8) left = 8;
-    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
-    el.style.left = `${Math.round(left)}px`;
-    el.style.top = `${Math.round(top)}px`;
+  static _entry(item, index, actions) {
+    const id = `item-${index}`;
+    if (item.sep) return { key: id, kind: 'sep', id };
+    actions.set(id, item.onClick);
+    return { key: id, kind: 'item', id, label: item.label, danger: item.danger === true, disabled: item.disabled === true };
   }
 
-  static _listen(el, anchor) {
-    const onDoc = (e) => { if (!el.contains(e.target) && e.target !== anchor) OverflowMenu.close(); };
+  static _pick(onClick, event) {
+    event.stopPropagation();
+    OverflowMenu.close();
+    if (typeof onClick === 'function') onClick();
+  }
+
+  static _place(view, menu, anchor) {
+    const rect = anchor.getBoundingClientRect();
+    let left = rect.right - menu.offsetWidth;
+    let top = rect.bottom + OverflowMenu.GAP_PX;
+    if (left < OverflowMenu.EDGE_PX) left = OverflowMenu.EDGE_PX;
+    if (top + menu.offsetHeight > window.innerHeight - OverflowMenu.EDGE_PX) {
+      top = Math.max(OverflowMenu.EDGE_PX, rect.top - menu.offsetHeight - OverflowMenu.GAP_PX);
+    }
+    view.state.placement = `left: ${Math.round(left)}px; top: ${Math.round(top)}px;`;
+    view.flush();
+  }
+
+  static _listen(host, menu, anchor) {
+    const onDoc = (e) => { if (!menu.contains(e.target) && e.target !== anchor) OverflowMenu.close(); };
     const onKey = (e) => { if (e.key === 'Escape') OverflowMenu.close(); };
     document.addEventListener('mousedown', onDoc, true);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', OverflowMenu.close);
-    OverflowMenu._open = { el, onDoc, onKey };
+    OverflowMenu._open = { host, onDoc, onKey };
+  }
+
+  static _focusFirst(menu) {
+    const first = menu.querySelector('button:not([disabled])');
+    if (first) first.focus();
   }
 }

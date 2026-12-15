@@ -12,15 +12,17 @@ extension contributes).
 - `new DashboardPage(win, doc)`; `start()`:
   1. Environment check, else [FatalNotice](FatalNotice.md): no `dashboardAPI`
      ("This page must run inside LumaBrowser's Dashboard tab."), `file:` protocol
-     ("...Enable the REST API in Settings..."), no `GridStack` ("Dashboard assets
-     failed to load...").
-  2. Builds the catalog, grid, saver, tasks, cards, tabs, mounts (given the
+     ("...Enable the REST API in Settings..."), no `GridStack` or no
+     `Resonant` ("Dashboard assets failed to load...").
+  2. Builds the page chrome ([DashboardChrome](DashboardChrome.md), mounted
+     first), the catalog, grid, saver, cards, tasks, tabs, mounts (given the
      tabs, so a widget can open its extension's pages), dock and mode.
   3. Grid events: `dropped` swaps the drag clone for a real card at the drop
      position; `change` refreshes the cards' reading order and schedules a
      save; `added` syncs the empty hint;
-     `removed` disposes mounts, re-marks the dock and saves.
-  4. Controls: the Live/Edit pill, dock Refresh, the hidden-list toggle, and
+     `removed` disposes mounts, forgets the cards, redraws the dock and saves.
+  4. Controls: the Live/Edit pill and the tabs are the chrome's handlers, dock
+     Refresh and the hidden-list toggle the dock's own; the page wires
      the width query `NARROW_QUERY` (`(max-width: 640px)`, through
      `win.matchMedia`): narrowing while in Edit goes back to Live, and the
      empty-grid hint follows the width. The mode reads it through

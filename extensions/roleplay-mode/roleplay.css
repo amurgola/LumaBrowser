@@ -206,3 +206,6 @@
   color: var(--text-secondary);
 }
 .rp-activity-list li { margin: 2px 0; }
+
+.rp-body-rows, .rp-turn-extras, .rp-activity-spin-slot, .rp-roster-chips,
+.rp-gallery-groups, .rp-gallery-section, .rp-gallery-cells, .rp-gallery-wear, .rp-gear-toggles { display: contents; }

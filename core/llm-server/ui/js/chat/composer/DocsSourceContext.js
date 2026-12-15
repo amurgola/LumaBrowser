@@ -1,5 +1,4 @@
 import ChatIcons from '../ChatIcons.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class DocsSourceContext {
   static NAME = 'LumaBrowser documentation';
@@ -88,15 +87,10 @@ export default class DocsSourceContext {
     } catch (_) {}
   }
 
-  pillHtml() {
-    const esc = HtmlEscaper.escape;
+  chip() {
     const s = this._status || {};
     const title = s.documents ? `${DocsSourceContext.NAME}: ${s.documents} pages this chat can search` : DocsSourceContext.NAME;
-    return '<span class="cm-att docs" title="' + esc(title) + '">'
-      + '<span class="cm-att-ic">' + DocsSourceContext.iconHtml() + '</span>'
-      + '<span class="cm-att-name">' + esc(DocsSourceContext.NAME) + '</span>'
-      + '<button class="cm-att-x" data-docs-off type="button" title="Stop using the documentation in this chat">×</button>'
-      + '</span>';
+    return { key: 'docs', kind: 'docs', name: DocsSourceContext.NAME, title };
   }
 
   static iconHtml() {

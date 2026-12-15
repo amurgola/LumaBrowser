@@ -1,13 +1,50 @@
 import ChatIcons from '../ChatIcons.js';
-import ActionButton from '../common/ActionButton.js';
 import ScheduledTaskView from './ScheduledTaskView.js';
-import TriggerHeaderHtml from './TriggerHeaderHtml.js';
+import TaskButtonAction from './TaskButtonAction.js';
+import TaskTemplates from './TaskTemplates.js';
+import TriggerHeaderRows from './TriggerHeaderRows.js';
+import TriggerSections from './TriggerSections.js';
 import Clipboard from '../../dom/Clipboard.js';
 import Dom from '../../dom/Dom.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class TriggerView {
+  static COPY_FLASH_MS = 1500;
+
+  static HEAD = '<div class="cm-sched-head">'
+    + '<div class="cm-sched-facts" res="trigFacts" res-use="taskFact" res-container></div>'
+    + '<div class="cm-run-error" res="trigPaused" res-display="trigPaused"></div>'
+    + '<div class="cm-run-error" res-display="trigDrift"><span res="trigDrift"></span> <span res="trigAdopt" res-use="trigLink"></span></div>'
+    + '<div class="cm-trig-approval" res-display="trigApproval">'
+    + '<div class="cm-trig-last error">A run is waiting for your approval: <code res="trigApprovalTool"></code> <span res="trigApprovalDetail"></span></div>'
+    + '<code class="cm-trig-approval-params" res="trigApprovalParams" res-display="trigApprovalParams"></code>'
+    + '<div class="cm-sched-actions" res="trigApprove" res-use="taskButton" res-container></div>'
+    + '</div>'
+    + '<div style="display:contents" res="trigSources" res-use="trigSource" res-use-by="kind" res-container></div>'
+    + '<details class="cm-sched-prompt"><summary>Instruction</summary><div class="cm-sched-prompt-body" res="trigPrompt"></div></details>'
+    + '<details class="cm-sched-prompt" res-display="trigSample"><summary>Sample event</summary><pre class="cm-run-event" res="trigSample"></pre></details>'
+    + '<div class="cm-sched-actions" res="trigActions" res-use="taskButton" res-container></div>'
+    + '</div>';
+
+  static TEMPLATES = {
+    trigLink: '<button type="button" class="cm-trig-link" res-prop="text" res-onclick="res.press" '
+      + 'res-attr="{ disabled: item.busy === true, \'data-act\': item.act }"></button>',
+    trigCopy: '<button type="button" class="cm-trig-icon" res-prop="icon" res-format="trigIcon" res-onclick="res.copy" '
+      + 'res-attr="{ title: item.title, \'data-copy\': item.value }"></button>',
+    trigSource: '<div class="cm-trig-url"><span class="cm-trig-url-scope" res-prop="scope"></span>'
+      + '<code class="cm-trig-url-text" res-prop="text" res-attr="{ title: item.title || null }"></code>'
+      + '<span style="display:contents" res-prop="copy" res-use="trigCopy"></span></div>',
+    'trigSource:secret': '<div class="cm-trig-url"><span class="cm-trig-url-scope">secret</span>'
+      + '<input type="password" class="cm-trig-secret" data-secret autocomplete="off" res-prop="value" res-attr="{ placeholder: item.placeholder }">'
+      + '<span style="display:contents" res-prop="save" res-use="taskButton"></span></div>',
+    'trigSource:error': '<div class="cm-run-error" res-prop="text"></div>',
+    'trigSource:curl': '<details class="cm-sched-prompt"><summary>curl example</summary><pre class="cm-trig-curl" res-prop="text"></pre></details>',
+  };
+
   constructor(ctx) {
     this._ctx = ctx;
+    this._view = null;
+    this._host = null;
   }
 
   async open(triggerId) {
@@ -64,57 +101,61 @@ export default class TriggerView {
   }
 
   _render(info, lists) {
-    const { els } = this._ctx;
+    const { els, triggerSections } = this._ctx;
     this._ctx.main.showStaticView(info.t.title);
-    const view = Dom.el('div', 'cm-sched-view');
-    const head = Dom.el('div', 'cm-sched-head');
-    head.innerHTML = TriggerHeaderHtml.html(info);
-    this._wireHead(head, info);
-    view.appendChild(head);
-    this._ctx.triggerSections.appendAll(view, { t: info.t, ...lists });
-    els.scroll.appendChild(view);
+    this._host = Dom.el('div', 'cm-sched-view');
+    this._view = new ResonantView({
+      markup: TriggerView.HEAD + TriggerSections.MARKUP,
+      templates: { ...TaskTemplates.TEMPLATES, ...TriggerView.TEMPLATES, ...TriggerSections.TEMPLATES },
+      transforms: { ...TaskTemplates.TRANSFORMS, trigIcon: (icon) => ChatIcons[icon] || '' },
+      state: { ...TriggerHeaderRows.state(info), ...triggerSections.state({ t: info.t, ...lists }) },
+      handlers: {
+        press: (button) => this._press(button, info),
+        copy: (entry) => this._copy(entry),
+      },
+    }).mount(this._host).flush();
+    els.scroll.appendChild(this._host);
     els.scroll.scrollTop = 0;
   }
 
-  _wireHead(head, info) {
+  _press(button, info) {
     const { t } = info;
     const api = this._ctx.api;
-    const reopen = async () => { await this._ctx.convList.refresh(); this.open(t.id); };
-    head.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-      const ok = await Clipboard.copyText(b.dataset.copy);
-      b.innerHTML = ok ? ChatIcons.check : ChatIcons.x;
-      setTimeout(() => { b.innerHTML = ChatIcons.copy; }, 1500);
-    }));
-    this._on(head, '[data-act="adopt"]', (btn) => ActionButton.run(btn, () => api.triggers.adoptLatestEvent(t.id),
-      { fallback: 'could not adopt', plainText: true, onSuccess: reopen }));
-    head.querySelectorAll('[data-approve]').forEach((b) => b.addEventListener('click', () => ActionButton.run(b,
-      () => api.triggers.approve(info.pending.approval.runId, b.dataset.approve), { fallback: 'could not answer', onSuccess: reopen })));
-    this._on(head, '[data-act="secret"]', (btn) => this._saveSecret(head, btn, t, reopen));
-    this._on(head, '[data-act="test"]', (btn) => ActionButton.run(btn, () => api.triggers.test(t.id),
-      { fallback: 'could not start', restoreHtml: ChatIcons.play + 'Send test event' }));
-    this._on(head, '[data-act="arm"]', (btn) => ActionButton.run(btn, () => api.triggers.update(t.id, { enabled: true }),
-      { fallback: 'could not arm', keepEnabled: true, onSuccess: reopen }));
-    this._on(head, '[data-act="pause"]', async () => {
-      try { await api.triggers.update(t.id, { enabled: false }); } catch (_) {}
-      await reopen();
-    });
-    this._on(head, '[data-act="edit"]', () => this._ctx.conversation.open(t.conversationId));
-  }
-
-  _on(head, selector, handler) {
-    const btn = head.querySelector(selector);
-    if (btn) btn.addEventListener('click', () => handler(btn));
-  }
-
-  async _saveSecret(head, btn, t, reopen) {
-    const inp = head.querySelector('[data-secret]');
-    const value = inp ? inp.value.trim() : '';
-    if (!value) {
-      btn.innerHTML = ChatIcons.x + 'Nothing entered';
-      setTimeout(() => { btn.innerHTML = 'Save'; }, 1500);
-      return;
+    const reopen = () => this._reopen(t);
+    if (this._ctx.triggerSections.press(button, t, this._host)) return;
+    switch (button.act) {
+      case 'adopt': TaskButtonAction.run(button, () => api.triggers.adoptLatestEvent(t.id), { fallback: 'could not adopt', plainText: true, onSuccess: reopen }); break;
+      case 'approve': TaskButtonAction.run(button, () => api.triggers.approve(info.pending.approval.runId, button.decision), { fallback: 'could not answer', onSuccess: reopen }); break;
+      case 'secret': this._saveSecret(button, t); break;
+      case 'test': TaskButtonAction.run(button, () => api.triggers.test(t.id), { fallback: 'could not start', restore: true }); break;
+      case 'arm': TaskButtonAction.run(button, () => api.triggers.update(t.id, { enabled: true }), { fallback: 'could not arm', keepEnabled: true, onSuccess: reopen }); break;
+      case 'pause': this._pause(t); break;
+      case 'edit': this._ctx.conversation.open(t.conversationId); break;
+      default: break;
     }
-    await ActionButton.run(btn, () => this._ctx.api.triggers.setSecret(t.id, value),
-      { fallback: 'could not save', restoreHtml: 'Save', onSuccess: reopen });
+  }
+
+  async _reopen(t) {
+    await this._ctx.convList.refresh();
+    this.open(t.id);
+  }
+
+  async _pause(t) {
+    try { await this._ctx.api.triggers.update(t.id, { enabled: false }); } catch (_) {}
+    await this._reopen(t);
+  }
+
+  async _copy(entry) {
+    const ok = await Clipboard.copyText(entry.value);
+    entry.icon = ok ? 'check' : 'x';
+    setTimeout(() => { entry.icon = 'copy'; }, TriggerView.COPY_FLASH_MS);
+  }
+
+  async _saveSecret(button, t) {
+    const row = this._view.state.trigSources.find((source) => source.kind === 'secret');
+    const value = row ? String(row.value || '').trim() : '';
+    if (!value) { TaskButtonAction.flash(button, 'x', 'Nothing entered'); return; }
+    await TaskButtonAction.run(button, () => this._ctx.api.triggers.setSecret(t.id, value),
+      { fallback: 'could not save', restore: true, onSuccess: () => this._reopen(t) });
   }
 }

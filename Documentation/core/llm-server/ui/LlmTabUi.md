@@ -14,8 +14,11 @@ slider. Start with [LlmTabPage](js/page/LlmTabPage.md); the shared library is in
 loads it at `/llm-ui/llm-tab.html` once the gateway is up (a `file://` URL
 before that). The `<head>` holds, in order:
 
-1. The six stylesheets, legacy order: `css/base.css`, `css/luma-components.css`,
-   `css/setup.css`, `css/chat.css`, `css/code-editor.css`, `css/live-module.css`.
+1. The eight stylesheets, in this order: `css/base.css`,
+   `css/luma-components.css`, `css/setup.css`, `css/setup-model-frames.css`,
+   `css/chat.css`, `css/text-editor.css` (the layers the app's text editor
+   draws over the composer and other text boxes), `css/code-editor.css`,
+   `css/live-module.css`. Six of them are the legacy files (see Stylesheets).
 2. Classic scripts `/llm-ui/luma-modal.js` (the gateway's dedicated route to
    `core/shell/ui/luma-modal.js`) and `resonant.js` (vendor ResonantJs).
 3. The import map
@@ -44,6 +47,7 @@ by these paths (the Dashboard links `base.css`, `luma-components.css` and
 | `luma-components.css` | the `.luma-*` component library (every surface) |
 | `setup.css` | Setup cards, runtimes, models, wizard, model search, Advanced (all of the Advanced view's rules, which `AdvancedStyles.js` used to inject) |
 | `chat.css` | the chat surface (`cm-` prefix) |
+| `text-editor.css` | the layers of the app's text editor ([TextEditor](js/editor/TextEditor.md)) |
 | `code-editor.css` | the Code surface |
 | `live-module.css` | the live-module card, shared with the Dashboard and PWA |
 

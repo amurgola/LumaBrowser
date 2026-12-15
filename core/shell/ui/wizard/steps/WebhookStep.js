@@ -1,7 +1,13 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
 import WizardStepView from './WizardStepView.js';
 
 export default class WebhookStep extends WizardStepView {
+  static ID = 'webhook';
+
+  static DESC = 'Every intercepted web notification gets POSTed to this URL as JSON. Leave empty to capture-and-log only '
+    + '(you can add a URL later).';
+
+  static TEST_LABEL = 'Send test notification';
+
   constructor(wizard) {
     super(wizard);
     this._loaded = false;
@@ -17,30 +23,21 @@ export default class WebhookStep extends WizardStepView {
   }
 
   render() {
-    this._body.innerHTML = `
-        <div class="setup-wizard__panel">
-          <h2 class="setup-wizard__step-title">Where should notifications go?</h2>
-          <p class="setup-wizard__step-desc">
-            Every intercepted web notification gets POSTed to this URL as JSON.
-            Leave empty to capture-and-log only (you can add a URL later).
-          </p>
-          <div class="setup-wizard__field">
-            <label class="setup-wizard__label" for="setupWebhook">Webhook URL</label>
-            <input id="setupWebhook" type="url" class="setup-wizard__input"
-              value="${HtmlEscaper.escape(this._state.webhookUrl)}"
-              placeholder="https://hooks.example.com/webhook/abc123"
-              autocomplete="off" spellcheck="false">
-            <div class="setup-wizard__help">Slack, Discord, Zapier, n8n, or any HTTP endpoint that accepts JSON POST.</div>
-            <div class="setup-wizard__status" id="setupWebhookStatus"></div>
-          </div>
-          <div class="setup-wizard__actions setup-wizard__actions--flush">
-            <button class="setup-wizard__btn setup-wizard__btn--secondary" id="setupWebhookTest" type="button">Send test notification</button>
-          </div>
-        </div>
-      `;
-    const input = this._body.querySelector('#setupWebhook');
-    input.addEventListener('input', () => { this._state.webhookUrl = input.value.trim(); });
-    this._body.querySelector('#setupWebhookTest').addEventListener('click', () => this._test());
+    this._show({
+      title: 'Where should notifications go?',
+      desc: WebhookStep.DESC,
+      sections: [{
+        key: 'webhook',
+        kind: 'webhook',
+        url: this._state.webhookUrl,
+        testLabel: WebhookStep.TEST_LABEL,
+        testing: false,
+        statusText: '',
+        statusTone: '',
+        run: (_entry, event) => { this._state.webhookUrl = String(event.target.value || '').trim(); },
+        onPress: () => this._test(),
+      }],
+    });
   }
 
   async _loadSaved() {
@@ -54,24 +51,23 @@ export default class WebhookStep extends WizardStepView {
   }
 
   async _test() {
-    const testBtn = this._body.querySelector('#setupWebhookTest');
-    const statusEl = this._body.querySelector('#setupWebhookStatus');
-    const status = (variant, text) => { statusEl.className = `setup-wizard__status setup-wizard__status--${variant}`; statusEl.textContent = text; };
     const url = this._state.webhookUrl;
-    if (!url) { status('err', 'Enter a URL first.'); return; }
-    testBtn.disabled = true;
-    testBtn.textContent = 'Sending…';
-    status('info', 'Sending a test payload…');
+    if (!url) { this._write({ statusTone: 'err', statusText: 'Enter a URL first.' }); return; }
+    this._write({ testing: true, testLabel: 'Sending…', statusTone: 'info', statusText: 'Sending a test payload…' });
     try {
       const test = window.electronAPI.testWebhookDirect || window.electronAPI.testWebhook;
       const result = await test(url);
-      if (result && result.success) status('ok', `Webhook responded ${result.status || 'OK'}.`);
-      else status('err', (result && result.error) || 'Webhook did not respond successfully.');
+      if (result && result.success) this._write({ statusTone: 'ok', statusText: `Webhook responded ${result.status || 'OK'}.` });
+      else this._write({ statusTone: 'err', statusText: (result && result.error) || 'Webhook did not respond successfully.' });
     } catch (err) {
-      status('err', err.message || 'Request failed.');
+      this._write({ statusTone: 'err', statusText: err.message || 'Request failed.' });
     } finally {
-      testBtn.disabled = false;
-      testBtn.textContent = 'Send test notification';
+      this._write({ testing: false, testLabel: WebhookStep.TEST_LABEL });
     }
+  }
+
+  _write(values) {
+    const section = this.liveSection('webhook');
+    if (section) Object.assign(section, values);
   }
 }

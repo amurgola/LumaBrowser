@@ -1,8 +1,8 @@
-import ConversationJobsHtml from '../../../../core/llm-server/ui/js/chat/jobs/ConversationJobsHtml.js';
+import ConversationJobsText from '../../../../core/llm-server/ui/js/chat/jobs/ConversationJobsText.js';
 
 export default class LiteTaskLine {
-  constructor({ el, api }) {
-    this._el = el;
+  constructor({ view, api }) {
+    this._view = view;
     this._api = api;
     this._conversationId = null;
     this._jobs = [];
@@ -31,14 +31,13 @@ export default class LiteTaskLine {
   text() {
     if (!this._jobs.length) return '';
     const first = this._jobs[0];
-    return [ConversationJobsHtml.count(this._jobs.length), first.title, ConversationJobsHtml.line(first, false)].filter(Boolean).join(' · ');
+    return [ConversationJobsText.count(this._jobs.length), first.title, ConversationJobsText.line(first, false)].filter(Boolean).join(' · ');
   }
 
   paint() {
-    if (!this._el) return;
-    const text = this.text();
-    this._el.textContent = text;
-    this._el.hidden = !text;
+    if (!this._view) return;
+    this._view.set({ jobsText: this.text() });
+    this._view.flush();
   }
 
   static async _list(api, conversationId) {

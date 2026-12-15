@@ -1,12 +1,25 @@
 import Dom from '../../dom/Dom.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import FieldForm from '../../forms/FieldForm.js';
 
 export default class TuneDialog {
-  static OUTLINE_CLASS = 'cm-setting-hl';
+  static CARD = '<div class="cm-modal-back" res-onclick="res.backdrop"><div class="cm-modal cm-tune">'
+    + '<div class="cm-modal-title"><span res="title"></span> <span class="cm-tune-model" res="model" res-display="model"></span></div>'
+    + '<input class="cm-modal-input cm-tune-name" data-tune-name maxlength="60" aria-label="Profile name" res="profileName" res-display="isProfile" />'
+    + '<p class="cm-tune-intro"><span res="introLead"></span><b res="introBold" res-display="introBold"></b><span res="introTail"></span></p>'
+    + '<div class="cm-tune-form"></div>'
+    + '<div class="cm-tune-error" res="error" res-display="error"></div>'
+    + '<div class="cm-modal-actions">'
+    + '<button class="cm-modal-btn cm-tune-left" res="leftLabel" res-display="leftAct" res-attr="{ \'data-act\': leftAct || null, title: leftTitle || null }" res-onclick="res.left"></button>'
+    + '<button class="cm-modal-btn" data-act="cancel" res-onclick="res.cancel">Cancel</button>'
+    + '<button class="cm-modal-btn primary" data-act="save" res-onclick="res.save">Save</button>'
+    + '</div></div></div>';
 
   constructor() {
     this._busy = false;
-    this._back = null;
+    this._host = null;
+    this._card = null;
+    this._form = null;
   }
 
   _inheritText() { return 'Inherit'; }
@@ -15,91 +28,33 @@ export default class TuneDialog {
 
   _onAct() {}
 
-  _show(root, cardHtml) {
-    const back = Dom.el('div', 'cm-modal-back');
-    const card = Dom.el('div', 'cm-modal cm-tune');
-    card.innerHTML = cardHtml;
-    back.appendChild(card);
-    for (const el of card.querySelectorAll('[data-field]')) el.addEventListener('input', () => this._markRow(el));
-    this._back = back;
-    root.appendChild(back);
-    this._arm();
-    return card;
+  async _showCard(root, card) {
+    this._host = Dom.el('div');
+    root.appendChild(this._host);
+    this._card = this._mountCard(card);
+    this._form = this._mountForm(card.sections);
+    this._armKeys();
+    await Promise.all([this._card.settled(), this._form.settled()]);
   }
 
-  _outline(fieldId) {
-    const el = this._back && this._back.querySelector('[data-field="' + fieldId + '"]');
-    if (!el) return;
-    const row = el.closest('.cm-tune-row');
-    row.classList.add(TuneDialog.OUTLINE_CLASS);
-    el.addEventListener('input', () => row.classList.remove(TuneDialog.OUTLINE_CLASS), { once: true });
-    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
-    el.focus();
-    if (typeof el.select === 'function') el.select();
-  }
-
-  _rowHtml(field, value) {
-    const esc = HtmlEscaper.escape;
-    const set = value !== undefined && value !== null;
-    const hint = field.hint ? ' title="' + esc(field.hint) + '"' : '';
-    return '<div class="cm-tune-row' + (set ? ' set' : '') + '"' + hint + '>'
-      + '<label class="cm-tune-label" for="cm-tune-' + field.id + '">' + esc(field.label) + '</label>'
-      + this._controlHtml(field, value, set)
-      + (field.suffix ? '<span class="cm-tune-suffix">' + esc(field.suffix) + '</span>' : '')
-      + '</div>';
-  }
-
-  _controlHtml(field, value, set) {
-    const esc = HtmlEscaper.escape;
-    const id = 'cm-tune-' + field.id;
-    if (field.kind === 'select') {
-      return '<select id="' + id + '" class="cm-modal-input" data-field="' + field.id + '">'
-        + '<option value="">' + esc(this._inheritText(field)) + '</option>'
-        + field.options.map((o) => '<option value="' + esc(o.id) + '"' + (o.id === value ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('')
-        + '</select>';
-    }
-    if (field.kind === 'text') {
-      return '<input id="' + id + '" class="cm-modal-input" type="text" data-field="' + field.id + '" spellcheck="false"'
-        + ' placeholder="' + esc(this._inheritText(field)) + '" value="' + (set ? esc(String(value)) : '') + '" />';
-    }
-    return '<input id="' + id + '" class="cm-modal-input" type="number" data-field="' + field.id + '"'
-      + ' min="' + field.min + '"' + (field.max != null ? ' max="' + field.max + '"' : '') + ' step="' + field.step + '"'
-      + ' placeholder="' + esc(this._inheritText(field)) + '" value="' + (set ? esc(String(value)) : '') + '" />';
-  }
-
-  _markRow(el) {
-    el.closest('.cm-tune-row').classList.toggle('set', String(el.value).trim() !== '');
-  }
-
-  _arm() {
-    this._onKey = (ev) => {
-      if (this._busy) return;
-      if (ev.key === 'Escape') { ev.preventDefault(); this._close(); }
-      else if (ev.key === 'Enter' && ev.target.tagName !== 'SELECT') { ev.preventDefault(); this._save(); }
-    };
-    document.addEventListener('keydown', this._onKey, true);
-    this._back.addEventListener('click', (ev) => this._onClick(ev));
-  }
-
-  _onClick(ev) {
-    if (ev.target === this._back) { this._close(); return; }
-    const act = ev.target.closest('[data-act]');
-    if (!act) return;
-    const action = act.dataset.act;
-    if (action === 'cancel') this._close();
-    else if (action === 'save') this._save();
-    else this._onAct(action);
+  async _outline(fieldId) {
+    if (this._form) await this._outlineRow(fieldId);
   }
 
   _formOverrides(fields) {
+    const values = this._form ? this._form.values() : {};
     const out = {};
     for (const f of fields) {
-      const el = this._back.querySelector('[data-field="' + f.id + '"]');
-      const raw = el ? String(el.value).trim() : '';
+      const raw = String(values[f.id] ?? '').trim();
       if (raw === '') continue;
       out[f.id] = f.kind === 'number' ? Number(raw) : raw;
     }
     return out;
+  }
+
+  _fieldValue(fieldId) {
+    const row = this._form && this._form.rowByRef(fieldId);
+    return row ? row.value : undefined;
   }
 
   async _nested(open) {
@@ -108,18 +63,97 @@ export default class TuneDialog {
   }
 
   _showError(message) {
-    let el = this._back && this._back.querySelector('.cm-tune-error');
-    if (!el) {
-      el = Dom.el('div', 'cm-tune-error');
-      this._back.querySelector('.cm-modal-actions').before(el);
-    }
-    el.textContent = message || 'Could not save.';
+    if (this._card) this._card.state.error = message || 'Could not save.';
   }
 
   _close() {
     if (this._onKey) document.removeEventListener('keydown', this._onKey, true);
     this._onKey = null;
-    if (this._back) this._back.remove();
-    this._back = null;
+    if (this._card) this._card.unmount();
+    if (this._host) this._host.remove();
+    this._card = null;
+    this._form = null;
+    this._host = null;
+  }
+
+  _mountCard(card) {
+    const intro = card.intro || {};
+    return new ResonantView({
+      markup: TuneDialog.CARD,
+      state: {
+        title: card.title || '',
+        model: card.model || '',
+        isProfile: card.isProfile === true,
+        profileName: card.profileName || '',
+        introLead: intro.lead || '',
+        introBold: intro.bold || '',
+        introTail: intro.tail || '',
+        error: '',
+        leftAct: card.left ? card.left.act : '',
+        leftLabel: card.left ? card.left.label : '',
+        leftTitle: card.left ? card.left.title || '' : '',
+      },
+      handlers: {
+        backdrop: (_item, event) => { if (event.target === event.currentTarget) this._close(); },
+        left: () => this._onAct(this._card.state.leftAct),
+        cancel: () => this._close(),
+        save: () => this._save(),
+      },
+    }).mount(this._host);
+  }
+
+  _mountForm(sections) {
+    const fields = (sections || []).map((section, index) => ({
+      key: 'section-' + index,
+      type: 'section',
+      label: section.label || '',
+      help: section.help || '',
+      note: section.note || '',
+      fields: section.fields.map(({ field, value }) => this._formField(field, value)),
+    }));
+    return new FieldForm({ fields, idPrefix: 'cm-tune', family: 'tune' }).mount(this._host.querySelector('.cm-tune-form'));
+  }
+
+  _formField(field, value) {
+    const set = value !== undefined && value !== null;
+    const isSelect = field.kind === 'select';
+    return {
+      key: field.id,
+      ref: field.id,
+      type: isSelect ? 'select' : field.kind === 'text' ? 'text' : 'number',
+      label: field.label,
+      hint: field.hint || '',
+      suffix: field.suffix || '',
+      min: field.min,
+      max: field.max,
+      step: field.step,
+      placeholder: isSelect ? '' : field.placeholder || this._inheritText(field),
+      options: isSelect ? [{ value: '', label: this._inheritText(field) }, ...field.options.map((o) => ({ value: o.id, label: o.label }))] : undefined,
+      value: set ? value : '',
+    };
+  }
+
+  async _outlineRow(fieldId) {
+    const row = this._form.rowByRef(fieldId);
+    if (!row) return;
+    row.outlined = true;
+    await this._form.settled();
+    const el = this._host && this._host.querySelector('[data-field="' + fieldId + '"]');
+    if (el) TuneDialog._focus(el);
+  }
+
+  static _focus(el) {
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center' });
+    el.focus();
+    if (typeof el.select === 'function') el.select();
+  }
+
+  _armKeys() {
+    this._onKey = (ev) => {
+      if (this._busy) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); this._close(); }
+      else if (ev.key === 'Enter' && ev.target.tagName !== 'SELECT') { ev.preventDefault(); this._save(); }
+    };
+    document.addEventListener('keydown', this._onKey, true);
   }
 }

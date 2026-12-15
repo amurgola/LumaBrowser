@@ -1,6 +1,6 @@
 import OmniboxResolver from './OmniboxResolver.js';
 import OmniboxMatches from './OmniboxMatches.js';
-import SuggestionsHtml from './SuggestionsHtml.js';
+import SuggestionsSurface from './SuggestionsSurface.js';
 import UrlSecurityBadge from '../nav/UrlSecurityBadge.js';
 import AddressBar from './AddressBar.js';
 
@@ -116,7 +116,7 @@ export default class UrlAutocomplete {
     const r = this._bar.anchorRect();
     const { items, active } = this;
     this._host.show('suggestions', {
-      html: SuggestionsHtml.render({ items, active, query, engineName: this._engine.name(), favicons: this._favicons }),
+      surface: SuggestionsSurface.build({ items, active, query, engineName: this._engine.name(), favicons: this._favicons }),
       x: r.left,
       y: r.bottom + 4,
       width: r.width,

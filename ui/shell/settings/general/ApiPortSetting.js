@@ -1,40 +1,56 @@
 import CopyButton from '../CopyButton.js';
-import RestartNotes from './RestartNotes.js';
 
 export default class ApiPortSetting {
   static DEFAULT_PORT = 3000;
 
   static MAX_PORT = 65535;
 
-  constructor({ feedback, input }) {
+  static STATE = {
+    port: ApiPortSetting.DEFAULT_PORT,
+    url: ApiPortSetting.urlFor(ApiPortSetting.DEFAULT_PORT),
+    copyLabel: 'Copy',
+    portProblem: '',
+    suggestedPort: null,
+    suggestedLabel: '',
+  };
+
+  constructor({ feedback, restartNotes }) {
     this._feedback = feedback;
-    this._input = input;
-    this._url = document.getElementById('gsApiUrl');
-    this._copy = document.getElementById('gsCopyApiUrl');
-    this._status = document.getElementById('gsApiStatus');
+    this._restartNotes = restartNotes;
+    this._view = null;
     this.savedPort = ApiPortSetting.DEFAULT_PORT;
   }
 
-  install() {
-    this._input.addEventListener('change', () => this._save());
-    this._input.addEventListener('input', () => this.updateDisplay());
-    this._copy.addEventListener('click', () => CopyButton.copy(this._copy, this._url.textContent));
+  static urlFor(port) {
+    return `http://localhost:${port}`;
+  }
+
+  handlers() {
+    return {
+      typePort: () => this.updateDisplay(),
+      savePort: (_item, event) => this._save(event.target),
+      useSuggestedPort: (_item, event) => this._useSuggestedPort(event.target),
+      copyUrl: () => CopyButton.flash(this._view.state, 'copyLabel', this._view.state.url),
+    };
+  }
+
+  attach(view) {
+    this._view = view;
   }
 
   async load() {
     this.savedPort = await window.electronAPI.getApiPort();
-    this._input.value = this.savedPort;
+    this._view.state.port = this.savedPort;
     this.updateDisplay();
     await this._loadStatus();
   }
 
   updateDisplay() {
-    const port = this._input.value || this.savedPort;
-    this._url.textContent = `http://localhost:${port}`;
+    const state = this._view.state;
+    state.url = ApiPortSetting.urlFor(state.port || this.savedPort);
   }
 
   async _loadStatus() {
-    if (!this._status) return;
     let status = null;
     if (typeof window.electronAPI.getApiStatus === 'function') {
       try { status = await window.electronAPI.getApiStatus(); } catch (_) { status = null; }
@@ -43,14 +59,12 @@ export default class ApiPortSetting {
   }
 
   renderStatus(status) {
-    if (!this._status) return;
     const problem = ApiPortSetting.problem(status);
-    this._status.textContent = '';
-    this._status.classList.toggle('bad', !!problem);
-    this._status.hidden = !problem;
-    if (!problem) return;
-    this._status.appendChild(document.createTextNode(problem.text));
-    if (problem.suggestedPort) this._status.appendChild(this._usePortLink(problem.suggestedPort));
+    this._view.set({
+      portProblem: problem ? problem.text : '',
+      suggestedPort: problem ? problem.suggestedPort : null,
+      suggestedLabel: problem && problem.suggestedPort ? `Use port ${problem.suggestedPort}` : '',
+    });
   }
 
   static problem(status) {
@@ -65,27 +79,23 @@ export default class ApiPortSetting {
     return { text, suggestedPort };
   }
 
-  _usePortLink(port) {
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'luma-btn link gs-inline-link';
-    link.textContent = `Use port ${port}`;
-    link.addEventListener('click', () => {
-      this._input.value = String(port);
-      this._save();
-    });
-    return link;
+  _useSuggestedPort(control) {
+    const state = this._view.state;
+    state.port = state.suggestedPort;
+    this._save(control);
   }
 
-  async _save() {
-    const result = await window.electronAPI.setApiPort(parseInt(this._input.value, 10));
+  async _save(control) {
+    const state = this._view.state;
+    const result = await window.electronAPI.setApiPort(parseInt(state.port, 10));
     if (result.success) {
-      RestartNotes.show('gsPortRestartNote');
+      this._restartNotes.show('portRestart');
       this.updateDisplay();
-      this._feedback.markSaved(this._input, true);
+      this._feedback.markSaved(control, true);
     } else {
-      this._feedback.markSaved(this._input, false, result.error || 'Invalid port');
-      this._input.value = this.savedPort;
+      this._feedback.markSaved(control, false, result.error || 'Invalid port');
+      state.port = this.savedPort;
+      this.updateDisplay();
     }
   }
 }

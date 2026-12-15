@@ -6,4 +6,6 @@ Shows the Scheduled badge on cards whose chain has an enabled task.
 
 ## Methods
 
-- `refresh()`: lists all tasks (`tasks.list()` without a rootId).
+- `new TaskBadges(api, cards)`.
+- `refresh()`: lists all tasks (`tasks.list()` without a rootId) and calls
+  `cards.setScheduled(rootIds)` ([WidgetCards](../WidgetCards.md)).

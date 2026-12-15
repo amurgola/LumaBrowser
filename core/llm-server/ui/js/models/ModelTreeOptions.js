@@ -1,4 +1,3 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import ModelTree from './ModelTree.js';
 
 export default class ModelTreeOptions {
@@ -20,34 +19,27 @@ export default class ModelTreeOptions {
     return ModelTree.rowName(m) + (ModelTree.showsQuant(m) ? ` · ${ModelTree.groupingOf(m).quant}` : '');
   }
 
-  static html(items, optionHtml, opts = {}) {
-    const esc = HtmlEscaper.escape;
-    return ModelTreeOptions.groups(items, opts).map((g) => {
-      const options = g.items.map(({ item, name }) => optionHtml(item, name)).join('');
-      return g.heading === null ? options : `<optgroup label="${esc(g.heading)}">${options}</optgroup>`;
-    }).join('');
+  static entries(items, optionOf, opts = {}) {
+    return ModelTreeOptions.groups(items, opts).flatMap((g) => {
+      const options = g.items.map(({ item, name }) => optionOf(item, name));
+      return g.heading === null ? options : [{ label: g.heading, options }];
+    });
   }
 
-  static append(select, items, option, opts = {}) {
-    for (const g of ModelTreeOptions.groups(items, opts)) {
-      const holder = g.heading === null ? select : select.ownerDocument.createElement('optgroup');
-      if (holder !== select) holder.label = g.heading;
-      for (const { item, name } of g.items) holder.appendChild(option(item, name));
-      if (holder !== select) select.appendChild(holder);
-    }
-  }
-
-  static quantChip(m) {
+  static quantTags(m) {
     const quant = ModelTree.groupingOf(m).quant;
-    return quant ? `<span class="model-quant" title="Quantization">${HtmlEscaper.escape(quant)}</span>` : '';
+    return quant ? [{ key: 'quant', kind: 'quant', label: quant }] : [];
   }
 
-  static headHtml(pos) {
-    if (!pos.firstOfLine) return '';
-    const esc = HtmlEscaper.escape;
-    return `<div class="model-group-family${pos.firstOfFamily ? ' is-family-start' : ''}">`
-      + `<span class="model-group-name">${esc(pos.family)}</span>`
-      + (pos.line ? `<span class="model-size-badge">${esc(pos.line)}</span>` : '')
-      + `<span class="model-group-count">${pos.lineCount} ${pos.lineCount === 1 ? 'model' : 'models'}</span></div>`;
+  static heads(pos) {
+    if (!pos || !pos.firstOfLine) return [];
+    return [{
+      key: 'family',
+      kind: 'family',
+      family: pos.family,
+      line: pos.line || '',
+      familyStart: !!pos.firstOfFamily,
+      countText: `${pos.lineCount} ${pos.lineCount === 1 ? 'model' : 'models'}`,
+    }];
   }
 }

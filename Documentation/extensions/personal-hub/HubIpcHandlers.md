@@ -21,7 +21,8 @@ API's `settingsInvoke`, which may only use the channels in `PANEL_CHANNELS`.
   `setSummariesEnabled`, `setSummarySources`, `summarizeNow`, `listSummaryModels`,
   `setSummaryModel`, `listContacts`, `mergeContacts`,
   `splitContactIdentity`, `renameContact`, `keepContactsApart`,
-  `saveContactProfile`, `learnContact`, `resolveContactSuggestion`.
+  `saveContactProfile`, `learnContact`, `resolveContactSuggestion`. Not `assistant`: `settingsInvoke` runs for
+  remote devices and that channel serves the assistant's setup tier (the local panel calls `assistantSetup`).
 - `async invoke(table, channel, args)`: one settings call from the
   Dashboard. It runs the same enveloped handler as the IPC channel (with a
   `null` event and `args` spread; anything but an array counts as no
@@ -69,6 +70,7 @@ API's `settingsInvoke`, which may only use the channels in `PANEL_CHANNELS`.
 | `listSummaryModels` | `{ models, chosen }`: `[{ value, label }]` with `value` as `<providerId>::<modelId>`, and the summariser slot's current pick (`''` when none) |
 | `setSummaryModel(value)` | `{ status }`; `''` goes back to the app's active provider |
 | `summarizeNow({ force? })` | `{ result: { written, failed, skipped }, status }` |
+| `assistant(name, args)` | the focus assistant's [AssistantDoor](assistant/AssistantDoor.md), both tiers (`api.assistantSetup`), settings tab only: `{ success: true, result }` or `{ success: false, error }` with the door's refusal |
 
 `listContextChoices` is built here from the public API: one tab entry per
 signed-in session (the `tab` rows of `listConnections()`, one per partition,

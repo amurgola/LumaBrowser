@@ -29,7 +29,7 @@ Up and Down move the highlight (wrapping), Enter or Tab picks, Escape closes
 the menu (and stops there, so it never stops a running reply); a row picks on
 mousedown so the textarea keeps focus, and blurring the textarea closes the
 menu. Picking cuts the trigger text (`/sum`, `@ru`) out of the box before the
-command runs. The menu shows at most 8 rows.
+command runs. The menu shows at most 8 rows. The list itself is the shared [CaretMenu](../../dom/CaretMenu.md).
 
 ## Methods
 

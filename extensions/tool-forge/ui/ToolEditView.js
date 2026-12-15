@@ -1,25 +1,68 @@
-import Dom from '../../../core/llm-server/ui/js/dom/Dom.js';
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import ToolListView from './ToolListView.js';
-import Notice from '../../../core/llm-server/ui/js/notice/Notice.js';
 import ToolSlotEditor from './ToolSlotEditor.js';
 
 export default class ToolEditView {
   static EMPTY_SCHEMA = { type: 'object', properties: {} };
+  static PUBLISH_BLOCKED = 'Run a passing Test on the current code first.';
+  static TEST_ARGS_HINT = 'Test args as JSON, e.g. { "card_name": "Black Lotus" }';
 
-  static render(el, view, on) {
-    const t = view.tool;
-    el.appendChild(ToolEditView._head(t, on));
-    if (view.notice) el.appendChild(ToolListView.notice(view.notice, on.dismiss));
-    if ((t.configSlots || []).length) el.appendChild(ToolEditView._settings(t, on));
-    el.appendChild(ToolEditView._codeSection());
-    el.appendChild(ToolEditView._definition(t, view.slots));
-    el.appendChild(ToolEditView._actionBar(view.canPublish, on));
+  static TEMPLATE = '<div class="tf-edit">'
+    + '<div class="luma-head tf-edit-head">'
+    + UiParts.button({ label: '← My Tools', on: 'back', tone: 'link' })
+    + '<div class="tf-edit-title"><span res-prop="name"></span> ' + ToolListView.STATUS_CHIP + '</div></div>'
+    + '<div res-prop="notices" res-use="notice"></div>'
+    + '<section class="tf-section" res-display="settings.length > 0"><div class="luma-section-label">Settings</div>'
+    + '<div class="tf-settings"><div class="tf-setting-fields" res-prop="settings" res-use="tfSetting"></div>'
+    + UiParts.button({ label: 'Save settings', on: 'saveSettings' }) + '</div></section>'
+    + '<section class="tf-section"><div class="luma-section-label">Code</div>'
+    + '<div class="tf-hint">async function run(args, ctx): use ctx.fetch, ctx.luma, and ctx.config. Type "ctx." for suggestions.</div>'
+    + '<div class="tf-code-editor" data-tf-editor res-display="!editorFailed"></div>'
+    + '<div class="luma-error" data-tf-editor-failed res-display="editorFailed">Code editor unavailable.</div></section>'
+    + '<details class="tf-section tf-definition"><summary>Definition (name, description, hosts, inputs, config slots)</summary>'
+    + ToolEditView._field('Label', '<input class="luma-input" name="tf-label" res-prop="label">')
+    + ToolEditView._field('Description', '<textarea class="luma-input tf-textarea" name="tf-description" res-prop="description"></textarea>')
+    + ToolEditView._field('Allowed hosts (comma-separated)', '<input class="luma-input" name="tf-hosts" res-prop="hosts">')
+    + ToolSlotEditor.MARKUP
+    + ToolEditView._field('Input schema (JSON)', '<textarea class="luma-input tf-textarea" name="tf-schema" res-prop="schema"></textarea>')
+    + '</details>'
+    + '<section class="tf-section tf-actionbar">'
+    + `<textarea class="luma-input tf-testargs" name="tf-testargs" res-prop="testArgs" placeholder='${ToolEditView.TEST_ARGS_HINT}'></textarea>`
+    + '<div class="tf-actionbar-btns">'
+    + UiParts.button({ label: 'Test', on: 'test' })
+    + UiParts.button({ label: 'Save draft', on: 'save' })
+    + UiParts.button({ label: 'Publish', on: 'publish', tone: 'primary', attrs: 'disabled: !canPublish, title: canPublish ? null : publishBlocked' })
+    + '</div></section></div>';
+
+  static SETTING = '<label class="luma-field">'
+    + '<span><span res-prop="labelText"></span> <span class="tf-hint" res-display="secret">(secret)</span></span>'
+    + '<span res-display="description"><small res-prop="description"></small></span>'
+    + '<input class="luma-input" res-prop="value" res-attr="{ type: secret ? \'password\' : \'text\', placeholder: placeholder, \'data-slot\': slotKey }">'
+    + '</label>';
+
+  static TEMPLATES = { toolEdit: ToolEditView.TEMPLATE, tfSetting: ToolEditView.SETTING, ...ToolSlotEditor.TEMPLATES };
+
+  static row(tool, canPublish) {
+    return {
+      key: 'edit:' + tool.name,
+      name: tool.name,
+      ...ToolListView.status(tool.status),
+      notices: [],
+      settings: (tool.configSlots || []).map((slot) => ToolEditView._setting(slot, ToolEditView._slotStatus(tool, slot))),
+      label: tool.label || '',
+      description: tool.description || '',
+      hosts: (tool.allowedHosts || []).join(', '),
+      slots: ToolSlotEditor.rows(tool.configSlots),
+      schema: JSON.stringify(tool.inputSchema || ToolEditView.EMPTY_SCHEMA, null, 2),
+      testArgs: '',
+      editorFailed: false,
+      canPublish: !!canPublish,
+      publishBlocked: ToolEditView.PUBLISH_BLOCKED,
+    };
   }
 
-  static collectPatch(el, slots, code) {
-    const value = (name) => el.querySelector(`[name=${name}]`).value;
-    const schemaText = value('tf-schema').trim();
+  static collectPatch(row, code) {
+    const schemaText = String(row.schema || '').trim();
     let inputSchema;
     try {
       inputSchema = schemaText ? JSON.parse(schemaText) : { ...ToolEditView.EMPTY_SCHEMA, properties: {} };
@@ -27,60 +70,45 @@ export default class ToolEditView {
       throw new Error('Input schema is not valid JSON: ' + e.message);
     }
     return {
-      label: value('tf-label').trim(),
-      description: value('tf-description').trim(),
-      allowedHosts: value('tf-hosts').split(',').map((h) => h.trim()).filter(Boolean),
+      label: String(row.label || '').trim(),
+      description: String(row.description || '').trim(),
+      allowedHosts: String(row.hosts || '').split(',').map((host) => host.trim()).filter(Boolean),
       inputSchema,
-      configSlots: slots,
+      configSlots: ToolSlotEditor.slots(row.slots),
       code,
     };
   }
 
-  static collectSettings(el) {
+  static collectSettings(row) {
     const values = {};
-    el.querySelectorAll('input[data-slot]').forEach((inp) => {
-      if (inp.value !== '') values[inp.dataset.slot] = inp.value;
-    });
+    for (const setting of row.settings) {
+      if (setting.value !== '') values[setting.slotKey] = setting.value;
+    }
     return values;
   }
 
-  static _head(t, on) {
-    const head = Dom.el('div', 'luma-head tf-edit-head');
-    const back = Dom.el('button', 'luma-btn link', '← My Tools');
-    back.addEventListener('click', on.back);
-    head.appendChild(back);
-    head.appendChild(Dom.el('div', 'tf-edit-title', HtmlEscaper.escape(t.name) + ' ' + ToolListView.statusChip(t.status)));
-    return head;
+  static refreshSettings(row, tool) {
+    for (const setting of row.settings) {
+      const slot = (tool.configSlots || []).find((candidate) => candidate.key === setting.slotKey) || { key: setting.slotKey };
+      setting.placeholder = ToolEditView._placeholder(slot, ToolEditView._slotStatus(tool, slot));
+      setting.value = '';
+    }
   }
 
-  static _settings(t, on) {
-    const sec = Dom.el('section', 'tf-section');
-    sec.appendChild(Dom.el('div', 'luma-section-label', 'Settings'));
-    const form = Dom.el('div', 'tf-settings');
-    for (const slot of t.configSlots) form.appendChild(ToolEditView._settingField(slot, ToolEditView._slotStatus(t, slot)));
-    const save = Dom.el('button', 'luma-btn', 'Save settings');
-    save.addEventListener('click', on.saveSettings);
-    form.appendChild(save);
-    sec.appendChild(form);
-    return sec;
+  static _setting(slot, status) {
+    return {
+      key: slot.key,
+      slotKey: slot.key,
+      labelText: (slot.label || slot.key) + (slot.required ? ' *' : ''),
+      secret: !!slot.secret,
+      description: slot.description || '',
+      placeholder: ToolEditView._placeholder(slot, status),
+      value: '',
+    };
   }
 
-  static _slotStatus(t, slot) {
-    return ((t.config && t.config.slots) || []).find((s) => s.key === slot.key) || {};
-  }
-
-  static _settingField(slot, status) {
-    const field = Dom.el('label', 'luma-field');
-    field.appendChild(Dom.el('span', null, HtmlEscaper.escape(slot.label || slot.key) + (slot.required ? ' *' : '')
-      + (slot.secret ? ' <span class="tf-hint">(secret)</span>' : '')));
-    if (slot.description) field.appendChild(Dom.el('span', null, '<small>' + HtmlEscaper.escape(slot.description) + '</small>'));
-    const inp = document.createElement('input');
-    inp.className = 'luma-input';
-    inp.type = slot.secret ? 'password' : 'text';
-    inp.dataset.slot = slot.key;
-    inp.placeholder = ToolEditView._placeholder(slot, status);
-    field.appendChild(inp);
-    return field;
+  static _slotStatus(tool, slot) {
+    return ((tool.config && tool.config.slots) || []).find((entry) => entry.key === slot.key) || {};
   }
 
   static _placeholder(slot, status) {
@@ -88,78 +116,7 @@ export default class ToolEditView {
     return slot.secret ? '•••••••• (set)' : '(set)';
   }
 
-  static _codeSection() {
-    const sec = Dom.el('section', 'tf-section');
-    sec.appendChild(Dom.el('div', 'luma-section-label', 'Code'));
-    sec.appendChild(Dom.el('div', 'tf-hint',
-      'async function run(args, ctx): use ctx.fetch, ctx.luma, and ctx.config. Type "ctx." for suggestions.'));
-    const host = Dom.el('div', 'tf-code-editor');
-    host.setAttribute('data-tf-editor', '');
-    sec.appendChild(host);
-    return sec;
-  }
-
-  static _definition(t, slots) {
-    const details = document.createElement('details');
-    details.className = 'tf-section tf-definition';
-    const sum = document.createElement('summary');
-    sum.textContent = 'Definition (name, description, hosts, inputs, config slots)';
-    details.appendChild(sum);
-    details.appendChild(ToolEditView._field('Label', 'tf-label', 'input', t.label || ''));
-    details.appendChild(ToolEditView._field('Description', 'tf-description', 'textarea', t.description || ''));
-    details.appendChild(ToolEditView._field('Allowed hosts (comma-separated)', 'tf-hosts', 'input', (t.allowedHosts || []).join(', ')));
-    details.appendChild(ToolEditView._slots(slots));
-    details.appendChild(ToolEditView._field('Input schema (JSON)', 'tf-schema', 'textarea',
-      JSON.stringify(t.inputSchema || ToolEditView.EMPTY_SCHEMA, null, 2)));
-    return details;
-  }
-
-  static _slots(slots) {
-    const wrap = Dom.el('div', 'tf-slots');
-    wrap.appendChild(Dom.el('div', 'luma-field-label', 'Config slots'));
-    const list = Dom.el('div', 'tf-slots-list');
-    list.setAttribute('data-tf-slots', '');
-    wrap.appendChild(list);
-    const editor = new ToolSlotEditor(list, slots);
-    const add = Dom.el('button', 'luma-btn link', '+ Add config slot');
-    add.addEventListener('click', () => editor.add());
-    wrap.appendChild(add);
-    editor.render();
-    return wrap;
-  }
-
-  static _field(labelText, name, kind, value) {
-    const wrap = Dom.el('label', 'luma-field');
-    wrap.appendChild(Dom.el('span', null, HtmlEscaper.escape(labelText)));
-    const input = document.createElement(kind === 'textarea' ? 'textarea' : 'input');
-    input.className = kind === 'textarea' ? 'luma-input tf-textarea' : 'luma-input';
-    input.setAttribute('name', name);
-    input.value = value;
-    wrap.appendChild(input);
-    return wrap;
-  }
-
-  static _actionBar(canPublish, on) {
-    const bar = Dom.el('section', 'tf-section tf-actionbar');
-    const testArgs = document.createElement('textarea');
-    testArgs.className = 'luma-input tf-testargs';
-    testArgs.setAttribute('name', 'tf-testargs');
-    testArgs.placeholder = 'Test args as JSON, e.g. { "card_name": "Black Lotus" }';
-    bar.appendChild(testArgs);
-    const btns = Dom.el('div', 'tf-actionbar-btns');
-    btns.appendChild(ToolEditView._button('luma-btn', 'Test', on.test));
-    btns.appendChild(ToolEditView._button('luma-btn', 'Save draft', on.save));
-    const pub = ToolEditView._button('luma-btn primary', 'Publish', on.publish);
-    pub.disabled = !canPublish;
-    pub.title = canPublish ? '' : 'Run a passing Test on the current code first.';
-    btns.appendChild(pub);
-    bar.appendChild(btns);
-    return bar;
-  }
-
-  static _button(cls, label, onClick) {
-    const btn = Dom.el('button', cls, label);
-    btn.addEventListener('click', onClick);
-    return btn;
+  static _field(labelText, controlHtml) {
+    return `<label class="luma-field"><span>${labelText}</span>${controlHtml}</label>`;
   }
 }

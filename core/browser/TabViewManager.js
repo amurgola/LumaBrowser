@@ -251,9 +251,20 @@ class TabViewManager extends EventEmitter {
 
   tabForWebContents(webContents) {
     const id = this._registry.findIdByWebContents(webContents);
-    if (id === null) return null;
-    const entry = this._registry.get(id);
-    return { id, hidden: !!entry.hidden, url: entry.url, keepAlive: !!entry.keepAlive, internal: entry.isInternal() };
+    return id === null ? null : TabViewManager._policyIdentity(this._registry.get(id));
+  }
+
+  tabShowingOrigin(origin) {
+    const entry = this._registry.showingOrigin(origin)[0];
+    return entry ? TabViewManager._policyIdentity(entry) : null;
+  }
+
+  static _policyIdentity(entry) {
+    return { id: entry.id, hidden: !!entry.hidden, url: entry.url, keepAlive: !!entry.keepAlive, internal: entry.isInternal() };
+  }
+
+  relayWorkerNotification(session, scope, notification) {
+    this._notifications.relayFromWorker(session, scope, notification);
   }
 
   addConsoleLog(tabId, level, message, source, line) {

@@ -29,6 +29,7 @@ export default class LitePanelStyles {
     'button.ai-lite-artifact:hover { text-decoration: underline; }',
     'button.ai-lite-artifact:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }',
     '.ai-lite-task-notice { color: var(--text-muted); font-size: var(--text-sm); }',
+    '.ai-lite-contents { display: contents; }',
   ];
 
   static install(doc = document) {

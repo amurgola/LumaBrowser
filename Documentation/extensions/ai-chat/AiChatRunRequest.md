@@ -2,8 +2,8 @@
 
 `extensions/ai-chat/AiChatRunRequest.js`
 
-Turns ai_chat_run input (MCP arguments or a REST body) into AgentRunner run
-options with the front doors' shared defaults.
+Turns ai_chat_run input (MCP arguments or a REST body) into the run options
+[AiChatBridgeRunner](AiChatBridgeRunner.md) takes, with the front doors' shared defaults.
 
 ## Methods
 

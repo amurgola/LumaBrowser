@@ -10,7 +10,11 @@ belongs to one conversation), and follows deep links and switch requests.
 
 - `new ModeToggle({ doc?, win?, api? (window.llmDiagAPI), chatMode, codeEditor, setupNav })`.
 - `start()`: finds `#modeSlider` (with `button[data-mode]`), `#setupRoot`,
-  `#chatRoot`, `#codeRoot`; wires events; boots. Resolves after boot.
+  `#chatRoot`, `#codeRoot`; mounts a markup-less ResonantView on the slider
+  (its buttons in `llm-tab.html` bind `res-style` on `current`, `res-onclick`
+  `pickSetup` / `pickChat` / `pickCode`, and the Code button `res-attr` hidden on
+  `codeAvailable` with title `codeTitle`); wires events; boots. Resolves after
+  boot.
 - `applyMode(mode, persist)`: Code without an open folder conversation becomes
   Chat. Toggles `hidden` on the roots, `body.chat-mode` (Chat only, so chat's
   body overlays stay hidden on Code), `body.code-split` (Code with the chat

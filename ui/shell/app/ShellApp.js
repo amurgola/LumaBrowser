@@ -39,6 +39,8 @@ import KeysPanel from '../settings/passwords/KeysPanel.js';
 import DefaultBrowserRow from '../settings/general/DefaultBrowserRow.js';
 import ClearBrowsingData from '../settings/general/ClearBrowsingData.js';
 import ChromeExtensionButtons from '../nav/ChromeExtensionButtons.js';
+import ExtensionToolbarGroup from '../nav/ExtensionToolbarGroup.js';
+import ToolbarTips from '../nav/ToolbarTips.js';
 import AddressBar from '../omnibox/AddressBar.js';
 import SearchEngineChoice from '../omnibox/SearchEngineChoice.js';
 import UrlAutocomplete from '../omnibox/UrlAutocomplete.js';
@@ -145,6 +147,8 @@ export default class ShellApp {
     this.siteSetup = new SiteSetupIsland({ store, bounds: this.bounds, contributors: this.contributors });
     this.vaultFields = new VaultFieldMenu({ store, popupMenu, host, bounds: this.bounds, openPasswords });
     this.downloads = new Downloads({ host, log: this.log });
+    this.extensionGroup = new ExtensionToolbarGroup({ popupMenu, host });
+    this.toolbarTips = new ToolbarTips({ host });
   }
 
   _buildBrowserData() {
@@ -186,7 +190,7 @@ export default class ShellApp {
   _buildCollaborators() {
     const { SetupWizard, UISlotManager, BrowserRenderer } = this._classes;
     this.browserRenderer = BrowserRenderer ? new BrowserRenderer() : null;
-    this.slotManager = UISlotManager ? new UISlotManager({ hooks: this._slotHooks() }) : null;
+    this.slotManager = UISlotManager ? new UISlotManager({ hooks: this._slotHooks(), toolbarGroup: this.extensionGroup }) : null;
     this.extensionLoader = new ExtensionRendererLoader({ slotManager: this.slotManager, browserRenderer: this.browserRenderer });
     this.wizard = new SetupWizardLauncher({ SetupWizard, extensionLoader: this.extensionLoader, slotManager: this.slotManager });
   }
@@ -250,7 +254,7 @@ export default class ShellApp {
     this.settingsMenu.install();
     this.providers.install();
     this.settings.install();
-    const general = new GeneralSettings({ feedback, settings: this.settings, tabActions: this.tabActions, cleaner: this.cleaner });
+    const general = new GeneralSettings({ feedback, settings: this.settings, tabActions: this.tabActions });
     if (!general.install()) return;
     new ApiSecurityPanel({ feedback }).install();
     new SitePermissionsPanel().install();
@@ -275,6 +279,8 @@ export default class ShellApp {
     this.vaultPrompt.install();
     this.vaultFields.install();
     this.chromeExtButtons.install();
+    this.extensionGroup.install();
+    this.toolbarTips.install();
     this.autocomplete.install();
     UrlSecurityBadge.update('');
     this.nav.updateReloadButton();

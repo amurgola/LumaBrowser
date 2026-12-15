@@ -1,0 +1,16 @@
+.bd-perm { padding: 12px 14px; }
+.bd-perm-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-perm-what { color: var(--text-dim); font-size: 12px; margin-bottom: 10px; }
+.bd-perm-actions { display: flex; gap: 6px; }
+.bd-perm-actions button { width: auto; flex: 1; justify-content: center; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border-strong); color: var(--text); }
+.bd-perm-actions button.bd-perm-primary { border-color: var(--accent); color: var(--accent); }
+
+.bd-vault { padding: 12px 14px; }
+.bd-vault-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-vault-login { display: flex; gap: 10px; color: var(--text-dim); font-size: 12px; margin-bottom: 10px; }
+.bd-vault-user { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.bd-vault-actions { display: flex; gap: 6px; }
+.bd-vault-actions button { width: auto; flex: 1; justify-content: center; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border-strong); color: var(--text); }
+.bd-vault-actions button.bd-vault-primary { border-color: var(--accent); color: var(--accent); }
+
+.bd-fs-hint { padding: 10px 16px; text-align: center; font-size: 13px; color: var(--text); }

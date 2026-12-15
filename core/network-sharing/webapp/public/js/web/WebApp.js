@@ -20,9 +20,10 @@ export default class WebApp {
     const chatApi = parts.chatApi || LlmApiShim.build({ api, store, win });
     const chatExt = LumaChatExt.install(win);
     ResonantTemplates.registerAll(ResonantRuntime.shared());
-    const chatMode = parts.chatMode || new ChatMode({ chatExt, voiceFactory: VoiceController });
+    const modelInfo = new MobileModelInfo({ api, win });
+    const chatMode = parts.chatMode || new ChatMode({ chatExt, voiceFactory: VoiceController, modelInfo });
     WebApp._publish(win, { api, chatApi, chatMode });
-    const drawer = new MobileDrawer({ chatApi, win });
+    const drawer = new MobileDrawer({ chatApi, chatMode, win });
     const gate = new PairingGate({ api, chatApi, chatMode, doc: win.document, win, onMounted: (root) => drawer.attach(root) });
     return { api, store, chatApi, chatExt, chatMode, drawer, gate };
   }
@@ -31,7 +32,6 @@ export default class WebApp {
     const linkedConversation = ConversationDeepLink.take(win);
     const voiceRequested = VoiceLaunch.take(win);
     const app = WebApp.build(win, parts);
-    new MobileModelInfo({ api: app.api, win }).install(win.document);
     ServiceWorkerRegistrar.register(win);
     app.drawer.prepare();
     await app.gate.start();

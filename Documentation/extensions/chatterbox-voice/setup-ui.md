@@ -2,10 +2,24 @@
 
 `extensions/chatterbox-voice/setup-ui.js`, `extensions/chatterbox-voice/setup-ui.css`
 
-The Setup area's "Voice cloning" tab, registered with
-`window.LumaSetupExt.registerTab({ id: 'chatterbox-voice', label: 'Voice cloning', mount })`
-(logs "[chatterbox-voice] LumaSetupExt not present" without the host).
-Classic-script exception: the extension is `distributable: true`, so this stays one self-contained classic file (add-on scripts are injected as classic scripts).
+The Setup area's "Voice cloning" tab. `setup-ui.js` is an ES module entry (the Setup tab host loads a file with
+top-level `import` as a module, bundled or installed) that calls
+[VoiceCloningTab](ui/VoiceCloningTab.md)`.register(window)`, which registers
+`{ id: 'chatterbox-voice', label: 'Voice cloning', mount }` with `window.LumaSetupExt` (logs
+"[chatterbox-voice] LumaSetupExt not present" without the host).
+
+The pane is one ResonantJs view, split over the add-on's `ui/` folder (all listed in the manifest's
+`setupTab.assets`, since the asset gate serves only declared files):
+
+- [VoiceCloningTab](ui/VoiceCloningTab.md): the view, its actions, polling, notice and form flow.
+- [EnginePanel](ui/EnginePanel.md): the engine and models panel.
+- [VoiceCard](ui/VoiceCard.md): a voice card and the list's empty sentence.
+- [VoiceForm](ui/VoiceForm.md): the create / edit form.
+- [ClipRecorder](ui/ClipRecorder.md), [ClipTransport](ui/ClipTransport.md), [ClipAudio](ui/ClipAudio.md): the
+  microphone capture, the clip's play / stop transport and the audio maths.
+
+A poll or an action re-reads `status` and updates the values; cards, rows and the open form keep their elements
+(the form keeps what was typed).
 
 ## Behaviour
 
@@ -23,9 +37,16 @@ Classic-script exception: the extension is `distributable: true`, so this stays 
 
 ## Globals
 
-Reads `window.LumaSetupExt`, `window.LumaModal`, `AudioContext`,
-`MediaRecorder`, `navigator.mediaDevices`. Injects
+Reads `window.LumaSetupExt`, `window.LumaModal`, `AudioContext`, `Audio`,
+`navigator.mediaDevices`. Injects
 `<link id="cv-css" href="/llm-ui/ext/chatterbox-voice/setup-ui.css">`, which is on tokens.css per the [design system](../../ui/DesignSystem.md) (no fallback greys or greens; the active chip is neutral).
+
+## setup-ui.css
+
+The look is unchanged. Rules that were inline styles moved here (`.cv-cpu-note`, `.cv-file-btn`, `.cv-file-input`,
+`.cv-trim`, `.cv-trim-input`, `.cv-transcribe`, `.cv-make-default`); `.cv-engine-item` and `.cv-engine-rows` are
+`display: contents` drawing wrappers. `.cv-row:first-of-type { border-top: 0 }` was removed: it never matched
+(the column's first `div` is its `.cv-sub` title) and would have matched inside the wrappers.
 
 ## KittenTTS 2 (2026-10-22)
 

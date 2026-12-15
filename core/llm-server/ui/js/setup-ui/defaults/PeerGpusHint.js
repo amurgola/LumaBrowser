@@ -1,11 +1,9 @@
 export default class PeerGpusHint {
-  static async fill(api, doc) {
+  static async fill(api, write) {
     if (!api || !api.getPeerGpus) return;
     try {
       const r = await api.getPeerGpus();
-      const hint = doc.getElementById('peerGpusHint');
-      if (!hint || !r || !r.success) return;
-      hint.textContent = PeerGpusHint.text(r);
+      if (r && r.success) write(PeerGpusHint.text(r));
     } catch (_) {}
   }
 

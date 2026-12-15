@@ -23,6 +23,7 @@ only through `api.chat.workspace.*` (root-jailed IPC).
 - `openPath(path, line?)`: a file a tool card or reply names; outside the
   folder says so.
 - `insertAtCaret(text)`.
+- The text editor's suggestions over Monaco wait while the writing model holds the docked chat's prompt cache: the workspace is given `chatMode.keepsPromptCacheOn(modelRef)` ([ChatMode](../chat/ChatMode.md)); without the chat they are never held.
 
 Keyboard: Ctrl+S saves (Ctrl+Shift+S saves all) anywhere in the surface;
 Ctrl+Alt+L asks about the selection; Ctrl+Alt+Shift+L adds it to the chat.

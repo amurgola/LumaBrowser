@@ -1,5 +1,3 @@
-import HtmlEscaper from '../../format/HtmlEscaper.js';
-
 export default class ThinkPill {
   constructor(ctx) {
     this._ctx = ctx;
@@ -26,13 +24,21 @@ export default class ThinkPill {
   }
 
   render() {
-    const { root, state } = this._ctx;
-    if (!root) return;
-    root.querySelectorAll('[data-cm-effort]').forEach((host) => {
-      const dial = state.thinkDial;
-      if (!state.thinkSupported || !dial || !dial.length) { host.hidden = true; host.innerHTML = ''; return; }
-      this._paint(host, dial);
-    });
+    const { state } = this._ctx;
+    const dial = state.thinkDial;
+    if (!state.thinkSupported || !dial || !dial.length) {
+      this._ctx.composer.draw({ effortShown: false, effortInherited: false, effortTitle: '', effortSegments: [] });
+      return;
+    }
+    this._ctx.composer.draw(this._dialState(dial));
+  }
+
+  pick(segment) {
+    if (segment.off) return;
+    const { state } = this._ctx;
+    state.reasoningEffort = (state.reasoningEffort === segment.id) ? null : segment.id;
+    this._persist();
+    this.render();
   }
 
   static labelFor(dial, id) {
@@ -103,39 +109,32 @@ export default class ThinkPill {
     return own || v.model.overrides.reasoningEffort || null;
   }
 
-  _paint(host, dial) {
+  _dialState(dial) {
     const { state } = this._ctx;
-    const esc = HtmlEscaper.escape;
     const active = state.reasoningEffort || state.thinkDefault || 'default';
     const inherited = !state.reasoningEffort;
-    host.hidden = false;
-    host.className = 'cm-effort' + (inherited ? ' cm-effort-inherited' : '');
-    const hostDecides = state.thinkHostDecides && state.thinkDefaultFrom === 'Setup';
-    host.title = inherited
-      ? (hostDecides
-        ? 'Thinking budget for this chat. Nothing is chosen here, so the setting of the host applies.'
-        : 'Thinking budget for this chat. Following your default (' + ThinkPill.labelFor(dial, active) + ') from ' + (state.thinkDefaultFrom || 'Setup') + '.')
-      : (hostDecides
-        ? 'Thinking budget for this chat only. Without a choice here the setting of the host applies.'
-        : 'Thinking budget for this chat only. Your default is ' + ThinkPill.labelFor(dial, state.thinkDefault) + '.');
-    host.innerHTML = dial.map((d) => {
-      const off = d.enabled === false;
-      return '<button type="button" class="cm-effort-seg' + (d.id === active ? ' on' : '') + (off ? ' unavailable' : '') + '"'
-        + ' data-effort="' + esc(d.id) + '"' + (off ? ' aria-disabled="true"' : '')
-        + ' title="' + esc(off && d.reason ? d.reason : d.label) + '">'
-        + esc(d.short) + '</button>';
-    }).join('');
-    host.querySelectorAll('.cm-effort-seg').forEach((btn) => btn.addEventListener('click', (e) => this._onSegment(e, btn)));
+    return {
+      effortShown: true,
+      effortInherited: inherited,
+      effortTitle: this._title(dial, active, inherited),
+      effortSegments: dial.map((d) => {
+        const off = d.enabled === false;
+        return { key: d.id, id: d.id, short: d.short, title: off && d.reason ? d.reason : d.label, on: d.id === active, off };
+      }),
+    };
   }
 
-  _onSegment(e, btn) {
-    e.stopPropagation();
-    if (btn.classList.contains('unavailable')) return;
+  _title(dial, active, inherited) {
     const { state } = this._ctx;
-    const pos = btn.getAttribute('data-effort');
-    state.reasoningEffort = (state.reasoningEffort === pos) ? null : pos;
-    this._persist();
-    this.render();
+    const hostDecides = state.thinkHostDecides && state.thinkDefaultFrom === 'Setup';
+    if (inherited) {
+      return hostDecides
+        ? 'Thinking budget for this chat. Nothing is chosen here, so the setting of the host applies.'
+        : 'Thinking budget for this chat. Following your default (' + ThinkPill.labelFor(dial, active) + ') from ' + (state.thinkDefaultFrom || 'Setup') + '.';
+    }
+    return hostDecides
+      ? 'Thinking budget for this chat only. Without a choice here the setting of the host applies.'
+      : 'Thinking budget for this chat only. Your default is ' + ThinkPill.labelFor(dial, state.thinkDefault) + '.';
   }
 
   _persist() {

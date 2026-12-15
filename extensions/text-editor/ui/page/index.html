@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text Editor</title>
+<link rel="stylesheet" href="/llm-ui/css/base.css">
+<link rel="stylesheet" href="/llm-ui/css/luma-components.css">
+<link rel="stylesheet" href="/llm-ui/css/text-editor.css">
+<link rel="stylesheet" href="page.css">
+<script src="/llm-ui/resonant.js"></script>
+</head>
+<body>
+<header class="te-bar">
+  <input class="te-doc-name" id="te-doc-name" type="text" aria-label="Document title" placeholder="Untitled" spellcheck="false" res="title" res-onchange="res.rename" res-onkeydown="res.titleKey">
+  <select class="luma-field-select te-kind" id="te-kind" aria-label="Kind of document" res="kind" res-options="kindOptions" res-onchange="res.pickKind"></select>
+  <button type="button" class="luma-btn te-context-toggle" id="te-context-toggle" aria-expanded="false" aria-controls="te-context" res-attr="{ 'aria-expanded': contextOpen ? 'true' : 'false' }" res-onclick="res.toggleContext">
+    <span>Context</span><span class="te-context-state" id="te-context-state" res="contextState"></span>
+  </button>
+  <label class="te-model">
+    <span class="luma-muted">Model</span>
+    <select class="luma-field-select" id="te-model" res="model" res-options="modelOptions" res-onchange="res.pickModel"></select>
+  </label>
+</header>
+<div class="te-body">
+  <aside class="te-docs" id="te-docs" aria-label="Documents">
+    <div class="te-docs-head">
+      <span class="te-side-title">Documents</span>
+      <button type="button" class="luma-btn te-docs-new" res-onclick="res.newDocument">New</button>
+    </div>
+    <div class="te-docs-list">
+      <div class="te-doc-row" res="documentRows" res-onclick="res.openDocument" res-style="active ? 'is-active' : ''">
+        <span class="te-doc-row-title" res-prop="title"></span>
+        <span class="te-doc-row-meta" res-prop="meta"></span>
+        <button type="button" class="te-doc-delete" res-onclick="res.removeDocument" title="Delete" aria-label="Delete">&times;</button>
+      </div>
+    </div>
+  </aside>
+  <main class="te-main">
+    <div id="te-editor" class="te-editor"></div>
+  </main>
+  <aside class="te-context" id="te-context" aria-label="Context" hidden res-attr="{ hidden: !contextOpen }">
+    <div class="te-context-status luma-muted" res="contextStatus" role="status" aria-live="polite"></div>
+    <section class="te-context-section">
+      <h2 class="te-side-title">The whole text</h2>
+      <p class="te-digest" res="contextDigest"></p>
+    </section>
+    <section class="te-context-section">
+      <h2 class="te-side-title">Who and what</h2>
+      <div class="te-entities">
+        <div class="te-entity" res="entityRows">
+          <div class="te-entity-top">
+            <span class="te-entity-name" res-prop="name"></span>
+            <button type="button" class="te-entity-edit" res-onclick="res.editEntity">Edit</button>
+          </div>
+          <span class="te-entity-meta" res-prop="meta"></span>
+          <p class="te-entity-bio" res-prop="biography"></p>
+        </div>
+      </div>
+    </section>
+    <div class="te-bio-editor" hidden res-attr="{ hidden: !bioEditing }">
+      <span class="te-bio-name" res="bioName"></span>
+      <textarea class="te-bio-text" rows="7" aria-label="Biography" res="bioText"></textarea>
+      <div class="te-bio-actions">
+        <button type="button" class="luma-btn primary te-bio-save" res-onclick="res.saveBiography">Save</button>
+        <button type="button" class="luma-btn te-bio-model" res-attr="{ hidden: !bioWritten }" res-onclick="res.biographyToModel">Let the model write it</button>
+        <button type="button" class="luma-btn te-bio-cancel" res-onclick="res.cancelBiography">Cancel</button>
+      </div>
+    </div>
+  </aside>
+</div>
+<footer class="te-foot">
+  <span class="luma-muted" id="te-status" res="statusText" role="status" aria-live="polite"></span>
+  <span class="luma-muted te-hint">Tab accepts a suggestion. @ mentions someone; @ and an instruction, then Enter, writes it for you. Select text to rewrite it.</span>
+</footer>
+<script type="module" src="TextEditorPage.js"></script>
+</body>
+</html>

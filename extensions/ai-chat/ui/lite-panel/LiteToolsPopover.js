@@ -1,7 +1,10 @@
 export default class LiteToolsPopover {
-  constructor({ button, pop, api, getDisabled, onToggle }) {
-    this._button = button;
-    this._pop = pop;
+  static LOADING = 'Loading tools...';
+  static UNAVAILABLE = 'Tools are not available yet.';
+  static NONE = 'No tools are enabled for this install.';
+
+  constructor({ view, api, getDisabled, onToggle }) {
+    this._view = view;
     this._api = api;
     this._getDisabled = getDisabled;
     this._onToggle = onToggle;
@@ -9,20 +12,21 @@ export default class LiteToolsPopover {
   }
 
   isOpen() {
-    return !!(this._pop && this._pop.classList.contains('open'));
+    return this._view.state.toolsOpen === true;
   }
 
   toggle() {
-    if (!this._pop) return;
     const open = !this.isOpen();
     if (open) this.load();
-    this._pop.classList.toggle('open', open);
-    if (this._button) this._button.classList.toggle('is-open', open);
+    this._view.set({ toolsOpen: open }).flush();
   }
 
   close() {
-    if (this._pop) this._pop.classList.remove('open');
-    if (this._button) this._button.classList.remove('is-open');
+    if (this.isOpen()) this._view.set({ toolsOpen: false }).flush();
+  }
+
+  toggled(entry) {
+    this._onToggle(entry.name, entry.enabled);
   }
 
   refreshIfOpen() {
@@ -30,30 +34,41 @@ export default class LiteToolsPopover {
   }
 
   async load() {
-    if (!this._pop) return;
-    if (!this._catalog) this._pop.innerHTML = '<div class="ai-chat-tools-note">Loading tools...</div>';
+    if (!this._catalog) this._note(LiteToolsPopover.LOADING);
     await this._fetchCatalog();
     if (!this._catalog) {
-      this._pop.innerHTML = '<div class="ai-chat-tools-note">Tools are not available yet.</div>';
+      this._note(LiteToolsPopover.UNAVAILABLE);
       return;
     }
     this.render();
   }
 
   render() {
-    if (!this._pop || !this._catalog) return;
-    const globallyOff = new Set(this._catalog.disabled);
-    const off = new Set(this._getDisabled());
-    this._pop.textContent = '';
-    let any = false;
-    for (const group of this._catalog.groups) {
+    if (!this._catalog) return;
+    const entries = LiteToolsPopover.entries(this._catalog, this._getDisabled());
+    this._view.set({ toolEntries: entries.length ? entries : [LiteToolsPopover._noteEntry(LiteToolsPopover.NONE)] });
+    this._view.flush();
+  }
+
+  static entries(catalog, disabled) {
+    const globallyOff = new Set(catalog.disabled);
+    const off = new Set(disabled);
+    const entries = [];
+    for (const group of catalog.groups) {
       const tools = (group.tools || []).filter((t) => !globallyOff.has(t.name));
       if (!tools.length) continue;
-      any = true;
-      this._pop.appendChild(this._groupHead(group));
-      for (const tool of tools) this._pop.appendChild(this._toolRow(tool, !off.has(tool.name)));
+      entries.push({ key: `group:${group.id}`, kind: 'group', label: group.label || group.id });
+      for (const tool of tools) entries.push({ key: `tool:${tool.name}`, kind: 'tool', name: tool.name, label: tool.label || tool.name, enabled: !off.has(tool.name) });
     }
-    if (!any) this._pop.appendChild(this._note('No tools are enabled for this install.'));
+    return entries;
+  }
+
+  _note(text) {
+    this._view.set({ toolEntries: [LiteToolsPopover._noteEntry(text)] });
+  }
+
+  static _noteEntry(text) {
+    return { key: `note:${text}`, kind: 'note', text };
   }
 
   async _fetchCatalog() {
@@ -61,31 +76,5 @@ export default class LiteToolsPopover {
       const r = await this._api.chat.agentTools();
       if (r && r.success) this._catalog = { groups: r.groups || [], disabled: r.disabled || [] };
     } catch (_) {}
-  }
-
-  _groupHead(group) {
-    const head = document.createElement('div');
-    head.className = 'ai-chat-tools-group';
-    head.textContent = group.label || group.id;
-    return head;
-  }
-
-  _toolRow(tool, checked) {
-    const label = document.createElement('label');
-    label.className = 'luma-check';
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = checked;
-    cb.addEventListener('change', () => this._onToggle(tool.name, cb.checked));
-    label.appendChild(cb);
-    label.appendChild(document.createTextNode(' ' + (tool.label || tool.name)));
-    return label;
-  }
-
-  _note(text) {
-    const note = document.createElement('div');
-    note.className = 'ai-chat-tools-note';
-    note.textContent = text;
-    return note;
   }
 }

@@ -10,4 +10,5 @@ the field.
 
 ## Methods
 
-- `render(wrap, spec)`.
+- `field({ field, model })`: the `image` template's `src` and `canGenerate`.
+- `fieldUpload(row, spec, event)`: reads the picked file; `fieldGenerate(row, spec)`: generates, `row.busy` while it runs, a failure in `row.error`.

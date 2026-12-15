@@ -26,11 +26,20 @@ is a side column beside either (left out of Activity on a narrow screen).
   The view plays the section's settings tab (`invoke` through
   `settingsInvoke`, `notify`, `reloadAll`). It sits under Details.
 
+## How it is built
+
+One [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md):
+the head and the activity card are variables, the people a keyed list
+(`member` rows, `noMembers` while empty) whose tags and Make it a tie are a
+nested list by kind (`mark`, `mark:tie`). Slots marked `res-scope` hold the
+timeline's element, the graph, and the Contexts section, which is given its
+`html()` host and bound once, then only loaded again on later shows.
+
 ## Methods
 
 - `new ContextView(page)`.
-- `element(detail, mode, onMode)` -> the view (`mode` the pane to show
-  first, `onMode(mode)` hears a switch); `loadRules(contextId)` binds and
-  loads the section afterwards.
+- `mount(host)` -> this; `show(detail, mode, onMode)` (`mode` the pane to
+  show, `onMode(mode)` hears a switch) -> a promise that settles once the
+  rules are loaded.
 - `invoke(channel, ...args)`, `notify(message, ok)`, `reloadAll()`: the
   settings-tab part the section calls.

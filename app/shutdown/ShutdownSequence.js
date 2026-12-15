@@ -23,6 +23,7 @@ class ShutdownSequence {
       () => s.fileWatchManager.stopAll(),
       () => s.pageChangeSource.stop(),
       () => s.notificationSource.stop(),
+      () => s.webPushService.dispose(),
     ]) {
       try { stop(); } catch (_) {}
     }
@@ -32,6 +33,7 @@ class ShutdownSequence {
     const s = this._s;
     await ShutdownSequence._quietly(() => s.vaultService.store.idle());
     await ShutdownSequence._quietly(() => s.triggerSecrets.idle());
+    await ShutdownSequence._quietly(() => s.webPushService.idle());
   }
 
   async _stopModelServers() {

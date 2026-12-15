@@ -144,6 +144,7 @@ html, body {
 .db-pages[hidden] { display: none; }
 .db-page-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .db-page-view[hidden] { display: none; }
+.db-page-root { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 #dbRoot.db-on-page { height: calc(100vh - var(--space-6)); }
 #dbRoot.db-on-page .db-main,
 #dbRoot.db-on-page .db-mode-slider,

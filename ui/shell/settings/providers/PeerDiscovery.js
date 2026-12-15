@@ -1,27 +1,31 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import SettingsListTemplates from '../SettingsListTemplates.js';
 
 export default class PeerDiscovery {
   static INTERVAL_MS = 2500;
 
   static DEFAULT_PORT = '3000';
 
-  constructor({ el, onPick }) {
-    this._el = el;
-    this._onPick = onPick;
-    this._timer = null;
-  }
+  static TEMPLATE = '<div class="gs-discovery-row">'
+    + '<span class="gs-discovery-name"><span res-prop="name"></span> <span class="gs-discovery-addr" res-prop="where"></span></span>'
+    + SettingsListTemplates.button({ label: 'Use', on: 'usePeer' })
+    + '</div>';
 
-  install() {
-    if (!this._el) return;
-    this._el.onclick = (e) => {
-      const addr = e.target.getAttribute && e.target.getAttribute('data-new-peer-pick');
-      if (addr == null) return;
-      this._onPick(PeerDiscovery.address(addr, e.target.getAttribute('data-new-peer-pick-port')));
-    };
+  constructor({ onFound }) {
+    this._onFound = onFound;
+    this._timer = null;
   }
 
   static address(addr, port) {
     return port && port !== PeerDiscovery.DEFAULT_PORT ? `${addr}:${port}` : addr;
+  }
+
+  static rows(found) {
+    return (found || []).map((d) => ({
+      key: `${d.address || ''}:${d.port || ''}`,
+      name: d.name || '',
+      where: `${d.address || ''}:${d.port || ''}`,
+      address: PeerDiscovery.address(d.address || '', d.port ? String(d.port) : ''),
+    }));
   }
 
   start() {
@@ -36,26 +40,13 @@ export default class PeerDiscovery {
   }
 
   clear() {
-    if (this._el) this._el.innerHTML = '';
+    this._onFound(null);
   }
 
   async refresh() {
-    if (!this._el || !window.sharingAPI) return;
+    if (!window.sharingAPI) return;
     try {
-      this._el.innerHTML = PeerDiscovery.html(await window.sharingAPI.getDiscovered());
+      this._onFound(PeerDiscovery.rows(await window.sharingAPI.getDiscovered()));
     } catch (_) {}
-  }
-
-  static html(found) {
-    if (!found || !found.length) {
-      return '<div class="gs-discovery-note">Searching for LumaBrowsers on your network...</div>';
-    }
-    const esc = HtmlEscaper.escape;
-    return '<div class="gs-discovery-note">Discovered on your network:</div>'
-      + found.map((d) => `
-            <div class="gs-discovery-row">
-              <span class="gs-discovery-name">${esc(d.name)} <span class="gs-discovery-addr">${esc(d.address || '')}:${esc(d.port || '')}</span></span>
-              <button class="gs-copy-btn" data-new-peer-pick="${esc(d.address || '')}" data-new-peer-pick-port="${esc(d.port || '')}">Use</button>
-            </div>`).join('');
   }
 }

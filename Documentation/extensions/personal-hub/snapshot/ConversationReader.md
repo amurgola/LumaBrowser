@@ -32,6 +32,9 @@ there is nothing to keep, and the reader says so instead of guessing.
   a test seam.
 - `available()`: whether there is a browser that can hand over a page's
   source.
+- `readsMail(item)` -> whether `item` (a feed item) is a mail its mailbox
+  reader handles (whatever the user allows; `read` still opens mail only
+  where `opensMail()` says so).
 - `stored(item)` -> the item's stored snapshot with `fresh` (its `sourceAt`
   equals the item's `lastAt`, so it still reflects the latest activity), or
   `null`.

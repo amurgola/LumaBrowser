@@ -1,17 +1,23 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+
 export default class SharingFirewall {
   static RECHECK_MS = 600;
+  static NOTE = 'If other devices cannot connect, your OS firewall may be blocking incoming connections.';
+  static BUTTON = 'Allow through firewall';
 
   constructor({ sharingApi }) {
     this._api = sharingApi;
-    this._btn = document.getElementById('gsShareFirewallBtn');
-    this._status = document.getElementById('gsShareFirewallStatus');
-    this._note = document.getElementById('gsShareFirewallNote');
+    this._host = document.getElementById('gsShareFirewallRow');
+    this._view = new ResonantView({
+      state: { firewall: { note: SharingFirewall.NOTE, status: '', statusClass: 'gs-row-help', busy: false, buttonText: SharingFirewall.BUTTON } },
+      handlers: { allow: () => this._allow() },
+    });
   }
 
   install() {
-    if (!this._btn || !this._api.firewallAllow) return;
-    this._btn.addEventListener('click', () => this._allow());
-    this.refresh();
+    if (!this._host) return;
+    this._view.mount(this._host);
+    if (this._api.firewallAllow) this.refresh();
   }
 
   static statusFor(s) {
@@ -21,19 +27,24 @@ export default class SharingFirewall {
   }
 
   async refresh() {
-    if (!this._status || !this._api.firewallStatus) return;
+    if (!this._view.isMounted || !this._api.firewallStatus) return;
     try {
       const s = await this._api.firewallStatus();
       if (!s) return;
-      if (this._note && s.advice) this._note.textContent = s.advice;
+      if (s.advice) this._firewall().note = s.advice;
       this._setStatus(...SharingFirewall.statusFor(s));
     } catch (_) {}
   }
 
+  _firewall() {
+    return this._view.state.firewall;
+  }
+
   async _allow() {
-    const old = this._btn.textContent;
-    this._btn.disabled = true;
-    this._btn.textContent = 'Requesting...';
+    if (!this._api.firewallAllow) return;
+    const firewall = this._firewall();
+    firewall.busy = true;
+    firewall.buttonText = 'Requesting...';
     this._setStatus('', '');
     try {
       const r = await this._api.firewallAllow();
@@ -43,15 +54,15 @@ export default class SharingFirewall {
     } catch (e) {
       this._setStatus((e && e.message) || 'Failed.', 'gs-inline-error');
     } finally {
-      this._btn.disabled = false;
-      this._btn.textContent = old;
+      firewall.busy = false;
+      firewall.buttonText = SharingFirewall.BUTTON;
       setTimeout(() => this.refresh(), SharingFirewall.RECHECK_MS);
     }
   }
 
   _setStatus(text, className) {
-    if (!this._status) return;
-    this._status.textContent = text;
-    this._status.className = className;
+    const firewall = this._firewall();
+    firewall.status = text;
+    firewall.statusClass = className;
   }
 }

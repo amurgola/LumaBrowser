@@ -1,8 +1,10 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import TaskForm from './TaskForm.js';
 import TaskList from './TaskList.js';
 import TaskRowText from './TaskRowText.js';
 import TaskRunList from './TaskRunList.js';
+import TimedTasksTemplates from './TimedTasksTemplates.js';
 import TimedTasksSettingsPage from './TimedTasksSettingsPage.js';
 
 export default class TimedTasksRenderer {
@@ -45,7 +47,7 @@ export default class TimedTasksRenderer {
     this._tickTimer = null;
     this._reloadTimer = null;
     this._unsubs = [];
-    this._summary = {};
+    this._panelView = null;
     this._form = null;
     this._list = null;
     this._settings = null;
@@ -58,18 +60,17 @@ export default class TimedTasksRenderer {
   _buildPanel(root) {
     const invoke = (channel, ...args) => this._invoke(channel, ...args);
     const reload = () => this._loadTasks();
-    this._summary = {
-      countEl: root ? root.querySelector('#ext-tt-barCount') : null,
-      nextEl: root ? root.querySelector('#ext-tt-barNext') : null,
-    };
     this._form = root ? new TaskForm(root, invoke, reload) : null;
-    this._list = new TaskList({
-      listEl: root ? root.querySelector('#ext-tt-barTaskList') : null,
-      invoke,
-      runList: new TaskRunList(invoke),
-      form: this._form,
-      reload,
-    });
+    const runList = new TaskRunList(invoke, () => this._list && this._list.draw());
+    this._list = new TaskList({ invoke, runList, form: this._form, reload });
+    if (!root) return;
+    this._panelView = new ResonantView({
+      templates: TimedTasksTemplates.TEMPLATES,
+      state: { ...TaskForm.INITIAL_STATE, countText: TaskRowText.count([]), nextText: '', tasks: [] },
+      handlers: { ...this._form.handlers(), ...this._list.handlers(), ...runList.handlers() },
+    }).mount(root.querySelector('#ext-tt-panel') || root);
+    this._form.attach(this._panelView);
+    this._list.attach(this._panelView);
   }
 
   _registerSettingsCallback(slotManager) {
@@ -114,13 +115,7 @@ export default class TimedTasksRenderer {
   }
 
   _updateSummary() {
-    const { countEl, nextEl } = this._summary;
-    if (!countEl) return;
-    TimedTasksRenderer._setText(countEl, TaskRowText.count(this._tasks));
-    if (nextEl) TimedTasksRenderer._setText(nextEl, TaskRowText.next(this._tasks));
-  }
-
-  static _setText(el, text) {
-    if (el.textContent !== text) el.textContent = text;
+    if (!this._panelView) return;
+    this._panelView.set({ countText: TaskRowText.count(this._tasks), nextText: TaskRowText.next(this._tasks) }).flush();
   }
 }

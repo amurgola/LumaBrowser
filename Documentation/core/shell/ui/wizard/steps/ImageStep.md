@@ -6,10 +6,10 @@ The optional Image Gen step, one title ("Add local image generation?") for every
 
 ## Methods
 
-- `render()`: dispatches `image.view` to [ImageAskPane](../image/ImageAskPane.md),
-  [ImageRecommendPane](../image/ImageRecommendPane.md) or
+- `render()`: dispatches `image.view` to [ImageAskPane](../image/ImageAskPane.md) (then its `fill()` adds checkpoints
+  already on disk), [ImageRecommendPane](../image/ImageRecommendPane.md) or
   [ImageStatusPanes](../image/ImageStatusPanes.md).
-- `pane()` (`#setupImagePane`); `runner` ([ImageRunner](../image/ImageRunner.md)).
+- `runner` ([ImageRunner](../image/ImageRunner.md)).
 
 ## Globals
 

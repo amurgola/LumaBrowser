@@ -25,3 +25,5 @@
 .mt-worst { margin-left: auto; font-size: var(--text-xs); color: var(--text-muted); }
 .mt-table { margin-bottom: var(--space-2); }
 .mt-result .luma-btn { margin-top: var(--space-2); }
+
+.mt-run-slot { display: contents; }

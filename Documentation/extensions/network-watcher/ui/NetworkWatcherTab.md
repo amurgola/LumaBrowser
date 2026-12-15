@@ -10,13 +10,16 @@ resume and delete watchers and see when each last fired.
 - `activate(context)`: deactivates first if already active, registers the
   `settings-tab` slot (`network-watcher`, label `Network Watcher`, tab id
   `watchers`, `loadWatchers` on tab activation) through `context.slotManager`
-  with [NetworkWatcherMarkup](NetworkWatcherMarkup.md), builds
-  [WatcherForm](WatcherForm.md) and [WatcherListView](WatcherListView.md), and
-  binds Add and Send a test. Logs `network-watcher: failed to register settings
+  with [NetworkWatcherTemplates](NetworkWatcherTemplates.md)`.SETTINGS_HTML`,
+  binds a ResonantView over the slot (the templates, the stat and form
+  variables, the `addWatcher` / `testWatcher` handlers and
+  [WatcherListView](WatcherListView.md)`.handlers`) and builds
+  [WatcherForm](WatcherForm.md) on it. Logs `network-watcher: failed to register settings
   tab` when no container comes back.
 - `deactivate()`: clears the test-result timer, closes any open
   [OverflowMenu](../../ui-kit/ui/OverflowMenu.md), drops the container and list.
-- `loadWatchers()`: `getAll`, renders the list, then `getStats` into the stat
+- `loadWatchers()`: `getAll`, writes the keyed `watchers` rows (a card keeps
+  its element across reloads), then `getStats` into the stat
   row. Does nothing after deactivate; errors are logged.
 - `handleAdd()`: requires a URL pattern (`Enter a URL pattern to watch.`) and a
   target (`Enter the webhook URL to send captures to.`), sends `add(form)`; on

@@ -1,4 +1,4 @@
-import Dom from '../dom/Dom.js';
+import ResonantView from '../resonant/ResonantView.js';
 
 export default class ChatDock {
   static DOCK_KEY = 'luma.code.chatDock';
@@ -6,22 +6,22 @@ export default class ChatDock {
   static WIDTH_VAR = '--ce-chat-w';
   static MIN_WIDTH = 320;
   static EDITOR_MIN = 480;
+  static GRIP = '<div class="ce-dock-grip" title="Drag to resize. Double-click to reset." res-style="dragging ? \'dragging\' : \'\'" '
+    + 'res-onpointerdown="res.gripDown" res-onpointermove="res.gripMove" res-onpointerup="res.gripEnd" '
+    + 'res-onpointercancel="res.gripEnd" res-ondblclick="res.gripReset"></div>';
 
   static wanted() {
     try { return localStorage.getItem(ChatDock.DOCK_KEY) !== '0'; } catch (_) { return true; }
   }
 
-  static setWanted(on, button) {
+  static setWanted(on) {
     try { localStorage.setItem(ChatDock.DOCK_KEY, on ? '1' : '0'); } catch (_) {}
-    ChatDock.paintButton(button);
     window.dispatchEvent(new CustomEvent('luma-code-dock'));
   }
 
-  static paintButton(button) {
-    if (!button) return;
+  static buttonState() {
     const on = ChatDock.wanted();
-    button.classList.toggle('active', on);
-    button.title = on ? 'Hide the conversation' : 'Show the conversation beside the editor';
+    return { chatActive: on, chatTitle: on ? 'Hide the conversation' : 'Show the conversation beside the editor' };
   }
 
   static applyWidth(px) {
@@ -34,16 +34,14 @@ export default class ChatDock {
   }
 
   static buildGrip(onResized) {
-    const grip = Dom.el('div', 'ce-dock-grip');
-    grip.title = 'Drag to resize. Double-click to reset.';
-    document.body.appendChild(grip);
+    const holder = document.createElement('div');
+    holder.style.display = 'contents';
+    document.body.appendChild(holder);
     ChatDock._restoreWidth();
-    ChatDock._wireDrag(grip, onResized);
-    grip.addEventListener('dblclick', () => {
-      try { localStorage.removeItem(ChatDock.WIDTH_KEY); } catch (_) {}
-      ChatDock.applyWidth(0);
-    });
-    return grip;
+    const grip = { view: null };
+    grip.view = new ResonantView({ markup: ChatDock.GRIP, state: { dragging: false }, handlers: ChatDock._dragHandlers(grip, onResized) });
+    grip.view.mount(holder).flush();
+    return holder.firstElementChild;
   }
 
   static _restoreWidth() {
@@ -52,28 +50,34 @@ export default class ChatDock {
     if (saved) ChatDock.applyWidth(ChatDock.clamp(saved));
   }
 
-  static _wireDrag(grip, onResized) {
+  static _dragHandlers(grip, onResized) {
     let width = 0;
-    grip.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      grip.setPointerCapture(e.pointerId);
-      grip.classList.add('dragging');
-      document.body.classList.add('ce-dock-dragging');
-    });
-    grip.addEventListener('pointermove', (e) => {
-      if (!grip.classList.contains('dragging')) return;
-      width = ChatDock.clamp(window.innerWidth - e.clientX);
-      ChatDock.applyWidth(width);
-    });
-    const end = () => {
-      if (!grip.classList.contains('dragging')) return;
-      grip.classList.remove('dragging');
-      document.body.classList.remove('ce-dock-dragging');
-      if (width) { try { localStorage.setItem(ChatDock.WIDTH_KEY, String(width)); } catch (_) {} }
-      onResized();
+    const dragging = (on) => {
+      grip.view.state.dragging = on;
+      document.body.classList.toggle('ce-dock-dragging', on);
     };
-    grip.addEventListener('pointerup', end);
-    grip.addEventListener('pointercancel', end);
+    return {
+      gripDown: (item, event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragging(true);
+      },
+      gripMove: (item, event) => {
+        if (!grip.view.state.dragging) return;
+        width = ChatDock.clamp(window.innerWidth - event.clientX);
+        ChatDock.applyWidth(width);
+      },
+      gripEnd: () => {
+        if (!grip.view.state.dragging) return;
+        dragging(false);
+        if (width) { try { localStorage.setItem(ChatDock.WIDTH_KEY, String(width)); } catch (_) {} }
+        onResized();
+      },
+      gripReset: () => {
+        try { localStorage.removeItem(ChatDock.WIDTH_KEY); } catch (_) {}
+        ChatDock.applyWidth(0);
+      },
+    };
   }
 }

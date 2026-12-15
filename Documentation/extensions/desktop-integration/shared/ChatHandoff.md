@@ -31,7 +31,7 @@ The full contract (attachment kinds, limits, results) is in the
   `data`; `image` from base64 `data` (a `data:` prefix is stripped; 8 MB);
   `file` from a `path`, or from base64 `data` written to a temp file under
   `luma-chat-handoff` and read like a dropped file (then deleted). Names are
-  reduced to a safe single file name. At most 10.
+  reduced to a safe single file name (folders cut on either `/` or `\`, on every system). At most 10.
 
 ## Notes
 

@@ -4,9 +4,8 @@ import Dialogs from '../../dialogs/Dialogs.js';
 export default class PrereleaseInstall {
   static FEED_ERROR = 'Could not read the release feed.';
 
-  constructor(ctx, progress, actions) {
+  constructor(ctx, actions) {
     this._ctx = ctx;
-    this._progress = progress;
     this._actions = actions;
   }
 
@@ -42,8 +41,8 @@ export default class PrereleaseInstall {
   }
 
   async _resolve(id) {
-    this._progress.setButtonsDisabled(id, true);
-    this._progress.set(id, { phase: 'Checking upstream builds…', indeterminate: true });
+    this._actions.rows.setBusy(id, true);
+    this._actions.rows.setProgress(id, { phase: 'Checking upstream builds…', indeterminate: true });
     let result;
     try {
       const res = await this._ctx.api.getRuntimePrerelease(id);
@@ -51,8 +50,8 @@ export default class PrereleaseInstall {
     } catch (e) {
       result = { error: (e && e.message) || PrereleaseInstall.FEED_ERROR };
     }
-    this._progress.set(id, { hide: true });
-    this._progress.setButtonsDisabled(id, false);
+    this._actions.rows.setProgress(id, { hide: true });
+    this._actions.rows.setBusy(id, false);
     return result;
   }
 }

@@ -35,7 +35,7 @@ class AntiCheatDetector {
   }
 
   static _byExeName(exePath) {
-    return AntiCheatDetector._firstMatch(AntiCheatDetector.PROTECTED_EXES, path.basename(exePath));
+    return AntiCheatDetector._firstMatch(AntiCheatDetector.PROTECTED_EXES, path.win32.basename(exePath));
   }
 
   static _byInstalledMarkers(exePath, readdir) {

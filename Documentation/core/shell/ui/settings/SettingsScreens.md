@@ -28,6 +28,10 @@ Wires the Settings Extensions and About tabs together once Settings exists: tabs
 - Subtabs load lazily: the list for Extensions and Inactive, the
   [AddonsBrowser](AddonsBrowser.md) for Browse Extensions, the Chrome panel,
   About (only when `window.electronAPI.getLicenses` exists), License.
+- The list and the configuration screen are two views in the Extensions pane
+  (`panes.extensionsList`, `panes.extensionConfig`); showing one hides the
+  other, so the list is no longer redrawn over a configuration page. The
+  active count from the list goes to `SettingsTabs.setActiveCount`.
 
 ## Globals
 

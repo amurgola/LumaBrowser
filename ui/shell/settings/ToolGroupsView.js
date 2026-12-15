@@ -1,15 +1,40 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+import SettingsListTemplates from './SettingsListTemplates.js';
 
 export default class ToolGroupsView {
+  static MARKUP = '<div res="groups" res-use="toolGroup" res-empty="noTools"></div>';
+
+  static GROUP = '<div class="gs-item-card gs-tool-group">'
+    + '<div class="gs-tool-group-head">'
+    + '<input type="checkbox" res-prop="all" res-onchange="res.toggleGroup" '
+    + 'res-attr="{ disabled: allLocked, title: allLocked ? \'Always on\' : \'Turn every tool in this group on or off\', indeterminate: partial }">'
+    + '<div class="gs-tool-group-text" res-onclick="res.toggleOpen">'
+    + '<div class="gs-tool-group-name" res-prop="label"></div>'
+    + '<div class="gs-tool-group-desc" res-prop="description" res-display="description"></div>'
+    + '</div>'
+    + '<span class="luma-badge gs-tool-count" title="Tools on" res-prop="countText"></span>'
+    + SettingsListTemplates.button({ labelProp: 'toggleText', on: 'toggleOpen' }).replace('gs-copy-btn', 'gs-copy-btn btn-sm')
+    + '</div>'
+    + '<div class="gs-tool-list" res-display="open" res-prop="tools" res-use="toolItem"></div>'
+    + '</div>';
+
+  static TOOL = '<label class="luma-check gs-tool-item">'
+    + '<input type="checkbox" res-prop="on" res-onchange="res.toggleTool" res-attr="{ disabled: locked, title: locked ? \'Always on\' : null }">'
+    + '<span res-prop="label"></span>'
+    + '<span class="gs-endpoint-desc" res-prop="hint" res-attr="{ title: hint }"></span>'
+    + '</label>';
+
+  static _mounts = new WeakMap();
+
   static render(container, groups, onSet, opts = {}) {
     if (!container) return;
-    const esc = opts.esc || HtmlEscaper.escape;
-    const expanded = opts.expanded || (container._gsExpanded = container._gsExpanded || new Set());
-    const list = Array.isArray(groups) ? groups : [];
-    const draw = () => ToolGroupsView._draw(container, list, onSet, expanded, esc, opts.emptyText);
-    ToolGroupsView._wireOnce(container);
-    container._gsToolsState = { list, onSet, expanded, draw, onChange: opts.onChange };
-    draw();
+    const mount = ToolGroupsView._mountOn(container, opts.emptyText);
+    mount.list = Array.isArray(groups) ? groups : [];
+    mount.onSet = onSet;
+    if (opts.expanded) mount.expanded = opts.expanded;
+    mount.onChange = opts.onChange;
+    ToolGroupsView._draw(mount);
   }
 
   static countText(groups, onSet) {
@@ -25,84 +50,80 @@ export default class ToolGroupsView {
     return `${active} of ${total} on`;
   }
 
-  static _draw(container, list, onSet, expanded, esc, emptyText) {
-    if (!list.length) {
-      container.innerHTML = `<div class="luma-empty luma-empty--plain">${esc(emptyText || 'No tools available')}</div>`;
-      return;
+  static _mountOn(container, emptyText) {
+    const existing = ToolGroupsView._mounts.get(container);
+    if (existing) return existing;
+    const mount = { view: null, list: [], onSet: new Set(), expanded: new Set(), onChange: null };
+    mount.view = new ResonantView({
+      markup: ToolGroupsView.MARKUP,
+      templates: {
+        toolGroup: ToolGroupsView.GROUP,
+        toolItem: ToolGroupsView.TOOL,
+        noTools: UiParts.empty(emptyText || 'No tools available', { plain: true }),
+      },
+      state: { groups: [] },
+      handlers: {
+        toggleGroup: (row) => ToolGroupsView._toggleGroup(mount, row),
+        toggleTool: (tool) => ToolGroupsView._toggleTool(mount, tool),
+        toggleOpen: (row) => ToolGroupsView._toggleOpen(mount, row),
+      },
+    }).mount(container);
+    ToolGroupsView._mounts.set(container, mount);
+    return mount;
+  }
+
+  static _draw(mount) {
+    mount.view.set({ groups: mount.list.map((group) => ToolGroupsView._row(group, mount.onSet, mount.expanded.has(group.id))) });
+    mount.view.flush();
+  }
+
+  static _row(group, onSet, open) {
+    const tools = Array.isArray(group.tools) ? group.tools : [];
+    const onCount = tools.filter((tool) => onSet.has(tool.name)).length;
+    const all = tools.length > 0 && onCount === tools.length;
+    return {
+      key: group.id,
+      id: group.id,
+      label: group.label || group.id,
+      description: group.description || '',
+      countText: `${onCount}/${tools.length}`,
+      all,
+      partial: !all && onCount > 0,
+      allLocked: tools.length > 0 && tools.every((tool) => tool.locked),
+      open,
+      toggleText: open ? 'Hide' : 'Customize',
+      tools: tools.map((tool) => ({
+        key: tool.name,
+        name: tool.name,
+        label: tool.label || tool.name,
+        hint: tool.hint != null ? tool.hint : tool.name,
+        on: onSet.has(tool.name),
+        locked: tool.locked === true,
+      })),
+    };
+  }
+
+  static _toggleGroup(mount, row) {
+    const group = mount.list.find((candidate) => candidate.id === row.id);
+    if (!group) return;
+    for (const tool of (group.tools || [])) {
+      if (row.all || tool.locked) mount.onSet.add(tool.name); else mount.onSet.delete(tool.name);
     }
-    container.innerHTML = list.map((g) => ToolGroupsView._card(g, onSet, expanded.has(g.id), esc)).join('');
-    container.querySelectorAll('input[data-gs-group][data-indeterminate="1"]').forEach((el) => { el.indeterminate = true; });
+    ToolGroupsView._changed(mount);
   }
 
-  static _card(g, onSet, isOpen, esc) {
-    const tools = Array.isArray(g.tools) ? g.tools : [];
-    const names = tools.map((t) => t.name);
-    const onCount = names.filter((n) => onSet.has(n)).length;
-    const all = names.length > 0 && onCount === names.length;
-    const none = onCount === 0;
-    const allLocked = tools.length > 0 && tools.every((t) => t.locked);
-    const detail = isOpen ? ToolGroupsView._detail(tools, onSet, esc) : '';
-    return `
-        <div class="gs-item-card gs-tool-group" data-gs-group-card="${esc(g.id)}">
-          <div class="gs-tool-group-head">
-            <input type="checkbox" data-gs-group="${esc(g.id)}" ${all ? 'checked' : ''} ${(!all && !none) ? 'data-indeterminate="1"' : ''} ${allLocked ? 'disabled title="Always on"' : 'title="Turn every tool in this group on or off"'}>
-            <div class="gs-tool-group-text" data-gs-expand="${esc(g.id)}">
-              <div class="gs-tool-group-name">${esc(g.label || g.id)}</div>
-              ${g.description ? `<div class="gs-tool-group-desc">${esc(g.description)}</div>` : ''}
-            </div>
-            <span class="luma-badge gs-tool-count" title="Tools on">${onCount}/${names.length}</span>
-            <button type="button" class="gs-copy-btn btn-sm" data-gs-expand="${esc(g.id)}">${isOpen ? 'Hide' : 'Customize'}</button>
-          </div>
-          ${detail}
-        </div>`;
+  static _toggleTool(mount, tool) {
+    if (tool.on) mount.onSet.add(tool.name); else mount.onSet.delete(tool.name);
+    ToolGroupsView._changed(mount);
   }
 
-  static _detail(tools, onSet, esc) {
-    return `
-        <div class="gs-tool-list">
-          ${tools.map((t) => `
-            <label class="luma-check gs-tool-item">
-              <input type="checkbox" data-gs-tool="${esc(t.name)}" ${onSet.has(t.name) ? 'checked' : ''} ${t.locked ? 'disabled title="Always on"' : ''}>
-              <span>${esc(t.label || t.name)}</span>
-              <span class="gs-endpoint-desc" title="${esc(t.hint != null ? t.hint : t.name)}">${esc(t.hint != null ? t.hint : t.name)}</span>
-            </label>`).join('')}
-        </div>`;
+  static _toggleOpen(mount, row) {
+    if (mount.expanded.has(row.id)) mount.expanded.delete(row.id); else mount.expanded.add(row.id);
+    ToolGroupsView._draw(mount);
   }
 
-  static _wireOnce(container) {
-    if (container._gsToolsWired) return;
-    container._gsToolsWired = true;
-    container.addEventListener('change', (e) => ToolGroupsView._onChange(container, e));
-    container.addEventListener('click', (e) => ToolGroupsView._onClick(container, e));
-  }
-
-  static _onChange(container, e) {
-    const st = container._gsToolsState;
-    if (!st) return;
-    const groupId = e.target.getAttribute && e.target.getAttribute('data-gs-group');
-    const toolName = e.target.getAttribute && e.target.getAttribute('data-gs-tool');
-    if (groupId) {
-      const g = st.list.find((x) => x.id === groupId);
-      if (!g) return;
-      for (const t of (g.tools || [])) {
-        if (e.target.checked || t.locked) st.onSet.add(t.name); else st.onSet.delete(t.name);
-      }
-    } else if (toolName) {
-      if (e.target.checked) st.onSet.add(toolName); else st.onSet.delete(toolName);
-    } else {
-      return;
-    }
-    st.draw();
-    if (typeof st.onChange === 'function') st.onChange(st.onSet);
-  }
-
-  static _onClick(container, e) {
-    const st = container._gsToolsState;
-    if (!st) return;
-    const t = e.target.closest && e.target.closest('[data-gs-expand]');
-    if (!t) return;
-    const id = t.getAttribute('data-gs-expand');
-    if (st.expanded.has(id)) st.expanded.delete(id); else st.expanded.add(id);
-    st.draw();
+  static _changed(mount) {
+    ToolGroupsView._draw(mount);
+    if (typeof mount.onChange === 'function') mount.onChange(mount.onSet);
   }
 }

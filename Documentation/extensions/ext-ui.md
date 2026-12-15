@@ -8,7 +8,7 @@ renderers in the main window, for renderers that stay classic scripts
 `extensions/ext-ui.js` with a plain script tag and read the global in
 `onload`). The path and global are a contract with those add-ons.
 
-Bundled module code imports the classes in `extensions/ui-kit/ui/` instead.
+Bundled module code imports the classes in `extensions/ui-kit/ui/` instead. Those two stay here only: the module IntervalPicker draws FieldTemplates' `intervalControl` in a ResonantView, which a classic script cannot import synchronously, so this file keeps its markup string for classic add-ons (no bundled code calls it).
 
 ## Legacy global -> module
 
@@ -22,8 +22,8 @@ Bundled module code imports the classes in `extensions/ui-kit/ui/` instead.
 | `debounce(fn, ms)` | [Debounce](ui-kit/ui/Debounce.md)`.wrap(fn, ms)` |
 | `menu(anchor, items)` | [OverflowMenu](ui-kit/ui/OverflowMenu.md)`.open(anchor, items)` |
 | `closeMenu()` | `OverflowMenu.close()` |
-| `intervalMarkup(id, ms)` | [IntervalPicker](ui-kit/ui/IntervalPicker.md)`.markup(id, ms)` |
-| `bindInterval(root)` | `IntervalPicker.bind(root)` |
+| `intervalMarkup(id, ms)` | [IntervalPicker](ui-kit/ui/IntervalPicker.md)`.mount(host, ms, { id })` |
+| `bindInterval(root)` | the handle `IntervalPicker.mount` returns |
 | `formatInterval(ms)` | `IntervalPicker.format(ms)` |
 | `INTERVAL_PRESETS` | `IntervalPicker.PRESETS` |
 | `formatTime(iso)` | [TimeText](ui-kit/ui/TimeText.md)`.formatTime(iso)` |

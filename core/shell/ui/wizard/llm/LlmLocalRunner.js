@@ -1,6 +1,6 @@
 import ImportSetup from '../../../../llm-server/ui/js/setup/ImportSetup.js';
 import LlmSetup from '../../../../llm-server/ui/js/setup/LlmSetup.js';
-import ProgressPane from '../ProgressPane.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 import WizardApis from '../WizardApis.js';
 
 export default class LlmLocalRunner {
@@ -15,12 +15,14 @@ export default class LlmLocalRunner {
     const L = this._w.state.llm.local;
     const rec = L.rec;
     if (!rec) return;
+    const pasted = this._step.pastedUrl();
+    if (pasted !== null) L.advanced = pasted;
     this._begin();
     const r = await LlmSetup.run(WizardApis.llm(), {
       rec,
       advanced: L.advanced,
       isCanceled: () => L.canceled,
-      ...ProgressPane.hooks(this._step.pane(), 'llm'),
+      ...this._hooks(),
     });
     if (!r.ok) {
       this._fail(r.canceled ? 'Setup canceled. Your progress is saved. Choose Local AI again to resume.' : (r.message || 'Setup failed'));
@@ -40,7 +42,7 @@ export default class LlmLocalRunner {
       contextSize: rec.contextSize,
       kvCacheType: rec.kvCacheType,
       isCanceled: () => L.canceled,
-      ...ProgressPane.hooks(this._step.pane(), 'llm'),
+      ...this._hooks(),
     });
     if (!r.ok) {
       this._fail(r.canceled ? 'Setup canceled. Pick a model again to retry.' : (r.message || 'Could not use that model.'));
@@ -58,6 +60,10 @@ export default class LlmLocalRunner {
     L.importRec = { runtimeId: rec.runtimeId || null, contextSize: rec.contextSize || null, kvCacheType: rec.kvCacheType || null };
     if (r && r.hardware) L.hw = r.hardware;
     return L.importRec;
+  }
+
+  _hooks() {
+    return WizardPanes.progressHooks(() => this._step.livePane('progress'));
   }
 
   _begin() {

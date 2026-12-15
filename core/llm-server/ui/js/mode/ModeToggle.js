@@ -1,3 +1,4 @@
+import ResonantView from '../resonant/ResonantView.js';
 import SetupDeepLink from './SetupDeepLink.js';
 import PlanExplainerOpener from './PlanExplainerOpener.js';
 import ShowModelEvent from '../models/ShowModelEvent.js';
@@ -16,6 +17,7 @@ export default class ModeToggle {
     this._chatMounted = false;
     this._codeMounted = false;
     this._codeConversationId = null;
+    this._slider = null;
   }
 
   setSetupNav(setupNav) {
@@ -51,15 +53,21 @@ export default class ModeToggle {
   }
 
   _findElements() {
-    this._slider = this._doc.getElementById('modeSlider');
+    this._slider = new ResonantView({
+      state: { current: this._current, codeAvailable: false, codeTitle: '' },
+      handlers: { pickSetup: () => this._pick('setup'), pickChat: () => this._pick('chat'), pickCode: () => this._pick('code') },
+    }).mount(this._doc.getElementById('modeSlider'));
     this._setupRoot = this._doc.getElementById('setupRoot');
     this._chatRoot = this._doc.getElementById('chatRoot');
     this._codeRoot = this._doc.getElementById('codeRoot');
-    this._codeButton = this._slider.querySelector('button[data-mode="code"]');
+  }
+
+  _pick(mode) {
+    if (mode !== this._current) this.applyMode(mode, true);
   }
 
   _paintSlider() {
-    for (const button of this._slider.querySelectorAll('button')) button.classList.toggle('active', button.dataset.mode === this._current);
+    this._slider.set({ current: this._current }).flush();
   }
 
   _layout() {
@@ -96,10 +104,6 @@ export default class ModeToggle {
   }
 
   _listen() {
-    this._slider.addEventListener('click', (e) => {
-      const button = e.target.closest('button[data-mode]');
-      if (button && button.dataset.mode !== this._current) this.applyMode(button.dataset.mode, true);
-    });
     this._win.addEventListener('hashchange', () => this._onHashChange());
     this._win.addEventListener('luma-switch-mode', (e) => {
       if (ModeToggle.MODES.includes(e && e.detail)) this.applyMode(e.detail, true);
@@ -118,8 +122,7 @@ export default class ModeToggle {
   _onCodeSurface(detail) {
     const available = !!detail.available && !!detail.conversationId;
     this._codeConversationId = available ? detail.conversationId : null;
-    this._codeButton.hidden = !available;
-    if (available) this._codeButton.title = detail.root || '';
+    this._slider.set({ codeAvailable: available, ...(available ? { codeTitle: detail.root || '' } : {}) }).flush();
     if (!available && this._current === 'code') this.applyMode('chat', false);
     else if (available && this._current === 'code' && this._codeEditor) this._codeEditor.show(this._codeConversationId);
   }

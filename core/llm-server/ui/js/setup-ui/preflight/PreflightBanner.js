@@ -1,10 +1,18 @@
+import Clipboard from '../../dom/Clipboard.js';
+import ChatIcons from '../../chat/ChatIcons.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
+import InstallProgress from '../InstallProgress.js';
 import PreflightIssues from './PreflightIssues.js';
 import PreflightRow from './PreflightRow.js';
 import PreflightInstall from './PreflightInstall.js';
-import ChatIcons from '../../chat/ChatIcons.js';
 
 export default class PreflightBanner {
   static CHECK_DEBOUNCE_MS = 300;
+
+  static MARKUP = '<div class="preflight-head"><span class="preflight-head-title" res="title"></span>'
+    + UiParts.iconButton({ iconHtml: ChatIcons.x, name: 'Dismiss', on: 'close', cls: 'preflight-x', attrs: 'title: closeTitle' })
+    + '</div><div res="rows" res-use="preflightRow" res-container></div>';
 
   constructor({ api, doc = document, win = window }) {
     this._api = api;
@@ -12,8 +20,9 @@ export default class PreflightBanner {
     this._win = win;
     this._issues = new PreflightIssues();
     this._installer = api ? new PreflightInstall(api) : null;
-    this._installing = new Set();
+    this._rowState = new Map();
     this._host = null;
+    this._view = null;
     this._dismissed = false;
     this._checkTimer = null;
     this._checking = false;
@@ -81,50 +90,60 @@ export default class PreflightBanner {
     if (this._dismissed) return;
     const issues = this._issues.all();
     if (!issues.length) { this._removeHost(); return; }
-    const host = this._ensureHost();
-    const busyRows = this._busyRows(host);
-    host.innerHTML = '';
-    host.appendChild(this._head(issues));
-    for (const issue of issues) host.appendChild(this._rowFor(issue, busyRows));
-  }
-
-  _busyRows(host) {
-    const keep = new Map();
-    for (const row of host.querySelectorAll('[data-fix-key]')) {
-      if (this._installing.has(row.dataset.fixKey)) keep.set(row.dataset.fixKey, row);
-    }
-    return keep;
-  }
-
-  _rowFor(issue, busyRows) {
-    const key = PreflightRow.fixKey(issue);
-    if (key && busyRows.has(key)) return busyRows.get(key);
-    return PreflightRow.build(this._doc, issue, this._rowHandlers());
-  }
-
-  _rowHandlers() {
-    return {
-      onInstall: (issue, row, btn) => this._install(issue, row, btn),
-      onOpen: (view, fix) => this._reveal(fix, () => this._openSetupView(view)),
-      onOpenSettings: (fix) => this._reveal(fix, () => this._openAppSettings(fix)),
-      onRecheck: () => this.check(),
-      onDismissVram: (issue) => this._dismissVram(issue),
+    const values = {
+      title: issues.every((i) => i.live === 'vram') ? 'GPU memory is running low' : 'Setup problems found',
+      rows: issues.map((issue, index) => PreflightRow.row(issue, index, this._rowState.get(PreflightRow.key(issue, index)))),
     };
+    if (this._view) this._view.set(values);
+    else this._mountView(values);
   }
 
-  _head(issues) {
-    const head = this._doc.createElement('div');
-    head.className = 'preflight-head';
-    const onlyLive = issues.every((i) => i.live === 'vram');
-    head.innerHTML = `
-            <span class="preflight-head-title">${onlyLive ? 'GPU memory is running low' : 'Setup problems found'}</span>
-            <button class="luma-icon-btn luma-icon-btn--sq preflight-x" type="button" aria-label="Dismiss" title="Hide until the tab reloads">${ChatIcons.x}</button>
-        `;
-    head.querySelector('.preflight-x').addEventListener('click', () => {
-      this._dismissed = true;
-      this._removeHost();
-    });
-    return head;
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
+  }
+
+  _mountView(values) {
+    this._view = new ResonantView({
+      markup: PreflightBanner.MARKUP,
+      templates: PreflightRow.TEMPLATES,
+      state: { closeTitle: 'Hide until the tab reloads', ...values },
+      handlers: {
+        close: () => { this._dismissed = true; this._removeHost(); },
+        action: (entry) => this._runAction(entry.id, this._view.state.rows.find((row) => row.key === entry.rowKey) || null),
+        copy: (row) => this._copy(row),
+      },
+    }).mount(this._ensureHost());
+  }
+
+  _runAction(actionId, row) {
+    if (!row) return;
+    const issue = row.issue;
+    const fix = issue.fix || {};
+    const actions = {
+      install: () => this._install(issue, row.key),
+      open: () => this._reveal(fix, () => this._openSetupView(fix.view)),
+      'open-settings': () => this._reveal(fix, () => this._openAppSettings(fix)),
+      'dismiss-vram': () => this._dismissVram(issue),
+      recheck: () => this._recheck(row.key),
+    };
+    if (actions[actionId]) actions[actionId]();
+  }
+
+  _setRowState(key, ui) {
+    this._rowState.set(key, { ...(this._rowState.get(key) || {}), ...ui });
+    this._render();
+  }
+
+  async _recheck(key) {
+    this._setRowState(key, { busy: true });
+    try { await this.check(); } finally { this._setRowState(key, { busy: false }); }
+  }
+
+  async _copy(row) {
+    const key = row.key;
+    if (!(await Clipboard.copyText(row.command))) return;
+    this._setRowState(key, { copied: true });
+    setTimeout(() => this._setRowState(key, { copied: false }), PreflightRow.COPIED_MS);
   }
 
   _ensureHost() {
@@ -138,6 +157,8 @@ export default class PreflightBanner {
 
   _removeHost() {
     if (!this._host) return;
+    if (this._view) this._view.unmount();
+    this._view = null;
     this._host.remove();
     this._host = null;
   }
@@ -148,12 +169,17 @@ export default class PreflightBanner {
     if (this._api.dismissVramPressure) this._api.dismissVramPressure(issue.card).catch(() => {});
   }
 
-  async _install(issue, row, btn) {
-    const key = PreflightRow.fixKey(issue);
-    this._installing.add(key);
-    const ok = await this._installer.run(issue, row, btn);
-    this._installing.delete(key);
-    if (ok) await this.check();
+  async _install(issue, key) {
+    this._setRowState(key, { busy: true, progress: InstallProgress.next(null, { phase: 'Starting…', indeterminate: true }) });
+    const onProgress = (update) => this._setRowState(key, { progress: InstallProgress.next((this._rowState.get(key) || {}).progress, update) });
+    const result = await this._installer.run(issue, onProgress);
+    if (result.ok) {
+      this._rowState.delete(key);
+      await this.check();
+      return;
+    }
+    onProgress({ phase: `Failed: ${result.error}`, indeterminate: false, received: 0, total: 0 });
+    this._setRowState(key, { busy: false });
   }
 
   _reveal(fix, openPage) {

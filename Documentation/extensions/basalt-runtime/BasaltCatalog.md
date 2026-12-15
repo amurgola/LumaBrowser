@@ -52,6 +52,8 @@ host without an RTX 50 card.
   `launchStyle: 'basalt'`, `modelKinds: ['basalt']`, repo, manual source URL,
   `release.tag`.
 - `buildFor(runtimeId)`: the build behind a row id, or null.
+- `hasSleepEndpoint(runtimeId)`: true when the build answers `POST /v1/sleep`, read as the build offering the
+  sleep options (LumaByte's); false for upstream's and for any other id.
 - `slotsFromPool(tag)`: true when that release's engine makes its slots from
   the KV pool and takes `--max-running`, false when it takes `--parallel`.
   `LAST_PARALLEL_VERSION` (`0.6.2`) is the last upstream release with

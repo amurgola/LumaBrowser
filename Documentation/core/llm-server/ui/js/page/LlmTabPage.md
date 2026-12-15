@@ -12,7 +12,7 @@ links them, and starts the [mode toggle](../mode/ModeToggle.md) and the
 - `new LlmTabPage({ win?, doc?, api? })`: `api` defaults to `win.llmDiagAPI`.
 - `start()` returns the page. Steps, in legacy script order:
   1. `ResonantTemplates.registerAll(ResonantRuntime.shared())`,
-     `FoldMemory.install(doc)`, `SegmentedPicker.install(doc)`.
+     `FoldMemory.install(doc)`.
   2. Chat side: `LumaChatExt.install(win)`, the core `scheduled-task` and
      `trigger` modes, ChatMode, CodeEditor.
   3. Setup side; the chat gets the Setup navigator as `setupNav`.

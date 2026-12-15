@@ -21,12 +21,18 @@ on an error (the chain and sub-agent heads use the same alert icon).
 
 ## Methods
 
-- `create(message)`: the chain element, or `null` without tools.
-- `signature(message)`: what the chain draws; the stream rebuilds only when it
-  changes, so the spinner's animation never restarts on text deltas. It
-  covers each step's tool, status, placeholder flag and batch size, so a
-  pending card becoming its run and joining a batch row redraws.
-- `updateLiveDetail(chain, message)`: ticks the live steps' detail in place:
-  an assembling call's target and byte count, a running tool's progress
-  ([ToolCardText](ToolCardText.md)`.progress`). Every running card carries a
-  detail node, even empty, so the first progress report has somewhere to land.
+The chain is part of a turn's [TurnView](TurnView.md): `MARKUP` is the head and a
+`.cm-chain-steps` list of `chainGroups` rows drawn by kind (a step card, an approval
+or takeover card with its answer buttons, a batch row with nested steps), then the
+[TabPreviewCard](TabPreviewCard.md). Each step keeps its row (and so its element
+and spinner) across redraws, keyed by the step object; a live step's detail (an
+assembling call's target and byte count, a running tool's progress from
+[ToolCardText](ToolCardText.md)`.progress`) is just a variable of its row.
+
+## Methods
+
+- `model(message)`: the chain's variables, or a hidden chain without tools.
+- `signature(message)`: each step's tool, status, placeholder flag and batch size.
+- `follow(turn, message)`: keeps the steps scrolled to the newest while running, when the signature changed.
+- `handlers(message, turn)`: `toggleChain`, `answerWait` (approval and takeover answers; the card
+  shows the answer at once and is not answered twice), `viewFile`, and the tab card's `openTab`.

@@ -1,4 +1,3 @@
-import Dom from '../../dom/Dom.js';
 import PlacementStaleNotice from './PlacementStaleNotice.js';
 
 export default class PlacementControls {
@@ -8,31 +7,27 @@ export default class PlacementControls {
 
   constructor(view) {
     this._view = view;
+    this._drawnConfig = null;
   }
 
-  render(body) {
+  data() {
     const model = this._view.model;
-    const autoMin = Math.round((model.config.autoStopMs || 0) / PlacementControls.MS_PER_MINUTE);
-    const row = Dom.el('div', 'adv-row adv-controls',
-      '<button type="button" class="luma-btn primary" id="advSave">Save layout</button>'
-      + '<button type="button" class="luma-btn" id="advStart"' + (model.canApply ? '' : ' disabled title="Run a test render first"') + '>Start all</button>'
-      + '<button type="button" class="luma-btn" id="advStop">Stop all</button>'
-      + '<label class="luma-check"><input type="checkbox" id="advAutoStart"' + (model.config.autoStart ? ' checked' : '') + '> Auto-start on launch</label>'
-      + '<label class="luma-check">Auto-stop after <input type="number" class="luma-field-input" id="advAutoStop" min="0" value="' + autoMin + '"> min idle (0 = never)</label>'
-      + '<span class="adv-status" id="advStatus"></span>');
-    body.appendChild(row);
-    row.querySelector('#advSave').addEventListener('click', () => this.save(row));
-    row.querySelector('#advStart').addEventListener('click', () => this.lifecycle('start'));
-    row.querySelector('#advStop').addEventListener('click', () => this.lifecycle('stop'));
+    const row = { canApply: !!model.canApply };
+    if (model.config === this._drawnConfig) return row;
+    this._drawnConfig = model.config;
+    return {
+      ...row,
+      autoStart: !!(model.config && model.config.autoStart),
+      autoStopMinutes: Math.round(((model.config && model.config.autoStopMs) || 0) / PlacementControls.MS_PER_MINUTE),
+    };
   }
 
-  async save(row) {
+  async save() {
     const api = this._view.placementApi();
     if (!api) return;
     this._view.status('Saving…');
-    const payload = this._savePayload(row);
     try {
-      const r = await api.setConfig(payload);
+      const r = await api.setConfig(this._savePayload());
       if (r && r.success) await this._saved(r.config);
       else this._view.status('Save failed: ' + ((r && r.error) || 'unknown'));
     } catch (e) { this._view.status('Save failed: ' + (e && e.message)); }
@@ -68,10 +63,10 @@ export default class PlacementControls {
     return which === 'start' ? 'Started.' : 'Stopped.';
   }
 
-  _savePayload(row) {
-    const autoStart = !!row.querySelector('#advAutoStart').checked;
-    const autoStopMs = Math.max(0, Number(row.querySelector('#advAutoStop').value) || 0) * PlacementControls.MS_PER_MINUTE;
-    return { layout: this._view.model.layout, autoStart, autoStopMs };
+  _savePayload() {
+    const { autoStart, autoStopMinutes } = this._view.controlValues();
+    const autoStopMs = Math.max(0, Number(autoStopMinutes) || 0) * PlacementControls.MS_PER_MINUTE;
+    return { layout: this._view.model.layout, autoStart: !!autoStart, autoStopMs };
   }
 
   async _saved(config) {

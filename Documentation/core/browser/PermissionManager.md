@@ -13,7 +13,10 @@ own file:// UI, and private partitions).
   the origin was blocked, so notification interception keeps working for the tabs that exist
   for it; the app's file:// UI and `chrome-extension://` pages are always granted. The check
   handler answers the same way, so a site with no answer reads as not granted (the tab
-  preload's MainWorldScript reports that to the page as `'default'`).
+  preload's MainWorldScript reports that to the page as `'default'`). A check with no
+  webContents comes from a site's service worker (its `showNotification`, or
+  `pushManager.permissionState`): it is answered as the tab showing that site would be
+  (`tabShowing`), and with no such tab from the remembered answer alone.
 - `clipboard-sanitized-write` (`navigator.clipboard.writeText`, a site's "Copy" button): granted without a
   prompt to the app's own UI, to any page with a web origin and to `chrome-extension://` pages, as Chrome
   grants it to the page in front. It covers text, HTML and PNG only. Denying it (the first policy) made every
@@ -53,8 +56,9 @@ identity `wc:<id>` so allow-once and dedupe still work; it is tracked by its own
 
 ## Methods
 
-- `new PermissionManager({ db, getMainWindow, windowForTab, resolveTab, logger })`. `resolveTab(wc)`
-  returns `{ id, hidden }` or null. `windowForTab(tabId)` returns the window the tab is
+- `new PermissionManager({ db, getMainWindow, windowForTab, resolveTab, tabShowing, logger })`. `resolveTab(wc)`
+  returns `{ id, hidden }` or null. `tabShowing(origin)` returns the same for a tab whose page is on that
+  origin, or null. `windowForTab(tabId)` returns the window the tab is
   drawn in: its prompt (and the prompt's close) goes there, so a tab dragged into its
   own window is prompted in that window. Without it, or for a webContents that is not
   a tab, prompts go to the main window.

@@ -2,8 +2,10 @@
 
 `core/llm-server/ui/js/code/EditorTabs.js`
 
-Renders the tab strip (name, unsaved dot, close button), hidden when empty.
+The tab strip as rows of the surface view ([CodeEditorLayout](CodeEditorLayout.md)
+`tabRows`, keyed by path): name, unsaved dot, close button; the strip is
+hidden when nothing is open.
 
 ## Methods
 
-- `EditorTabs.render(element, openFiles)`.
+- `EditorTabs.render(layout, openFiles)`.

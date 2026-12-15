@@ -1,3 +1,4 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SettingToggle from './SettingToggle.js';
 
 export default class TelemetrySwitch {
@@ -7,25 +8,33 @@ export default class TelemetrySwitch {
 
   constructor({ feedback }) {
     this._feedback = feedback;
-    this._el = document.getElementById('gsTelemetryEnabled');
-    this._help = document.getElementById('gsTelemetryHelp');
+    this._host = document.getElementById('gsTelemetryRow');
+    this._view = new ResonantView({
+      state: { allowed: false, locked: false, help: TelemetrySwitch.HELP },
+      handlers: {
+        save: SettingToggle.handler(() => this._view.state, 'allowed', (allowed) => window.electronAPI.setTelemetryOptOut(!allowed), feedback, () => this.load()),
+      },
+    });
+    if (this._host) this._view.mount(this._host);
   }
 
-  install() {
-    SettingToggle.wire(this._el, (v) => window.electronAPI.setTelemetryOptOut(!v), this._feedback, () => this.load());
-  }
+  install() {}
 
   async load() {
     const api = window.electronAPI;
-    if (!this._el || !api || !api.getTelemetryStatus) return;
+    if (!this._view.isMounted || !api || !api.getTelemetryStatus) return;
     try {
       this.apply(await api.getTelemetryStatus());
     } catch (_) {}
   }
 
   apply(status) {
-    this._el.checked = !!status.allowed;
-    this._el.disabled = !!status.developerMode;
-    if (this._help) this._help.textContent = status.developerMode ? TelemetrySwitch.DEV_HELP : TelemetrySwitch.HELP;
+    if (!this._view.isMounted) return;
+    this._view.set({
+      allowed: !!status.allowed,
+      locked: !!status.developerMode,
+      help: status.developerMode ? TelemetrySwitch.DEV_HELP : TelemetrySwitch.HELP,
+    }).flush();
   }
+
 }

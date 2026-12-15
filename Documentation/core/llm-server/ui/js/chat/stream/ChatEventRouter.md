@@ -6,8 +6,8 @@ Routes chat events: the turn's own (only those for the request in flight) and a 
 
 | Type | Effect |
 |---|---|
-| `meta` | adopts the conversation id (only while the pending thread is on screen), shows a landing send's new row in the sidebar now, tags the live turn with its message id, adopts the user turn's id (stamped on its element, so Edit appears), image artifacts and recorded edit regions (`userRegions` onto `toolCalls.editRegions`) |
-| `status` | the pre-speech line ([StatusText](StatusText.md)) unless text already streamed; `compacted` drops one divider pill above the turn |
+| `meta` | adopts the conversation id (only while the pending thread is on screen), shows a landing send's new row in the sidebar now, tags the live turn with its message id (its view's `msgId`), adopts the user turn's id (stamped on its element, so Edit appears), image artifacts and recorded edit regions (`userRegions` onto `toolCalls.editRegions`) |
+| `status` | the pre-speech line ([StatusText](StatusText.md), through `StreamView.showStatus`) unless text already streamed; `compacted` drops one divider pill above the turn (a small view: its text and tooltip) |
 | `delta`, `reasoning-delta`, `rollback` | the message text, voice, the sink, the scheduled pass; the first reasoning delta starts the pane's clock (`_reasonStart`), each one moves `_reasonAt` |
 | `tool` | [ToolEventReducer](ToolEventReducer.md); before any text, a status line in the body gives way to the plain pulse (the chain is the progress now); window `luma-chat-tool` for approval, run and done; a frozen tab releases the slot and is cached |
 | `artifact-stream`, `artifact` | the panel (only while the stream's conversation is on screen; live modules stay inline), the artifact views and count |

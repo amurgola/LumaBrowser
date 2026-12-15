@@ -4,6 +4,8 @@
 
 The in-flow edit bar under the toolbar: rename, move between the bar and top-level folders, remove; Enter saves, Escape closes.
 
+A [ResonantView](../../../core/llm-server/ui/js/resonant/ResonantView.md) binds the bar's markup in `index.html` (`#bookmarkEditBar`): `status`, `name`, `folder` (with `res-options="folderChoices"`), the Remove, Done and close buttons and the bar's keydown. The bookmark being edited and its page URL are kept on the class. The bar's `hidden` is bound to the view's `open` (`res-attr` on `#bookmarkEditBar`).
+
 ## Methods
 
 - `install()`, `isOpen()`, `open(node, tab, added)`, `close()`, `save()`, `remove()`.

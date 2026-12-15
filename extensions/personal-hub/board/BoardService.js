@@ -13,6 +13,7 @@ class BoardService {
   static LIST_CACHE_MS = TrackerLists.CACHE_MS;
   static DEFAULT_KIND = 'clickup';
   static DEFAULT_AUTHOR = 'me';
+  static NOTE_DIRECTION = 'note';
   static COLUMN_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   static NOT_CONNECTED = 'The source is not connected.';
   static HELD_TOKEN_GONE = 'The token taken from your tab is no longer held. Paste the API token instead.';
@@ -65,7 +66,7 @@ class BoardService {
     const columns = this._columns.list();
     const key = BoardService._uniqueKey(title, columns);
     const doneIndex = columns.findIndex((c) => c.isDone);
-    const next = columns.map((c) => ({ key: c.key, title: c.title, isDone: c.isDone }));
+    const next = columns.map((c) => ({ key: c.key, title: c.title, isDone: c.isDone, myPartDone: c.myPartDone }));
     next.splice(doneIndex >= 0 ? doneIndex : next.length, 0, { key, title, isDone: false });
     this.saveColumns(next);
     this.linkStatus(title, key);
@@ -82,9 +83,9 @@ class BoardService {
   }
 
 
-  listTasks({ columnKey = null, sourceId = null, includeArchived = false, includeHidden = false } = {}) {
+  listTasks({ columnKey = null, sourceId = null, includeArchived = false, includeHidden = false, includeHeld = false } = {}) {
     const sources = new Map(this._sources.list().map((s) => [s.id, s]));
-    return this._tasks.list({ columnKey, sourceId, includeArchived, includeHidden }).map((task) => BoardService._withSource(task, sources.get(task.sourceId)));
+    return this._tasks.list({ columnKey, sourceId, includeArchived, includeHidden, includeHeld }).map((task) => BoardService._withSource(task, sources.get(task.sourceId)));
   }
 
   getTask(id) {
@@ -153,6 +154,28 @@ class BoardService {
     return reply;
   }
 
+  async taskStatuses(id) {
+    const task = this._requireTask(id);
+    const source = task.sourceId ? this._sources.get(task.sourceId) : null;
+    const ctx = source ? this._sourceContext(source) : null;
+    const statuses = ctx ? await this._lists.statuses(ctx, task.listId) : null;
+    return { current: task.pendingStatus || task.remoteStatus || '', statuses: this._describeStatuses(source, statuses || []) };
+  }
+
+  async setTaskStatus(id, status) {
+    const current = this._requireTask(id);
+    if (!current.sourceId) throw new Error('Only a task from a tracker has statuses.');
+    const { statuses } = await this.taskStatuses(id);
+    const found = statuses.find((entry) => StatusMapping.matches(entry.status, status));
+    if (!found) throw new Error(`"${status}" is not a status of ${current.listName || 'this list'}.`);
+    if (StatusMapping.matches(found.status, current.pendingStatus || current.remoteStatus)) return { task: current, moved: false, pushed: false };
+    const columnKey = StatusMapping.columnKeyForStatus(this._columns.list(), this._sources.get(current.sourceId), found.status);
+    const place = columnKey === current.columnKey ? {} : { column_key: columnKey, sort_order: this._tasks.nextSortOrder(columnKey) };
+    const outcome = await this._pushPendingStatus(this._tasks.update(id, { ...place, pending_status: found.status }));
+    this._emit('task.changed', { taskId: id, reason: 'moved' });
+    return { task: outcome.task, moved: true, pushed: outcome.pushed, ...(outcome.error ? { pushError: outcome.error } : {}) };
+  }
+
   setTasksHidden(ids, hidden = true) {
     const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
     for (const id of list) this._requireTask(id);
@@ -197,6 +220,15 @@ class BoardService {
     }
     this._emit('task.changed', { taskId, reason: 'message' });
     return reply;
+  }
+
+  addNote(taskId, body) {
+    this._requireTask(taskId);
+    const text = String(body || '').trim();
+    if (!text) throw new Error('A note needs some text.');
+    const message = this._messages.insert({ id: RecordId.create(BoardService.MESSAGE_ID_PREFIX), taskId, author: '', body: text, at: this._now().toISOString(), direction: BoardService.NOTE_DIRECTION, synced: false });
+    this._emit('task.changed', { taskId, reason: 'message' });
+    return message;
   }
 
 
@@ -285,7 +317,7 @@ class BoardService {
     const clean = columns.map((c, index) => BoardService._cleanColumn(c, index, seen));
     const doneCount = clean.filter((c) => c.isDone).length;
     if (doneCount > 1) throw new Error('Only one column can be the done column.');
-    if (doneCount === 0) clean[clean.length - 1].isDone = true;
+    if (doneCount === 0) Object.assign(clean[clean.length - 1], { isDone: true, myPartDone: false });
     return clean;
   }
 
@@ -296,7 +328,8 @@ class BoardService {
     seen.add(key);
     const title = String((column && column.title) || '').trim();
     if (!title) throw new Error(`Column "${key}" needs a title.`);
-    return { id: `${BoardService.COLUMN_ID_PREFIX}_${key}`, key, title, sortOrder: index, isDone: !!(column && column.isDone) };
+    const isDone = !!(column && column.isDone);
+    return { id: `${BoardService.COLUMN_ID_PREFIX}_${key}`, key, title, sortOrder: index, isDone, myPartDone: !isDone && !!(column && column.myPartDone) };
   }
 
   static _uniqueKey(title, columns) {

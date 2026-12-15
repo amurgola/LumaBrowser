@@ -29,7 +29,6 @@ export default class NotificationCapture {
     try {
       const result = await this._tab.invoke('ingest', { ...notificationData, tabId, tabTitle });
       this._tab.addIngested(result);
-      this._updateShellStatus();
       NotificationCapture._logForward(tabTitle, result.entry);
     } catch (error) {
       NotificationCapture._log(`${tabTitle}: ${error.message}`, 'error');
@@ -40,13 +39,6 @@ export default class NotificationCapture {
     const renderer = this._browserRenderer;
     const tab = renderer && renderer.getTab ? renderer.getTab(tabId) : null;
     return tab ? (tab.title || `Tab ${tabId}`) : `Tab ${tabId}`;
-  }
-
-  _updateShellStatus() {
-    const status = document.getElementById('notificationStatus');
-    const text = document.getElementById('notificationStatusText');
-    if (status) status.classList.add('active');
-    if (text) text.textContent = `Notifications: ${this._tab.count} captured`;
   }
 
   static _logForward(tabTitle, entry) {

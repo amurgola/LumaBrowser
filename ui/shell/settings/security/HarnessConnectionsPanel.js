@@ -1,28 +1,45 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class HarnessConnectionsPanel {
+  static API_OFF_HINT = 'Turn on "Serve on 127.0.0.1" above first; connected agents talk to that port.';
+
+  static ROW = '<div class="gs-row"><div class="gs-row-text">'
+    + '<span class="gs-row-label" res-prop="name"></span>'
+    + '<span class="gs-row-help" res-prop="status" res-style="tone ? \'gs-harness-\' + tone : \'\'"></span>'
+    + '</div>'
+    + '<button class="btn btn-secondary" res-prop="label" res-onclick="res.toggle" res-attr="{ disabled: disabled }"></button>'
+    + '</div>';
+
+  static ERROR_ROW = '<div class="gs-row"><span class="gs-inline-error" res-prop="error"></span></div>';
+
   constructor({ feedback }) {
     this._feedback = feedback;
     this._busy = false;
+    this._view = new ResonantView({
+      templates: { harnessRow: HarnessConnectionsPanel.ROW, 'harnessRow:error': HarnessConnectionsPanel.ERROR_ROW },
+      state: { apiHint: '', harness: { rows: [], skillText: '', skillLabel: 'Install luma skill', skillQuiet: false } },
+      handlers: {
+        toggle: (row) => this._toggle(row),
+        writeSkills: () => this._writeSkills(),
+        exportConfig: (_, event) => this._export(event),
+      },
+    });
   }
 
   install() {
     this._api = window.electronAPI;
-    this._rows = document.getElementById('gsHarnessRows');
-    if (!this._api || !this._api.harnessList || !this._rows) return;
-    this._apiHint = document.getElementById('gsHarnessApiHint');
-    this._skillStatus = document.getElementById('gsHarnessSkillStatus');
-    this._rows.addEventListener('click', (ev) => this._onRowClick(ev));
-    document.getElementById('gsHarnessSkillBtn')?.addEventListener('click', () => this._writeSkills());
-    document.getElementById('gsHarnessExportLink')?.addEventListener('click', (ev) => this._export(ev));
+    const host = document.getElementById('gsHarnessSection');
+    if (!this._api || !this._api.harnessList || !host) return;
+    this._view.mount(host);
     document.addEventListener('settings:open', () => this.load());
   }
 
   async load() {
+    if (!this._view.isMounted) return;
     try {
       const r = await this._api.harnessList();
       if (r && r.success) this._render(r);
-      else this._rows.innerHTML = '<div class="gs-row"><span class="gs-inline-error">' + HtmlEscaper.escape((r && r.error) || 'Could not read agent connections') + '</span></div>';
+      else this._view.state.harness.rows = [{ key: 'error', kind: 'error', error: (r && r.error) || 'Could not read agent connections' }];
     } catch (e) { console.error('harness list failed:', e); }
   }
 
@@ -39,17 +56,9 @@ export default class HarnessConnectionsPanel {
     return { status, cls, action, label };
   }
 
-  static rowHtml(h) {
-    const esc = HtmlEscaper.escape;
+  static row(h) {
     const { status, cls, action, label } = HarnessConnectionsPanel.describe(h);
-    const disabled = h.state === 'unavailable' ? 'disabled' : '';
-    return '<div class="gs-row" data-harness="' + esc(h.id) + '">'
-      + '<div class="gs-row-text">'
-      + '<span class="gs-row-label">' + esc(h.name) + '</span>'
-      + '<span class="gs-row-help' + (cls ? ' gs-harness-' + cls : '') + '">' + esc(status) + '</span>'
-      + '</div>'
-      + '<button class="btn btn-secondary" data-action="' + action + '" ' + disabled + '>' + label + '</button>'
-      + '</div>';
+    return { key: h.id, kind: 'harness', id: h.id, name: h.name, status, tone: cls, action, label, disabled: h.state === 'unavailable' };
   }
 
   static disconnectMessage(r) {
@@ -70,33 +79,26 @@ export default class HarnessConnectionsPanel {
   }
 
   _render(data) {
-    this._rows.innerHTML = ((data && data.harnesses) || []).map((h) => HarnessConnectionsPanel.rowHtml(h)).join('');
-    if (this._apiHint) {
-      this._apiHint.textContent = data && data.localApiEnabled === false
-        ? 'Turn on "Serve on 127.0.0.1" above first; connected agents talk to that port.'
-        : '';
-    }
     const skills = (data && data.skills) || [];
-    if (this._skillStatus) this._skillStatus.textContent = HarnessConnectionsPanel.skillText(skills);
-    const btn = document.getElementById('gsHarnessSkillBtn');
-    if (btn) {
-      const state = HarnessConnectionsPanel.skillButton(skills);
-      btn.textContent = state.label;
-      btn.className = state.quiet ? 'gs-action-btn gs-quiet-btn' : 'btn btn-secondary';
-    }
+    const button = HarnessConnectionsPanel.skillButton(skills);
+    this._view.set({
+      apiHint: data && data.localApiEnabled === false ? HarnessConnectionsPanel.API_OFF_HINT : '',
+      harness: {
+        rows: ((data && data.harnesses) || []).map((h) => HarnessConnectionsPanel.row(h)),
+        skillText: HarnessConnectionsPanel.skillText(skills),
+        skillLabel: button.label,
+        skillQuiet: button.quiet,
+      },
+    });
   }
 
-  async _onRowClick(ev) {
-    const btn = ev.target.closest('button[data-action]');
-    if (!btn || this._busy) return;
-    const row = btn.closest('[data-harness]');
-    const id = row && row.getAttribute('data-harness');
-    if (!id) return;
+  async _toggle(row) {
+    if (this._busy) return;
     this._busy = true;
-    btn.disabled = true;
-    const disconnect = btn.getAttribute('data-action') === 'disconnect';
+    row.disabled = true;
+    const disconnect = row.action === 'disconnect';
     try {
-      const r = disconnect ? await this._api.harnessDisconnect(id) : await this._api.harnessConnect(id);
+      const r = disconnect ? await this._api.harnessDisconnect(row.id) : await this._api.harnessConnect(row.id);
       if (r && r.success) this._feedback.toast(disconnect ? HarnessConnectionsPanel.disconnectMessage(r) : 'Connected. Restart the agent to pick it up.', 'ok');
       else this._feedback.toast((r && r.error) || 'Could not change the connection', 'bad');
     } finally {

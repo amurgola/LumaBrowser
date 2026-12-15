@@ -4,7 +4,7 @@ class GameId {
   static MAX_LENGTH = 64;
 
   static from({ exe, title } = {}) {
-    const raw = exe ? path.basename(String(exe)).replace(/\.exe$/i, '') : String(title || '');
+    const raw = exe ? path.win32.basename(String(exe)).replace(/\.exe$/i, '') : String(title || '');
     const id = GameId._slug(raw);
     if (!GameId._isUsable(id)) throw new Error('Cannot derive a game id; pass gameId.');
     return id;

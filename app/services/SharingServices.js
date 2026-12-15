@@ -53,7 +53,7 @@ class SharingServices {
 
   _attachListeners() {
     const host = this._s.sharingHostService;
-    this._s.sharingWebServer = new WebAppServer({ hostService: host });
+    this._s.sharingWebServer = new WebAppServer({ hostService: host, mcpAggregator: this._s.mcpAggregator });
     host.setWebServer(this._s.sharingWebServer);
     this._s.sharingWebServer.setHooksRouter(this._s.hooksRouter);
     this._s.sharingTlsServer = new TlsSharingServer({ hostService: host });

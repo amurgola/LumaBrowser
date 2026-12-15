@@ -1,8 +1,7 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
-
 export default class FaviconCache {
   constructor({ onHostIcon } = {}) {
     this._icons = new Map();
+    this._broken = new Set();
     this._onHostIcon = onHostIcon || (() => {});
   }
 
@@ -29,7 +28,8 @@ export default class FaviconCache {
 
   urlFor(url) {
     const host = FaviconCache.host(url);
-    return host ? (this._icons.get(host) || '') : '';
+    const icon = host ? (this._icons.get(host) || '') : '';
+    return this._broken.has(icon) ? '' : icon;
   }
 
   async prefetch(urls) {
@@ -42,25 +42,18 @@ export default class FaviconCache {
     } catch (_) { return false; }
   }
 
-  element(url, title) {
-    const src = this.urlFor(url);
-    const letter = FaviconCache.letter(url, title) || '?';
-    if (!src) return FaviconCache._badge(letter);
-    const img = document.createElement('img');
-    img.className = 'bookmark-favicon';
-    img.src = src;
-    img.alt = '';
-    img.addEventListener('error', () => {
-      if (img.parentNode) img.parentNode.replaceChild(FaviconCache._badge(letter), img);
-    });
-    return img;
+  rowIcon(url, title) {
+    return { iconSrc: this.urlFor(url), letter: FaviconCache.letter(url, title) || '?' };
   }
 
-  html(url, title) {
-    const letter = HtmlEscaper.escape(FaviconCache.letter(url, title) || '?');
-    const fav = this.urlFor(url);
-    if (!fav) return `<span class="bookmark-favicon bd-fallback">${letter}</span>`;
-    return `<img class="bookmark-favicon" src="${HtmlEscaper.escape(fav)}" data-letter="${letter}" alt="">`;
+  markBroken(src) {
+    if (!src || this._broken.has(src)) return false;
+    this._broken.add(src);
+    return true;
+  }
+
+  isBroken(src) {
+    return this._broken.has(src);
   }
 
   _mergeFetched(res) {
@@ -71,12 +64,5 @@ export default class FaviconCache {
       }
     }
     return changed;
-  }
-
-  static _badge(letter) {
-    const span = document.createElement('span');
-    span.className = 'bookmark-favicon bd-fallback';
-    span.textContent = letter;
-    return span;
   }
 }

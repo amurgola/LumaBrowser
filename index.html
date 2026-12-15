@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="core/llm-server/ui/css/luma-components.css">
     <link rel="stylesheet" href="extensions/extension-styles.css">
     <script src="core/shell/ui/luma-modal.js"></script>
+    <script src="core/llm-server/ui/resonant.js"></script>
     <link rel="stylesheet" href="ui/shell/css/browser-data-internal-tabs.css">
     <link rel="stylesheet" href="ui/shell/css/browser-data-find-edit-bars.css">
     <link rel="stylesheet" href="ui/shell/css/browser-data-downloads-button.css">
@@ -50,6 +51,9 @@
         <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
         <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
         <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><polyline points="7 9 10.5 12 7 15"/><line x1="12.5" y1="15" x2="17" y2="15"/></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+        <symbol id="i-notebook" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18"/><path d="M3.5 7H6M3.5 12H6M3.5 17H6"/><path d="M10 8h5M10 12h5"/></symbol>
+        <symbol id="i-blocks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="7" height="7" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/></symbol>
         <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
         <symbol id="i-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></symbol>
         <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
@@ -78,75 +82,76 @@
     </svg>
 
     <div class="app-titlebar" id="appTitlebar">
-        <div class="tab-strip" id="tabStrip">
-            <div class="tab-bar" role="tablist" aria-label="Open tabs"></div>
-            <div class="tab-strip-tools">
+        <div class="tab-strip" id="tabStrip" res-style="density">
+            <div class="tab-bar" role="tablist" aria-label="Open tabs" res="tabs" res-use="tab" res-use-by="look" res-container></div>
+            <div class="tab-strip-tools" id="tabStripTools" res-scope>
                 <button class="new-tab-btn" id="newTabBtn" title="New tab (Ctrl+T)" aria-label="New tab"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
-                <button class="persisted-tabs-btn" id="persistedTabsBtn" title="Persisted tabs running in the background" aria-label="Persisted tabs" hidden>
+                <button class="persisted-tabs-btn" id="persistedTabsBtn" title="Persisted tabs running in the background" aria-label="Persisted tabs" hidden res-style="signedOut ? 'needs-sign-in' : ''" res-attr="{ hidden: !count, title: title, 'aria-label': label }">
                     <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
-                    <span class="persisted-count" id="persistedTabsCount">0</span>
+                    <span class="persisted-count" id="persistedTabsCount" res="count">0</span>
                 </button>
             </div>
             <div class="app-titlebar-drag"></div>
-            <span class="private-badge" id="privateBadge" hidden title="Private window: no history, and cookies and site data are forgotten when it closes">Private</span>
+            <span class="private-badge" id="privateBadge" title="Private window: no history, and cookies and site data are forgotten when it closes">Private</span>
         </div>
         <div class="app-titlebar-controls" id="appWindowControls">
             <button class="win-ctrl" id="winMinimize" title="Minimize" aria-label="Minimize"><svg class="icon" aria-hidden="true"><use href="#i-win-min"/></svg></button>
-            <button class="win-ctrl" id="winMaximize" title="Maximize" aria-label="Maximize"><svg class="icon" aria-hidden="true"><use href="#i-win-max"/></svg></button>
+            <button class="win-ctrl" id="winMaximize" title="Maximize" aria-label="Maximize" res-attr="{ title: label, 'aria-label': label }"><svg class="icon" aria-hidden="true"><use href="#i-win-max" res-attr="{ href: glyph }"/></svg></button>
             <button class="win-ctrl win-ctrl--close" id="winClose" title="Close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-win-close"/></svg></button>
         </div>
     </div>
 
     <div class="toolbar">
         <div class="nav-controls">
-            <button class="nav-btn icon-btn" id="backBtn" title="Back (Alt+Left). Hold or right-click for history" aria-label="Back"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
-            <button class="nav-btn icon-btn" id="forwardBtn" title="Forward (Alt+Right). Hold or right-click for history" aria-label="Forward"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
-            <button class="nav-btn icon-btn" id="reloadBtn" title="Reload (Ctrl+R)" aria-label="Reload" data-mode="reload"><svg class="icon"><use href="#i-rotate-cw"/></svg></button>
+            <button class="nav-btn icon-btn" id="backBtn" title="Back (Alt+Left). Hold or right-click for history" aria-label="Back" res-attr="{ disabled: !enabled }"><svg class="icon"><use href="#i-arrow-left"/></svg></button>
+            <button class="nav-btn icon-btn" id="forwardBtn" title="Forward (Alt+Right). Hold or right-click for history" aria-label="Forward" res-attr="{ disabled: !enabled }"><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+            <button class="nav-btn icon-btn" id="reloadBtn" title="Reload (Ctrl+R)" aria-label="Reload" data-mode="reload" res-style="mode === 'stop' ? 'is-stop' : ''" res-attr="{ 'data-mode': mode, title: title, 'aria-label': label }"><svg class="icon"><use href="#i-rotate-cw" res-attr="{ href: glyph }"/></svg></button>
         </div>
         <div class="url-bar-wrap">
-            <span class="url-bar-security" id="urlBarSecurity" data-state="" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+            <span class="url-bar-security" id="urlBarSecurity" data-state="" hidden res-attr="{ hidden: !level, 'data-state': level, title: title, 'aria-label': title }"><svg class="icon" aria-hidden="true"><use href="#i-lock" res-attr="{ href: glyph }"/></svg></span>
             <input type="text" class="url-bar" id="urlBar" placeholder="Search or enter address" autocomplete="off" spellcheck="false" aria-label="Address and search bar">
-            <button class="url-bar-key" id="urlBarKey" title="Saved passwords" aria-label="Saved passwords" aria-haspopup="true" hidden><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></button>
-            <button class="url-bar-popups" id="urlBarPopups" title="Pop-up blocked" aria-label="Pop-up blocked" aria-haspopup="true" hidden><svg class="icon" aria-hidden="true"><use href="#i-popup-blocked"/></svg></button>
+            <button class="url-bar-key" id="urlBarKey" title="Saved passwords" aria-label="Saved passwords" aria-haspopup="true" hidden res-attr="{ hidden: !count, title: title, 'aria-label': title }"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></button>
+            <button class="url-bar-popups" id="urlBarPopups" title="Pop-up blocked" aria-label="Pop-up blocked" aria-haspopup="true" hidden res-attr="{ hidden: !count, title: title, 'aria-label': title }"><svg class="icon" aria-hidden="true"><use href="#i-popup-blocked"/></svg></button>
         </div>
-        <button class="bookmark-star-btn icon-btn" id="bookmarkStarBtn" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button>
-        <div class="chrome-ext-buttons" id="chromeExtButtons" hidden></div>
+        <button class="bookmark-star-btn icon-btn" id="bookmarkStarBtn" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page" aria-pressed="false" res-style="pressed ? 'bd-active' : ''" res-attr="{ disabled: !web, 'aria-pressed': pressed ? 'true' : 'false' }"><svg class="icon" aria-hidden="true"><use href="#i-star" res-attr="{ href: glyph }"/></svg></button>
+        <div class="chrome-ext-buttons" id="chromeExtButtons" hidden res-attr="{ hidden: !buttons.length }"><div class="chrome-ext-list" res="buttons" res-use="chromeExtButton" res-container></div></div>
         <button class="ai-chat-toggle icon-btn" id="aiChatToggle" title="AI Chat" aria-label="AI Chat"><svg class="icon"><use href="#i-chat"/></svg><span class="luma-dot ai-chat-state-dot" id="aiChatStateDot" aria-hidden="true"></span></button>
         <button class="dashboard-toggle icon-btn" id="dashboardBtn" title="Dashboard" aria-label="Dashboard"><svg class="icon"><use href="#i-grid"/></svg></button>
         <button class="terminal-dock-toggle icon-btn" id="terminalDockToggle" title="Terminal (Ctrl+`)" aria-label="Terminal"><svg class="icon"><use href="#i-terminal"/></svg></button>
-        <div data-slot="toolbar-button" id="extensionToolbarButtons" class="toolbar-slot-inline"></div>
-        <button class="ai-activity-toggle icon-btn" id="aiActivityToggle" title="AI Activity Queue" aria-label="AI Activity">
+        <div data-slot="toolbar-button" id="extensionToolbarButtons" class="toolbar-slot-inline"><div class="slot-list" res="entries" res-use="slotEntry" res-use-by="kind" res-container></div></div>
+        <button class="extension-group-btn icon-btn" id="extensionGroupBtn" title="LumaBrowser extensions" aria-label="LumaBrowser extensions" aria-haspopup="true" aria-expanded="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-blocks"/></svg></button>
+        <button class="ai-activity-toggle icon-btn" id="aiActivityToggle" title="AI Activity Queue" aria-label="AI Activity" res-style="(total ? 'has-active' : '') + (open ? ' is-open' : '')">
             <svg class="icon"><use href="#i-zap"/></svg>
-            <span class="ai-activity-toggle-count" id="aiActivityToggleCount"></span>
+            <span class="ai-activity-toggle-count" id="aiActivityToggleCount" res="countText" res-style="total ? 'visible' : ''"></span>
         </button>
-        <button class="downloads-btn icon-btn" id="downloadsBtn" title="Downloads (Ctrl+J)" aria-label="Downloads" aria-haspopup="true" hidden>
+        <button class="downloads-btn icon-btn" id="downloadsBtn" title="Downloads (Ctrl+J)" aria-label="Downloads" aria-haspopup="true" hidden res-style="active ? 'is-active' : ''" res-attr="{ hidden: !shown, title: title, style: ring }">
             <svg class="icon"><use href="#i-download"/></svg>
             <span class="downloads-ring" aria-hidden="true"></span>
         </button>
         <button class="settings-btn icon-btn" id="settingsBtn" title="Menu (settings, history, downloads)" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
     </div>
 
-    <div class="find-bar" id="findBar" role="search" aria-label="Find in page" hidden>
+    <div class="find-bar" id="findBar" role="search" aria-label="Find in page" hidden res-attr="{ hidden: !open }" res-style="noMatch ? 'no-match' : ''">
         <svg class="icon find-bar-icon" aria-hidden="true"><use href="#i-search"/></svg>
-        <input type="text" class="find-input" id="findInput" placeholder="Find in page" autocomplete="off" spellcheck="false" aria-label="Find in page">
-        <span class="find-count" id="findCount" aria-live="polite"></span>
-        <button class="luma-icon-btn luma-icon-btn--sq" id="findPrev" title="Previous match (Shift+Enter)" aria-label="Previous match"><svg class="icon"><use href="#i-chevron-up"/></svg></button>
-        <button class="luma-icon-btn luma-icon-btn--sq" id="findNext" title="Next match (Enter)" aria-label="Next match"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
-        <button class="luma-icon-btn luma-icon-btn--sq" id="findClose" title="Close (Esc)" aria-label="Close find bar"><svg class="icon"><use href="#i-x"/></svg></button>
+        <input type="text" class="find-input" id="findInput" placeholder="Find in page" autocomplete="off" spellcheck="false" aria-label="Find in page" res="query" res-oninput="res.typed" res-onkeydown="res.keys">
+        <span class="find-count" id="findCount" aria-live="polite" res="count"></span>
+        <button class="luma-icon-btn luma-icon-btn--sq" id="findPrev" title="Previous match (Shift+Enter)" aria-label="Previous match" res-onclick="res.previous"><svg class="icon"><use href="#i-chevron-up"/></svg></button>
+        <button class="luma-icon-btn luma-icon-btn--sq" id="findNext" title="Next match (Enter)" aria-label="Next match" res-onclick="res.next"><svg class="icon"><use href="#i-chevron-down"/></svg></button>
+        <button class="luma-icon-btn luma-icon-btn--sq" id="findClose" title="Close (Esc)" aria-label="Close find bar" res-onclick="res.close"><svg class="icon"><use href="#i-x"/></svg></button>
     </div>
 
-    <div class="bookmark-edit-bar" id="bookmarkEditBar" role="dialog" aria-label="Edit bookmark" hidden>
+    <div class="bookmark-edit-bar" id="bookmarkEditBar" role="dialog" aria-label="Edit bookmark" hidden res-attr="{ hidden: !open }" res-onkeydown="res.keys">
         <svg class="icon bookmark-edit-icon" aria-hidden="true"><use href="#i-star"/></svg>
-        <span class="bookmark-edit-status" id="bmEditStatus">Bookmark added</span>
-        <label class="bookmark-edit-field"><span>Name</span><input type="text" class="form-input" id="bmEditName" autocomplete="off" spellcheck="false"></label>
-        <label class="bookmark-edit-field"><span>Folder</span><select class="form-select" id="bmEditFolder"></select></label>
-        <button class="luma-btn" id="bmEditRemove">Remove</button>
-        <button class="luma-btn primary" id="bmEditDone">Done</button>
-        <button class="luma-icon-btn luma-icon-btn--sq" id="bmEditClose" title="Close (Esc)" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+        <span class="bookmark-edit-status" id="bmEditStatus" res="status">Bookmark added</span>
+        <label class="bookmark-edit-field"><span>Name</span><input type="text" class="form-input" id="bmEditName" autocomplete="off" spellcheck="false" res="name"></label>
+        <label class="bookmark-edit-field"><span>Folder</span><select class="form-select" id="bmEditFolder" res="folder" res-options="folderChoices"></select></label>
+        <button class="luma-btn" id="bmEditRemove" res-onclick="res.remove">Remove</button>
+        <button class="luma-btn primary" id="bmEditDone" res-onclick="res.save">Done</button>
+        <button class="luma-icon-btn luma-icon-btn--sq" id="bmEditClose" title="Close (Esc)" aria-label="Close" res-onclick="res.close"><svg class="icon"><use href="#i-x"/></svg></button>
     </div>
 
-    <div class="bookmarks-bar" id="bookmarksBar">
-        <div class="bookmarks-bar-items" id="bookmarksBarItems"></div>
+    <div class="bookmarks-bar" id="bookmarksBar" res-style="barHidden ? 'bd-hidden' : ''">
+        <div class="bookmarks-bar-items" id="bookmarksBarItems" res="items" res-use="barItem" res-use-by="type" res-empty="barEmpty" res-container></div>
         <div class="bookmarks-bar-tools">
             <button class="bookmarks-bar-tool" id="historyBtn" title="History (Ctrl+H)" aria-label="History">
                 <svg class="icon"><use href="#i-clock"/></svg><span>History</span>
@@ -160,31 +165,31 @@
     <div class="browser-container">
         <div class="webview-container" id="webviewContainer"></div>
         <div class="resize-handle resize-handle--col" id="rightPanelResizer" data-resize="right-panel" aria-hidden="true"></div>
-        <aside class="right-panel ext-hidden" id="rightPanel" data-slot="right-panel" aria-hidden="true"></aside>
+        <aside class="right-panel ext-hidden" id="rightPanel" data-slot="right-panel" aria-hidden="true"><div class="slot-list" res="entries" res-use="slotEntry" res-use-by="kind" res-container></div></aside>
     </div>
 
 
-    <div class="bd-modal" id="historyModal" hidden>
+    <div class="bd-modal" id="historyModal" hidden res-attr="{ hidden: !open }" res-onmousedown="res.backdrop">
         <div class="bd-modal-card">
             <div class="bd-modal-header">
                 <h2>History</h2>
                 <div class="bd-modal-header-actions">
-                    <input type="text" class="bd-search" id="historySearch" placeholder="Search history..." autocomplete="off" spellcheck="false">
-                    <select class="bd-select" id="historyClearRange" title="Clear range" aria-label="Range to clear">
+                    <input type="text" class="bd-search" id="historySearch" placeholder="Search history..." autocomplete="off" spellcheck="false" res="search" res-oninput="res.searchTyped">
+                    <select class="bd-select" id="historyClearRange" title="Clear range" aria-label="Range to clear" res="range">
                         <option value="hour">Last hour</option>
                         <option value="today">Today</option>
                         <option value="all" selected>All time</option>
                     </select>
-                    <button class="luma-btn danger" id="historyClearBtn" title="Clear browsing history for the selected range">Clear history</button>
-                    <button class="luma-btn" id="historyClearCacheBtn" title="Remove cached images and files">Clear cache</button>
-                    <button class="bd-modal-close icon-btn" id="historyCloseBtn" aria-label="Close" title="Close (Esc)"><svg class="icon"><use href="#i-x"/></svg></button>
+                    <button class="luma-btn danger" id="historyClearBtn" title="Clear browsing history for the selected range" res-onclick="res.clearHistory">Clear history</button>
+                    <button class="luma-btn" id="historyClearCacheBtn" title="Remove cached images and files" res-onclick="res.clearCache">Clear cache</button>
+                    <button class="bd-modal-close icon-btn" id="historyCloseBtn" aria-label="Close" title="Close (Esc)" res-onclick="res.close"><svg class="icon"><use href="#i-x"/></svg></button>
                 </div>
             </div>
-            <div class="bd-modal-body" id="historyList"></div>
+            <div class="bd-modal-body" id="historyList" res="rows" res-use="historyRow" res-use-by="type" res-container></div>
         </div>
     </div>
 
-    <div class="bd-modal" id="bookmarkManagerModal" hidden>
+    <div class="bd-modal" id="bookmarkManagerModal" hidden res-attr="{ hidden: !open }">
         <div class="bd-modal-card">
             <div class="bd-modal-header">
                 <h2>Bookmarks</h2>
@@ -193,7 +198,7 @@
                     <button class="bd-modal-close icon-btn" id="bookmarkManagerCloseBtn" aria-label="Close" title="Close (Esc)"><svg class="icon"><use href="#i-x"/></svg></button>
                 </div>
             </div>
-            <div class="bd-modal-body" id="bookmarkManagerList"></div>
+            <div class="bd-modal-body" id="bookmarkManagerList" res="nodes" res-use="managerRow" res-use-by="type" res-empty="managerEmpty" res-container></div>
         </div>
     </div>
 
@@ -206,29 +211,37 @@
                     </button>
                     <h2 class="settings-sidebar-title">Settings</h2>
                 </div>
-                <button type="button" class="settings-jump" id="settingsJumpBtn" hidden title="Search settings, chats, tabs and commands">
+                <button type="button" class="settings-jump" id="settingsJumpBtn" hidden title="Search settings, chats, tabs and commands" res-attr="{ hidden: !available }" res-onclick="res.open">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
                     <span>Jump to a setting</span>
-                    <span class="settings-jump-keys" data-jump-keys><kbd>Shift</kbd><kbd>Shift</kbd></span>
+                    <span class="settings-jump-keys" data-jump-keys res-attr="{ hidden: !shortcutOn }"><kbd>Shift</kbd><kbd>Shift</kbd></span>
                 </button>
                 <div class="settings-tabs">
                     <div class="settings-nav-group">Browser</div>
-                    <button class="settings-tab active" data-tab="general">General</button>
-                    <button class="settings-tab" data-tab="privacy">Privacy &amp; permissions</button>
-                    <button class="settings-tab" data-tab="passwords">Passwords &amp; autofill</button>
+                    <button class="settings-tab active" data-tab="general" res-style="currentTab === 'general' ? 'active' : ''" res-onclick="res.openGeneral">General</button>
+                    <button class="settings-tab" data-tab="privacy" res-style="currentTab === 'privacy' ? 'active' : ''" res-onclick="res.openPrivacy">Privacy &amp; permissions</button>
+                    <button class="settings-tab" data-tab="passwords" res-style="currentTab === 'passwords' ? 'active' : ''" res-onclick="res.openPasswords">Passwords &amp; autofill</button>
                     <div class="settings-nav-group">AI and connections</div>
-                    <button class="settings-tab" data-tab="aiproviders">AI &amp; Providers</button>
-                    <button class="settings-tab" data-tab="integrations">Editors &amp; agents</button>
-                    <button class="settings-tab" data-tab="apimcp">API &amp; MCP</button>
-                    <button class="settings-tab" data-tab="sharing">Network Sharing</button>
+                    <button class="settings-tab" data-tab="aiproviders" res-style="currentTab === 'aiproviders' ? 'active' : ''" res-onclick="res.openAiproviders">AI &amp; Providers</button>
+                    <button class="settings-tab" data-tab="integrations" res-style="currentTab === 'integrations' ? 'active' : ''" res-onclick="res.openIntegrations">Editors &amp; agents</button>
+                    <button class="settings-tab" data-tab="apimcp" res-style="currentTab === 'apimcp' ? 'active' : ''" res-onclick="res.openApimcp">API &amp; MCP</button>
+                    <button class="settings-tab" data-tab="sharing" res-style="currentTab === 'sharing' ? 'active' : ''" res-onclick="res.openSharing">Network Sharing</button>
                     <div class="settings-nav-group">Extensions</div>
+                    <div class="settings-nav-more" res="navTabs" res-use="settingsNavTab" res-use-by="kind" res-container></div>
                 </div>
             </div>
 
             <div class="settings-main">
-            <div class="settings-toast" id="settingsToast" role="status" aria-live="polite" hidden></div>
+            <div class="settings-toast luma-toast" id="settingsToast" role="status" aria-live="polite" hidden
+                 res-style="toastBad ? 'bad' : 'ok'" res-attr="{ hidden: !toastShown, role: toastBad ? 'alert' : 'status', 'aria-live': toastBad ? 'assertive' : 'polite' }">
+                <span class="settings-toast-text luma-toast-text" res="toastText"></span>
+                <div class="luma-notice-controls">
+                    <button type="button" class="luma-btn luma-btn--sm luma-notice-action" res="actionLabel" res-display="actionLabel" res-onclick="res.runAction"></button>
+                    <button type="button" class="luma-notice-x" aria-label="Dismiss" title="Dismiss" res-onclick="res.dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+            </div>
 
-            <div class="settings-section active" id="generalSettings">
+            <div class="settings-section active" id="generalSettings" res-style="currentTab === 'general' ? 'active' : ''">
 
                 <section class="gs-subsection" id="gsSecStartup">
                     <h4 class="gs-subsection-title">Startup</h4>
@@ -239,17 +252,17 @@
                                 <span class="gs-row-help">Launch LumaBrowser when you log in.</span>
                             </div>
                             <label class="luma-switch" aria-label="Run on startup">
-                                <input type="checkbox" id="gsRunOnStartup">
+                                <input type="checkbox" id="gsRunOnStartup" res="runOnStartup" res-onchange="res.saveRunOnStartup">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
-                        <div class="gs-row gs-row--nested" id="gsStartHiddenRow">
+                        <div class="gs-row gs-row--nested" id="gsStartHiddenRow" res-display="runOnStartup">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Start hidden at login</span>
                                 <span class="gs-row-help">Only the tray icon appears until you open a window.</span>
                             </div>
                             <label class="luma-switch" aria-label="Start hidden at login">
-                                <input type="checkbox" id="gsStartHidden" checked>
+                                <input type="checkbox" id="gsStartHidden" checked res="startHidden" res-onchange="res.saveStartHidden">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -259,7 +272,7 @@
                                 <span class="gs-row-help">Reopens your last session's tabs instead of the start page.</span>
                             </div>
                             <label class="luma-switch" aria-label="Restore tabs on restart">
-                                <input type="checkbox" id="gsRestoreTabs">
+                                <input type="checkbox" id="gsRestoreTabs" res="restoreTabs" res-onchange="res.saveRestoreTabs">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -269,19 +282,20 @@
                 <section class="gs-subsection" id="gsSecBrowsing">
                     <h4 class="gs-subsection-title">Browsing</h4>
                     <div class="gs-body">
-                        <div class="gs-row">
+                        <div class="gs-row" id="gsDefaultBrowserRow">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Default browser</span>
-                                <span class="gs-row-help" id="gsDefaultBrowserState">Checking...</span>
+                                <span class="gs-row-help" id="gsDefaultBrowserState" res="stateText">Checking...</span>
                             </div>
-                            <button class="gs-action-btn" id="gsDefaultBrowserBtn" hidden>Make default</button>
+                            <button class="gs-action-btn" id="gsDefaultBrowserBtn" hidden res-attr="{ hidden: !canMake }" res-onclick="res.make">Make default</button>
                         </div>
+                        <div class="gs-view-host" id="gsBrowsingPrefs">
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">New tabs open</span>
                                 <span class="gs-row-help">The new tab page has a search box and your most visited sites.</span>
                             </div>
-                            <select class="form-select gs-input-select" id="gsNewTabMode" aria-label="New tabs open">
+                            <select class="form-select gs-input-select" id="gsNewTabMode" aria-label="New tabs open" res="newTabMode" res-onchange="res.saveNewTabMode">
                                 <option value="newtab">The new tab page</option>
                                 <option value="start">My start page</option>
                             </select>
@@ -291,14 +305,14 @@
                                 <span class="gs-row-label">Start page</span>
                                 <span class="gs-row-help">Opens in new tabs when "New tabs open" says so.</span>
                             </div>
-                            <input type="text" class="form-input gs-input-wide" id="gsStartPage" placeholder="https://duckduckgo.com" aria-label="Start page" autocomplete="off" spellcheck="false">
+                            <input type="text" class="form-input gs-input-wide" id="gsStartPage" placeholder="https://duckduckgo.com" aria-label="Start page" autocomplete="off" spellcheck="false" res="startPage" res-onchange="res.saveStartPage" res-onblur="res.saveStartPage">
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Search engine</span>
                                 <span class="gs-row-help">Used when you type a search into the address bar.</span>
                             </div>
-                            <select class="form-select gs-input-select" id="gsSearchEngine" aria-label="Search engine"></select>
+                            <select class="form-select gs-input-select" id="gsSearchEngine" aria-label="Search engine" res="engine" res-options="engines" res-onchange="res.saveEngine"></select>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
@@ -306,7 +320,7 @@
                                 <span class="gs-row-help">Shows your bookmarks beneath the address bar.</span>
                             </div>
                             <label class="luma-switch" aria-label="Show bookmarks bar">
-                                <input type="checkbox" id="gsShowBookmarksBar" checked>
+                                <input type="checkbox" id="gsShowBookmarksBar" checked res="showBookmarksBar" res-onchange="res.saveBookmarksBar">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -316,9 +330,10 @@
                                 <span class="gs-row-help">Sites that support a dark scheme render dark. The browser itself is always dark.</span>
                             </div>
                             <label class="luma-switch" aria-label="Force dark mode on websites">
-                                <input type="checkbox" id="gsDarkMode" checked>
+                                <input type="checkbox" id="gsDarkMode" checked res="darkMode" res-onchange="res.saveDarkMode">
                                 <span class="luma-switch-track"></span>
                             </label>
+                        </div>
                         </div>
                     </div>
                 </section>
@@ -326,13 +341,14 @@
                 <section class="gs-subsection" id="gsSecAssistant">
                     <h4 class="gs-subsection-title">Luma in the browser</h4>
                     <div class="gs-body">
+                        <div class="gs-view-host" id="gsLumaLivePrefs">
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Luma Live</span>
                                 <span class="gs-row-help">Shows a tile on web pages: click it to talk to the page you are on.</span>
                             </div>
                             <label class="luma-switch" aria-label="Luma Live">
-                                <input type="checkbox" id="gsOnDemand" checked>
+                                <input type="checkbox" id="gsOnDemand" checked res="onDemand" res-onchange="res.saveOnDemand">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -342,9 +358,10 @@
                                 <span class="gs-row-help">Luma Live starts listening as soon as you open it, unless you last switched its microphone off there. Turn this off to always wait for a click on the microphone.</span>
                             </div>
                             <label class="luma-switch" aria-label="Listen when the Luma Live panel opens">
-                                <input type="checkbox" id="gsOnDemandAutoListen" checked>
+                                <input type="checkbox" id="gsOnDemandAutoListen" checked res="autoListen" res-onchange="res.saveAutoListen">
                                 <span class="luma-switch-track"></span>
                             </label>
+                        </div>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
@@ -360,7 +377,7 @@
                 </section>
             </div>
 
-            <div class="settings-section" id="privacySettings">
+            <div class="settings-section" id="privacySettings" res-style="currentTab === 'privacy' ? 'active' : ''">
 
                 <section class="gs-subsection" id="gsSecProtection">
                     <h4 class="gs-subsection-title">Protection</h4>
@@ -371,7 +388,7 @@
                                 <span class="gs-row-help">Uses EasyList and EasyPrivacy in every tab.</span>
                             </div>
                             <label class="luma-switch" aria-label="Block ads and trackers">
-                                <input type="checkbox" id="gsAdblockerEnabled">
+                                <input type="checkbox" id="gsAdblockerEnabled" res="adblocker" res-onchange="res.saveAdblocker">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -380,7 +397,7 @@
                                 <span class="gs-row-label">DNS provider</span>
                                 <span class="gs-row-help">Resolves addresses with encrypted DNS-over-HTTPS. Applies to new page loads.</span>
                             </div>
-                            <select class="form-select gs-input-select" id="gsDnsProvider" aria-label="DNS provider">
+                            <select class="form-select gs-input-select" id="gsDnsProvider" aria-label="DNS provider" res="dns" res-onchange="res.saveDns">
                                 <option value="default">Default (system resolver)</option>
                                 <option value="google">Google (8.8.8.8, DNS-over-HTTPS)</option>
                                 <option value="cloudflare">Cloudflare (1.1.1.1, DNS-over-HTTPS)</option>
@@ -402,21 +419,21 @@
                             </summary>
                             <div class="gs-disclosure-body gs-clear-data">
                                 <div class="gs-clear-options">
-                                    <select class="form-select gs-input-narrow" id="gsClearRange" aria-label="Time range">
+                                    <select class="form-select gs-input-narrow" id="gsClearRange" aria-label="Time range" res="range">
                                         <option value="hour">Last hour</option>
                                         <option value="day">Last 24 hours</option>
                                         <option value="week">Last 7 days</option>
                                         <option value="month">Last 4 weeks</option>
                                         <option value="all" selected>All time</option>
                                     </select>
-                                    <label class="luma-check"><input type="checkbox" id="gsClearHistory" checked> Browsing history</label>
-                                    <label class="luma-check"><input type="checkbox" id="gsClearCookies"> Cookies and site data</label>
-                                    <label class="luma-check"><input type="checkbox" id="gsClearCache" checked> Cached images and files</label>
-                                    <label class="luma-check"><input type="checkbox" id="gsClearDownloads"> Downloads list</label>
+                                    <label class="luma-check"><input type="checkbox" id="gsClearHistory" checked res="history"> Browsing history</label>
+                                    <label class="luma-check"><input type="checkbox" id="gsClearCookies" res="cookies"> Cookies and site data</label>
+                                    <label class="luma-check"><input type="checkbox" id="gsClearCache" checked res="cache"> Cached images and files</label>
+                                    <label class="luma-check"><input type="checkbox" id="gsClearDownloads" res="downloads"> Downloads list</label>
                                 </div>
                                 <div class="gs-clear-foot">
                                     <span class="gs-row-help">History and the downloads list follow the time range. Cookies, site data and the cache always clear entirely, and clearing cookies signs you out of most sites, persisted tabs included.</span>
-                                    <button class="gs-action-btn" id="gsClearDataBtn">Clear</button>
+                                    <button class="gs-action-btn" id="gsClearDataBtn" res-onclick="res.clear" res-attr="{ disabled: busy }">Clear</button>
                                 </div>
                             </div>
                         </details>
@@ -426,15 +443,15 @@
                 <section class="gs-subsection" id="gsSecSitePerms">
                     <h4 class="gs-subsection-title">Site permissions</h4>
                     <p class="gs-group-desc">Websites ask before they can use your camera or microphone, and pop-ups opened without a click are blocked. Answers you chose to remember are listed here. Clear one to be asked again.</p>
-                    <div class="gs-body">
-                        <div id="gsSitePermList" class="gs-ide-list"></div>
-                        <div class="gs-row-help gs-empty-line" id="gsSitePermEmpty">No remembered answers yet.</div>
+                    <div class="gs-body" res="sitePerms">
+                        <div id="gsSitePermList" class="gs-ide-list" res-prop="rows" res-use="sitePermRow"></div>
+                        <div class="gs-row-help gs-empty-line" id="gsSitePermEmpty" res-display="!sitePerms.rows.length">No remembered answers yet.</div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Forget all answers</span>
                                 <span class="gs-row-help">Every site asks again next time.</span>
                             </div>
-                            <button class="gs-action-btn" id="gsSitePermClearAll">Clear all</button>
+                            <button class="gs-action-btn" id="gsSitePermClearAll" res-onclick="res.clearAll" res-attr="{ disabled: !sitePerms.rows.length }">Clear all</button>
                         </div>
                     </div>
                 </section>
@@ -442,13 +459,13 @@
                 <section class="gs-subsection" id="gsSecPromptApi">
                     <h4 class="gs-subsection-title">Local model for web pages</h4>
                     <div class="gs-body">
-                        <div class="gs-row">
+                        <div class="gs-row" id="gsPromptApiRow">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Let web pages use your local model</span>
                                 <span class="gs-row-help" id="gsPromptApiHelp">Pages that use the browser's built-in AI (the Prompt API) are answered by your default chat model, on this computer. Each site asks first, like camera access. Off by default.</span>
                             </div>
                             <label class="luma-switch" aria-label="Let web pages use your local model">
-                                <input type="checkbox" id="gsPromptApiEnabled">
+                                <input type="checkbox" id="gsPromptApiEnabled" res="enabled" res-onchange="res.save">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -458,13 +475,13 @@
                 <section class="gs-subsection" id="gsSecCheckin">
                     <h4 class="gs-subsection-title">Usage data</h4>
                     <div class="gs-body">
-                        <div class="gs-row">
+                        <div class="gs-row" id="gsTelemetryRow">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Anonymous check-in</span>
-                                <span class="gs-row-help" id="gsTelemetryHelp">A once-a-day version and platform ping to lumabyte.com. Nothing you browse or type is sent.</span>
+                                <span class="gs-row-help" id="gsTelemetryHelp" res="help">A once-a-day version and platform ping to lumabyte.com. Nothing you browse or type is sent.</span>
                             </div>
                             <label class="luma-switch" aria-label="Anonymous check-in">
-                                <input type="checkbox" id="gsTelemetryEnabled">
+                                <input type="checkbox" id="gsTelemetryEnabled" res="allowed" res-onchange="res.save" res-attr="{ disabled: locked }">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -472,7 +489,7 @@
                 </section>
             </div>
 
-            <div class="settings-section" id="aiprovidersSettings">
+            <div class="settings-section" id="aiprovidersSettings" res-style="currentTab === 'aiproviders' ? 'active' : ''">
 
                 <section class="gs-subsection" id="gsSecDefaults">
                     <h4 class="gs-subsection-title">Defaults</h4>
@@ -484,47 +501,47 @@
                     <h4 class="gs-subsection-title">LLM providers</h4>
                     <p class="gs-group-desc">Cloud and remote LLM providers the chat, extensions and scheduled runs can use. Local runtimes and models are set up in the LLM tab.</p>
 
-                    <div id="providerList">
-                    </div>
+                    <div id="providerList" res="providers" res-use="providerCard" res-use-by="kind" res-empty="noProviders" res-container></div>
 
-                    <button type="button" class="gs-add-row" id="addProviderBtn" aria-expanded="false" aria-controls="addProviderForm">
+                    <div id="addProviderArea"><div res="form">
+                    <button type="button" class="gs-add-row" id="addProviderBtn" aria-controls="addProviderForm" res-onclick="res.open" res-style="form.open ? 'ext-hidden' : ''" res-attr="{ 'aria-expanded': form.open ? 'true' : 'false' }">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                         <span>Add provider</span>
                     </button>
 
-                    <div id="addProviderForm" class="ext-panel gs-form-panel ext-hidden">
+                    <div id="addProviderForm" class="ext-panel gs-form-panel" res-style="form.open ? '' : 'ext-hidden'">
                         <div class="gs-form-title">Add provider</div>
                         <div class="gs-choice" id="newProviderType" role="radiogroup" aria-label="Provider type">
                             <label class="gs-choice-item">
-                                <input type="radio" name="newProviderType" value="openai">
+                                <input type="radio" name="newProviderType" value="openai" res-prop="type" res-onchange="res.pickType">
                                 <span class="gs-choice-name">OpenAI-compatible</span>
                                 <span class="gs-choice-help">OpenRouter, LM Studio, Ollama or any /v1 endpoint.</span>
                             </label>
                             <label class="gs-choice-item">
-                                <input type="radio" name="newProviderType" value="anthropic">
+                                <input type="radio" name="newProviderType" value="anthropic" res-prop="type" res-onchange="res.pickType">
                                 <span class="gs-choice-name">Anthropic</span>
                                 <span class="gs-choice-help">Claude models with your API key.</span>
                             </label>
                             <label class="gs-choice-item">
-                                <input type="radio" name="newProviderType" value="peer">
+                                <input type="radio" name="newProviderType" value="peer" res-prop="type" res-onchange="res.pickType">
                                 <span class="gs-choice-name">Another LumaBrowser</span>
                                 <span class="gs-choice-help">Pair with a computer that shares its models.</span>
                             </label>
                         </div>
-                        <div class="form-group" id="newProviderNameGroup">
+                        <div class="form-group" id="newProviderNameGroup" res-style="form.isPeer ? 'ext-hidden' : ''">
                             <label class="form-label" for="newProviderName">Name</label>
-                            <input type="text" class="form-input" id="newProviderName" placeholder="e.g., LM Studio Local, OpenRouter, Claude">
+                            <input type="text" class="form-input" id="newProviderName" res-prop="name" res-attr="{ placeholder: form.nameHint }">
                         </div>
-                        <div class="form-group" id="newProviderEndpointGroup">
+                        <div class="form-group" id="newProviderEndpointGroup" res-style="form.isPeer ? 'ext-hidden' : ''">
                             <label class="form-label" for="newProviderEndpoint">API endpoint</label>
-                            <input type="text" class="form-input" id="newProviderEndpoint" placeholder="http://localhost:1234">
+                            <input type="text" class="form-input" id="newProviderEndpoint" placeholder="http://localhost:1234" res-prop="endpoint">
                         </div>
-                        <div class="form-group" id="newProviderApiKeyGroup">
+                        <div class="form-group" id="newProviderApiKeyGroup" res-style="form.isPeer ? 'ext-hidden' : ''">
                             <label class="form-label" for="newProviderApiKey">API key</label>
-                            <input type="password" class="form-input" id="newProviderApiKey" placeholder="sk-...">
+                            <input type="password" class="form-input" id="newProviderApiKey" placeholder="sk-..." res-prop="apiKey">
                             <div class="form-help">Optional for local servers.</div>
                         </div>
-                        <div id="newProviderPeerBlock" class="ext-hidden">
+                        <div id="newProviderPeerBlock" res-style="form.isPeer ? '' : 'ext-hidden'">
                             <p class="gs-form-help">
                                 The other LumaBrowser needs Network Sharing turned on. Enter its address and PIN,
                                 or pick a discovered host below. Its shared LLM, image generation and image editor
@@ -532,20 +549,24 @@
                             </p>
                             <div class="form-group">
                                 <label class="form-label" for="newPeerAddress">Host address</label>
-                                <input type="text" class="form-input" id="newPeerAddress" placeholder="IP address (e.g. 192.168.1.50), hostname, or https://host">
+                                <input type="text" class="form-input" id="newPeerAddress" placeholder="IP address (e.g. 192.168.1.50), hostname, or https://host" res-prop="peerAddress">
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="newPeerPin">PIN or access key</label>
-                                <input type="text" class="form-input gs-input-narrow" id="newPeerPin" maxlength="120" autocomplete="off" spellcheck="false" placeholder="PIN set on the host, or a user access key">
+                                <input type="text" class="form-input gs-input-narrow" id="newPeerPin" maxlength="120" autocomplete="off" spellcheck="false" placeholder="PIN set on the host, or a user access key" res-prop="peerPin">
                             </div>
-                            <div id="newPeerDiscovered" class="gs-discovery"></div>
-                            <div id="newPeerMsg" class="form-help"></div>
+                            <div id="newPeerDiscovered" class="gs-discovery">
+                                <div class="gs-discovery-note" res-prop="discoveryNote" res-display="form.discoveryNote"></div>
+                                <div class="gs-item-slot" res-prop="discovered" res-use="discoveredPeer"></div>
+                            </div>
+                            <div id="newPeerMsg" class="form-help" res-prop="peerMsg"></div>
                         </div>
                         <div class="form-buttons provider-card-actions">
-                            <button class="btn btn-secondary" id="cancelNewProviderBtn">Cancel</button>
-                            <button class="btn btn-primary" id="saveNewProviderBtn">Save provider</button>
+                            <button class="btn btn-secondary" id="cancelNewProviderBtn" res-onclick="res.cancel">Cancel</button>
+                            <button class="btn btn-primary" id="saveNewProviderBtn" res-prop="saveText" res-onclick="res.submit" res-attr="{ disabled: form.busy }">Save provider</button>
                         </div>
                     </div>
+                    </div></div>
                 </section>
 
                 <section class="gs-subsection" id="gsSecLocalModels">
@@ -557,30 +578,30 @@
                                 <span class="gs-row-help">Pins an LLM tab first in the tab strip for running local models.</span>
                             </div>
                             <label class="luma-switch" aria-label="Enable LLM server">
-                                <input type="checkbox" id="gsLlmServerEnabled">
+                                <input type="checkbox" id="gsLlmServerEnabled" res="enabled" res-onchange="res.saveEnabled">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
-                        <div class="gs-row gs-row--nested" id="gsLlmDefaultTabRow" style="display:none;">
+                        <div class="gs-row gs-row--nested" id="gsLlmDefaultTabRow" res-display="enabled">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Open the LLM tab on launch</span>
                                 <span class="gs-row-help">Focuses the LLM tab instead of the home tab. Off keeps startup fast.</span>
                             </div>
                             <label class="luma-switch" aria-label="Open the LLM tab on launch">
-                                <input type="checkbox" id="gsLlmDefaultTabOnLoad">
+                                <input type="checkbox" id="gsLlmDefaultTabOnLoad" res="openOnLoad" res-onchange="res.saveOpenOnLoad">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
-                        <div class="gs-row gs-row--nested" id="gsLlmTraceRow" style="display:none;">
+                        <div class="gs-row gs-row--nested" id="gsLlmTraceRow" res-display="enabled">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Trace model calls to disk</span>
                                 <span class="gs-row-help">Keeps a full copy of every prompt and reply per conversation. Read it with <code>luma trace last</code>.</span>
-                                <span class="gs-row-help" id="gsLlmTraceForced" style="display:none;">Forced on for this run by the --trace-llm launch flag.</span>
+                                <span class="gs-row-help" id="gsLlmTraceForced" res-display="traceForced">Forced on for this run by the --trace-llm launch flag.</span>
                             </div>
                             <div class="gs-row-control">
-                                <button type="button" class="gs-action-btn" id="gsLlmTraceClear" title="Delete every trace file now">Clear traces</button>
+                                <button type="button" class="gs-action-btn" id="gsLlmTraceClear" title="Delete every trace file now" res="clearLabel" res-onclick="res.clearTraces" res-attr="{ disabled: clearing }">Clear traces</button>
                                 <label class="luma-switch" aria-label="Trace model calls to disk">
-                                    <input type="checkbox" id="gsLlmTraceCalls">
+                                    <input type="checkbox" id="gsLlmTraceCalls" res="trace" res-onchange="res.saveTrace" res-attr="{ disabled: traceForced }">
                                     <span class="luma-switch-track"></span>
                                 </label>
                             </div>
@@ -589,12 +610,12 @@
                 </section>
             </div>
 
-            <div class="settings-section" id="integrationsSettings">
+            <div class="settings-section" id="integrationsSettings" res-style="currentTab === 'integrations' ? 'active' : ''">
 
                 <section class="gs-subsection" id="gsSecLocalApi">
                     <h4 class="gs-subsection-title">Local API</h4>
                     <p class="gs-group-desc">
-                        Serves the running chat model as an OpenAI-compatible API on this computer only. Point Cline, Continue, or any OpenAI client at <code id="gsLocalApiUrlText">http://127.0.0.1:8317/v1</code>.
+                        Serves the running chat model as an OpenAI-compatible API on this computer only. Point Cline, Continue, or any OpenAI client at <code id="gsLocalApiUrlText" res="urlText">http://127.0.0.1:8317/v1</code>.
                         No API key is needed. Start a model in the LLM tab first; this never starts one for you.
                     </p>
                     <div class="gs-body">
@@ -604,19 +625,19 @@
                                 <span class="gs-row-help">Other machines cannot reach it.</span>
                             </div>
                             <label class="luma-switch" aria-label="Serve on 127.0.0.1">
-                                <input type="checkbox" id="gsLocalApiEnabled">
+                                <input type="checkbox" id="gsLocalApiEnabled" res="enabled" res-onchange="res.saveEnabled">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Port</span>
-                                <span id="gsLocalApiStatus" class="gs-row-help"></span>
+                                <span id="gsLocalApiStatus" class="gs-row-help" res="statusText" res-style="statusOk ? 'gs-status-ok' : ''"></span>
                             </div>
-                            <input type="number" id="gsLocalApiPort" class="form-input gs-input-port" min="1" max="65535" placeholder="8317" aria-label="Local API port">
+                            <input type="number" id="gsLocalApiPort" class="form-input gs-input-port" min="1" max="65535" placeholder="8317" aria-label="Local API port" res="port" res-onchange="res.savePort" res-onfocus="res.editPort" res-onblur="res.leavePort">
                         </div>
-                        <div class="gs-row" id="gsLocalApiErrorRow" style="display:none;">
-                            <span id="gsLocalApiError" class="gs-inline-error"></span>
+                        <div class="gs-row" id="gsLocalApiErrorRow" style="display:none;" res-display="error">
+                            <span id="gsLocalApiError" class="gs-inline-error" res="error"></span>
                         </div>
                     </div>
                 </section>
@@ -625,23 +646,23 @@
                     <h4 class="gs-subsection-title">Coding agents</h4>
                     <p class="gs-group-desc">
                         One click points a coding agent you already use at the Local API and adds the LumaBrowser MCP tools. Each agent's own config file is edited in place and put back on disconnect.
-                        <span id="gsHarnessApiHint"></span>
+                        <span id="gsHarnessApiHint" res="apiHint"></span>
                     </p>
-                    <div class="gs-body">
-                        <div id="gsHarnessRows"></div>
+                    <div class="gs-body" res="harness">
+                        <div id="gsHarnessRows" res-prop="rows" res-use="harnessRow" res-use-by="kind"></div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Agent skill</span>
-                                <span id="gsHarnessSkillStatus" class="gs-row-help"></span>
+                                <span id="gsHarnessSkillStatus" class="gs-row-help" res-prop="skillText"></span>
                             </div>
-                            <button class="btn btn-secondary" id="gsHarnessSkillBtn">Install luma skill</button>
+                            <button id="gsHarnessSkillBtn" res-prop="skillLabel" res-style="harness.skillQuiet ? 'gs-action-btn gs-quiet-btn' : 'btn btn-secondary'" res-onclick="res.writeSkills">Install luma skill</button>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Other MCP clients</span>
                                 <span class="gs-row-help">Export the MCP config as JSON, or run <code>luma docs</code> in a terminal.</span>
                             </div>
-                            <a href="#" class="gs-action-btn" id="gsHarnessExportLink">Export MCP config</a>
+                            <a href="#" class="gs-action-btn" id="gsHarnessExportLink" res-onclick="res.exportConfig">Export MCP config</a>
                         </div>
                     </div>
                 </section>
@@ -649,30 +670,30 @@
                 <section class="gs-subsection" id="gsSecTerminal">
                     <h4 class="gs-subsection-title">Terminal</h4>
                     <div class="gs-body">
-                        <div class="gs-row">
+                        <div class="gs-row" id="gsCliShimRow">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Add the <code>luma</code> command to your terminal</span>
-                                <span class="gs-row-help" id="gsCliShimHelp">Run <code>luma &lt;agent&gt;</code> in any folder to work there with one of your agents. No separate install needed.</span>
+                                <span class="gs-row-help" id="gsCliShimHelp"><span res-display="!helpText">Run <code>luma &lt;agent&gt;</code> in any folder to work there with one of your agents. No separate install needed.</span><span res="helpText"></span></span>
                             </div>
                             <label class="luma-switch" aria-label="Add the luma command to your terminal">
-                                <input type="checkbox" id="gsCliShim">
+                                <input type="checkbox" id="gsCliShim" res="installed" res-onchange="res.save" res-attr="{ disabled: locked }">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
-                        <div class="gs-row">
+                        <div class="gs-row" id="gsTerminalProfileRow">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Default terminal</span>
                                 <span class="gs-row-help">The shell a new terminal tab and the terminal panel under the page start with.</span>
                             </div>
-                            <select class="form-select gs-input-select" id="gsTerminalProfile" aria-label="Default terminal"></select>
+                            <select class="form-select gs-input-select" id="gsTerminalProfile" aria-label="Default terminal" res="profile" res-options="profiles" res-onchange="res.saveProfile"></select>
                         </div>
-                        <div class="gs-row">
+                        <div class="gs-row" id="gsTerminalAgentRow">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Let AI use the terminal</span>
                                 <span class="gs-row-help">The assistant, and AI tools connected through MCP or the local API, can open terminals and run commands on this computer. The assistant asks before it types; you can watch in the terminal's tab and take over at any time. Never offered to people you share your models with.</span>
                             </div>
                             <label class="luma-switch" aria-label="Let AI use the terminal">
-                                <input type="checkbox" id="gsTerminalAgent">
+                                <input type="checkbox" id="gsTerminalAgent" res="agentAccess" res-onchange="res.saveAgentAccess">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -687,28 +708,28 @@
                             <span class="gs-fold-summary" data-gs-fold-summary></span>
                             <button type="button" class="gs-action-btn gs-fold-action" data-gs-fold-action hidden></button>
                         </summary>
-                        <div class="gs-fold-body">
-                    <p class="gs-group-desc" id="gsIdePluginHelp">The LumaBrowser plugin adds a Luma tool window to WebStorm, IntelliJ IDEA, PyCharm, Rider, GoLand and the other JetBrains IDEs: the Code agent works on the open project with your local models, and edits land in the editor. Installing copies the plugin into each IDE found on this machine; restart the IDE afterwards.</p>
-                    <div class="gs-body">
+                        <div class="gs-fold-body" id="gsIdePluginBody">
+                    <p class="gs-group-desc" id="gsIdePluginHelp"><span res-display="!helpReplaced">The LumaBrowser plugin adds a Luma tool window to WebStorm, IntelliJ IDEA, PyCharm, Rider, GoLand and the other JetBrains IDEs: the Code agent works on the open project with your local models, and edits land in the editor. Installing copies the plugin into each IDE found on this machine; restart the IDE afterwards.</span><span res="helpExtra"></span></p>
+                    <div class="gs-body" res="ide">
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Install automatically in every JetBrains IDE</span>
                                 <span class="gs-row-help" id="gsIdePluginAutoInstallHelp">Every IDE found on this machine gets the plugin now, and new IDEs and versions get it each time LumaBrowser starts.</span>
                             </div>
                             <label class="luma-switch" aria-label="Install automatically in every JetBrains IDE">
-                                <input type="checkbox" id="gsIdePluginAutoInstall">
+                                <input type="checkbox" id="gsIdePluginAutoInstall" res-prop="autoInstall" res-onchange="res.saveAutoInstall" res-attr="{ disabled: ide.autoLocked }">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
-                        <div id="gsIdePluginList" class="gs-ide-list"></div>
+                        <div id="gsIdePluginList" class="gs-ide-list" res-prop="rows" res-use="ideRow" res-use-by="kind"></div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Install everywhere</span>
                                 <span class="gs-row-help">Adds the plugin to every IDE found, including older versions, once.</span>
                             </div>
                             <div class="gs-row-control">
-                                <button class="gs-action-btn" id="gsIdePluginRefresh">Rescan</button>
-                                <button class="gs-action-btn" id="gsIdePluginInstallAll">Install in all detected IDEs</button>
+                                <button class="gs-action-btn" id="gsIdePluginRefresh" res-onclick="res.rescan">Rescan</button>
+                                <button class="gs-action-btn" id="gsIdePluginInstallAll" res-onclick="res.installAll" res-attr="{ disabled: ide.installAllLocked }">Install in all detected IDEs</button>
                             </div>
                         </div>
                     </div>
@@ -724,18 +745,18 @@
                             <span class="gs-fold-summary" data-gs-fold-summary></span>
                             <button type="button" class="gs-action-btn gs-fold-action" data-gs-fold-action hidden></button>
                         </summary>
-                        <div class="gs-fold-body">
-                    <p class="gs-group-desc" id="gsVscodeExtHelp">The LumaBrowser extension adds a Luma view to VS Code, VS Code Insiders, VSCodium, Cursor and Windsurf: the same Code agent and the same chat as the JetBrains plugin, working on the open folder with your local models. Installing runs the editor's own extension installer for each editor found on this machine; reload the editor window afterwards.</p>
-                    <div class="gs-body">
-                        <div id="gsVscodeExtList" class="gs-ide-list"></div>
+                        <div class="gs-fold-body" id="gsVscodeExtBody">
+                    <p class="gs-group-desc" id="gsVscodeExtHelp"><span res-display="!helpReplaced">The LumaBrowser extension adds a Luma view to VS Code, VS Code Insiders, VSCodium, Cursor and Windsurf: the same Code agent and the same chat as the JetBrains plugin, working on the open folder with your local models. Installing runs the editor's own extension installer for each editor found on this machine; reload the editor window afterwards.</span><span res="helpExtra"></span></p>
+                    <div class="gs-body" res="ide">
+                        <div id="gsVscodeExtList" class="gs-ide-list" res-prop="rows" res-use="ideRow" res-use-by="kind"></div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Install everywhere</span>
                                 <span class="gs-row-help">Adds the extension to every editor listed above.</span>
                             </div>
                             <div class="gs-row-control">
-                                <button class="gs-action-btn" id="gsVscodeExtRefresh">Rescan</button>
-                                <button class="gs-action-btn" id="gsVscodeExtInstallAll">Install in all detected editors</button>
+                                <button class="gs-action-btn" id="gsVscodeExtRefresh" res-onclick="res.rescan">Rescan</button>
+                                <button class="gs-action-btn" id="gsVscodeExtInstallAll" res-onclick="res.installAll" res-attr="{ disabled: ide.installAllLocked }">Install in all detected editors</button>
                             </div>
                         </div>
                     </div>
@@ -751,18 +772,18 @@
                             <span class="gs-fold-summary" data-gs-fold-summary></span>
                             <button type="button" class="gs-action-btn gs-fold-action" data-gs-fold-action hidden></button>
                         </summary>
-                        <div class="gs-fold-body">
-                    <p class="gs-group-desc" id="gsWindhawkHelp">Windhawk mods that bring Luma into Windows: notifications into the Hub, the Hub glance on the taskbar clock, Ask Luma in every window menu, Edge-forced links opened in Luma, and a Luma submenu in Explorer. They talk to Settings &gt; Desktop Integration. Installing compiles the mod with Windhawk's own compiler and registers it as a local mod; Windows asks for administrator approval once per click.</p>
-                    <div class="gs-body">
-                        <div id="gsWindhawkList" class="gs-ide-list"></div>
+                        <div class="gs-fold-body" id="gsWindhawkBody">
+                    <p class="gs-group-desc" id="gsWindhawkHelp"><span res-display="!helpReplaced">Windhawk mods that bring Luma into Windows: notifications into the Hub, the Hub glance on the taskbar clock, Ask Luma in every window menu, Edge-forced links opened in Luma, and a Luma submenu in Explorer. They talk to Settings &gt; Desktop Integration. Installing compiles the mod with Windhawk's own compiler and registers it as a local mod; Windows asks for administrator approval once per click.</span><span res="helpExtra"></span></p>
+                    <div class="gs-body" res="ide">
+                        <div id="gsWindhawkList" class="gs-ide-list" res-prop="rows" res-use="ideRow" res-use-by="kind"></div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Install every mod</span>
                                 <span class="gs-row-help">Adds every mod above except the Desktop Ping test mod, with one administrator prompt.</span>
                             </div>
                             <div class="gs-row-control">
-                                <button class="gs-action-btn" id="gsWindhawkRefresh">Rescan</button>
-                                <button class="gs-action-btn" id="gsWindhawkInstallAll">Install all mods</button>
+                                <button class="gs-action-btn" id="gsWindhawkRefresh" res-onclick="res.rescan">Rescan</button>
+                                <button class="gs-action-btn" id="gsWindhawkInstallAll" res-onclick="res.installAll" res-attr="{ disabled: ide.installAllLocked }">Install all mods</button>
                             </div>
                         </div>
                     </div>
@@ -771,7 +792,7 @@
                 </section>
             </div>
 
-            <div class="settings-section" id="apimcpSettings">
+            <div class="settings-section" id="apimcpSettings" res-style="currentTab === 'apimcp' ? 'active' : ''">
 
                 <section class="gs-subsection" id="gsSecApiServer">
                     <h4 class="gs-subsection-title">API and MCP server</h4>
@@ -779,28 +800,28 @@
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Port</span>
-                                <span class="gs-row-help gs-api-status" id="gsApiStatus" hidden></span>
-                                <span class="gs-restart-note" id="gsPortRestartNote">Restart required</span>
+                                <span class="gs-row-help gs-api-status" id="gsApiStatus" hidden res-attr="{ hidden: !portProblem }" res-style="portProblem ? 'bad' : ''"><span res="portProblem"></span><button type="button" class="luma-btn link gs-inline-link" res="suggestedLabel" res-display="suggestedPort" res-onclick="res.useSuggestedPort"></button></span>
+                                <span class="gs-restart-note" id="gsPortRestartNote" res-style="portRestart ? 'visible' : ''">Restart required<button type="button" class="luma-btn link gs-inline-link" res-onclick="res.relaunch">Restart now</button></span>
                             </div>
-                            <input type="number" class="gs-port-input" id="gsApiPort" min="1024" max="65535" value="3000" aria-label="API port">
+                            <input type="number" class="gs-port-input" id="gsApiPort" min="1024" max="65535" value="3000" aria-label="API port" res="port" res-oninput="res.typePort" res-onchange="res.savePort">
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">API URL</span>
                             </div>
                             <div class="gs-row-control">
-                                <span class="gs-url-display" id="gsApiUrl">http://localhost:3000</span>
-                                <button class="gs-copy-btn" id="gsCopyApiUrl" title="Copy API URL">Copy</button>
+                                <span class="gs-url-display" id="gsApiUrl" res="url">http://localhost:3000</span>
+                                <button class="gs-copy-btn" id="gsCopyApiUrl" title="Copy API URL" res="copyLabel" res-onclick="res.copyUrl">Copy</button>
                             </div>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Enable REST API</span>
                                 <span class="gs-row-help">Lets local programs drive the browser over HTTP.</span>
-                                <span class="gs-restart-note" id="gsApiRestartNote">Restart required</span>
+                                <span class="gs-restart-note" id="gsApiRestartNote" res-style="apiRestart ? 'visible' : ''">Restart required<button type="button" class="luma-btn link gs-inline-link" res-onclick="res.relaunch">Restart now</button></span>
                             </div>
                             <label class="luma-switch" aria-label="Enable REST API">
-                                <input type="checkbox" id="gsApiEnabled" checked>
+                                <input type="checkbox" id="gsApiEnabled" checked res="apiEnabled" res-onchange="res.saveApiEnabled">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -808,10 +829,10 @@
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Enable MCP tools</span>
                                 <span class="gs-row-help">Lets AI assistants use LumaBrowser through MCP.</span>
-                                <span class="gs-restart-note" id="gsMcpRestartNote">Restart required</span>
+                                <span class="gs-restart-note" id="gsMcpRestartNote" res-style="mcpRestart ? 'visible' : ''">Restart required<button type="button" class="luma-btn link gs-inline-link" res-onclick="res.relaunch">Restart now</button></span>
                             </div>
                             <label class="luma-switch" aria-label="Enable MCP tools">
-                                <input type="checkbox" id="gsMcpEnabled" checked>
+                                <input type="checkbox" id="gsMcpEnabled" checked res="mcpEnabled" res-onchange="res.saveMcpEnabled">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -820,7 +841,7 @@
                                 <span class="gs-row-label">MCP config</span>
                                 <span class="gs-row-help">A JSON file for Claude Desktop, Cursor and other MCP clients.</span>
                             </div>
-                            <button class="gs-action-btn" id="gsExportMcpConfig">Export MCP config</button>
+                            <button class="gs-action-btn" id="gsExportMcpConfig" res-onclick="res.exportMcpConfig">Export MCP config</button>
                         </div>
                     </div>
                 </section>
@@ -836,32 +857,33 @@
                             </div>
                             <div id="gsApiSecModeGroup" class="gs-choice-list">
                                 <label class="luma-check">
-                                    <input type="radio" name="gsApiSecMode" value="system"> System only (localhost)
+                                    <input type="radio" name="gsApiSecMode" value="system" res="modeChoice" res-onchange="res.pickMode"> System only (localhost)
                                 </label>
                                 <label class="luma-check">
-                                    <input type="radio" name="gsApiSecMode" value="lan"> Local network (RFC1918 / loopback)
+                                    <input type="radio" name="gsApiSecMode" value="lan" res="modeChoice" res-onchange="res.pickMode"> Local network (RFC1918 / loopback)
                                 </label>
                                 <label class="luma-check">
-                                    <input type="radio" name="gsApiSecMode" value="whitelist"> IP whitelist
+                                    <input type="radio" name="gsApiSecMode" value="whitelist" res="modeChoice" res-onchange="res.pickMode"> IP whitelist
                                 </label>
                                 <label class="luma-check">
-                                    <input type="radio" name="gsApiSecMode" value="any"> Any (no restriction)
+                                    <input type="radio" name="gsApiSecMode" value="any" res="modeChoice" res-onchange="res.pickMode"> Any (no restriction)
                                 </label>
                             </div>
-                            <div class="luma-callout warn gs-row-notice" id="gsApiSecAnyWarning" style="display:none;">
+                            <div class="luma-callout warn gs-row-notice" id="gsApiSecAnyWarning" style="display:none;" res-display="networkMode === 'any' && !requireApiKey">
                                 Any device that can reach this computer can drive the browser and read its data through the API. Turn on "Require API key" below or pick a narrower mode.
                             </div>
                         </div>
-                        <div class="gs-row gs-row--stack gs-row--nested" id="gsApiSecWhitelistWrap" style="display:none;">
+                        <div class="gs-row gs-row--stack gs-row--nested" id="gsApiSecWhitelistWrap" style="display:none;" res-display="networkMode === 'whitelist'">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Allowed IPs</span>
                                 <span class="gs-row-help">Plain IPs and CIDR ranges, IPv4 and IPv6.</span>
                             </div>
-                            <div id="gsApiSecWhitelist" class="gs-item-list"></div>
+                            <div id="gsApiSecWhitelist" class="gs-item-list" res="whitelist" res-use="whitelistRow" res-empty="noWhitelist" res-container></div>
                             <div class="gs-inline-controls">
-                                <input type="text" id="gsApiSecWhitelistInput" class="form-input" placeholder="e.g. 192.168.1.10 or 10.0.0.0/24" aria-label="IP or CIDR range">
-                                <button class="gs-action-btn" id="gsApiSecWhitelistAdd">Add</button>
+                                <input type="text" id="gsApiSecWhitelistInput" class="form-input" placeholder="e.g. 192.168.1.10 or 10.0.0.0/24" aria-label="IP or CIDR range" res="whitelistDraft" res-onkeydown="res.whitelistKey">
+                                <button class="gs-action-btn" id="gsApiSecWhitelistAdd" res-onclick="res.addWhitelist">Add</button>
                             </div>
+                            <div class="gs-inline-error" id="gsApiSecWhitelistError" style="display:none;" res="whitelistError" res-display="whitelistError"></div>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
@@ -869,26 +891,26 @@
                                 <span class="gs-row-help">Every request must carry a valid key.</span>
                             </div>
                             <label class="luma-switch" aria-label="Require API key">
-                                <input type="checkbox" id="gsApiSecRequireKey">
+                                <input type="checkbox" id="gsApiSecRequireKey" res="requireKeyChoice" res-onchange="res.requireKey">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
-                        <div class="gs-row gs-row--stack gs-row--nested" id="gsApiSecKeysWrap" style="display:none;">
+                        <div class="gs-row gs-row--stack gs-row--nested" id="gsApiSecKeysWrap" style="display:none;" res-display="requireApiKey">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">API keys</span>
                                 <span class="gs-row-help">Send the key as <code>Authorization: Bearer &lt;key&gt;</code> or as an <code>X-Api-Key</code> header. External MCP clients must set the <code>LUMA_API_KEY</code> environment variable.</span>
                             </div>
-                            <div id="gsApiSecKeysList" class="gs-item-list"></div>
+                            <div id="gsApiSecKeysList" class="gs-item-list" res="apiKeys" res-use="apiKeyRow" res-empty="noApiKeys" res-container></div>
                             <div class="gs-inline-controls">
-                                <input type="text" id="gsApiSecKeyLabel" class="form-input" placeholder="Key label (e.g. My phone)" aria-label="Key label">
-                                <button class="gs-action-btn" id="gsApiSecKeyCreate">New key</button>
+                                <input type="text" id="gsApiSecKeyLabel" class="form-input" placeholder="Key label (e.g. My phone)" aria-label="Key label" res="keyLabel">
+                                <button class="gs-action-btn" id="gsApiSecKeyCreate" res-onclick="res.createKey">New key</button>
                             </div>
-                            <div id="gsApiSecNewKeyReveal" class="luma-callout gs-key-reveal" style="display:none;">
+                            <div id="gsApiSecNewKeyReveal" class="luma-callout gs-key-reveal" style="display:none;" res-display="revealValue">
                                 <div class="gs-row-help">Copy this key now. It is shown masked from here on; use Reveal on a key to see it again.</div>
                                 <div class="gs-inline-controls">
-                                    <code id="gsApiSecNewKeyValue" class="gs-key-value"></code>
-                                    <button class="gs-copy-btn" id="gsApiSecNewKeyCopy">Copy</button>
-                                    <button class="gs-copy-btn" id="gsApiSecNewKeyDismiss">Done</button>
+                                    <code id="gsApiSecNewKeyValue" class="gs-key-value" res="revealValue"></code>
+                                    <button class="gs-copy-btn" id="gsApiSecNewKeyCopy" res="revealCopyLabel" res-onclick="res.copyNewKey">Copy</button>
+                                    <button class="gs-copy-btn" id="gsApiSecNewKeyDismiss" res-onclick="res.dismissReveal">Done</button>
                                 </div>
                             </div>
                         </div>
@@ -921,6 +943,7 @@
                             <p class="gs-group-desc">Tools the in-app chat agent may call at all. Unchecking here disables a tool everywhere. Network Sharing narrows this list further for web clients, and each chat can turn tools off in its gear menu.</p>
                             <div class="gs-endpoint-list" id="gsAgentTools">
                             </div>
+                            <span class="gs-saved gs-saved--sticky" id="gsAgentToolsSaved"></span>
                         </div>
                     </details>
                 </section>
@@ -933,73 +956,77 @@
                                 <span class="gs-row-label">API guide</span>
                                 <span class="gs-row-help">REST endpoints and MCP tools, with examples.</span>
                             </div>
-                            <button class="gs-action-btn" id="gsViewApiGuide">View API guide</button>
+                            <button class="gs-action-btn" id="gsViewApiGuide" res-onclick="res.openApiGuide">View API guide</button>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Extensions guide</span>
                                 <span class="gs-row-help">How to build and package a LumaBrowser extension.</span>
                             </div>
-                            <button class="gs-action-btn" id="gsViewExtGuide">View extensions guide</button>
+                            <button class="gs-action-btn" id="gsViewExtGuide" res-onclick="res.openExtGuide">View extensions guide</button>
                         </div>
                     </div>
                 </section>
             </div>
 
-            <div class="settings-section" id="passwordsSettings">
+            <div class="settings-section" id="passwordsSettings" res-style="currentTab === 'passwords' ? 'active' : ''">
                 <section class="gs-subsection">
                     <h4 class="gs-subsection-title">Passwords</h4>
-                    <p class="gs-group-desc" id="gsVaultStatus">Saved sign-ins for the sites you use. LumaBrowser fills them for you and only on the site they belong to.</p>
-                    <div class="luma-callout warn gs-row-notice" id="gsVaultWarning" hidden></div>
-                    <form class="gs-vault-editor gs-vault-unlock" id="gsVaultUnlock" hidden autocomplete="off">
-                        <label class="gs-vault-field"><span>Master password</span><input type="password" class="form-input" id="gsVaultUnlockPass" aria-label="Master password"></label>
+                    <div class="gs-item-slot" id="gsVaultHead">
+                    <p class="gs-group-desc" id="gsVaultStatus" res="statusText">Saved sign-ins for the sites you use. LumaBrowser fills them for you and only on the site they belong to.</p>
+                    <div class="luma-callout warn gs-row-notice" id="gsVaultWarning" hidden res="warning" res-attr="{ hidden: !warning }"></div>
+                    </div>
+                    <div class="gs-item-slot" id="gsVaultUnlockHost">
+                    <form class="gs-vault-editor gs-vault-unlock" id="gsVaultUnlock" hidden autocomplete="off" res-attr="{ hidden: !unlock.open }" res-onsubmit="res.submitUnlock">
+                        <label class="gs-vault-field"><span>Master password</span><input type="password" class="form-input" id="gsVaultUnlockPass" aria-label="Master password" res="unlock.password"></label>
                         <div class="gs-vault-editor-actions">
-                            <span class="gs-row-help gs-vault-error" id="gsVaultUnlockError"></span>
-                            <button type="button" class="gs-action-btn" id="gsVaultUnlockCancel">Cancel</button>
+                            <span class="gs-row-help gs-vault-error" id="gsVaultUnlockError" res="unlock.error"></span>
+                            <button type="button" class="gs-action-btn" id="gsVaultUnlockCancel" res-onclick="res.cancelUnlock">Cancel</button>
                             <button type="submit" class="gs-action-btn gs-vault-primary">Unlock</button>
                         </div>
                     </form>
-                    <div class="gs-body">
+                    </div>
+                    <div class="gs-body" id="gsVaultBody">
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Offer to save passwords</span>
                                 <span class="gs-row-help">Asks after you sign in to a site. Saved passwords still fill when this is off.</span>
                             </div>
                             <label class="luma-switch" aria-label="Offer to save passwords">
-                                <input type="checkbox" id="gsVaultOffer">
+                                <input type="checkbox" id="gsVaultOffer" res="offerToSave" res-onchange="res.setOffer">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
                         <div class="gs-vault-tools">
-                            <input type="search" class="form-input gs-vault-search" id="gsVaultSearch" placeholder="Search passwords" autocomplete="off" spellcheck="false" aria-label="Search passwords">
-                            <button class="gs-action-btn" id="gsVaultAdd">Add</button>
-                            <button class="gs-action-btn" id="gsVaultImport" title="Import a CSV export from Chrome, Edge, Firefox or Bitwarden">Import</button>
-                            <button class="gs-action-btn" id="gsVaultExport" title="Save every password to a CSV file">Export</button>
+                            <input type="search" class="form-input gs-vault-search" id="gsVaultSearch" placeholder="Search passwords" autocomplete="off" spellcheck="false" aria-label="Search passwords" res="search" res-oninput="res.search">
+                            <button class="gs-action-btn" id="gsVaultAdd" res-onclick="res.add">Add</button>
+                            <button class="gs-action-btn" id="gsVaultImport" title="Import a CSV export from Chrome, Edge, Firefox or Bitwarden" res-onclick="res.importFile">Import</button>
+                            <button class="gs-action-btn" id="gsVaultExport" title="Save every password to a CSV file" res-onclick="res.exportFile" res-attr="{ disabled: !loginCount }">Export</button>
                         </div>
-                        <form class="gs-vault-editor" id="gsVaultEditor" hidden autocomplete="off">
-                            <label class="gs-vault-field"><span>Site</span><input type="text" class="form-input" id="gsVaultOrigin" placeholder="example.com" spellcheck="false"></label>
-                            <label class="gs-vault-field"><span>Username</span><input type="text" class="form-input" id="gsVaultUser" spellcheck="false"></label>
+                        <form class="gs-vault-editor" id="gsVaultEditor" hidden autocomplete="off" res-attr="{ hidden: !editor.open }" res-onsubmit="res.save">
+                            <label class="gs-vault-field"><span>Site</span><input type="text" class="form-input" id="gsVaultOrigin" placeholder="example.com" spellcheck="false" res="editor.origin"></label>
+                            <label class="gs-vault-field"><span>Username</span><input type="text" class="form-input" id="gsVaultUser" spellcheck="false" res="editor.username"></label>
                             <label class="gs-vault-field"><span>Password</span>
                                 <span class="gs-vault-pass">
-                                    <input type="password" class="form-input" id="gsVaultPass" spellcheck="false">
-                                    <button type="button" class="gs-action-btn" id="gsVaultShow">Show</button>
-                                    <button type="button" class="gs-action-btn" id="gsVaultGenerate">Generate</button>
+                                    <input type="password" class="form-input" id="gsVaultPass" spellcheck="false" res="editor.password" res-attr="{ type: editor.showPassword ? 'text' : 'password' }">
+                                    <button type="button" class="gs-action-btn" id="gsVaultShow" res-onclick="res.togglePassword"><span res-display="!editor.showPassword">Show</span><span res-display="editor.showPassword">Hide</span></button>
+                                    <button type="button" class="gs-action-btn" id="gsVaultGenerate" res-onclick="res.generate">Generate</button>
                                 </span>
                             </label>
-                            <label class="gs-vault-field"><span>Note</span><input type="text" class="form-input" id="gsVaultNotes" spellcheck="false"></label>
-                            <label class="gs-vault-field"><span>2FA secret</span><input type="password" class="form-input" id="gsVaultTotp" placeholder="Optional: the setup key or otpauth:// link" spellcheck="false"></label>
-                            <label class="gs-vault-check"><input type="checkbox" id="gsVaultAi"> Let the assistant sign in with this login. It fills the login for you and never sees the password; you confirm each use.</label>
+                            <label class="gs-vault-field"><span>Note</span><input type="text" class="form-input" id="gsVaultNotes" spellcheck="false" res="editor.notes"></label>
+                            <label class="gs-vault-field"><span>2FA secret</span><input type="password" class="form-input" id="gsVaultTotp" placeholder="Optional: the setup key or otpauth:// link" spellcheck="false" res="editor.totp"></label>
+                            <label class="gs-vault-check"><input type="checkbox" id="gsVaultAi" res="editor.aiAccess"> Let the assistant sign in with this login. It fills the login for you and never sees the password; you confirm each use.</label>
                             <div class="gs-vault-editor-actions">
-                                <span class="gs-row-help gs-vault-error" id="gsVaultError"></span>
-                                <button type="button" class="gs-action-btn" id="gsVaultCancel">Cancel</button>
+                                <span class="gs-row-help gs-vault-error" id="gsVaultError" res="editor.error"></span>
+                                <button type="button" class="gs-action-btn" id="gsVaultCancel" res-onclick="res.cancel">Cancel</button>
                                 <button type="submit" class="gs-action-btn gs-vault-primary" id="gsVaultSave">Save</button>
                             </div>
                         </form>
-                        <div id="gsVaultList" class="gs-ide-list"></div>
-                        <div class="gs-row-help gs-empty-line" id="gsVaultEmpty">No saved passwords yet. Sign in to a site, or import them from another browser.</div>
+                        <div id="gsVaultList" class="gs-ide-list" res="logins" res-use="vaultRow" res-container></div>
+                        <div class="gs-row-help gs-empty-line" id="gsVaultEmpty" res-display="!loginCount">No saved passwords yet. Sign in to a site, or import them from another browser.</div>
                     </div>
                 </section>
-                <section class="gs-subsection">
+                <section class="gs-subsection" id="gsAddrSection">
                     <h4 class="gs-subsection-title">Addresses and contact info</h4>
                     <p class="gs-group-desc">Fills checkout, delivery and sign-up forms when you pick an address from the list under a field. Kept in the same encrypted store as your passwords.</p>
                     <div class="gs-body">
@@ -1009,71 +1036,71 @@
                                 <span class="gs-row-help">Asks after you submit an address form.</span>
                             </div>
                             <label class="luma-switch" aria-label="Offer to save addresses">
-                                <input type="checkbox" id="gsAddrOffer">
+                                <input type="checkbox" id="gsAddrOffer" res="offerAddresses" res-onchange="res.setOffer">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
                         <div class="gs-vault-tools">
-                            <button class="gs-action-btn" id="gsAddrAdd">Add address</button>
+                            <button class="gs-action-btn" id="gsAddrAdd" res-onclick="res.add">Add address</button>
                         </div>
-                        <form class="gs-vault-editor" id="gsAddrEditor" hidden autocomplete="off">
-                            <label class="gs-vault-field"><span>Name it</span><input type="text" class="form-input" id="gsAddrTitle" placeholder="Home, Work" spellcheck="false"></label>
-                            <div id="gsAddrFields" class="gs-vault-fields"></div>
-                            <label class="gs-vault-check"><input type="checkbox" id="gsAddrAi"> Let the assistant fill forms with this address; you confirm each use.</label>
+                        <form class="gs-vault-editor" id="gsAddrEditor" hidden autocomplete="off" res-attr="{ hidden: !editor.open }" res-onsubmit="res.save">
+                            <label class="gs-vault-field"><span>Name it</span><input type="text" class="form-input" id="gsAddrTitle" placeholder="Home, Work" spellcheck="false" res="editor.title"></label>
+                            <div id="gsAddrFields" class="gs-vault-fields" res="addressFields" res-use="addressField" res-container></div>
+                            <label class="gs-vault-check"><input type="checkbox" id="gsAddrAi" res="editor.aiAccess"> Let the assistant fill forms with this address; you confirm each use.</label>
                             <div class="gs-vault-editor-actions">
-                                <span class="gs-row-help gs-vault-error" id="gsAddrError"></span>
-                                <button type="button" class="gs-action-btn" id="gsAddrCancel">Cancel</button>
+                                <span class="gs-row-help gs-vault-error" id="gsAddrError" res="editor.error"></span>
+                                <button type="button" class="gs-action-btn" id="gsAddrCancel" res-onclick="res.cancel">Cancel</button>
                                 <button type="submit" class="gs-action-btn gs-vault-primary">Save</button>
                             </div>
                         </form>
-                        <div id="gsAddrList" class="gs-ide-list"></div>
-                        <div class="gs-row-help gs-empty-line" id="gsAddrEmpty">No saved addresses yet.</div>
+                        <div id="gsAddrList" class="gs-ide-list" res="addresses" res-use="vaultRow" res-container></div>
+                        <div class="gs-row-help gs-empty-line" id="gsAddrEmpty" res-display="!addresses.length">No saved addresses yet.</div>
                     </div>
                 </section>
-                <section class="gs-subsection">
+                <section class="gs-subsection" id="gsKeySection">
                     <h4 class="gs-subsection-title">API keys and tokens</h4>
                     <p class="gs-group-desc">Secrets the assistant can use without reading them. Name a key "openai" and the assistant writes {{vault:openai}} in a webhook header or a command; LumaBrowser swaps in the value as the tool runs, and only for keys marked for the assistant.</p>
                     <div class="gs-body">
                         <div class="gs-vault-tools">
-                            <button class="gs-action-btn" id="gsKeyAdd">Add key</button>
+                            <button class="gs-action-btn" id="gsKeyAdd" res-onclick="res.add">Add key</button>
                         </div>
-                        <form class="gs-vault-editor" id="gsKeyEditor" hidden autocomplete="off">
-                            <label class="gs-vault-field"><span>Name</span><input type="text" class="form-input" id="gsKeyName" placeholder="openai, github-token" spellcheck="false"></label>
-                            <label class="gs-vault-field"><span>Key</span><input type="password" class="form-input" id="gsKeyValue" spellcheck="false"></label>
-                            <label class="gs-vault-field"><span>Note</span><input type="text" class="form-input" id="gsKeyNotes" spellcheck="false"></label>
-                            <label class="gs-vault-check"><input type="checkbox" id="gsKeyAi"> Let the assistant use this key by its placeholder; it never sees the key.</label>
+                        <form class="gs-vault-editor" id="gsKeyEditor" hidden autocomplete="off" res-attr="{ hidden: !editor.open }" res-onsubmit="res.save">
+                            <label class="gs-vault-field"><span>Name</span><input type="text" class="form-input" id="gsKeyName" placeholder="openai, github-token" spellcheck="false" res="editor.name"></label>
+                            <label class="gs-vault-field"><span>Key</span><input type="password" class="form-input" id="gsKeyValue" spellcheck="false" res="editor.value" res-attr="{ placeholder: editor.id ? 'Leave empty to keep the saved key' : 'Paste the key or token' }"></label>
+                            <label class="gs-vault-field"><span>Note</span><input type="text" class="form-input" id="gsKeyNotes" spellcheck="false" res="editor.notes"></label>
+                            <label class="gs-vault-check"><input type="checkbox" id="gsKeyAi" res="editor.aiAccess"> Let the assistant use this key by its placeholder; it never sees the key.</label>
                             <div class="gs-vault-editor-actions">
-                                <span class="gs-row-help gs-vault-error" id="gsKeyError"></span>
-                                <button type="button" class="gs-action-btn" id="gsKeyCancel">Cancel</button>
+                                <span class="gs-row-help gs-vault-error" id="gsKeyError" res="editor.error"></span>
+                                <button type="button" class="gs-action-btn" id="gsKeyCancel" res-onclick="res.cancel">Cancel</button>
                                 <button type="submit" class="gs-action-btn gs-vault-primary">Save</button>
                             </div>
                         </form>
-                        <div id="gsKeyList" class="gs-ide-list"></div>
-                        <div class="gs-row-help gs-empty-line" id="gsKeyEmpty">No saved keys yet.</div>
+                        <div id="gsKeyList" class="gs-ide-list" res="keys" res-use="vaultRow" res-container></div>
+                        <div class="gs-row-help gs-empty-line" id="gsKeyEmpty" res-display="!keys.length">No saved keys yet.</div>
                     </div>
                 </section>
-                <section class="gs-subsection">
+                <section class="gs-subsection" id="gsVaultLockSection">
                     <h4 class="gs-subsection-title">Master password and assistant access</h4>
                     <p class="gs-group-desc">Saved items are encrypted with your Windows account. A master password adds a check before the assistant can use them and before a password can be shown, copied, edited or exported. Autofill while you browse is not affected.</p>
                     <div class="gs-body">
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">Master password</span>
-                                <span class="gs-row-help" id="gsLockState">Not set.</span>
+                                <span class="gs-row-help" id="gsLockState" res="lock.text">Not set.</span>
                             </div>
                             <div class="gs-vault-acts">
-                                <button class="gs-action-btn" id="gsLockNow" hidden>Lock now</button>
-                                <button class="gs-action-btn" id="gsLockRemove" hidden>Remove</button>
-                                <button class="gs-action-btn" id="gsLockSet">Set</button>
+                                <button class="gs-action-btn" id="gsLockNow" hidden res-attr="{ hidden: !lock.set || !lock.unlocked }" res-onclick="res.lockNow">Lock now</button>
+                                <button class="gs-action-btn" id="gsLockRemove" hidden res-attr="{ hidden: !lock.set }" res-onclick="res.openRemove">Remove</button>
+                                <button class="gs-action-btn" id="gsLockSet" res-onclick="res.openSet"><span res-display="!lock.set">Set</span><span res-display="lock.set">Change</span></button>
                             </div>
                         </div>
-                        <form class="gs-vault-editor" id="gsLockForm" hidden autocomplete="off">
-                            <label class="gs-vault-field" id="gsLockCurrentRow"><span>Current</span><input type="password" class="form-input" id="gsLockCurrent"></label>
-                            <label class="gs-vault-field"><span>New</span><input type="password" class="form-input" id="gsLockNext"></label>
-                            <label class="gs-vault-field"><span>Confirm new</span><input type="password" class="form-input" id="gsLockConfirm"></label>
+                        <form class="gs-vault-editor" id="gsLockForm" hidden autocomplete="off" res-attr="{ hidden: !lockForm.open }" res-onsubmit="res.submitLockForm">
+                            <label class="gs-vault-field" id="gsLockCurrentRow" res-attr="{ hidden: lockForm.mode === 'set' }"><span>Current</span><input type="password" class="form-input" id="gsLockCurrent" res="lockForm.current"></label>
+                            <label class="gs-vault-field" res-attr="{ hidden: lockForm.mode === 'remove' }"><span>New</span><input type="password" class="form-input" id="gsLockNext" res="lockForm.next"></label>
+                            <label class="gs-vault-field" res-attr="{ hidden: lockForm.mode === 'remove' }"><span>Confirm new</span><input type="password" class="form-input" id="gsLockConfirm" res="lockForm.confirm"></label>
                             <div class="gs-vault-editor-actions">
-                                <span class="gs-row-help gs-vault-error" id="gsLockError"></span>
-                                <button type="button" class="gs-action-btn" id="gsLockCancel">Cancel</button>
+                                <span class="gs-row-help gs-vault-error" id="gsLockError" res="lockForm.error"></span>
+                                <button type="button" class="gs-action-btn" id="gsLockCancel" res-onclick="res.cancelLockForm">Cancel</button>
                                 <button type="submit" class="gs-action-btn gs-vault-primary">Save</button>
                             </div>
                         </form>
@@ -1082,7 +1109,7 @@
                                 <span class="gs-row-label">Lock after</span>
                                 <span class="gs-row-help">Time without use before the master password is asked again.</span>
                             </div>
-                            <select class="form-select gs-input-narrow" id="gsLockIdle" aria-label="Lock after">
+                            <select class="form-select gs-input-narrow" id="gsLockIdle" aria-label="Lock after" res="lock.idleMinutes" res-attr="{ disabled: !lock.set }" res-onchange="res.setIdle">
                                 <option value="5">5 minutes</option>
                                 <option value="15">15 minutes</option>
                                 <option value="60">1 hour</option>
@@ -1095,7 +1122,7 @@
                                 <span class="gs-row-help">MCP clients, the REST API and the luma command. When off, only the chat inside LumaBrowser can use items you allowed, and it asks you first.</span>
                             </div>
                             <label class="luma-switch" aria-label="Outside AI tools may use the vault">
-                                <input type="checkbox" id="gsVaultExternal">
+                                <input type="checkbox" id="gsVaultExternal" res="allowExternal" res-onchange="res.setExternal">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -1104,28 +1131,28 @@
                                 <span class="gs-row-label">Recent assistant use</span>
                                 <span class="gs-row-help">Every time the assistant used, or was refused, a saved login or address.</span>
                             </div>
-                            <button class="gs-action-btn" id="gsVaultAuditClear">Clear</button>
+                            <button class="gs-action-btn" id="gsVaultAuditClear" res-attr="{ disabled: !audit.length }" res-onclick="res.clearAudit">Clear</button>
                         </div>
-                        <div id="gsVaultAudit" class="gs-ide-list"></div>
-                        <div class="gs-row-help gs-empty-line" id="gsVaultAuditEmpty">The assistant has not used the vault.</div>
+                        <div id="gsVaultAudit" class="gs-ide-list" res="audit" res-use="auditRow" res-container></div>
+                        <div class="gs-row-help gs-empty-line" id="gsVaultAuditEmpty" res-display="!audit.length">The assistant has not used the vault.</div>
                     </div>
                 </section>
-                <section class="gs-subsection">
+                <section class="gs-subsection" id="gsVaultNeverSection">
                     <h4 class="gs-subsection-title">Never saved</h4>
                     <p class="gs-group-desc">Sites you asked LumaBrowser never to offer saving for. Remove one to be asked again.</p>
                     <div class="gs-body">
-                        <div id="gsVaultNeverList" class="gs-ide-list"></div>
-                        <div class="gs-row-help gs-empty-line" id="gsVaultNeverEmpty">None.</div>
+                        <div id="gsVaultNeverList" class="gs-ide-list" res="never" res-use="neverRow" res-container></div>
+                        <div class="gs-row-help gs-empty-line" id="gsVaultNeverEmpty" res-display="!never.length">None.</div>
                     </div>
                 </section>
             </div>
 
-            <div class="settings-section" id="sharingSettings">
+            <div class="settings-section" id="sharingSettings" res-style="currentTab === 'sharing' ? 'active' : ''">
 
                 <section class="gs-subsection" id="gsSecSharing">
-                    <div class="gs-subsection-head">
+                    <div class="gs-subsection-head" id="gsShareHead">
                         <h4 class="gs-subsection-title">Network Sharing</h4>
-                        <span class="gs-row-help" id="gsShareSummary"></span>
+                        <span class="gs-row-help" id="gsShareSummary" res="share.summary"></span>
                     </div>
                     <div class="gs-share-body">
                         <p class="gs-group-desc">
@@ -1135,33 +1162,34 @@
 
                         <h5 class="gs-group-subtitle">Share my resources (host)</h5>
                         <div class="gs-body">
-                            <div class="gs-row">
+                            <div class="gs-row" id="gsShareEnableRow">
                                 <div class="gs-row-text">
                                     <span class="gs-row-label">Enable sharing host</span>
                                     <span class="gs-row-help">Advertise this computer and accept paired clients.</span>
                                 </div>
                                 <label class="luma-switch" aria-label="Enable sharing host">
-                                    <input type="checkbox" id="gsShareEnabled">
+                                    <input type="checkbox" id="gsShareEnabled" res="share.enabled" res-onchange="res.setEnabled">
                                     <span class="luma-switch-track"></span>
                                 </label>
                             </div>
                             <div id="gsShareHostBody">
+                                <div id="gsShareHostRows">
                                 <div class="gs-row">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">Name on network</span>
                                     </div>
-                                    <input type="text" id="gsShareName" class="form-input gs-input-wide" placeholder="This computer" aria-label="Name on network">
+                                    <input type="text" id="gsShareName" class="form-input gs-input-wide" placeholder="This computer" aria-label="Name on network" res="share.instanceName" res-onchange="res.saveName">
                                 </div>
                                 <div class="gs-row">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">PIN</span>
                                         <span class="gs-row-help">6 to 8 digits. Clients need it to pair.</span>
-                                        <span class="gs-row-help" id="gsSharePinStatus" style="display:none;">A PIN is set. Clients need it to pair.</span>
+                                        <span class="gs-row-help" id="gsSharePinStatus" style="display:none;" res-display="share.hasPin">A PIN is set. Clients need it to pair.</span>
                                     </div>
                                     <div class="gs-row-control">
-                                        <input type="text" id="gsSharePin" class="form-input gs-input-narrow" inputmode="numeric" maxlength="8" placeholder="e.g. 482916" aria-label="PIN">
-                                        <button class="gs-action-btn" id="gsSharePinSet">Set PIN</button>
-                                        <button class="gs-action-btn" id="gsSharePinClear" title="Remove the PIN">Clear</button>
+                                        <input type="text" id="gsSharePin" class="form-input gs-input-narrow" inputmode="numeric" maxlength="8" placeholder="e.g. 482916" aria-label="PIN" res="share.pin">
+                                        <button class="gs-action-btn" id="gsSharePinSet" res-onclick="res.setPin">Set PIN</button>
+                                        <button class="gs-action-btn" id="gsSharePinClear" title="Remove the PIN" res-onclick="res.clearPin">Clear</button>
                                     </div>
                                 </div>
                                 <div class="gs-row">
@@ -1170,21 +1198,21 @@
                                         <span class="gs-row-help">Serves a browser chat client other devices can open, no install needed.</span>
                                     </div>
                                     <label class="luma-switch" aria-label="Host web accessible backend">
-                                        <input type="checkbox" id="gsShareWebEnabled">
+                                        <input type="checkbox" id="gsShareWebEnabled" res="share.webEnabled" res-onchange="res.setWebEnabled">
                                         <span class="luma-switch-track"></span>
                                     </label>
                                 </div>
                                 <div class="gs-row gs-row--nested" id="gsShareWebRow">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">Web port</span>
-                                        <span id="gsShareWebUrl" class="gs-row-help"></span>
+                                        <span id="gsShareWebUrl" class="gs-row-help" res-attr="{ style: share.webUrlStyle }"><span res="share.webUrlText"></span></span>
                                     </div>
-                                    <input type="number" id="gsShareWebPort" class="form-input gs-input-port" min="1" max="65535" placeholder="80" aria-label="Web port">
+                                    <input type="number" id="gsShareWebPort" class="form-input gs-input-port" min="1" max="65535" placeholder="80" aria-label="Web port" res="share.webPort" res-onchange="res.saveWebPort">
                                 </div>
                                 <div class="gs-row gs-row--nested" id="gsShareTlsRow">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">Encrypted listener</span>
-                                        <span id="gsShareTlsInfo" class="gs-row-help gs-row-help--mono"></span>
+                                        <span id="gsShareTlsInfo" class="gs-row-help gs-row-help--mono" res="share.tlsInfo"></span>
                                     </div>
                                 </div>
                                 <div class="gs-row gs-row--nested" id="gsSharePublicUrlRow">
@@ -1192,7 +1220,8 @@
                                         <span class="gs-row-label">Public URL</span>
                                         <span class="gs-row-help">Base URL for share links, such as a domain or tunnel in front of the web backend. Leave blank to use this PC's LAN address.</span>
                                     </div>
-                                    <input type="text" id="gsSharePublicUrl" class="form-input gs-input-wide" placeholder="https://chat.example.com" aria-label="Public URL" autocomplete="off" spellcheck="false">
+                                    <input type="text" id="gsSharePublicUrl" class="form-input gs-input-wide" placeholder="https://chat.example.com" aria-label="Public URL" autocomplete="off" spellcheck="false" res="share.webPublicUrl" res-onchange="res.savePublicUrl">
+                                </div>
                                 </div>
                                 <details class="gs-fold gs-row-fold gs-row--nested" data-gs-fold="share-tools">
                                     <summary class="gs-fold-head">
@@ -1205,43 +1234,43 @@
                                     <div id="gsShareWebTools" class="gs-item-list"></div>
                                 </div>
                                 </details>
-                                <div class="gs-row gs-row--top">
+                                <div class="gs-row gs-row--top" id="gsShareCallersRow">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">Allowed callers</span>
                                     </div>
                                     <div class="gs-choice-list">
                                         <label class="luma-check">
-                                            <input type="radio" name="gsShareBindMode" value="lan"> Local network only (recommended)
+                                            <input type="radio" name="gsShareBindMode" value="lan" res="share.bindMode" res-onchange="res.setBindMode"> Local network only (recommended)
                                         </label>
                                         <label class="luma-check">
-                                            <input type="radio" name="gsShareBindMode" value="any"> Any address
+                                            <input type="radio" name="gsShareBindMode" value="any" res="share.bindMode" res-onchange="res.setBindMode"> Any address
                                         </label>
                                     </div>
                                 </div>
-                                <div class="gs-row">
+                                <div class="gs-row" id="gsShareFirewallRow">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">Network access</span>
-                                        <span class="gs-row-help" id="gsShareFirewallNote">If other devices cannot connect, your OS firewall may be blocking incoming connections.</span>
-                                        <span id="gsShareFirewallStatus" class="gs-row-help"></span>
+                                        <span class="gs-row-help" id="gsShareFirewallNote" res="firewall.note"></span>
+                                        <span id="gsShareFirewallStatus" res="firewall.status" res-style="firewall.statusClass"></span>
                                     </div>
-                                    <button id="gsShareFirewallBtn" class="btn btn-secondary">Allow through firewall</button>
+                                    <button id="gsShareFirewallBtn" class="btn btn-secondary" res-onclick="res.allow" res-attr="{ disabled: firewall.busy }"><span res="firewall.buttonText"></span></button>
                                 </div>
-                                <div class="gs-row gs-row--top">
+                                <div class="gs-row gs-row--top" id="gsShareFlagsRow">
                                     <div class="gs-row-text">
                                         <span class="gs-row-label">What to share</span>
                                     </div>
                                     <div class="gs-choice-list">
-                                        <label class="luma-check"><input type="checkbox" id="gsShareLocalLlm"> Local LLM (current model only)</label>
-                                        <label class="luma-check"><input type="checkbox" id="gsShareRemoteLlms"> Remote-setup LLMs (proxied, keys stay here)</label>
-                                        <label class="luma-check"><input type="checkbox" id="gsShareImageGen"> Local AI image generation</label>
-                                        <label class="luma-check"><input type="checkbox" id="gsShareImageEdit"> Local AI image editor</label>
-                                        <label class="luma-check" title="Lets a paired LumaBrowser render clips on this computer's video model. The clip streams back to the client and is stored there, never here."><input type="checkbox" id="gsShareVideoGen"> Local AI video generation</label>
-                                        <label class="luma-check" title="Lets a paired peer run one model across both machines using llama.cpp RPC. One borrower at a time; local model launches wait while the GPUs are lent."><input type="checkbox" id="gsShareGpus"> GPUs for distributed inference (experimental)</label>
-                                        <label class="luma-check" title="Offers your custom agents (Setup > Agents) to web and paired chat clients as Chat with agent. An agent brings its own instructions, tool grants and knowledge base, so turn this off to share the model without them."><input type="checkbox" id="gsShareAgents"> Custom agents (Chat with agent)</label>
-                                        <label class="luma-check" title="Lets web and paired chat clients talk to the model and hear replies using this computer's speech engines (whisper.cpp and sherpa-onnx). Audio is transcribed and synthesized here; set voice up in this chat's microphone menu first."><input type="checkbox" id="gsShareVoice"> Voice (speech to text and read aloud)</label>
-                                        <label class="luma-check" title="Sends what this computer alerts you about (web notifications from tabs, Hub alerts and items, approvals an agent waits on, app notices) and finished web chat replies to signed-in phones and browsers. These can hold your private mail and chat, so turn it on for one named user (Users, Allow) rather than here for everyone."><input type="checkbox" id="gsShareNotifications"> Notifications (alerts and finished replies)</label>
-                                        <label class="luma-check" title="Shows this computer's Dashboard, with the Hub's mail, chat and tasks, in the web app and the Android app, and lets that device change Hub settings and run, pause or delete scheduled updates here. This is write access to this computer: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareDashboard"> Dashboard and settings (read and write)</label>
-                                        <label class="luma-check" title="Shows this computer's own chat conversations in the web app and the Android app, live in both directions: the device can read them, continue plain and agent chats, rename, pin, archive and delete them, and its new chats are kept here. Chats in other modes (Code, Game, Roleplay) can be read there but continued only here. A device without it keeps its chats on the device as before. This is your private chat history: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareConversations"> Conversations (read and write)</label>
+                                        <label class="luma-check"><input type="checkbox" id="gsShareLocalLlm" res="share.shareLocalLlm" res-onchange="res.shareLocalLlm"> Local LLM (current model only)</label>
+                                        <label class="luma-check"><input type="checkbox" id="gsShareRemoteLlms" res="share.shareRemoteLlms" res-onchange="res.shareRemoteLlms"> Remote-setup LLMs (proxied, keys stay here)</label>
+                                        <label class="luma-check"><input type="checkbox" id="gsShareImageGen" res="share.shareImageGen" res-onchange="res.shareImageGen"> Local AI image generation</label>
+                                        <label class="luma-check"><input type="checkbox" id="gsShareImageEdit" res="share.shareImageEdit" res-onchange="res.shareImageEdit"> Local AI image editor</label>
+                                        <label class="luma-check" title="Lets a paired LumaBrowser render clips on this computer's video model. The clip streams back to the client and is stored there, never here."><input type="checkbox" id="gsShareVideoGen" res="share.shareVideoGen" res-onchange="res.shareVideoGen"> Local AI video generation</label>
+                                        <label class="luma-check" title="Lets a paired peer run one model across both machines using llama.cpp RPC. One borrower at a time; local model launches wait while the GPUs are lent."><input type="checkbox" id="gsShareGpus" res="share.shareGpus" res-onchange="res.shareGpus"> GPUs for distributed inference (experimental)</label>
+                                        <label class="luma-check" title="Offers your custom agents (Setup > Agents) to web and paired chat clients as Chat with agent. An agent brings its own instructions, tool grants and knowledge base, so turn this off to share the model without them."><input type="checkbox" id="gsShareAgents" res="share.shareAgents" res-onchange="res.shareAgents"> Custom agents (Chat with agent)</label>
+                                        <label class="luma-check" title="Lets web and paired chat clients talk to the model and hear replies using this computer's speech engines (whisper.cpp and sherpa-onnx). Audio is transcribed and synthesized here; set voice up in this chat's microphone menu first."><input type="checkbox" id="gsShareVoice" res="share.shareVoice" res-onchange="res.shareVoice"> Voice (speech to text and read aloud)</label>
+                                        <label class="luma-check" title="Sends what this computer alerts you about (web notifications from tabs, Hub alerts and items, approvals an agent waits on, app notices) and finished web chat replies to signed-in phones and browsers. These can hold your private mail and chat, so turn it on for one named user (Users, Allow) rather than here for everyone."><input type="checkbox" id="gsShareNotifications" res="share.shareNotifications" res-onchange="res.shareNotifications"> Notifications (alerts and finished replies)</label>
+                                        <label class="luma-check" title="Shows this computer's Dashboard, with the Hub's mail, chat and tasks, in the web app and the Android app, and lets that device change Hub settings and run, pause or delete scheduled updates here. This is write access to this computer: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareDashboard" res="share.shareDashboard" res-onchange="res.shareDashboard"> Dashboard and settings (read and write)</label>
+                                        <label class="luma-check" title="Shows this computer's own chat conversations in the web app and the Android app, live in both directions: the device can read them, continue plain and agent chats, rename, pin, archive and delete them, and its new chats are kept here. Chats in other modes (Code, Game, Roleplay) can be read there but continued only here. A device without it keeps its chats on the device as before. This is your private chat history: give it to yourself only, through Users, Allow."><input type="checkbox" id="gsShareConversations" res="share.shareConversations" res-onchange="res.shareConversations"> Conversations (read and write)</label>
                                     </div>
                                 </div>
                                 <details class="gs-fold gs-row-fold" data-gs-fold="share-clients">
@@ -1250,10 +1279,10 @@
                                         <span class="gs-fold-label">Paired clients</span>
                                         <span class="gs-fold-summary" data-gs-fold-summary></span>
                                     </summary>
-                                    <div class="gs-fold-body">
-                                    <div id="gsShareTokens" class="gs-item-list"></div>
+                                    <div class="gs-fold-body" id="gsShareClients">
+                                    <div id="gsShareTokens" class="gs-item-list" res="tokens" res-use="settingsRecord" res-empty="noTokens" res-container></div>
                                     <div class="gs-inline-controls">
-                                        <button class="gs-action-btn" id="gsShareRevokeAll">Revoke all</button>
+                                        <button class="gs-action-btn" id="gsShareRevokeAll" res-onclick="res.revokeAll">Revoke all</button>
                                     </div>
                                 </div>
                                 </details>
@@ -1263,18 +1292,21 @@
                                         <span class="gs-fold-label">Users</span>
                                         <span class="gs-fold-summary" data-gs-fold-summary></span>
                                     </summary>
-                                    <div class="gs-fold-body">
+                                    <div class="gs-fold-body" id="gsShareUsersBody">
                                     <p class="gs-row-help">People or groups who sign in with their own access key instead of the PIN, for example from a login link (the web address with <code>?apiKey=</code>). The link holds the key, so anyone who has it signs in as that user. Each user gets the settings above unless you override them under Permissions.</p>
                                     <div class="gs-inline-controls">
-                                        <input type="text" id="gsShareUserName" class="form-input" maxlength="80" placeholder="Name" aria-label="User name" autocomplete="off">
-                                        <select id="gsShareUserKind" class="form-select gs-input-select" aria-label="User kind">
+                                        <input type="text" id="gsShareUserName" class="form-input" maxlength="80" placeholder="Name" aria-label="User name" autocomplete="off" res="newUser.name" res-onkeydown="res.addOnEnter">
+                                        <select id="gsShareUserKind" class="form-select gs-input-select" aria-label="User kind" res="newUser.kind">
                                             <option value="person">Person</option>
                                             <option value="group">Group</option>
                                         </select>
-                                        <button class="gs-action-btn" id="gsShareUserAdd">Add user</button>
+                                        <button class="gs-action-btn" id="gsShareUserAdd" res-onclick="res.addUser">Add user</button>
                                     </div>
-                                    <div id="gsShareUserNotice"></div>
-                                    <div id="gsShareUsers" class="gs-item-list"></div>
+                                    <div id="gsShareUserNotice">
+                                        <div class="gs-row-help" res="notice.text" res-display="notice.kind === 'text'"></div>
+                                        <div class="gs-item-card gs-item-details" res-display="notice.kind === 'link'"><div class="gs-row-help" res="notice.title"></div><code class="gs-item-code" res="notice.url"></code> <button class="gs-copy-btn" res-onclick="res.copyNoticeLink"><span res="notice.copyLabel"></span></button></div>
+                                    </div>
+                                    <div id="gsShareUsers" class="gs-item-list" res="users" res-use="userRow" res-empty="noUsers" res-container></div>
                                 </div>
                                 </details>
                             </div>
@@ -1284,18 +1316,22 @@
                         <p class="gs-group-desc">
                             Hosts this computer is paired with. To pair with a new host, use Add provider under <button type="button" class="luma-btn link gs-inline-link" data-gs-goto="aiproviders">AI &amp; Providers</button> and choose "Another LumaBrowser".
                         </p>
-                        <div id="gsPeersList" class="gs-item-list"></div>
+                        <div id="gsPeersList" class="gs-item-list"><div res="peers" res-use="peerRow" res-empty="noPeers"></div></div>
                     </div>
                 </section>
             </div>
 
 
-            <div class="settings-section" id="aboutSettings">
-                <div class="settings-subtabs" id="aboutSubtabs"></div>
-                <div class="settings-subpane active" id="aboutSubpaneAbout">
+            <div class="settings-section" id="aboutSettings" res-style="currentTab === 'about' ? 'active' : ''">
+                <div class="settings-subtabs" id="aboutSubtabs">
+                    <button class="settings-subtab" data-subtab="about" data-parent="about" res-style="aboutSubtab === 'about' ? 'active' : ''" res-onclick="res.showAbout">About</button>
+                    <button class="settings-subtab" data-subtab="license" data-parent="about" res-style="aboutSubtab === 'license' ? 'active' : ''" res-onclick="res.showLicense">Privacy</button>
+                </div>
+                <div class="settings-subpane" id="aboutSubpaneAbout" res-style="aboutSubtab === 'about' ? 'active' : ''">
+                  <div id="aboutPaneBody" res-scope>
                     <div class="about-hero">
-                        <h3 id="aboutAppName" class="about-name">LumaBrowser</h3>
-                        <span id="aboutAppVersion" class="luma-badge muted"></span>
+                        <h3 id="aboutAppName" class="about-name" res="appName">LumaBrowser</h3>
+                        <span id="aboutAppVersion" class="luma-badge muted" res="appVersion"></span>
                     </div>
                     <section class="gs-subsection">
                         <h4 class="gs-subsection-title">Updates</h4>
@@ -1306,32 +1342,37 @@
                                     <span class="gs-row-help">When off, LumaBrowser never contacts the update server. You can still check manually.</span>
                                 </div>
                                 <div class="gs-row-control">
-                                    <button class="gs-action-btn" id="aboutCheckUpdatesBtn">Check now</button>
+                                    <button class="gs-action-btn" id="aboutCheckUpdatesBtn" res-onclick="res.checkNow" res-attr="{ disabled: checkBusy }">Check now</button>
                                     <label class="luma-switch" aria-label="Check for updates automatically">
-                                        <input type="checkbox" id="aboutAutoUpdateToggle">
+                                        <input type="checkbox" id="aboutAutoUpdateToggle" res="autoCheck" res-onchange="res.autoCheckChanged">
                                         <span class="luma-switch-track"></span>
                                     </label>
                                 </div>
                             </div>
-                            <div class="gs-row" id="aboutUpdateStatusRow" style="display:none;">
-                                <span class="luma-dot" id="aboutUpdateDot"></span>
-                                <span id="aboutUpdateStatus" class="gs-row-help gs-update-status"></span>
-                                <div class="luma-progress gs-update-progress" id="aboutUpdateProgress" style="display:none;"><div class="luma-progress-fill" id="aboutUpdateProgressFill" style="width:0%"></div></div>
-                                <button class="btn btn-primary" id="aboutInstallUpdateBtn" style="display:none;">Restart to install</button>
+                            <div class="gs-row" id="aboutUpdateStatusRow" style="display:none;" res-display="updateShown">
+                                <span class="luma-dot" id="aboutUpdateDot" res-style="updateDot"></span>
+                                <span id="aboutUpdateStatus" class="gs-row-help gs-update-status" res="updateText"></span>
+                                <div class="luma-progress gs-update-progress" id="aboutUpdateProgress" style="display:none;" res-display="progressShown"><div class="luma-progress-fill" id="aboutUpdateProgressFill" style="width:0%" res-attr="{ style: 'width:' + progress + '%' }"></div></div>
+                                <button class="btn btn-primary" id="aboutInstallUpdateBtn" style="display:none;" res-display="installShown" res-onclick="res.installUpdate">Restart to install</button>
                             </div>
                         </div>
                     </section>
                     <section class="gs-subsection">
                         <h4 class="gs-subsection-title">License</h4>
-                        <pre id="aboutAppLicense" class="luma-scrollbox about-license"></pre>
+                        <pre id="aboutAppLicense" class="luma-scrollbox about-license" res="appLicense"></pre>
                     </section>
                     <section class="gs-subsection">
                         <h4 class="gs-subsection-title">Third-party licenses</h4>
-                        <pre id="aboutThirdParty" class="luma-scrollbox about-license about-license--tall"></pre>
+                        <pre id="aboutThirdParty" class="luma-scrollbox about-license about-license--tall" res="thirdParty"></pre>
                     </section>
+                  </div>
                 </div>
-                <div class="settings-subpane" id="aboutSubpaneLicense"></div>
+                <div class="settings-subpane" id="aboutSubpaneLicense" res-style="aboutSubtab === 'license' ? 'active' : ''"><div id="aboutPrivacyBody" res-scope></div></div>
             </div>
+
+            <div class="settings-section" id="extensionsSettings" res-scope res-style="open ? 'active' : ''"></div>
+
+            <div class="settings-ext-sections" res="extensionSections" res-use="settingsSection" res-container></div>
 
             </div>
 
@@ -1339,57 +1380,37 @@
     </div>
 
     <footer class="notif-dock" id="notifDock">
-        <button type="button" class="notif-dock-btn" id="notifDockBtn" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
+        <button type="button" class="notif-dock-btn" id="notifDockBtn" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" res-style="looks" res-attr="{ 'aria-label': label, 'aria-expanded': open ? 'true' : 'false' }">
             <span class="notif-dock-label">Notifications</span>
-            <span class="notif-dock-count" id="notifDockCount"></span>
-            <span class="notif-dock-note" id="notifDockNote"></span>
+            <span class="notif-dock-count" id="notifDockCount" res="countText" res-style="ticking ? 'is-ticking' : ''"></span>
+            <span class="notif-dock-note" id="notifDockNote" res="note"></span>
         </button>
-        <span class="notif-dock-live" id="notifDockLive" role="status" aria-live="polite"></span>
+        <span class="notif-dock-live" id="notifDockLive" role="status" aria-live="polite" res="said"></span>
     </footer>
 
-    <div class="ai-activity-panel" id="aiActivityPanel">
+    <div class="ai-activity-panel" id="aiActivityPanel" res-style="open ? 'active' : ''">
         <div class="resize-handle resize-handle--row" data-resize="ai-activity" aria-hidden="true"></div>
         <div class="ai-activity-header">
             <span class="ai-activity-title">AI Activity</span>
-            <span class="ai-activity-badge" id="aiActivityBadge">0</span>
-            <button class="ai-activity-close" id="aiActivityClose" title="Close"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
+            <span class="ai-activity-badge" id="aiActivityBadge" res="total">0</span>
+            <button class="ai-activity-close" id="aiActivityClose" title="Close" res-onclick="res.close"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
         </div>
         <div class="ai-activity-body" id="aiActivityBody">
-            <div class="ai-activity-empty" id="aiActivityEmpty">No active LLM requests</div>
+            <div class="ai-activity-empty" id="aiActivityEmpty" res-display="!groups.length">No active LLM requests</div>
+            <div class="ai-activity-groups" res="groups" res-use="activityGroup" res-container></div>
         </div>
     </div>
 
-    <span id="webhookStatus"></span>
-    <span id="webhookStatusText"></span>
-    <span id="notificationStatus"></span>
-    <span id="notificationStatusText"></span>
-
-    <div data-slot="right-sidebar" id="extensionRightSidebar" class="ext-hidden"></div>
+    <div data-slot="right-sidebar" id="extensionRightSidebar" class="ext-hidden"><div class="slot-list" res="entries" res-use="slotEntry" res-use-by="kind" res-container></div></div>
     <div data-slot="settings-tab" id="extensionSettingsTabs" class="ext-hidden"></div>
-    <div data-slot="toolbar-buttons-right" id="extensionToolbarRight" class="ext-hidden"></div>
+    <div data-slot="toolbar-buttons-right" id="extensionToolbarRight" class="ext-hidden"><div class="slot-list" res="entries" res-use="slotEntry" res-use-by="kind" res-container></div></div>
     <div data-slot="bottom-bar" id="extensionBottomBar" class="ext-hidden">
         <div class="resize-handle resize-handle--row" id="bottomBarResizer" data-resize="bottom-bar" aria-hidden="true"></div>
+        <div class="slot-list" res="entries" res-use="slotEntry" res-use-by="kind" res-container></div>
     </div>
 
     <div class="setup-wizard-modal" id="setupWizardModal" role="dialog" aria-modal="true" aria-labelledby="setupWizardTitle">
-        <div class="setup-wizard" id="setupWizard">
-            <aside class="setup-wizard__sidebar">
-                <div class="setup-wizard__sidebar-header">
-                    <div class="setup-wizard__brand">Set up LumaBrowser</div>
-                    <div class="setup-wizard__brand-sub">A few choices before you start.</div>
-                </div>
-                <div class="setup-wizard__steps" id="setupWizardSteps"></div>
-            </aside>
-            <main class="setup-wizard__body" id="setupWizardBody"></main>
-            <div class="setup-wizard__footer">
-                <div class="setup-wizard__progress-text" id="setupWizardProgress">Step 1</div>
-                <div class="setup-wizard__footer-actions">
-                    <button class="setup-wizard__btn setup-wizard__btn--link" id="setupWizardSkipBtn" type="button" hidden>Skip</button>
-                    <button class="setup-wizard__btn setup-wizard__btn--secondary" id="setupWizardBackBtn" type="button">Back</button>
-                    <button class="setup-wizard__btn setup-wizard__btn--primary" id="setupWizardNextBtn" type="button">Continue</button>
-                </div>
-            </div>
-        </div>
+        <div class="setup-wizard" id="setupWizard"></div>
     </div>
 
     <script type="module" src="ui/shell/entry.js"></script>

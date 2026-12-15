@@ -122,6 +122,28 @@ page reading and extraction, image generation and editing (`image_generate`,
 `image_edit`, `image_models`), agents, timed tasks, page monitors, and any MCP
 servers you have connected to LumaBrowser.
 
+### Remote MCP (claude.ai and other web clients)
+
+With Network Sharing and its web backend on, the same tools are served over
+MCP's streamable HTTP transport at `/mcp` on the web backend's address (the
+URL you open the browser chat client at, or the public name you proxy to it).
+For a claude.ai custom connector, enter:
+
+```
+https://<your host>/mcp?key=<API key>
+```
+
+- A key is always required here, even when the local API does not require
+  one. Only keys from **Settings > API & MCP** work: sharing PINs, paired
+  devices and sharing users' access keys are refused, because these tools
+  drive the browser, terminal and desktop.
+- Clients that can set headers may send the key as `Authorization: Bearer`
+  or `x-api-key` instead of `?key=`.
+- Only the tools switched on under **Settings > API & MCP** are listed and
+  callable; switch off any you do not want a remote client to have.
+- Anyone holding the URL with its key controls this PC, so treat it like a
+  password and refresh the key if it leaks.
+
 ### Agent Client Protocol
 
 `luma acp` speaks the Agent Client Protocol over stdin and stdout, so editors

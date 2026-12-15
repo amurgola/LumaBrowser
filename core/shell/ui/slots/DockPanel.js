@@ -7,21 +7,11 @@ export default class DockPanel {
     return DockPanel.TOGGLE_SLOTS.includes(slotName);
   }
 
-  static toggle(container, extensionId, button) {
-    const wrapper = [...container.querySelectorAll('[data-extension-id]')]
-      .find((el) => el.getAttribute('data-extension-id') === extensionId);
-    if (!wrapper) return;
-    const wasHidden = wrapper.classList.contains(DockPanel.HIDDEN);
-    wrapper.classList.toggle(DockPanel.HIDDEN, !wasHidden);
-    container.classList.toggle(DockPanel.HIDDEN, !DockPanel._anyVisible(container));
-    if (button && button.classList) button.classList.toggle('is-open', wasHidden);
-  }
-
-  static collapseIfEmpty(container) {
-    if (!DockPanel._anyVisible(container)) container.classList.add(DockPanel.HIDDEN);
-  }
-
-  static _anyVisible(container) {
-    return !!container.querySelector(`[data-slot-content]:not(.${DockPanel.HIDDEN})`);
+  static toggle(panels, extensionId, toolbars) {
+    panels.adoptHandEdits();
+    if (!panels.has(extensionId)) return;
+    const opening = panels.isHidden(extensionId);
+    panels.setHidden(extensionId, !opening);
+    for (const toolbar of toolbars) toolbar.setOpen(extensionId, opening);
   }
 }

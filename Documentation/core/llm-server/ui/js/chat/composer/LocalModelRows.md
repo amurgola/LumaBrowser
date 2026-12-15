@@ -8,8 +8,12 @@ Models follow the shared [ModelTree](../../models/ModelTree.md): one `.cm-model-
 
 ## Methods
 
-- `new LocalModelRows(picker, ctx)`; `render(pop)`; statics `headingEl(pos)`, `lineHtml(m)`, `tooltip(m, sel)`.
-- `LocalModelRows.selectedRow(pop)`: the row of the model or profile in use (the picker scrolls it into view).
+- `new LocalModelRows(picker, ctx)`; `rows(openRef)`: the Local group as the
+  picker's rows (`kind` `head` and `local`, drawn by
+  [ModelPickerTemplates](ModelPickerTemplates.md)); `openRef` is the one model
+  whose context sizes are open.
+- Statics `headRow(pos)`, `parts(m)` (the row's quant, name and "estimated"
+  pieces), `tooltip(m, sel)`.
 
 ## Globals
 

@@ -1,5 +1,6 @@
 import HubWidgetBase from './HubWidgetBase.js';
 import HubSettingsPanel from './HubSettingsPanel.js';
+import HubWidgetTemplates from './HubWidgetTemplates.js';
 import StatusPicker from './StatusPicker.js';
 import TaskChrome from './TaskChrome.js';
 import ThreadSnapshots from './ThreadSnapshots.js';
@@ -10,6 +11,7 @@ export default class HubInboxWidget extends HubWidgetBase {
   static REFRESH_EVENTS = ['thread.changed', 'summary.changed', 'context.changed', 'contact.changed'];
   static SUMMARY = 'summary';
   static DETAIL = 'detail';
+  static MODES = [{ mode: 'summary', label: 'Summary' }, { mode: 'detail', label: 'Detail' }];
   static MODE_STORAGE_KEY = 'hub.activity.mode';
   static TICK_MS = 60000;
   static ALL_APPS = '*';
@@ -19,6 +21,8 @@ export default class HubInboxWidget extends HubWidgetBase {
   static LOCAL_TARGET = '';
   static TARGET_SEPARATOR = '::';
   static TARGET_STORAGE_KEY = 'hub.board.addTarget';
+  static EMPTY_DETAIL = 'Nothing yet. Notifications from your chat, mail, calendar and other tabs show up here as they arrive.';
+  static EMPTY_SUMMARY = 'Nothing going on. Activity from your chat, mail, calendar and other tabs is summed up here by context.';
 
   static APPS = {
     slack: { short: 'Slack', color: '#4a154b' },
@@ -36,6 +40,100 @@ export default class HubInboxWidget extends HubWidgetBase {
   };
 
   static KINDS = { chat: 'Chat', mail: 'Mail', calendar: 'Calendar', task: 'Task', other: 'Notification' };
+
+  static MARKUP = HubWidgetTemplates.head('Activity', ''
+    + '<div class="hub-seg hub-mode" role="tablist" aria-label="Activity view"><span res="modes" res-use="modeTab"></span></div>'
+    + '<div class="hub-chips hub-apps"><span res="apps" res-use="appChip"></span></div>'
+    + '<span class="hub-spacer"></span>'
+    + '<span class="hub-dismissed-slot">'
+    + '<button class="hub-toggle hub-show-dismissed" res-display="mode === \'detail\'" res-style="showDismissed ? \'is-on\' : \'\'" '
+    + 'res-attr="{ title: showDismissed ? \'Stop showing dismissed items\' : \'Also show the items you dismissed, to restore them\', \'aria-pressed\': showDismissed ? \'true\' : \'false\' }" '
+    + 'res-onclick="res.toggleDismissed"><span style="display:inline-flex" res="dismissedIcon" res-html></span><span>Dismissed</span></button>'
+    + '</span>'
+    + HubWidgetTemplates.settingsButton('openSettings'))
+    + HubWidgetTemplates.ERROR_LINE
+    + '<div class="hub-undo" res-display="undoText"><span class="hub-undo-text" res="undoText"></span>'
+    + '<button class="hub-row-action hub-undo-btn" res-onclick="res.undo">Undo</button></div>'
+    + '<div class="hub-body hub-threads"><div res="feed" res-use="feed" res-use-by="rowType"></div></div>';
+
+  static MODE_TAB = '<button role="tab" res-prop="label" res-style="on ? \'is-on\' : \'\'" '
+    + 'res-attr="{ \'data-mode\': item.mode, \'aria-selected\': item.on ? \'true\' : \'false\' }" res-onclick="res.setMode"></button>';
+
+  static APP_CHIP = '<button class="hub-chip" res-prop="label" res-style="on ? \'is-on\' : \'\'" res-attr="{ \'data-app\': item.value }" res-onclick="res.filterApp"></button>';
+
+  static THREAD = '<div class="hub-thread" res-style="dismissed ? \'is-dismissed\' : \'\'" res-attr="{ \'data-thread\': item.id, \'data-kind\': item.kind }">'
+    + '<div class="hub-thread-main"><div class="hub-thread-top">'
+    + '<span class="hub-badge hub-app" res-prop="appShort" res-attr="{ style: \'--hub-app:\' + item.appColor, title: item.kindLabel }"></span>'
+    + '<span class="hub-thread-title" res-prop="title"></span>'
+    + '<span class="hub-prio" res-prop="priority" res-display="notable" res-style="\'p-\' + priority"></span>'
+    + '<span class="hub-count" res-prop="count" res-display="count > 1" res-attr="{ title: item.count + \' notifications\' }"></span>'
+    + '<span class="hub-thread-time" res-prop="when" res-attr="{ title: item.fullTime }"></span>'
+    + '</div>'
+    + '<div class="hub-thread-people" res-prop="peopleParts" res-use="peoplePart" res-use-by="partType" res-display="peopleParts.length > 0"></div>'
+    + '<div class="hub-thread-text" res-prop="text" res-display="text"></div>'
+    + '<span class="hub-task-mark" res-display="onBoard">On the board</span>'
+    + HubWidgetTemplates.SNAPSHOT_LIST
+    + '<div class="hub-task-form" res-display="forming">'
+    + '<select class="hub-task-column" aria-label="Board column" res-prop="formColumn" res-options="formColumns" res-onchange="res.pickColumn"></select>'
+    + '<select class="hub-task-target" aria-label="Where the task is created" res-prop="formTarget" res-options="formTargets" res-onchange="res.pickTarget"></select>'
+    + '<button class="hub-btn hub-primary hub-task-add" res-prop="addLabel" res-attr="{ disabled: item.formBusy || !item.formReady }" res-onclick="res.submitTask"></button>'
+    + '<button class="hub-btn hub-task-cancel" res-attr="{ disabled: item.formBusy }" res-onclick="res.cancelTask">Cancel</button>'
+    + '</div>'
+    + '<div class="hub-thread-actions" res-display="!forming">'
+    + '<button class="hub-row-action hub-open-url" title="Open it where you are signed in to it" res-display="canOpen" res-onclick="res.openThread">Open</button>'
+    + '<button class="hub-row-action hub-read-hide" title="Hide the conversation text" res-display="reading" res-onclick="res.toggleRead">Hide</button>'
+    + '<button class="hub-row-action hub-read" title="Read the conversation from its tab, without opening it" res-display="!reading" res-onclick="res.read">Read</button>'
+    + '<button class="hub-row-action hub-to-task" title="Make a board task from this" res-display="!onBoard" res-onclick="res.openTaskForm">To task</button>'
+    + '<button class="hub-row-action hub-restore" title="Put it back in the feed" res-display="dismissed" res-onclick="res.restore">Restore</button>'
+    + '<button class="hub-row-action hub-dismiss" title="Take it out of the feed; new activity brings it back" res-display="!dismissed" res-onclick="res.dismiss">Dismiss</button>'
+    + '</div></div></div>';
+
+  static PEOPLE_PARTS = {
+    peoplePart: '<span res-prop="text"></span>',
+    'peoplePart:person': '<button class="hub-link hub-person-link" res-prop="name" res-attr="{ title: item.about }" res-onclick="res.openPerson"></button>',
+    'peoplePart:personRole': '<span><button class="hub-link hub-person-link" res-prop="name" res-attr="{ title: item.about }" res-onclick="res.openPerson"></button>'
+      + '<span class="hub-person-role" res-prop="roleText"></span></span>',
+  };
+
+  static CARD = '<div class="hub-sum-card" res-style="needsYou ? \'needs-you\' : \'\'" res-attr="{ \'data-card\': item.cardKey }">'
+    + '<div class="hub-sum-top">'
+    + '<span class="hub-swatch" res-attr="{ style: \'background:\' + item.color }"></span>'
+    + '<span class="hub-sum-name" res-prop="name"></span>'
+    + '<span class="hub-count" res-prop="countText"></span>'
+    + '<span class="hub-spacer"></span>'
+    + '<span class="hub-sum-updating" res-display="updating">updating</span>'
+    + '<span class="hub-thread-time" res-prop="when" res-attr="{ title: item.fullTime }"></span>'
+    + '</div>'
+    + '<div class="hub-sum-headline" res-prop="headline"></div>'
+    + '<div class="hub-sum-text" res-prop="summary" res-display="summary"></div>'
+    + '<div class="hub-sum-needs" res-display="needsYou"><span class="hub-prio p-high">May need you</span><span class="hub-sum-reason" res-prop="reason"></span></div>'
+    + '<div class="hub-sum-asks" res-prop="asks" res-use="ask" res-display="asks.length > 0"></div>'
+    + '<div class="hub-sum-error" res-prop="errorText" res-display="errorText" res-attr="{ title: item.error }"></div>'
+    + '<div class="hub-sum-actions">'
+    + '<button class="hub-row-action hub-sum-toggle" title="The notifications behind this card" res-prop="toggleLabel" res-onclick="res.toggleCard"></button>'
+    + '<button class="hub-row-action hub-sum-dismiss" title="Take all of this context out of the feed; new activity brings it back" res-onclick="res.dismissCard">Dismiss</button>'
+    + '</div>'
+    + '<div class="hub-sum-items" res-prop="items" res-use="thread" res-display="open"></div>'
+    + '</div>';
+
+  static ASK = '<div class="hub-sum-ask" res-attr="{ \'data-thread\': item.threadId }"><div class="hub-sum-ask-line">'
+    + '<span class="hub-sum-ask-text" res-prop="what"></span>'
+    + '<button class="hub-row-action hub-ask-context" res-prop="contextLabel" res-attr="{ title: item.contextTitle }" res-onclick="res.toggleContext"></button>'
+    + '<span class="hub-task-mark" res-display="onBoard">On the board</span>'
+    + '<button class="hub-row-action hub-ask-to-task" title="Make a board task from this" res-display="!onBoard" res-onclick="res.askToTask">To task</button>'
+    + '</div>'
+    + HubWidgetTemplates.SNAPSHOT_LIST
+    + '</div>';
+
+  static FEED = {
+    feed: HubInboxWidget.THREAD,
+    'feed:day': '<div class="hub-day-label hub-feed-day" res-prop="label"></div>',
+    'feed:more': '<div class="hub-feed-more"><button class="hub-btn hub-show-earlier" res-onclick="res.showEarlier">Show earlier</button></div>',
+    'feed:empty': '<div class="hub-empty" res-prop="text"></div>',
+    'feed:note': '<div class="hub-sum-note"><span>These cards are filled in by rules. </span>'
+      + '<button class="hub-link hub-sum-setup" res-onclick="res.setUpSummaries">Have a model write them</button></div>',
+    'feed:card': HubInboxWidget.CARD,
+  };
 
   static mount(root, host) {
     return new HubInboxWidget(root, host).mount();
@@ -65,17 +163,43 @@ export default class HubInboxWidget extends HubWidgetBase {
   }
 
   _renderShell() {
-    this.root.appendChild(WidgetDom.el('div', { class: 'hub-head' }, [
-      WidgetDom.el('h2', { class: 'hub-title', text: 'Activity' }),
-      WidgetDom.el('div', { class: 'hub-seg hub-mode', role: 'tablist', 'aria-label': 'Activity view' }),
-      WidgetDom.el('div', { class: 'hub-chips hub-apps' }),
-      WidgetDom.el('span', { class: 'hub-spacer' }),
-      WidgetDom.el('span', { class: 'hub-dismissed-slot' }),
-      HubSettingsPanel.button(this.host, 'summary'),
-    ]));
-    this.root.appendChild(this._errorLine());
-    this.root.appendChild(WidgetDom.el('div', { class: 'hub-undo' }));
-    this.root.appendChild(WidgetDom.el('div', { class: 'hub-body hub-threads' }));
+    this._mountView({
+      markup: HubInboxWidget.MARKUP,
+      templates: {
+        modeTab: HubInboxWidget.MODE_TAB, appChip: HubInboxWidget.APP_CHIP, thread: HubInboxWidget.THREAD, ask: HubInboxWidget.ASK,
+        ...HubInboxWidget.FEED, ...HubInboxWidget.PEOPLE_PARTS, ...HubWidgetTemplates.SNAPSHOT_TEMPLATES,
+      },
+      state: { mode: this._mode, modes: [], apps: [], showDismissed: false, dismissedIcon: '', undoText: '', feed: [] },
+      handlers: this._handlers(),
+    });
+  }
+
+  _handlers() {
+    const doc = () => this.root.ownerDocument;
+    return {
+      setMode: (tab) => this._setMode(tab.mode),
+      filterApp: (chip) => { this._filter = chip.value; this._paint(); },
+      toggleDismissed: () => { this._showDismissed = !this._showDismissed; this.refresh(); },
+      openSettings: () => HubSettingsPanel.open(this.host, 'summary', doc()),
+      setUpSummaries: () => HubSettingsPanel.open(this.host, 'summary', doc()),
+      undo: () => this._undoDismiss(),
+      showEarlier: () => { this._limit += HubInboxWidget.PAGE; this.refresh(); },
+      toggleCard: (card) => this._toggleCard(card.cardKey),
+      dismissCard: (card) => this._dismissMany([...card.itemIds], card.name),
+      toggleContext: (ask) => this._snapshots.toggle(ask.threadId),
+      askToTask: (ask) => this.act(() => this.host.call('threadToTask', ask.threadId, {})),
+      openPerson: (part) => this._openPerson(part, doc()),
+      openThread: (row) => this._openThread(row.id),
+      read: (row) => this._snapshots.read(row.id),
+      toggleRead: (row) => this._snapshots.toggle(row.id),
+      openTaskForm: (row) => this._openTaskForm(row.thread),
+      restore: (row) => this._restore(row.id),
+      dismiss: (row) => this._dismiss(row.thread),
+      pickColumn: (row) => { if (this._taskForm) this._taskForm.columnKey = row.formColumn; },
+      pickTarget: (row) => { if (this._taskForm) this._taskForm.target = row.formTarget; },
+      submitTask: (row) => this._submitTask(row.thread),
+      cancelTask: () => { this._taskForm = null; this._paint(); },
+    };
   }
 
   async _load() {
@@ -94,46 +218,18 @@ export default class HubInboxWidget extends HubWidgetBase {
   }
 
   _paint() {
-    this._paintMode();
+    const summary = this._data.mode === HubInboxWidget.SUMMARY;
+    this.view.set({
+      mode: this._mode,
+      modes: HubInboxWidget.MODES.map(({ mode, label }) => ({ key: mode, mode, label, on: this._mode === mode })),
+      apps: summary ? [] : this._appChips(this._data.threads),
+      showDismissed: this._showDismissed,
+      dismissedIcon: TaskChrome.ICONS[this._showDismissed ? 'show' : 'hide'],
+      feed: summary ? this._summaryFeed() : this._detailFeed(),
+    });
     this._paintUndo();
-    if (this._data.mode === HubInboxWidget.SUMMARY) {
-      this._paintSummary();
-      return;
-    }
-    const { threads, hasMore } = this._data;
-    this._paintApps(threads);
-    this._paintDismissedToggle();
-    const visible = threads.filter((t) => this._filter === HubInboxWidget.ALL_APPS || t.app === this._filter);
-    const list = this.root.querySelector('.hub-threads');
-    list.innerHTML = '';
-    if (!visible.length && !hasMore) {
-      list.appendChild(this._empty('Nothing yet. Notifications from your chat, mail, calendar and other tabs show up here as they arrive.'));
-      return;
-    }
-    let day = null;
-    for (const thread of visible) {
-      const key = WidgetDom.dayKey(thread.lastAt);
-      if (key !== day) {
-        day = key;
-        list.appendChild(WidgetDom.el('div', { class: 'hub-day-label hub-feed-day', text: WidgetDom.dayLabel(key) || 'Undated' }));
-      }
-      list.appendChild(this._row(thread));
-    }
-    if (hasMore) list.appendChild(this._moreButton());
   }
 
-
-  _paintMode() {
-    const seg = this.root.querySelector('.hub-mode');
-    seg.innerHTML = '';
-    for (const [mode, label] of [[HubInboxWidget.SUMMARY, 'Summary'], [HubInboxWidget.DETAIL, 'Detail']]) {
-      seg.appendChild(WidgetDom.el('button', {
-        class: this._mode === mode ? 'is-on' : '', text: label, role: 'tab', data: { mode },
-        'aria-selected': this._mode === mode ? 'true' : 'false',
-        on: { click: () => this._setMode(mode) },
-      }));
-    }
-  }
 
   _setMode(mode) {
     if (this._mode === mode) return;
@@ -151,79 +247,51 @@ export default class HubInboxWidget extends HubWidgetBase {
     }
   }
 
-  _paintSummary() {
+  _summaryFeed() {
     const { cards, status } = this._data;
-    this.root.querySelector('.hub-apps').innerHTML = '';
-    this.root.querySelector('.hub-dismissed-slot').innerHTML = '';
-    const list = this.root.querySelector('.hub-threads');
-    list.innerHTML = '';
-    if (!cards.length) {
-      list.appendChild(this._empty('Nothing going on. Activity from your chat, mail, calendar and other tabs is summed up here by context.'));
-      return;
-    }
-    if (!status.enabled) {
-      list.appendChild(WidgetDom.el('div', { class: 'hub-sum-note' }, [
-        WidgetDom.el('span', { text: 'These cards are filled in by rules. ' }),
-        WidgetDom.el('button', {
-          class: 'hub-link hub-sum-setup', text: 'Have a model write them',
-          on: { click: (e) => HubSettingsPanel.open(this.host, 'summary', e.currentTarget.ownerDocument) },
-        }),
-      ]));
-    }
-    for (const card of cards) list.appendChild(this._card(card, status));
+    if (!cards.length) return [{ key: 'empty', rowType: 'empty', text: HubInboxWidget.EMPTY_SUMMARY }];
+    const feed = status.enabled ? [] : [{ key: 'note', rowType: 'note' }];
+    return feed.concat(cards.map((card) => this._cardRow(card, status)));
   }
 
-  _card(card, status) {
+  _cardRow(card, status) {
     const open = this._openCards.has(card.key);
-    const ids = card.items.map((t) => t.id);
-    const button = (cls, text, fn, title) => WidgetDom.el('button', { class: `hub-row-action ${cls}`, text, title, on: { click: fn } });
-    const updating = status.enabled && !!status.model && (card.stale || (card.source === 'rules' && !card.error));
-    return WidgetDom.el('div', { class: `hub-sum-card${card.needsYou ? ' needs-you' : ''}`, data: { card: card.key } }, [
-      WidgetDom.el('div', { class: 'hub-sum-top' }, [
-        WidgetDom.el('span', { class: 'hub-swatch', style: `background:${TaskChrome.safeColor(card.color, '#6b7280')}` }),
-        WidgetDom.el('span', { class: 'hub-sum-name', text: card.name }),
-        WidgetDom.el('span', { class: 'hub-count', text: `${card.count} item${card.count === 1 ? '' : 's'}` }),
-        WidgetDom.el('span', { class: 'hub-spacer' }),
-        updating ? WidgetDom.el('span', { class: 'hub-sum-updating', text: 'updating' }) : null,
-        WidgetDom.el('span', { class: 'hub-thread-time', text: HubInboxWidget._when(card.lastAt), title: HubInboxWidget._fullTime(card.lastAt) }),
-      ]),
-      WidgetDom.el('div', { class: 'hub-sum-headline', text: card.headline }),
-      card.summary && card.summary !== card.headline ? WidgetDom.el('div', { class: 'hub-sum-text', text: card.summary }) : null,
-      card.needsYou ? WidgetDom.el('div', { class: 'hub-sum-needs' }, [
-        WidgetDom.el('span', { class: 'hub-prio p-high', text: 'May need you' }),
-        WidgetDom.el('span', { class: 'hub-sum-reason', text: card.reason }),
-      ]) : null,
-      card.asks.length ? WidgetDom.el('div', { class: 'hub-sum-asks' }, card.asks.map((ask) => this._ask(card, ask))) : null,
-      card.error ? WidgetDom.el('div', { class: 'hub-sum-error', text: `Summary not updated: ${card.error}`, title: card.error }) : null,
-      WidgetDom.el('div', { class: 'hub-sum-actions' }, [
-        button('hub-sum-toggle', open ? 'Hide items' : 'Show items', () => this._toggleCard(card.key), 'The notifications behind this card'),
-        button('hub-sum-dismiss', 'Dismiss', () => this._dismissMany(ids, card.name), 'Take all of this context out of the feed; new activity brings it back'),
-      ]),
-      open ? WidgetDom.el('div', { class: 'hub-sum-items' }, card.items.map((t) => this._row(t, card.asks.some((ask) => ask.threadId === t.id)))) : null,
-    ]);
+    return {
+      key: `card:${card.key}`,
+      rowType: 'card',
+      cardKey: card.key,
+      name: card.name,
+      color: TaskChrome.safeColor(card.color, '#6b7280'),
+      countText: `${card.count} item${card.count === 1 ? '' : 's'}`,
+      updating: status.enabled && !!status.model && (card.stale || (card.source === 'rules' && !card.error)),
+      when: HubInboxWidget._when(card.lastAt),
+      fullTime: HubInboxWidget._fullTime(card.lastAt),
+      headline: card.headline,
+      summary: card.summary && card.summary !== card.headline ? card.summary : '',
+      needsYou: !!card.needsYou,
+      reason: card.reason || '',
+      asks: card.asks.map((ask, index) => this._askRow(card, ask, index)),
+      error: card.error || '',
+      errorText: card.error ? `Summary not updated: ${card.error}` : '',
+      toggleLabel: open ? 'Hide items' : 'Show items',
+      open,
+      itemIds: card.items.map((t) => t.id),
+      items: open ? card.items.map((t) => this._threadRow(t, card.asks.some((ask) => ask.threadId === t.id))) : [],
+    };
   }
 
-  _ask(card, ask) {
+  _askRow(card, ask, index) {
     const item = card.items.find((t) => t.id === ask.threadId);
-    const onBoard = !!(item && item.taskId);
     const showing = this._snapshots.has(ask.threadId);
-    return WidgetDom.el('div', { class: 'hub-sum-ask', data: { thread: ask.threadId } }, [
-      WidgetDom.el('div', { class: 'hub-sum-ask-line' }, [
-        WidgetDom.el('span', { class: 'hub-sum-ask-text', text: ask.what }),
-        WidgetDom.el('button', {
-          class: 'hub-row-action hub-ask-context', text: showing ? 'Hide' : 'Context',
-          title: showing ? 'Hide what was read' : 'Read the conversation or the mail behind this',
-          on: { click: () => this._snapshots.toggle(ask.threadId) },
-        }),
-        onBoard
-          ? WidgetDom.el('span', { class: 'hub-task-mark', text: 'On the board' })
-          : WidgetDom.el('button', {
-            class: 'hub-row-action hub-ask-to-task', text: 'To task', title: 'Make a board task from this',
-            on: { click: () => this.act(() => this.host.call('threadToTask', ask.threadId, {})) },
-          }),
-      ]),
-      this._snapshots.element(ask.threadId),
-    ]);
+    return {
+      key: `${index}:${ask.threadId}`,
+      threadId: ask.threadId,
+      what: ask.what,
+      onBoard: !!(item && item.taskId),
+      contextLabel: showing ? 'Hide' : 'Context',
+      contextTitle: showing ? 'Hide what was read' : 'Read the conversation or the mail behind this',
+      snapshot: this._snapshots.entries(ask.threadId),
+    };
   }
 
   _toggleCard(key) {
@@ -233,119 +301,93 @@ export default class HubInboxWidget extends HubWidgetBase {
   }
 
 
-  _paintApps(threads) {
-    const chips = this.root.querySelector('.hub-apps');
-    chips.innerHTML = '';
+  _appChips(threads) {
     const apps = [...new Set(threads.map((t) => t.app).filter(Boolean))].sort();
-    if (apps.length < 2) {
-      this._filter = HubInboxWidget.ALL_APPS;
-      return;
+    if (apps.length < 2 || (this._filter !== HubInboxWidget.ALL_APPS && !apps.includes(this._filter))) this._filter = HubInboxWidget.ALL_APPS;
+    if (apps.length < 2) return [];
+    const chip = (label, value) => ({ key: value, value, label, on: this._filter === value });
+    return [chip('All', HubInboxWidget.ALL_APPS), ...apps.map((app) => chip(HubInboxWidget._appMeta(app).short, app))];
+  }
+
+  _detailFeed() {
+    const { threads, hasMore } = this._data;
+    const visible = threads.filter((t) => this._filter === HubInboxWidget.ALL_APPS || t.app === this._filter);
+    if (!visible.length && !hasMore) return [{ key: 'empty', rowType: 'empty', text: HubInboxWidget.EMPTY_DETAIL }];
+    const feed = [];
+    let day = null;
+    for (const thread of visible) {
+      const dayKey = WidgetDom.dayKey(thread.lastAt);
+      if (dayKey !== day) {
+        day = dayKey;
+        feed.push({ key: `day:${dayKey}`, rowType: 'day', label: WidgetDom.dayLabel(dayKey) || 'Undated' });
+      }
+      feed.push(this._threadRow(thread));
     }
-    if (this._filter !== HubInboxWidget.ALL_APPS && !apps.includes(this._filter)) this._filter = HubInboxWidget.ALL_APPS;
-    chips.appendChild(this._chip('All', HubInboxWidget.ALL_APPS));
-    for (const app of apps) chips.appendChild(this._chip(HubInboxWidget._appMeta(app).short, app));
+    if (hasMore) feed.push({ key: 'more', rowType: 'more' });
+    return feed;
   }
 
-  _chip(label, value) {
-    return WidgetDom.el('button', {
-      class: `hub-chip${this._filter === value ? ' is-on' : ''}`,
-      text: label,
-      data: { app: value },
-      on: { click: () => { this._filter = value; this._paint(); } },
-    });
-  }
-
-  _paintDismissedToggle() {
-    const slot = this.root.querySelector('.hub-dismissed-slot');
-    slot.innerHTML = '';
-    slot.appendChild(WidgetDom.el('button', {
-      class: `hub-toggle hub-show-dismissed${this._showDismissed ? ' is-on' : ''}`,
-      title: this._showDismissed ? 'Stop showing dismissed items' : 'Also show the items you dismissed, to restore them',
-      'aria-pressed': this._showDismissed ? 'true' : 'false',
-      on: { click: () => { this._showDismissed = !this._showDismissed; this.refresh(); } },
-    }, [TaskChrome.icon(this._showDismissed ? 'show' : 'hide'), WidgetDom.el('span', { text: 'Dismissed' })]));
-  }
-
-  _moreButton() {
-    return WidgetDom.el('div', { class: 'hub-feed-more' }, [
-      WidgetDom.el('button', {
-        class: 'hub-btn hub-show-earlier',
-        text: 'Show earlier',
-        on: { click: () => { this._limit += HubInboxWidget.PAGE; this.refresh(); } },
-      }),
-    ]);
-  }
-
-
-  _row(thread, underAsk = false) {
+  _threadRow(thread, underAsk = false) {
     const meta = HubInboxWidget._appMeta(thread.app);
     const last = thread.lastNotification || {};
-    const text = thread.summary || last.body || last.title || '';
     const people = (thread.participants || []).join(', ');
-    const dismissed = thread.state === HubInboxWidget.DISMISSED;
-    const notable = thread.priority === 'high' || thread.priority === 'urgent';
     const forming = !!this._taskForm && this._taskForm.threadId === thread.id;
-    return WidgetDom.el('div', { class: `hub-thread${dismissed ? ' is-dismissed' : ''}`, data: { thread: thread.id, kind: thread.kind || 'other' } }, [
-      WidgetDom.el('div', { class: 'hub-thread-main' }, [
-        WidgetDom.el('div', { class: 'hub-thread-top' }, [
-          WidgetDom.el('span', {
-            class: 'hub-badge hub-app', style: `--hub-app:${meta.color}`, text: meta.short,
-            title: HubInboxWidget.KINDS[thread.kind] || HubInboxWidget.KINDS.other,
-          }),
-          WidgetDom.el('span', { class: 'hub-thread-title', text: thread.title || people || '(untitled)' }),
-          notable ? WidgetDom.el('span', { class: `hub-prio p-${thread.priority}`, text: thread.priority }) : null,
-          thread.count > 1 ? WidgetDom.el('span', { class: 'hub-count', text: String(thread.count), title: `${thread.count} notifications` }) : null,
-          WidgetDom.el('span', { class: 'hub-thread-time', text: HubInboxWidget._when(thread.lastAt), title: HubInboxWidget._fullTime(thread.lastAt) }),
-        ]),
-        this._peopleEl(thread, people),
-        text ? WidgetDom.el('div', { class: 'hub-thread-text', text }) : null,
-        thread.taskId ? WidgetDom.el('span', { class: 'hub-task-mark', text: 'On the board' }) : null,
-        underAsk ? null : this._snapshots.element(thread.id),
-        forming ? this._taskFormEl(thread) : this._actions(thread, dismissed),
-      ]),
-    ]);
+    return {
+      key: thread.id,
+      rowType: 'thread',
+      thread,
+      id: thread.id,
+      kind: thread.kind || 'other',
+      kindLabel: HubInboxWidget.KINDS[thread.kind] || HubInboxWidget.KINDS.other,
+      appShort: meta.short,
+      appColor: meta.color,
+      title: thread.title || people || '(untitled)',
+      priority: thread.priority || '',
+      notable: thread.priority === 'high' || thread.priority === 'urgent',
+      count: thread.count || 0,
+      when: HubInboxWidget._when(thread.lastAt),
+      fullTime: HubInboxWidget._fullTime(thread.lastAt),
+      peopleParts: HubInboxWidget._peopleParts(thread, people),
+      text: thread.summary || last.body || last.title || '',
+      onBoard: !!thread.taskId,
+      dismissed: thread.state === HubInboxWidget.DISMISSED,
+      canOpen: HubInboxWidget._canOpen(thread),
+      reading: this._snapshots.has(thread.id),
+      snapshot: underAsk ? [] : this._snapshots.entries(thread.id),
+      forming,
+      ...this._formFields(forming),
+    };
   }
 
-  _peopleEl(thread, people) {
+  static _peopleParts(thread, people) {
     const known = thread.people || [];
-    if (!known.length) return people && people !== thread.title ? WidgetDom.el('div', { class: 'hub-thread-people', text: people }) : null;
+    if (!known.length) return people && people !== thread.title ? [{ key: 'names', partType: '', text: people }] : [];
     const shown = new Set();
     const parts = [];
     for (const participant of thread.participants || []) {
       const person = known.find((k) => k.participant === participant);
       if (person && shown.has(person.contactId)) continue;
       if (person) shown.add(person.contactId);
-      if (parts.length) parts.push(', ');
-      parts.push(person ? this._personLink(person) : participant);
+      if (parts.length) parts.push({ key: `sep${parts.length}`, partType: '', text: ', ' });
+      parts.push(person ? HubInboxWidget._personPart(person) : { key: `name:${participant}`, partType: '', text: participant });
     }
-    return WidgetDom.el('div', { class: 'hub-thread-people' }, parts);
+    return parts;
   }
 
-  _personLink(person) {
-    const link = WidgetDom.el('button', {
-      class: 'hub-link hub-person-link', text: person.name, title: person.about || 'What is known about this contact',
-      on: { click: (e) => this._openPerson(person, e.currentTarget.ownerDocument) },
-    });
-    return person.role ? WidgetDom.el('span', {}, [link, WidgetDom.el('span', { class: 'hub-person-role', text: ` (${person.role})` })]) : link;
+  static _personPart(person) {
+    return {
+      key: `person:${person.contactId}`,
+      partType: person.role ? 'personRole' : 'person',
+      contactId: person.contactId,
+      name: person.name,
+      about: person.about || 'What is known about this contact',
+      roleText: person.role ? ` (${person.role})` : '',
+    };
   }
 
   async _openPerson(person, doc) {
     const shown = typeof this.host.showPage === 'function' ? await this.host.showPage('people', { contactId: person.contactId }) : false;
     if (!shown) HubSettingsPanel.openPerson(this.host, { contactId: person.contactId, name: person.name }, doc);
-  }
-
-  _actions(thread, dismissed) {
-    const button = (cls, text, fn, title) => WidgetDom.el('button', { class: `hub-row-action ${cls}`, text, title, on: { click: fn } });
-    return WidgetDom.el('div', { class: 'hub-thread-actions' }, [
-      HubInboxWidget._canOpen(thread) ? button('hub-open-url', 'Open', () => this._openThread(thread.id), 'Open it where you are signed in to it') : null,
-      this._snapshots.has(thread.id)
-        ? button('hub-read-hide', 'Hide', () => this._snapshots.toggle(thread.id), 'Hide the conversation text')
-        : button('hub-read', 'Read', () => this._snapshots.read(thread.id), 'Read the conversation from its tab, without opening it'),
-      thread.taskId ? null : button('hub-to-task', 'To task', () => this._openTaskForm(thread), 'Make a board task from this'),
-      dismissed
-        ? button('hub-restore', 'Restore', () => this._restore(thread.id), 'Put it back in the feed')
-        : button('hub-dismiss', 'Dismiss', () => this._dismiss(thread), 'Take it out of the feed; new activity brings it back'),
-    ]);
   }
 
   static _canOpen(thread) {
@@ -408,64 +450,56 @@ export default class HubInboxWidget extends HubWidgetBase {
   }
 
   _paintUndo() {
-    const bar = this.root.querySelector('.hub-undo');
-    bar.innerHTML = '';
-    if (!this._undo) return;
-    const { title } = this._undo;
-    bar.appendChild(WidgetDom.el('span', { class: 'hub-undo-text', text: `Dismissed "${title}"` }));
-    bar.appendChild(WidgetDom.el('button', { class: 'hub-row-action hub-undo-btn', text: 'Undo', on: { click: () => this._undoDismiss() } }));
+    this.view.state.undoText = this._undo ? `Dismissed "${this._undo.title}"` : '';
   }
 
 
   async _openTaskForm(thread) {
     this._taskForm = { threadId: thread.id, columnKey: '', target: HubInboxWidget._storedTarget(), busy: false };
     this._paint();
-    if (this._columns) return;
-    try {
-      const [columns, targets] = await Promise.all([this.host.call('listColumns'), this.host.call('listTaskTargets').catch(() => [])]);
-      this._columns = Array.isArray(columns) ? columns : [];
-      this._targets = Array.isArray(targets) ? targets : [];
-    } catch (err) {
-      this._columns = null;
-      this._showError(err);
-    }
-    if (!this._disposed && this._taskForm) this._paint();
-  }
-
-  _taskFormEl(thread) {
-    const form = this._taskForm;
-    const column = WidgetDom.el('select', { class: 'hub-task-column', 'aria-label': 'Board column' },
-      (this._columns || []).map((c) => WidgetDom.el('option', { value: c.key, text: c.title })));
-    if (form.columnKey) column.value = form.columnKey;
-    column.addEventListener('change', () => { form.columnKey = column.value; });
-    const target = WidgetDom.el('select', { class: 'hub-task-target', 'aria-label': 'Where the task is created' });
-    this._fillTargets(target, form.target);
-    if (this._columns) form.target = target.value;
-    target.addEventListener('change', () => { form.target = target.value; });
-    const add = WidgetDom.el('button', {
-      class: 'hub-btn hub-primary hub-task-add', text: form.busy ? 'Adding...' : 'Add task', disabled: form.busy || !this._columns,
-      on: { click: () => this._submitTask(thread) },
-    });
-    const cancel = WidgetDom.el('button', {
-      class: 'hub-btn hub-task-cancel', text: 'Cancel', disabled: form.busy,
-      on: { click: () => { this._taskForm = null; this._paint(); } },
-    });
-    return WidgetDom.el('div', { class: 'hub-task-form' }, [column, target, add, cancel]);
-  }
-
-  _fillTargets(select, value) {
-    select.appendChild(WidgetDom.el('option', { value: HubInboxWidget.LOCAL_TARGET, text: 'Local only' }));
-    for (const source of this._targets) {
-      for (const list of source.lists || []) {
-        const single = (source.lists || []).length === 1;
-        select.appendChild(WidgetDom.el('option', {
-          value: `${source.sourceId}${HubInboxWidget.TARGET_SEPARATOR}${list.id}`,
-          text: single ? `${source.label} (ClickUp)` : `${source.label} / ${list.name}`,
-        }));
+    if (!this._columns) {
+      try {
+        const [columns, targets] = await Promise.all([this.host.call('listColumns'), this.host.call('listTaskTargets').catch(() => [])]);
+        this._columns = Array.isArray(columns) ? columns : [];
+        this._targets = Array.isArray(targets) ? targets : [];
+      } catch (err) {
+        this._columns = null;
+        this._showError(err);
       }
     }
-    select.value = value || HubInboxWidget.LOCAL_TARGET;
-    if (select.value !== value) select.value = HubInboxWidget.LOCAL_TARGET;
+    if (this._disposed || !this._taskForm) return;
+    if (this._columns && !this._targetOptions().some((option) => option.value === this._taskForm.target)) this._taskForm.target = HubInboxWidget.LOCAL_TARGET;
+    this._paint();
+  }
+
+  _formFields(forming) {
+    const form = forming ? this._taskForm : null;
+    const columns = form ? (this._columns || []).map((c) => ({ value: c.key, label: c.title })) : [];
+    const targets = form ? this._targetOptions() : [];
+    const target = form && targets.some((option) => option.value === form.target) ? form.target : HubInboxWidget.LOCAL_TARGET;
+    return {
+      formColumns: columns,
+      formColumn: form ? form.columnKey || (columns[0] ? columns[0].value : '') : '',
+      formTargets: targets,
+      formTarget: target,
+      formBusy: !!(form && form.busy),
+      formReady: !!this._columns,
+      addLabel: form && form.busy ? 'Adding...' : 'Add task',
+    };
+  }
+
+  _targetOptions() {
+    const options = [{ value: HubInboxWidget.LOCAL_TARGET, label: 'Local only' }];
+    for (const source of this._targets) {
+      const lists = source.lists || [];
+      for (const list of lists) {
+        options.push({
+          value: `${source.sourceId}${HubInboxWidget.TARGET_SEPARATOR}${list.id}`,
+          label: lists.length === 1 ? `${source.label} (ClickUp)` : `${source.label} / ${list.name}`,
+        });
+      }
+    }
+    return options;
   }
 
   async _submitTask(thread) {

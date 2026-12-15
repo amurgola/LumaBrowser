@@ -6,8 +6,13 @@ The header above an extension's configuration: Back, title and description, Expo
 
 ## Methods
 
-- `ExtensionConfigHeader.build({ titleHtml, description?, dependencies }, { onBack, onEdit, onExport })`
-  returns the `.ext-config-header` element. `titleHtml` is already escaped.
+- `ExtensionConfigHeader.MARKUP`: the `.ext-config-header` markup for
+  [ExtensionConfigView](ExtensionConfigView.md)'s view: Back (`configBack`),
+  the title with an optional badge, the description, Export .zip
+  (`configExport`), Edit code (`configEdit`) and the dependency list.
+- `ExtensionConfigHeader.TEMPLATES`: the dependency row.
+- `ExtensionConfigHeader.state({ title, subtitle, description, dependencies })`:
+  the variables the markup reads.
 
 ## Globals
 

@@ -9,6 +9,10 @@ single frame steps at the clip's recorded fps (24 when unknown), playback speed
 
 ## Methods
 
+- `VideoControls.HOST`: the `.cm-vc` host markup (`res-scope`, hidden by
+  `vcShown`), placed by the viewer's markup.
+- `mount(host)`: mounts the transport view on it (state `vcPlayIcon`, `vcSeek`,
+  `vcTime`, `vcSpeed`, `vcLoop`, `vcMuteIcon`).
 - `element`, `attach(video, fps)` (`null` hides it).
 - `togglePlay()`, `stepFrame(dir)` (pauses first).
 - `VideoControls.formatTime(sec)`: `m:ss.s`.

@@ -8,10 +8,12 @@ Connects the places the host alerts its own user to the sharing event log (throu
 
 ## Methods
 
-- `new HostAlertSources({ publish, listenDashboard, listenDesktop })`: `publish(fields)` is
+- `new HostAlertSources({ publish, listenDashboard, listenDesktop, allowsRaw })`: `publish(fields)` is
   `SharingHostService.publishEvent`; `listenDashboard` defaults to
   [DashboardEventBroadcast](../../../shell/extensions/DashboardEventBroadcast.md)`.listen`, `listenDesktop` to
-  [DesktopNotificationTap](../../../shell/DesktopNotificationTap.md)`.listen`.
+  [DesktopNotificationTap](../../../shell/DesktopNotificationTap.md)`.listen`; `allowsRaw(fields)` to
+  [RawRelayGate](RawRelayGate.md)`.allows`. The raw relays (an intercepted notification, a pushed Hub item) go
+  out only when it answers true; alerts, task errors, approvals and desktop notifications are never gated.
 - `attach({ extensionManager, chatRouter })`: each source attaches on its own, so a missing
   extension leaves the others working; calling it again drops the earlier attachment.
   - Notifications extension: `getExtension('notification-interceptor').api.onIngest`.

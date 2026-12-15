@@ -6,7 +6,7 @@ The renderer copy of the bookmark tree, reloaded from main; views subscribe with
 
 ## Methods
 
-- `nodes`, `suppressRefresh`, `onChange(fn)`, `reload()`, `findByUrl(url)`, `findById(id)`, `folders()`, `urls()`, `reorderTopLevel(draggedId, beforeId)`.
+- `nodes`, `suppressRefresh`, `onChange(fn)`, `reload()`, `findByUrl(url)`, `findById(id)`, `folders()`, `folderChoices()` ("Bookmarks bar" then every top-level folder as `{ value, label }` select options), `urls()`, `reorderTopLevel(draggedId, beforeId)`.
 - `BookmarkTree.find(nodes, match)`.
 
 ## Globals

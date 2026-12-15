@@ -1,15 +1,36 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import UiParts from '../../templates/UiParts.js';
+import SetupTemplates from '../SetupTemplates.js';
+import DiagnosticsCardView from './DiagnosticsCardView.js';
 import DiagnosticsText from './DiagnosticsText.js';
 
 export default class MemoryCard {
-  static render(doc, mem) {
-    const total = mem.totalBytes;
-    const used = total - mem.freeBytes;
-    doc.getElementById('memPill').textContent = MemoryCard.pillText(mem);
-    const body = doc.getElementById('memBody');
-    body.className = '';
-    body.innerHTML = MemoryCard._headHtml(total, used, mem.freeBytes) + MemoryCard._modulesHtml(mem.modules);
+  static MARKUP = '<div class="kv-list" res="rows" res-use="setupKv" res-container res-display="ready"></div>'
+    + UiParts.progress('usedPercent', { shownExpr: 'ready' })
+    + '<div class="mem-modules" res="moduleParts" res-use="memPart" res-use-by="kind" res-container '
+    + 'res-display="ready && moduleParts.length"></div>';
+
+  static TITLE = '<div class="mem-modules-title" res-prop="text"></div>';
+  static REASON = '<div style="font-size:11.5px;color:var(--text-muted);" res-prop="text"></div>';
+  static MODULE = '<div class="mem-module"><div><div res-prop="size"></div><div class="mem-module-meta" res-prop="meta"></div></div>'
+    + '<div class="mem-module-speed" res-prop="speed"></div></div>';
+
+  constructor(doc) {
+    this._card = new DiagnosticsCardView(doc, {
+      bodyId: 'memBody',
+      pillId: 'memPill',
+      markup: MemoryCard.MARKUP,
+      templates: { ...SetupTemplates.KEY_VALUES, memPart: MemoryCard.MODULE, 'memPart:title': MemoryCard.TITLE, 'memPart:reason': MemoryCard.REASON },
+      state: { rows: [], usedPercent: 0, moduleParts: [] },
+    });
+  }
+
+  get frame() {
+    return this._card;
+  }
+
+  render(mem) {
+    this._card.show({ text: MemoryCard.pillText(mem) }, MemoryCard.values(mem));
   }
 
   static pillText(mem) {
@@ -18,51 +39,41 @@ export default class MemoryCard {
     return speeds.length > 0 ? `${fmt(mem.totalBytes)} · ${Math.max(...speeds)} MT/s` : fmt(mem.totalBytes);
   }
 
-  static _headHtml(total, used, free) {
+  static values(mem) {
     const fmt = ByteFormatter.bytes;
-    return `
-                <div class="kv-list">
-                    <div class="kv-row"><span class="kv-key">Installed</span><span class="kv-val">${fmt(total)}</span></div>
-                    <div class="kv-row"><span class="kv-key">In use</span><span class="kv-val">${fmt(used)} (${DiagnosticsText.pct(used, total)})</span></div>
-                    <div class="kv-row"><span class="kv-key">Free</span><span class="kv-val">${fmt(free)}</span></div>
-                </div>
-                <div class="luma-progress"><div class="luma-progress-fill" style="width:${(used / total) * 100}%"></div></div>
-            `;
+    const total = mem.totalBytes;
+    const used = total - mem.freeBytes;
+    return {
+      rows: [
+        SetupTemplates.kv('installed', 'Installed', fmt(total)),
+        SetupTemplates.kv('used', 'In use', `${fmt(used)} (${DiagnosticsText.pct(used, total)})`),
+        SetupTemplates.kv('free', 'Free', fmt(mem.freeBytes)),
+      ],
+      usedPercent: (used / total) * 100,
+      moduleParts: MemoryCard._moduleParts(mem.modules),
+    };
   }
 
-  static _modulesHtml(modules) {
-    const esc = HtmlEscaper.escape;
+  static _moduleParts(modules) {
     if (modules && modules.available && Array.isArray(modules.modules) && modules.modules.length > 0) {
-      return `
-                    <div class="mem-modules">
-                        <div class="mem-modules-title">Modules (${modules.modules.length})</div>
-                        ${modules.modules.map(MemoryCard._moduleHtml).join('')}
-                    </div>
-                `;
+      return [{ key: 'title', kind: 'title', text: `Modules (${modules.modules.length})` }]
+        .concat(modules.modules.map((m, index) => MemoryCard._moduleRow(m, index)));
     }
     if (modules && modules.reason) {
-      return `
-                    <div class="mem-modules">
-                        <div class="mem-modules-title">Modules</div>
-                        <div style="font-size:11.5px;color:var(--text-muted);">${esc(modules.reason)}</div>
-                    </div>
-                `;
+      return [{ key: 'title', kind: 'title', text: 'Modules' }, { key: 'reason', kind: 'reason', text: modules.reason }];
     }
-    return '';
+    return [];
   }
 
-  static _moduleHtml(m) {
-    const esc = HtmlEscaper.escape;
+  static _moduleRow(m, index) {
     const speed = m.configuredSpeedMTs || m.speedMTs;
     const meta = [m.memoryType, m.formFactor, m.deviceLocator, m.manufacturer, m.partNumber].filter(Boolean).join(' · ');
-    return `
-                                <div class="mem-module">
-                                    <div>
-                                        <div>${esc(ByteFormatter.bytes(m.capacityBytes))}</div>
-                                        <div class="mem-module-meta">${esc(meta || 'n/a')}</div>
-                                    </div>
-                                    <div class="mem-module-speed">${esc(speed ? `${speed} MT/s` : 'n/a')}</div>
-                                </div>
-                            `;
+    return {
+      key: `module:${index}`,
+      kind: 'module',
+      size: ByteFormatter.bytes(m.capacityBytes),
+      meta: meta || 'n/a',
+      speed: speed ? `${speed} MT/s` : 'n/a',
+    };
   }
 }

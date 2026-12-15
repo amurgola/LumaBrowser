@@ -1,7 +1,7 @@
 <div class="ext-settings-section" id="ext-rp-settings">
   <div class="luma-field">
     <label class="luma-check">
-      <input type="checkbox" id="ext-rp-labEnabled">
+      <input type="checkbox" id="ext-rp-labEnabled" res="labEnabled" res-onchange="res.toggleLab">
       <span>Enable Roleplay Lab (developer pipeline tracer)</span>
     </label>
     <span class="luma-field-help">
@@ -9,7 +9,7 @@
       and tuning the roleplay image pipeline step by step. For development/testing only.
       Reopen the LLM tab after toggling for the change to take effect.
     </span>
-    <div class="luma-field-help ext-mt-8" id="ext-rp-labNote" style="display:none;">
+    <div class="luma-field-help ext-mt-8" id="ext-rp-labNote" style="display:none;" res-display="labEnabled">
       Enabled. Open the LLM tab, then Setup, then Roleplay Lab.
     </div>
   </div>

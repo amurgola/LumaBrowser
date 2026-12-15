@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Android</title>
 <link rel="stylesheet" href="page.css">
+<script src="/llm-ui/resonant.js"></script>
 </head>
 <body>
 <main id="stage">
   <canvas id="screen" tabindex="0" width="16" height="16" hidden></canvas>
-  <section id="notice" role="status" aria-live="polite">
-    <p id="notice-text"></p>
-    <div id="notice-list"></div>
-    <button type="button" id="notice-action" hidden></button>
+  <section id="notice" role="status" aria-live="polite" res-attr="{ hidden: !shown }">
+    <p id="notice-text" res="text"></p>
+    <div id="notice-list" res="choices" res-use="noticeChoice" res-container></div>
+    <button type="button" id="notice-action" hidden res="actionLabel" res-attr="{ hidden: !actionLabel }" res-onclick="res.runAction"></button>
   </section>
 </main>
 <footer id="toolbar" hidden>

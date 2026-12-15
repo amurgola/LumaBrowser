@@ -1,5 +1,5 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import HubWidgetStyles from './HubWidgetStyles.js';
-import WidgetDom from './WidgetDom.js';
 
 export default class HubWidgetBase {
   static REFRESH_EVENTS = [];
@@ -8,9 +8,17 @@ export default class HubWidgetBase {
   static ATTENTION_AREA = null;
   static CONNECTION_EVENT = 'connection.changed';
 
+  static ATTENTION_MARKUP = '<div class="hub-attention" res-display="attention.length > 0">'
+    + '<div res="attention" res-use="attentionRow"></div></div>';
+  static ATTENTION_ROW = '<div class="hub-attention-row" res-style="item.needsAttention ? \'\' : \'is-warn\'" res-attr="{ title: item.detail }">'
+    + '<span class="hub-dot"></span><span class="hub-attention-text" res-prop="text"></span>'
+    + '<button type="button" class="hub-toggle" res-display="canSignIn" res-onclick="res.signIn">Sign in</button></div>';
+
   constructor(root, host) {
     this.root = root;
     this.host = host;
+    this.view = null;
+    this._attention = null;
     this._data = null;
     this._detach = null;
     this._timer = null;
@@ -41,6 +49,7 @@ export default class HubWidgetBase {
       this._data = data;
       this._paint();
       this._showError('');
+      if (this.view) await this.view.settled();
     } catch (err) {
       if (seq === this._loadSeq) this._showError(err);
     }
@@ -64,6 +73,11 @@ export default class HubWidgetBase {
     } catch (err) {
       this._showError(err);
     }
+  }
+
+  _mountView({ markup, templates, state, handlers }) {
+    this.view = new ResonantView({ markup, templates, state: { ...state, error: '' }, handlers }).mount(this.root);
+    return this.view;
   }
 
   _renderShell() {
@@ -105,38 +119,41 @@ export default class HubWidgetBase {
 
   _mountAttention() {
     if (!this.constructor.ATTENTION_AREA) return;
-    const strip = WidgetDom.el('div', { class: 'hub-attention' });
+    const slot = this.root.ownerDocument.createElement('div');
     const head = this.root.querySelector('.hub-head');
-    if (head && head.nextSibling) this.root.insertBefore(strip, head.nextSibling);
-    else this.root.appendChild(strip);
+    this.root.insertBefore(slot, head ? head.nextSibling : null);
+    this._attention = new ResonantView({
+      markup: HubWidgetBase.ATTENTION_MARKUP,
+      templates: { attentionRow: HubWidgetBase.ATTENTION_ROW },
+      state: { attention: [] },
+      handlers: { signIn: (row) => this.act(() => this.host.call('showConnectionTab', row.connectionKey)) },
+    }).mount(slot);
   }
 
   async _refreshAttention() {
     const area = this.constructor.ATTENTION_AREA;
-    const strip = area ? this.root.querySelector('.hub-attention') : null;
-    if (!strip || !this.host || typeof this.host.call !== 'function') return;
-    let rows = [];
+    if (!area || !this._attention || !this.host || typeof this.host.call !== 'function') return;
+    let connections = [];
     try {
       const listed = await this.host.call('listConnections');
-      rows = ((listed && listed.connections) || []).filter((c) => (c.areas || []).includes(area) && (c.needsAttention || c.status === 'missing'));
+      connections = ((listed && listed.connections) || []).filter((c) => (c.areas || []).includes(area) && (c.needsAttention || c.status === 'missing'));
     } catch (_) {
-      rows = [];
+      connections = [];
     }
     if (this._disposed) return;
-    strip.innerHTML = '';
-    for (const row of rows) strip.appendChild(this._attentionRow(row));
+    this._attention.set({ attention: connections.map((connection) => HubWidgetBase._attentionRow(connection)) });
   }
 
-  _attentionRow(row) {
-    const text = row.status === 'signed_out' ? `${row.name || row.appLabel} is signed out` : `${row.name || row.appLabel}: ${row.detail}`;
-    return WidgetDom.el('div', { class: `hub-attention-row${row.needsAttention ? '' : ' is-warn'}`, title: row.detail || '' }, [
-      WidgetDom.el('span', { class: 'hub-dot' }),
-      WidgetDom.el('span', { class: 'hub-attention-text', text }),
-      row.tabId != null ? WidgetDom.el('button', {
-        type: 'button', class: 'hub-toggle', text: 'Sign in',
-        on: { click: () => this.act(() => this.host.call('showConnectionTab', row.key)) },
-      }) : null,
-    ]);
+  static _attentionRow(connection) {
+    const name = connection.name || connection.appLabel;
+    return {
+      key: connection.key,
+      connectionKey: connection.key,
+      text: connection.status === 'signed_out' ? `${name} is signed out` : `${name}: ${connection.detail}`,
+      detail: connection.detail || '',
+      needsAttention: !!connection.needsAttention,
+      canSignIn: connection.tabId != null,
+    };
   }
 
   _scheduleRefresh() {
@@ -145,17 +162,7 @@ export default class HubWidgetBase {
   }
 
   _showError(err) {
-    const line = this.root.querySelector('.hub-error');
-    if (!line) return;
-    line.textContent = err ? String((err && err.message) || err) : '';
-  }
-
-  _errorLine() {
-    return WidgetDom.el('div', { class: 'hub-error' });
-  }
-
-  _empty(text) {
-    return WidgetDom.el('div', { class: 'hub-empty', text });
+    if (this.view) this.view.state.error = err ? String((err && err.message) || err) : '';
   }
 
   _openUrl(url) {

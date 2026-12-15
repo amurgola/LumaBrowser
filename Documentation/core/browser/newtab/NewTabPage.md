@@ -11,7 +11,7 @@ per host over the last 90 days, at most 8, with favicons from the favicon cache)
   no JavaScript handler (`routes()`), so no request
   touches the main thread and a new tab opens just as fast while the main process is busy; host `newtab` only, index
   `newtab.html`, and a missing file or a path leaving the folder is not served. An Electron without it gets the old
-  `protocol.handle` path (`serve`): only `/`, `/newtab.html`, `/newtab.css` and `/newtab.js` of host `newtab` exist;
+  `protocol.handle` path (`serve`): only `/`, `/newtab.html`, `/newtab.css`, `/newtab.js` and `/NewTabView.js` of host `newtab` exist;
   anything else is a 404.
 - **"New tabs open"** (`core.newtab.mode`: `newtab` (default) or `start`) decides what Ctrl+T, the + button, the
   first tab at startup and the replacement for a closed last tab open: `NewTabPage.resolve(db)`.

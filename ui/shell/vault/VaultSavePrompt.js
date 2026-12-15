@@ -1,17 +1,5 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
-
 export default class VaultSavePrompt {
   static LAYER = 'vault';
-
-  static STYLE = '<style>'
-    + '.bd-vault { padding: 12px 14px; }'
-    + '.bd-vault-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
-    + '.bd-vault-login { display: flex; gap: 10px; color: var(--text-dim); font-size: 12px; margin-bottom: 10px; }'
-    + '.bd-vault-user { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }'
-    + '.bd-vault-actions { display: flex; gap: 6px; }'
-    + '.bd-vault-actions button { width: auto; flex: 1; justify-content: center; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border-strong); color: var(--text); }'
-    + '.bd-vault-actions button.bd-vault-primary { border-color: var(--accent); color: var(--accent); }'
-    + '</style>';
 
   static DECISIONS = { 'vault-save': 'save', 'vault-never': 'never', 'vault-dismiss': 'dismiss' };
 
@@ -42,28 +30,25 @@ export default class VaultSavePrompt {
     if (!window.chromeOverlayAPI) return;
     const p = this.current();
     if (!p) { window.chromeOverlayAPI.hide(VaultSavePrompt.LAYER); return; }
-    window.chromeOverlayAPI.show({ id: VaultSavePrompt.LAYER, html: VaultSavePrompt.html(p), ...this._placement() });
+    window.chromeOverlayAPI.show({ id: VaultSavePrompt.LAYER, surface: VaultSavePrompt.surface(p), ...this._placement() });
   }
 
-  static html(p) {
-    const esc = HtmlEscaper.escape;
-    const id = esc(p.promptId);
-    const button = (action, label, primary) => `<button${primary ? ' class="bd-vault-primary"' : ''} data-bd-action="${action}" data-bd-id="${id}">${label}</button>`;
+  static surface(p) {
+    const button = (action, label, primary = false) => ({ key: action, action, id: p.promptId, label, primary });
+    const save = button('vault-save', p.update ? 'Update' : 'Save', true);
+    const notNow = button('vault-dismiss', 'Not now');
     if (p.kind === 'profile') {
-      return `${VaultSavePrompt.STYLE}<div class="bd-context-menu bd-vault">`
-        + `<div class="bd-vault-title">${p.update ? 'Update your saved address?' : 'Save this address for autofill?'}</div>`
-        + `<div class="bd-vault-login"><span class="bd-vault-user">${esc(p.summary || '')}</span></div>`
-        + `<div class="bd-vault-actions">${button('vault-save', p.update ? 'Update' : 'Save', true)}${button('vault-dismiss', 'Not now')}</div></div>`;
+      return {
+        kind: 'vault', key: `vault-${p.promptId}`, dots: false, user: p.summary || '',
+        title: p.update ? 'Update your saved address?' : 'Save this address for autofill?',
+        buttons: [save, notNow],
+      };
     }
-    const title = p.update ? `Update your password for ${p.host}?` : `Save your password for ${p.host}?`;
-    return `${VaultSavePrompt.STYLE}<div class="bd-context-menu bd-vault">`
-      + `<div class="bd-vault-title">${esc(title)}</div>`
-      + `<div class="bd-vault-login"><span class="bd-vault-user">${esc(p.username || 'No username')}</span><span>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span></div>`
-      + '<div class="bd-vault-actions">'
-      + button('vault-save', p.update ? 'Update' : 'Save', true)
-      + (p.update ? '' : button('vault-never', 'Never for this site'))
-      + button('vault-dismiss', 'Not now')
-      + '</div></div>';
+    return {
+      kind: 'vault', key: `vault-${p.promptId}`, dots: true, user: p.username || 'No username',
+      title: p.update ? `Update your password for ${p.host}?` : `Save your password for ${p.host}?`,
+      buttons: p.update ? [save, notNow] : [save, button('vault-never', 'Never for this site'), notNow],
+    };
   }
 
   handleAction(payload) {

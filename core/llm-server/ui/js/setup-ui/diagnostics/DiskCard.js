@@ -1,49 +1,56 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import UiParts from '../../templates/UiParts.js';
+import SetupTemplates from '../SetupTemplates.js';
+import DiagnosticsCardView from './DiagnosticsCardView.js';
 import DiagnosticsText from './DiagnosticsText.js';
 
 export default class DiskCard {
-  static render(doc, disks) {
-    const pill = doc.getElementById('diskPill');
-    const body = doc.getElementById('diskBody');
-    if (!disks.available) {
-      pill.className = 'luma-badge bad';
-      pill.textContent = 'unavailable';
-      body.className = 'luma-error';
-      body.textContent = disks.reason || 'Could not enumerate volumes';
-      return;
-    }
-    const vols = disks.volumes || [];
-    pill.className = 'luma-badge accent';
-    pill.textContent = `${vols.length} ${vols.length === 1 ? 'volume' : 'volumes'}`;
-    if (vols.length === 0) {
-      body.className = 'luma-empty';
-      body.textContent = 'No volumes reported.';
-      return;
-    }
-    body.className = '';
-    body.innerHTML = vols.map(DiskCard._volumeHtml).join('');
+  static MARKUP = '<div res="volumes" res-use="diskVolume" res-empty="noVolumes" res-container res-display="ready"></div>';
+
+  static VOLUME = '<div class="disk-item"><div class="disk-head"><span class="disk-name" res-prop="name"></span>'
+    + '<span res-prop="usageText" res-attr="{ class: usageClass }"></span></div>'
+    + '<div class="kv-list" res-prop="rows" res-use="setupKv"></div>'
+    + UiParts.progress('usedPercent')
+    + '</div>';
+
+  constructor(doc) {
+    this._card = new DiagnosticsCardView(doc, {
+      bodyId: 'diskBody',
+      pillId: 'diskPill',
+      markup: DiskCard.MARKUP,
+      templates: { ...SetupTemplates.KEY_VALUES, diskVolume: DiskCard.VOLUME, noVolumes: UiParts.empty('No volumes reported.') },
+      state: { volumes: [] },
+    });
   }
 
-  static _volumeHtml(v) {
-    const esc = HtmlEscaper.escape;
+  get frame() {
+    return this._card;
+  }
+
+  render(disks) {
+    if (!disks.available) {
+      this._card.show({ text: 'unavailable', tone: 'bad' }, { ready: false, error: disks.reason || 'Could not enumerate volumes', volumes: [] });
+      return;
+    }
+    const volumes = disks.volumes || [];
+    this._card.show({ text: `${volumes.length} ${volumes.length === 1 ? 'volume' : 'volumes'}` }, { volumes: volumes.map(DiskCard.volumeRow) });
+  }
+
+  static volumeRow(v, index) {
     const fmt = ByteFormatter.bytes;
     const used = v.totalBytes - v.freeBytes;
     const ratio = v.totalBytes > 0 ? used / v.totalBytes : 0;
-    const fillPct = Math.max(0, Math.min(100, ratio * 100));
     const label = [v.mount, v.label].filter(Boolean).join(' · ');
-    return `
-                    <div class="disk-item">
-                        <div class="disk-head">
-                            <span class="disk-name">${esc(label || v.mount || 'Volume')}</span>
-                            <span class="${DiagnosticsText.usageBadgeClass(ratio)}">${DiagnosticsText.pct(used, v.totalBytes)} used</span>
-                        </div>
-                        <div class="kv-list">
-                            <div class="kv-row"><span class="kv-key">Free</span><span class="kv-val">${fmt(v.freeBytes)} of ${fmt(v.totalBytes)}</span></div>
-                            <div class="kv-row"><span class="kv-key">Filesystem</span><span class="kv-val">${esc(v.filesystem || 'n/a')}${v.driveType ? ' · ' + esc(v.driveType) : ''}</span></div>
-                        </div>
-                        <div class="luma-progress"><div class="luma-progress-fill" style="width:${fillPct}%"></div></div>
-                    </div>
-                `;
+    return {
+      key: `${index}:${v.mount || ''}`,
+      name: label || v.mount || 'Volume',
+      usageClass: DiagnosticsText.usageBadgeClass(ratio),
+      usageText: `${DiagnosticsText.pct(used, v.totalBytes)} used`,
+      rows: [
+        SetupTemplates.kv('free', 'Free', `${fmt(v.freeBytes)} of ${fmt(v.totalBytes)}`),
+        SetupTemplates.kv('fs', 'Filesystem', `${v.filesystem || 'n/a'}${v.driveType ? ` · ${v.driveType}` : ''}`),
+      ],
+      usedPercent: Math.max(0, Math.min(100, ratio * 100)),
+    };
   }
 }

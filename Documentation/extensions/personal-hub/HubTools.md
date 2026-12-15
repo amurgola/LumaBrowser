@@ -92,7 +92,8 @@ and task board. `mcp-tools.js` exports `{ tools: HubTools.TOOLS, handler }`.
   intercepted-notification log, newest first. The Dashboard snapshot
   ([HubContext](HubContext.md)) carries only today's, so this is how the model
   reaches earlier days.
-- `hub_list_tasks { columnKey, sourceId, includeArchived, includeHidden }`,
+- `hub_list_tasks { columnKey, sourceId, includeArchived, includeHidden, includeHeld }` (tasks the focus
+  assistant parked or is waiting on are left out unless `includeHeld`),
   `hub_get_task { id }`.
 - Mutating (the approval gate applies): `hub_set_focus_task { id }` (the
   task the user is working on now, shown at the top of their Focus view; an
@@ -146,7 +147,9 @@ and task board. `mcp-tools.js` exports `{ tools: HubTools.TOOLS, handler }`.
   (makes a board task from an activity item and links the two in one step:
   `{ task, thread, created }`; an item that already has a task answers that
   task; like `hub_create_task` it replies `success: false` with `needsStatus`
-  when the column has no linked status in that list), `hub_sync_now`.
+  when the column has no linked status in that list), `hub_sync_now`, `hub_report_signal` (the focus
+  assistant's reporting entry point for an agent, with the reporter's own token;
+  [SignalReportTool](assistant/signals/SignalReportTool.md); refused while the assistant is off).
 
 ## Methods (static)
 

@@ -28,8 +28,12 @@ which the unreachable-model kind would otherwise claim.
 
 ## Methods
 
-- `create(message)`: the card element (`.cm-error`, `role="alert"`); reads
+- `ErrorCard.MARKUP`: the card in a turn's markup (`.cm-error`, `role="alert"`), shown while
+  the message has an error; its buttons keep `data-err="setting" | "continue" | "retry"`.
+- `model(message)`: the card's variables (`errorShown`, `errorMuted`, `errorTitle`, `errorHint`,
+  `errorDetail`, `errorSetting`, `errorSettingIcon`, `errorContinue`, `errorRetry`); reads
   `message.error` and `message.errorMeta`.
+- `handlers(message)`: `openSetting`, `continueRun`. Retry is the turn's `regenerate` (TurnActions).
 - `ErrorCard.describe(error, meta?)`: `{ title, hint, setting, continuable,
   muted }`; `setting` is a SettingLink target or null.
 - `ErrorCard.KINDS`, `STOPPED`, `CONTINUE_TEXT`.

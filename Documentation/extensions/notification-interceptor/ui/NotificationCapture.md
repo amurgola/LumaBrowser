@@ -16,9 +16,7 @@ through the main process, and reports it in the shell's activity log.
   none.
 - `receive(data, tabId)`: resolves the tab title (`browserRenderer.getTab(id).title`,
   else `Tab <id>`), logs `<tab>: <title>` (info), sends
-  `ingest({ ...data, tabId, tabTitle })`, adds the result to the tab, sets
-  `#notificationStatus` active and `#notificationStatusText` to
-  `Notifications: N captured` when the page has them, then logs
+  `ingest({ ...data, tabId, tabTitle })`, adds the result to the tab, then logs
   `<tab>: forwarded to webhook` (success) or `<tab>: webhook error, <error>`
   (error). An ingest failure logs `<tab>: <message>` (error).
 
@@ -26,5 +24,7 @@ through the main process, and reports it in the shell's activity log.
 
 Writes `window.handleNotification` (the shell's capture hook, an existing
 contract; the shell calls it with `(data, tabId)`). Reads
-`window.addLogEntry` (shell activity log, optional) and the
-`#notificationStatus` / `#notificationStatusText` elements.
+`window.addLogEntry` (shell activity log, optional). It no longer marks the
+shell's hidden `#notificationStatus` stubs: the shell dropped them (nothing
+read them), so an installed copy that still writes them finds nothing and
+skips the write.

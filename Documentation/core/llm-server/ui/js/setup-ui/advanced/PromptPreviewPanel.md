@@ -6,9 +6,11 @@ The "System prompt preview" panel: the exact system prompt of a Tools-on turn fr
 
 ## Methods
 
-- `new PromptPreviewPanel(chatApi)` (a getter for `llmDiagAPI.chat`); `render(body)`, `show(panel)`, `summary(result)`.
-- `render(body)` builds the panel, remembers it as the one on screen, and puts back the last result and the "Image attached" tick.
-- `show(panel)` fetches `previewSystemPrompt({ withImages })`, keeps the outcome (`{ response }` or `{ error }`) and paints it into the panel on screen when it arrives, so a redraw during the fetch does not lose it.
+- `new PromptPreviewPanel(chatApi)` (a getter for `llmDiagAPI.chat`).
+- `mount(host)`: draws the panel once into its slot of the canvas; it is its own ResonantView and stays across
+  canvas redraws.
+- `show()`: fetches `previewSystemPrompt({ withImages })` and shows the summary, the segment groups and the prompt.
+- `settled()`, `PromptPreviewPanel.summary(result)`, `segmentGroups(segments)`, `shown(result)`.
 
 ## Kept across canvas redraws (2026-11-14)
 
@@ -21,5 +23,5 @@ None.
 ## Shared look (2026-11-29)
 
 The panel is a `.card` with a `.card-head` (title, the Image attached `.luma-check`, a compact Show prompt button).
-`PromptPreviewPanel.segmentsHtml(segments)` lists the segments as two labelled rows of `.luma-tag`s, "In this prompt"
-and "Left out", instead of filled and hollow circle glyphs.
+`PromptPreviewPanel.segmentGroups(segments)` lists the segments as two labelled rows of `.luma-tag`s, "In this
+prompt" and "Left out", instead of filled and hollow circle glyphs.

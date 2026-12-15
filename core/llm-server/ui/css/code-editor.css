@@ -257,6 +257,7 @@ body.code-split.cm-panel-open .mode-slider { right: calc(var(--ce-chat-w) + 18px
     display: flex;
     flex-direction: column;
 }
+.ce-menu-items { display: contents; }
 .ce-menu-item {
     appearance: none;
     border: 0;

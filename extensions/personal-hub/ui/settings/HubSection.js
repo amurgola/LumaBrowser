@@ -1,7 +1,10 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+
 export default class HubSection {
   constructor(tab) {
     this._tab = tab;
     this._root = null;
+    this._view = null;
   }
 
   html() {
@@ -15,6 +18,8 @@ export default class HubSection {
   async load() {}
 
   unbind() {
+    if (this._view) this._view.unmount();
+    this._view = null;
     this._root = null;
   }
 
@@ -30,6 +35,11 @@ export default class HubSection {
 
   $(id) {
     return this._root ? this._root.querySelector(`#ext-hub-${id}`) : null;
+  }
+
+  _mountView(hostId, options) {
+    this._view = new ResonantView(options).mount(this.$(hostId));
+    return this._view;
   }
 
   $$(selector) {

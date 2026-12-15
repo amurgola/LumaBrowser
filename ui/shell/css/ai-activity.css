@@ -103,6 +103,12 @@
     white-space: nowrap;
 }
 
+.ai-activity-idle {
+    padding: 4px 0;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
 .ai-activity-task {
     display: flex;
     align-items: center;

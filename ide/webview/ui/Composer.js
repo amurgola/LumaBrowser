@@ -1,37 +1,63 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import PageIcons from './PageIcons.js';
 
 export default class Composer {
   static MAX_HEIGHT_PX = 160;
   static MAX_HISTORY = 100;
   static FLASH_MS = 2500;
 
-  constructor(el, page) {
+  static TEMPLATES = {
+    hint: '<span res-prop="text"></span>',
+    'hint:send': '<span><b>enter</b> send · <b>shift+enter</b> line</span>',
+    'hint:suggest': '<span><b>tab</b> takes the suggestion</span>',
+    'hint:stop': '<span><b>esc</b> stop<span res-prop="text"></span></span>',
+    'hint:approvalsOff': '<span class="r">approvals off</span>',
+  };
+
+  static initialState() {
+    return {
+      draft: '',
+      suggestion: '',
+      placeholder: 'Ask about this project…',
+      hint: [],
+      sendIcon: PageIcons.ICONS.send,
+      stopIcon: PageIcons.ICONS.stop,
+    };
+  }
+
+  static handlers(page) {
+    return {
+      typed: () => page.composer.typed(),
+      composerKey: (_, event) => page.composer.keydown(event),
+      send: () => page.submit(),
+      stop: () => page.abort(),
+    };
+  }
+
+  constructor(view, el, page) {
+    this._view = view;
     this._el = el;
     this._page = page;
     this._history = [];
     this._historyIdx = -1;
-    this._placeholder = '';
-    this.suggestion = '';
-    el.input.addEventListener('input', () => { this.grow(); this.paintGhost(); this.paintHint(); });
-    el.input.addEventListener('keydown', (e) => this._onKeydown(e));
-    el.sendBtn.addEventListener('click', () => page.submit());
-    el.stopBtn.addEventListener('click', () => page.abort());
   }
 
   get value() {
-    return this._el.input.value;
+    return this._view.state.draft;
   }
 
   set value(text) {
-    this._el.input.value = text;
+    this._view.state.draft = text;
+  }
+
+  get suggestion() {
+    return this._view.state.suggestion;
   }
 
   commit(text) {
     this._history.push(text);
     if (this._history.length > Composer.MAX_HISTORY) this._history.shift();
     this._historyIdx = -1;
-    this._el.input.value = '';
-    this.grow();
+    this._setDraft('');
   }
 
   focus() {
@@ -39,99 +65,100 @@ export default class Composer {
   }
 
   insertText(text) {
-    this._el.input.value = (this._el.input.value ? this._el.input.value + ' ' : '') + text;
-    this.grow();
-    this._el.input.focus();
+    this._setDraft((this.value ? this.value + ' ' : '') + text);
+    this.focus();
+  }
+
+  useText(text) {
+    this._setDraft(text);
+    this.focus();
   }
 
   grow() {
+    this._view.flush();
     const input = this._el.input;
     input.style.height = 'auto';
     input.style.height = Math.min(Composer.MAX_HEIGHT_PX, input.scrollHeight) + 'px';
   }
 
   setSuggestion(text) {
-    this.suggestion = text || '';
-    this._el.ghost.textContent = this.suggestion;
-    this.paintGhost();
+    this._view.state.suggestion = text || '';
     this.paintHint();
   }
 
   setPlaceholder(text) {
-    this._placeholder = text;
-    this._el.input.placeholder = text;
-  }
-
-  paintGhost() {
-    const input = this._el.input;
-    const show = !!this.suggestion && !input.value;
-    this._el.ghost.classList.toggle('show', show);
-    if (show) {
-      if (input.placeholder) this._placeholder = input.placeholder;
-      input.placeholder = '';
-    } else if (!input.placeholder && this._placeholder) {
-      input.placeholder = this._placeholder;
-    }
+    this._view.state.placeholder = text;
   }
 
   paintHint() {
-    const right = this._page.state.approval === 'never' ? 'approvals off' : '';
-    this._el.hint.innerHTML = '<span>' + this._hintLeft() + '</span>' + (right ? '<span class="r">' + right + '</span>' : '');
+    const parts = [this._hintLeft()];
+    if (this._page.state.approval === 'never') parts.push(Composer._hintPart('approvalsOff'));
+    this._view.state.hint = parts;
   }
 
   flashHint(text) {
-    this._el.hint.innerHTML = '<span>' + HtmlEscaper.escapeKeepingApostrophes(text) + '</span>';
+    this._view.state.hint = [Composer._hintPart('flash', text)];
     setTimeout(() => this.paintHint(), Composer.FLASH_MS);
+  }
+
+  typed() {
+    this.grow();
+    this.paintHint();
+  }
+
+  keydown(e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); this._page.submit(); return; }
+    if (e.key === 'Tab' && this.suggestion && !this.value) { e.preventDefault(); this._takeSuggestion(); return; }
+    if (e.key === 'Escape') { this._onEscape(e); return; }
+    if (e.key === 'ArrowUp' && !this.value && this._history.length) { e.preventDefault(); this._historyBack(); return; }
+    if (e.key === 'ArrowDown' && this._historyIdx >= 0) { e.preventDefault(); this._historyForward(); }
   }
 
   _hintLeft() {
     const state = this._page.state;
     if (state.streaming) {
-      if (state.turn.stopping) return 'stopping…';
-      return '<b>esc</b> stop' + (state.turn.followupsQueued ? ' · ' + state.turn.followupsQueued + ' queued' : '');
+      if (state.turn.stopping) return Composer._hintPart('stopping', 'stopping…');
+      return Composer._hintPart('stop', state.turn.followupsQueued ? ' · ' + state.turn.followupsQueued + ' queued' : '');
     }
-    if (this.suggestion && !this._el.input.value) return '<b>tab</b> takes the suggestion';
-    return '<b>enter</b> send · <b>shift+enter</b> line';
+    if (this.suggestion && !this.value) return Composer._hintPart('suggest');
+    return Composer._hintPart('send');
   }
 
-  _onKeydown(e) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); this._page.submit(); return; }
-    if (e.key === 'Tab' && this.suggestion && !this._el.input.value) { e.preventDefault(); this._takeSuggestion(); return; }
-    if (e.key === 'Escape') { this._onEscape(e); return; }
-    if (e.key === 'ArrowUp' && !this._el.input.value && this._history.length) { e.preventDefault(); this._historyBack(); return; }
-    if (e.key === 'ArrowDown' && this._historyIdx >= 0) { e.preventDefault(); this._historyForward(); }
+  static _hintPart(kind, text = '') {
+    return { key: kind, kind, text };
+  }
+
+  _setDraft(text) {
+    this.value = text;
+    this.grow();
   }
 
   _takeSuggestion() {
-    this._el.input.value = this.suggestion;
+    this._setDraft(this.suggestion);
     this.setSuggestion('');
-    this.grow();
   }
 
   _onEscape(e) {
     if (this._page.state.streaming) {
       e.preventDefault();
       this._page.abort();
-    } else if (this._el.input.value) {
-      this._el.input.value = '';
-      this.grow();
+    } else if (this.value) {
+      this._setDraft('');
     }
   }
 
   _historyBack() {
     this._historyIdx = this._historyIdx < 0 ? this._history.length - 1 : Math.max(0, this._historyIdx - 1);
-    this._el.input.value = this._history[this._historyIdx];
-    this.grow();
+    this._setDraft(this._history[this._historyIdx]);
   }
 
   _historyForward() {
     this._historyIdx += 1;
     if (this._historyIdx >= this._history.length) {
       this._historyIdx = -1;
-      this._el.input.value = '';
+      this._setDraft('');
     } else {
-      this._el.input.value = this._history[this._historyIdx];
+      this._setDraft(this._history[this._historyIdx]);
     }
-    this.grow();
   }
 }

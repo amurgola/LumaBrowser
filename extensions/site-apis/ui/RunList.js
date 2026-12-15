@@ -1,56 +1,43 @@
-import Dom from '../../../core/llm-server/ui/js/dom/Dom.js';
 import TimeText from '../../ui-kit/ui/TimeText.js';
 import StatusText from './StatusText.js';
 
 export default class RunList {
   static LIMIT = 10;
 
+  static ROW = '<div class="sapi-run" res-attr="{ \'data-run-id\': id }">'
+    + '<span class="luma-badge" res-prop="status" res-style="tone"></span>'
+    + '<span class="luma-badge muted" res-display="isTest">test</span>'
+    + '<span class="sapi-run-time" res-prop="time"></span>'
+    + '<span class="sapi-run-dur" res-display="duration" res-prop="duration"></span>'
+    + '<span class="sapi-run-fault" res-display="fault" res-prop="fault" res-attr="{ title: fault }"></span>'
+    + '</div>';
+
+  static TEMPLATES = { sapiRun: RunList.ROW };
+
   constructor(invoke) {
     this._invoke = invoke;
   }
 
-  async load(endpointId, el) {
-    if (!el) return;
-    let runs;
+  async load(endpointId) {
     try {
-      runs = await this._invoke('listRuns', endpointId, RunList.LIMIT);
+      const runs = await this._invoke('listRuns', endpointId, RunList.LIMIT);
+      return { runsState: 'shown', runs: (Array.isArray(runs) ? runs : []).map((run) => RunList.row(run)) };
     } catch (_) {
-      el.textContent = '';
-      el.appendChild(Dom.el('div', 'luma-error', 'Could not load runs.'));
-      return;
+      return { runsState: 'error', runs: [] };
     }
-    RunList.render(el, Array.isArray(runs) ? runs : []);
-  }
-
-  static render(el, runs) {
-    el.textContent = '';
-    if (!runs.length) {
-      el.appendChild(Dom.el('div', 'luma-empty luma-empty--plain', 'No runs yet. Click Run to try it now.'));
-      return;
-    }
-    const list = Dom.el('div', 'sapi-runs');
-    for (const run of runs) list.appendChild(RunList.row(run));
-    el.appendChild(list);
   }
 
   static row(run) {
-    const row = Dom.el('div', 'sapi-run');
-    row.dataset.runId = run.id;
-    const badge = Dom.el('span', `luma-badge ${RunList.badge(run.status)}`);
-    badge.textContent = run.status || 'unknown';
-    row.appendChild(badge);
-    if (run.kind === 'test') row.appendChild(Dom.el('span', 'luma-badge muted', 'test'));
-    const time = Dom.el('span', 'sapi-run-time');
-    time.textContent = TimeText.formatTime(run.startedAt);
-    row.appendChild(time);
-    if (run.durationMs != null) row.appendChild(Dom.el('span', 'sapi-run-dur', StatusText.duration(run.durationMs)));
-    if (run.fault) {
-      const fault = Dom.el('span', 'sapi-run-fault');
-      fault.textContent = `${run.fault.code || 'fault'}: ${run.fault.message || ''}`;
-      fault.title = fault.textContent;
-      row.appendChild(fault);
-    }
-    return row;
+    return {
+      key: run.id,
+      id: run.id,
+      status: run.status || 'unknown',
+      tone: RunList.badge(run.status),
+      isTest: run.kind === 'test',
+      time: TimeText.formatTime(run.startedAt),
+      duration: run.durationMs != null ? StatusText.duration(run.durationMs) : '',
+      fault: run.fault ? `${run.fault.code || 'fault'}: ${run.fault.message || ''}` : '',
+    };
   }
 
   static badge(status) {

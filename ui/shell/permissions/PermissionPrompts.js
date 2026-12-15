@@ -1,15 +1,4 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
-
 export default class PermissionPrompts {
-  static STYLE = '<style>'
-    + '.bd-perm { padding: 12px 14px; }'
-    + '.bd-perm-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }'
-    + '.bd-perm-what { color: var(--text-dim); font-size: 12px; margin-bottom: 10px; }'
-    + '.bd-perm-actions { display: flex; gap: 6px; }'
-    + '.bd-perm-actions button { width: auto; flex: 1; justify-content: center; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border-strong); color: var(--text); }'
-    + '.bd-perm-actions button.bd-perm-primary { border-color: var(--accent); color: var(--accent); }'
-    + '</style>';
-
   static DECISIONS = { 'perm-once': 'once', 'perm-always': 'always', 'perm-block': 'block' };
 
   constructor({ store, addressBar }) {
@@ -40,24 +29,21 @@ export default class PermissionPrompts {
     if (!window.chromeOverlayAPI) return;
     const p = this.current();
     if (!p) { window.chromeOverlayAPI.hide('perm'); return; }
-    window.chromeOverlayAPI.show({ id: 'perm', html: PermissionPrompts.html(p), ...this._placement() });
+    window.chromeOverlayAPI.show({ id: 'perm', surface: PermissionPrompts.surface(p), ...this._placement() });
   }
 
-  static html(p) {
-    const esc = HtmlEscaper.escape;
-    const id = esc(p.requestId);
-    return `${PermissionPrompts.STYLE}<div class="bd-context-menu bd-perm">`
-      + `<div class="bd-perm-title">${esc(p.host || p.origin)} wants to</div>`
-      + `<div class="bd-perm-what">${esc(p.what || 'use your camera and microphone')}</div>`
-      + `<div class="bd-perm-actions">${PermissionPrompts._buttons(p, id)}</div></div>`;
-  }
-
-  static _buttons(p, id) {
-    const button = (action, label, primary) => `<button${primary ? ' class="bd-perm-primary"' : ''} data-bd-action="${action}" data-bd-id="${id}">${label}</button>`;
-    if (Array.isArray(p.kinds) && p.kinds.includes('notifications')) {
-      return button('perm-always', 'Allow', true) + button('perm-block', 'Block');
-    }
-    return button('perm-once', 'Allow once', true) + button('perm-always', 'Always allow') + button('perm-block', 'Block');
+  static surface(p) {
+    const button = (action, label, primary = false) => ({ key: action, action, id: p.requestId, label, primary });
+    const notifications = Array.isArray(p.kinds) && p.kinds.includes('notifications');
+    return {
+      kind: 'permission',
+      key: `perm-${p.requestId}`,
+      title: `${p.host || p.origin} wants to`,
+      what: p.what || 'use your camera and microphone',
+      buttons: notifications
+        ? [button('perm-always', 'Allow', true), button('perm-block', 'Block')]
+        : [button('perm-once', 'Allow once', true), button('perm-always', 'Always allow'), button('perm-block', 'Block')],
+    };
   }
 
   handleAction(payload) {

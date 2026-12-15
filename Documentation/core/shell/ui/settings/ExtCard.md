@@ -29,20 +29,41 @@ version is known, as the folded primary; Reinstall otherwise, in the tray.
 
 ## API
 
-- `ExtCard.html(spec)` returns the markup; see the comment in the file for
-  every field. The root carries `ext-list-item` (and `ext-list-item--disabled`
-  / `--error`), the name `ext-list-item-name`, the summary
-  `ext-list-item-desc`, so older selectors and e2e scripts keep working.
-- `ExtCard.listHtml(cards)` wraps cards in the shared list element.
-- `ExtCard.wireFolding(container, { onToggle })` adds one delegated click
-  listener (idempotent): the chevron or the name/summary folds a card;
-  `onToggle(id, open)` lets a pane keep cards open across re-renders.
+Cards are rows of a ResonantView list: a pane's view lists them with
+`res-use="extCard"` and registers `ExtCard.TEMPLATES` (the card, its tray parts
+and their detail, tag and action rows). The tray is one list of parts drawn by
+kind (`res-use-by="kind"`), so `.ext-item-tray-inner > :last-child` still
+styles the last part. The root carries `ext-list-item` (and
+`ext-list-item--disabled` / `--error`), the name `ext-list-item-name`, the
+summary `ext-list-item-desc`, so older selectors and e2e scripts keep working;
+`data-card-id`, `data-ext-id` and `data-store-id` stay on the root.
+
+- `ExtCard.card(spec)` returns the row; see the comment in the file for every
+  field (tags and the lock reason are fields now, not trusted markup). The row
+  keeps `spec` as `source`; every change below recomposes the state word and
+  the tray from it.
+- `ExtCard.toggle(card)` folds or unfolds; panes call it from their `cardFold`
+  handler (the name, summary or chevron). Open cards stay open because rows
+  keep their elements across refreshes.
 - `ExtCard.setOutcome(card, outcome)` puts the result of an action on the card
   it belongs to. `outcome`: `{ text, tone?: 'warn' | 'bad' | 'ok', detail? }`.
   `text` is a state word on the folded line (the card's own state word hides
   while it shows); `detail` is a line at the top of the tray (`.ext-item-error`
   for `bad`, `.ext-item-outcome` otherwise), and the card opens so the reason
   is in view. `null` removes what an earlier call put there.
+- `ExtCard.setError(card, message)`: the live error line at the top of the
+  tray (`data-live`), card opened and marked failed.
+- `ExtCard.setButton(card, 'primary' | action, { label, disabled })` and
+  `ExtCard.buttonLabel(card, button)`: change a button while its action runs;
+  a tray button's change is written into the source so it survives a
+  recompose.
+- `ExtCard.actions(cardId, actions)`: the tray button rows; a handler gets the
+  action id (`id`) and the card it belongs to (`target`).
+- `ExtCard.initial(name)`: the letter shown when there is no icon.
+
+The pane's view supplies four handlers the templates call: `cardFold`,
+`cardCheck` (the checkbox has already written `checked`), `cardPrimary` and
+`cardAction`.
 
 Styles: `ui/shell/css/settings-content.css` (`.ext-item*`, plus the
 `.ext-pane-*` scaffolding: intro line, head with title and controls, group

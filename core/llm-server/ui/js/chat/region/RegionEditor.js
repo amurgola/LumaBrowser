@@ -4,8 +4,9 @@ import RegionOverlay from './RegionOverlay.js';
 import RegionPainter from './RegionPainter.js';
 import RegionViewport from './RegionViewport.js';
 import ChatIcons from '../ChatIcons.js';
-import Dom from '../../dom/Dom.js';
+import TurnView from '../turns/TurnView.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class RegionEditor {
   static PREVIEW_WIDTH = 320;
@@ -40,59 +41,100 @@ export default class RegionEditor {
     return !!this._root;
   }
 
-  _build(title) {
-    const esc = HtmlEscaper.escape;
-    const tools = RegionPainter.TOOLS.map((t) => '<button class="luma-btn luma-btn--sm' + (t === 'brush' ? ' is-active' : '') + '" type="button" data-region-tool="' + t + '" title="' + esc(RegionEditor.TOOL_TITLES[t]) + '">' + esc(RegionEditor.TOOL_LABELS[t]) + '</button>').join('');
-    this._root = Dom.el('div', 'cm-region-overlay');
-    this._root.innerHTML = ''
-      + '<div class="cm-region-dialog" role="dialog" aria-modal="true" aria-label="Mark an area to edit">'
-      + '  <div class="cm-region-head">'
-      + '    <span class="cm-region-ic">' + ChatIcons.brush + '</span>'
-      + '    <span class="cm-region-title">Mark the area to edit' + (title ? ' · ' + esc(title) : '') + '</span>'
-      + '    <button class="cm-ap-btn" type="button" data-region-cancel title="Close (Esc)">' + ChatIcons.x + '</button>'
-      + '  </div>'
-      + '  <div class="cm-region-view" data-region-view data-tool="brush" tabindex="-1">'
-      + '    <div class="cm-region-stage"><img alt=""><canvas data-region-canvas></canvas></div>'
-      + '    <canvas class="cm-region-guide" data-region-guide></canvas>'
-      + '    <div class="cm-region-loading">Loading image…</div>'
-      + '  </div>'
-      + '  <div class="cm-region-tools">'
-      + tools
-      + '    <label class="cm-region-size">Size <input type="range" min="' + RegionPainter.MIN_SIZE + '" max="' + RegionPainter.MAX_SIZE + '" data-region-size>'
-      + '      <span class="cm-region-size-label" data-region-size-label></span></label>'
-      + '    <button class="luma-btn luma-btn--sm" type="button" data-region-undo disabled title="Undo (Ctrl+Z)">Undo</button>'
-      + '    <button class="luma-btn luma-btn--sm" type="button" data-region-invert title="Swap the marked and unmarked parts (I)">Invert</button>'
-      + '    <button class="luma-btn luma-btn--sm" type="button" data-region-clear>Clear</button>'
-      + '    <button class="luma-btn luma-btn--sm" type="button" data-region-fit hidden title="Show the whole image (0)"></button>'
-      + '    <span class="cm-region-coverage" data-region-coverage></span>'
-      + '  </div>'
-      + '  <div class="cm-region-context" data-region-context></div>'
-      + '  <input class="cm-region-note" type="text" maxlength="' + RegionEditor.MAX_NOTE_CHARS + '" placeholder="' + esc(RegionEditor.NOTE_PLACEHOLDER) + '" data-region-note>'
-      + '  <div class="cm-region-hint">' + RegionEditor.HINT + '</div>'
-      + '  <div class="cm-region-foot">'
-      + '    <button class="luma-btn" type="button" data-region-cancel>Cancel</button>'
-      + '    <button class="luma-btn" type="button" data-region-use disabled title="Stage the area in the composer and keep writing">Add to message</button>'
-      + '    <button class="luma-btn luma-btn--primary" type="button" data-region-send disabled title="Send the area and its note now (Enter)">Edit now</button>'
-      + '  </div>'
-      + '</div>';
-    document.body.appendChild(this._root);
-    this._wireChrome();
+  static HOST = '<div class="cm-region-overlay" res-onclick="res.backdrop"></div>';
+
+  static TOOL = '<button class="luma-btn luma-btn--sm" type="button" res-style="item.active ? \'is-active\' : \'\'" '
+    + 'res-attr="{ \'data-region-tool\': item.tool, title: item.title }" res-prop="label" res-onclick="res.pickTool"></button>';
+
+  static MARKUP = ''
+    + '<div class="cm-region-dialog" role="dialog" aria-modal="true" aria-label="Mark an area to edit">'
+    + '  <div class="cm-region-head">'
+    + '    <span class="cm-region-ic">' + ChatIcons.brush + '</span>'
+    + '    <span class="cm-region-title" res="regionTitle"></span>'
+    + '    <button class="cm-ap-btn" type="button" data-region-cancel title="Close (Esc)" res-onclick="res.cancel">' + ChatIcons.x + '</button>'
+    + '  </div>'
+    + '  <div class="cm-region-view" data-region-view tabindex="-1" res-attr="{ \'data-tool\': tool }" '
+    + 'res-style="(panning ? \'is-panning \' : \'\') + (canPan ? \'can-pan\' : \'\')">'
+    + '    <div class="cm-region-stage"><img alt=""><canvas data-region-canvas></canvas></div>'
+    + '    <canvas class="cm-region-guide" data-region-guide></canvas>'
+    + '    <div class="cm-region-loading" res="loadingText" res-attr="{ hidden: !loading }"></div>'
+    + '  </div>'
+    + '  <div class="cm-region-tools">'
+    + '    <span style="display:contents" res="tools" res-use="regionTool" res-container></span>'
+    + '    <label class="cm-region-size" res-style="sizeIdle ? \'is-idle\' : \'\'">Size <input type="range" min="' + RegionPainter.MIN_SIZE
+    + '" max="' + RegionPainter.MAX_SIZE + '" data-region-size res="brushSize" res-oninput="res.sizeInput">'
+    + '      <span class="cm-region-size-label" data-region-size-label res="sizeLabel"></span></label>'
+    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-undo title="Undo (Ctrl+Z)" res-attr="{ disabled: !canUndo }" res-onclick="res.undo">Undo</button>'
+    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-invert title="Swap the marked and unmarked parts (I)" res-onclick="res.invert">Invert</button>'
+    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-clear res-onclick="res.clear">Clear</button>'
+    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-fit title="Show the whole image (0)" res="fitLabel" '
+    + 'res-attr="{ hidden: !fitShown }" res-onclick="res.fit"></button>'
+    + '    <span class="cm-region-coverage" data-region-coverage res="coverageText"></span>'
+    + '  </div>'
+    + '  <div class="cm-region-context" data-region-context res="contextText"></div>'
+    + '  <input class="cm-region-note" type="text" maxlength="' + RegionEditor.MAX_NOTE_CHARS + '" placeholder="'
+    + HtmlEscaper.escape(RegionEditor.NOTE_PLACEHOLDER) + '" data-region-note res="note" res-oninput="res.noteInput" res-onkeydown="res.noteKey">'
+    + '  <div class="cm-region-hint">' + RegionEditor.HINT + '</div>'
+    + '  <div class="cm-region-foot">'
+    + '    <button class="luma-btn" type="button" data-region-cancel res-onclick="res.cancel">Cancel</button>'
+    + '    <button class="luma-btn" type="button" data-region-use title="Stage the area in the composer and keep writing" '
+    + 'res="useLabel" res-attr="{ disabled: !useEnabled }" res-onclick="res.use">Add to message</button>'
+    + '    <button class="luma-btn luma-btn--primary" type="button" data-region-send title="Send the area and its note now (Enter)" '
+    + 'res-attr="{ disabled: !sendEnabled }" res-onclick="res.send">Edit now</button>'
+    + '  </div>'
+    + '</div>';
+
+  static _firstState(title, note) {
+    return {
+      regionTitle: 'Mark the area to edit' + (title ? ' · ' + title : ''),
+      tool: 'brush', panning: false, canPan: false, loading: true, loadingText: 'Loading image…',
+      tools: RegionPainter.TOOLS.map((tool) => ({
+        key: tool, tool, label: RegionEditor.TOOL_LABELS[tool], title: RegionEditor.TOOL_TITLES[tool], active: tool === 'brush',
+      })),
+      sizeIdle: false, brushSize: '', sizeLabel: '', canUndo: false, fitShown: false, fitLabel: '',
+      coverageText: '', contextText: '', note: note || '', useLabel: 'Add to message', useEnabled: false, sendEnabled: false,
+    };
   }
 
-  _wireChrome() {
-    const root = this._root;
-    root.querySelectorAll('[data-region-cancel]').forEach((b) => b.addEventListener('click', () => this._finish(null)));
-    root.addEventListener('click', (e) => { if (e.target === root) this._finish(null); });
+  _build(title) {
+    this._root = TurnView.element(RegionEditor.HOST);
+    this._view = new ResonantView({
+      markup: RegionEditor.MARKUP,
+      templates: { regionTool: RegionEditor.TOOL },
+      state: RegionEditor._firstState(title, this._existing && this._existing.note),
+      handlers: this._handlers(),
+    });
+    this._view.mount(this._root);
+    this._view.flush();
+    document.body.appendChild(this._root);
     this._onKey = (e) => this._key(e);
     this._onKeyUp = (e) => { if (e.key === ' ') this._setSpace(false); };
     document.addEventListener('keydown', this._onKey);
     document.addEventListener('keyup', this._onKeyUp);
-    const note = root.querySelector('[data-region-note]');
-    if (this._existing && this._existing.note) note.value = this._existing.note;
-    note.addEventListener('input', () => this._refresh());
-    note.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._enter(); } });
-    root.querySelector('[data-region-use]').addEventListener('click', () => this._use());
-    root.querySelector('[data-region-send]').addEventListener('click', () => this._send());
+  }
+
+  _handlers() {
+    const withPainter = (fn) => () => { if (this._painter) fn(); };
+    return {
+      backdrop: (item, e) => { if (e.target === this._root) this._finish(null); },
+      cancel: () => this._finish(null),
+      pickTool: (item) => { if (this._painter) this._pickTool(item.tool); },
+      sizeInput: (item, e) => { if (this._painter) { this._painter.setSize(e.target.value); this._sizeChanged(); } },
+      undo: withPainter(() => { this._painter.undo(); this._refresh(); }),
+      invert: withPainter(() => { this._painter.invert(); this._refresh(); }),
+      clear: withPainter(() => { this._painter.clear(); this._refresh(); }),
+      fit: withPainter(() => { this._viewport.fit(); this._viewChanged(); }),
+      noteInput: () => this._refresh(),
+      noteKey: (item, e) => { if (e.key === 'Enter') { e.preventDefault(); this._enter(); } },
+      use: () => this._use(),
+      send: () => this._send(),
+    };
+  }
+
+  _show(values) {
+    if (!this._view) return;
+    this._view.set(values);
+    this._view.flush();
   }
 
   _key(e) {
@@ -116,8 +158,7 @@ export default class RegionEditor {
   }
 
   _fail() {
-    if (!this._root) return;
-    this._root.querySelector('.cm-region-loading').textContent = 'The image could not be loaded.';
+    this._show({ loadingText: 'The image could not be loaded.' });
   }
 
   _ready(img) {
@@ -125,7 +166,7 @@ export default class RegionEditor {
     const width = img.naturalWidth;
     const height = img.naturalHeight;
     if (!width || !height) { this._fail(); return; }
-    this._root.querySelector('.cm-region-loading').hidden = true;
+    this._show({ loading: false });
     this._image = img;
     this._painter = new RegionPainter({ canvas: this._root.querySelector('[data-region-canvas]'), width, height });
     const view = this._root.querySelector('[data-region-view]');
@@ -135,7 +176,7 @@ export default class RegionEditor {
     this._pan = null;
     this._rectStart = null;
     this._space = false;
-    this._wireTools();
+    this._sizeChanged();
     this._wirePainting(view);
     this._watchSize(view);
     if (this._existing && this._existing.mask) this._loadExisting();
@@ -150,35 +191,20 @@ export default class RegionEditor {
     mask.src = this._existing.mask.startsWith('data:') ? this._existing.mask : 'data:image/png;base64,' + this._existing.mask;
   }
 
-  _wireTools() {
-    const root = this._root;
-    root.querySelectorAll('[data-region-tool]').forEach((b) => b.addEventListener('click', () => this._pickTool(b.dataset.regionTool)));
-    const size = root.querySelector('[data-region-size]');
-    size.value = String(this._painter.size);
-    size.addEventListener('input', () => { this._painter.setSize(size.value); this._sizeChanged(); });
-    root.querySelector('[data-region-undo]').addEventListener('click', () => { this._painter.undo(); this._refresh(); });
-    root.querySelector('[data-region-invert]').addEventListener('click', () => { this._painter.invert(); this._refresh(); });
-    root.querySelector('[data-region-clear]').addEventListener('click', () => { this._painter.clear(); this._refresh(); });
-    root.querySelector('[data-region-fit]').addEventListener('click', () => { this._viewport.fit(); this._viewChanged(); });
-    this._sizeChanged();
-  }
-
   _pickTool(tool) {
     this._painter.setTool(tool);
-    this._root.querySelectorAll('[data-region-tool]').forEach((o) => o.classList.toggle('is-active', o.dataset.regionTool === tool));
-    this._root.querySelector('[data-region-view]').dataset.tool = tool;
-    this._root.querySelector('.cm-region-size').classList.toggle('is-idle', !this._painter.sized);
+    this._view.state.tools.forEach((entry) => { entry.active = entry.tool === tool; });
+    this._show({ tool, sizeIdle: !this._painter.sized });
     this._drawGuide();
   }
 
   _nudge(direction) {
     this._painter.nudgeSize(direction);
-    this._root.querySelector('[data-region-size]').value = String(this._painter.size);
     this._sizeChanged();
   }
 
   _sizeChanged() {
-    this._root.querySelector('[data-region-size-label]').textContent = this._painter.size + ' px';
+    this._show({ brushSize: String(this._painter.size), sizeLabel: this._painter.size + ' px' });
     this._drawGuide();
   }
 
@@ -189,7 +215,7 @@ export default class RegionEditor {
       view.focus({ preventScroll: true });
       try { view.setPointerCapture(e.pointerId); } catch (_) {}
       this._pointer = this._viewPoint(e);
-      if (e.button === 1 || this._space) { this._pan = { x: e.clientX, y: e.clientY }; view.classList.add('is-panning'); return; }
+      if (e.button === 1 || this._space) { this._pan = { x: e.clientX, y: e.clientY }; this._show({ panning: true }); return; }
       const point = this._painter.pointToImage(e);
       const tool = this._painter.tool;
       if (tool === 'rect') this._rectStart = point;
@@ -210,7 +236,7 @@ export default class RegionEditor {
       this._drawGuide();
     });
     const stop = (e) => {
-      if (this._pan) { this._pan = null; view.classList.remove('is-panning'); return; }
+      if (this._pan) { this._pan = null; this._show({ panning: false }); return; }
       if (this._rectStart) {
         const start = this._rectStart;
         this._rectStart = null;
@@ -246,7 +272,7 @@ export default class RegionEditor {
   _setSpace(down) {
     if (!this._root) return;
     this._space = down;
-    this._root.querySelector('[data-region-view]').classList.toggle('can-pan', down);
+    this._show({ canPan: down });
   }
 
   _viewPoint(e) {
@@ -258,9 +284,7 @@ export default class RegionEditor {
     if (!this._root || !this._viewport) return;
     const view = this._root.querySelector('[data-region-view]');
     this._overlay.resize(view.clientWidth, view.clientHeight);
-    const fit = this._root.querySelector('[data-region-fit]');
-    fit.hidden = this._viewport.zoom <= RegionViewport.MIN_ZOOM;
-    fit.textContent = 'Fit · ' + Math.round(this._viewport.zoom * 100) + '%';
+    this._show({ fitShown: this._viewport.zoom > RegionViewport.MIN_ZOOM, fitLabel: 'Fit · ' + Math.round(this._viewport.zoom * 100) + '%' });
     this._drawGuide();
   }
 
@@ -284,14 +308,15 @@ export default class RegionEditor {
     if (!this._root || !this._painter) return;
     const { coverage, bounds } = this._painter.measure();
     const blank = coverage === 0;
-    this._root.querySelector('[data-region-undo]').disabled = !this._painter.canUndo;
-    const use = this._root.querySelector('[data-region-use]');
-    use.disabled = blank && !this._existing;
-    use.textContent = blank && this._existing ? 'Remove area' : 'Add to message';
-    this._root.querySelector('[data-region-send]').disabled = blank || !this._note();
-    this._root.querySelector('[data-region-coverage]').textContent = blank ? 'Nothing marked yet' : Math.max(1, Math.round(coverage * 100)) + '% of the image';
     this._context = RegionContextBox.resolve({ bounds, width: this._painter.width, height: this._painter.height });
-    this._root.querySelector('[data-region-context]').textContent = RegionEditor.contextText(this._context);
+    this._show({
+      canUndo: this._painter.canUndo,
+      useEnabled: !blank || !!this._existing,
+      useLabel: blank && this._existing ? 'Remove area' : 'Add to message',
+      sendEnabled: !blank && !!this._note(),
+      coverageText: blank ? 'Nothing marked yet' : Math.max(1, Math.round(coverage * 100)) + '% of the image',
+      contextText: RegionEditor.contextText(this._context),
+    });
     this._drawGuide();
   }
 
@@ -363,6 +388,7 @@ export default class RegionEditor {
     if (this._resizeObserver) this._resizeObserver.disconnect();
     if (this._root) this._root.remove();
     this._root = null;
+    this._view = null;
     this._painter = null;
     this._viewport = null;
     this._overlay = null;

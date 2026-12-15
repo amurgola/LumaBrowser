@@ -1,34 +1,42 @@
 import ChatIcons from '../ChatIcons.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ResonantView from '../../resonant/ResonantView.js';
+import ConversationList from './ConversationList.js';
+import SidebarModes from './SidebarModes.js';
 
 export default class Sidebar {
+  static HOST_CLASSES = "(sideExpanded ? 'expanded' : '') + (sideHasTray ? ' has-new-modes' : '')";
+
   constructor(ctx) {
     this._ctx = ctx;
     this._searchKeyBound = false;
+    this._view = null;
+  }
+
+  get view() {
+    return this._view;
   }
 
   build() {
     const { els } = this._ctx;
-    this._ctx.convList.registerTemplates();
-    els.sidebar.innerHTML = this._markup();
-    els.sideModes = els.sidebar.querySelector('.cm-side-modes');
-    this._ctx.sideModes.render();
-    this._wireSearchBox();
+    els.sidebar.setAttribute('res-style', Sidebar.HOST_CLASSES);
+    this._view = new ResonantView({
+      markup: this._markup(),
+      templates: { ...ConversationList.TEMPLATES, ...SidebarModes.TEMPLATES },
+      transforms: { ...this._ctx.convList.transforms(), ...SidebarModes.TRANSFORMS },
+      handlers: { ...this._actions(), ...this._ctx.convList.handlers(), ...this._ctx.sideModes.handlers(), ...this._searchHandlers() },
+      state: Sidebar._initialState(),
+    }).mount(els.sidebar);
     els.recents = els.sidebar.querySelector('.cm-recents');
     els.chatsList = els.sidebar.querySelector('.cm-chats-list');
-    els.backgroundToggle = els.sidebar.querySelector('.cm-bg-toggle');
     els.artsList = els.sidebar.querySelector('.cm-arts-list');
-    els.artsList.addEventListener('click', (e) => this._ctx.artsSidebar.onClick(e));
-    this._wireActions();
-    this._ctx.convList.registerList();
+    this._ctx.sideModes.render();
     this._bindSearchKey();
   }
 
   applyExpanded() {
-    const { els, state } = this._ctx;
-    els.sidebar.classList.toggle('expanded', state.sidebarExpanded);
-    const col = els.sidebar.querySelector('[data-act="collapse"]');
-    if (col) col.title = state.sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar';
+    const { state } = this._ctx;
+    this._view.set({ sideExpanded: !!state.sidebarExpanded, collapseTitle: state.sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar' }).flush();
   }
 
   toggle() {
@@ -62,65 +70,94 @@ export default class Sidebar {
   }
 
   toggleSearch() {
-    const { els, state } = this._ctx;
+    const { state } = this._ctx;
     this.expand();
     state.searchOn = !state.searchOn;
-    els.searchBox.classList.toggle('on', state.searchOn);
-    const btn = els.sidebar.querySelector('[data-act="search"]');
-    if (btn) btn.classList.toggle('active', state.searchOn);
-    const input = els.searchBox.querySelector('input');
     if (state.searchOn) {
+      this._view.set({ searchOn: true }).flush();
       if (state.sideMode === 'artifacts' || state.sideMode === 'all-artifacts') this._ctx.artsSidebar.returnToChats();
-      input.focus();
+      this._focusSearch();
       return;
     }
-    input.value = '';
+    this._view.set({ searchOn: false, searchText: '' }).flush();
     this._ctx.convList.render(state.conversations);
   }
 
   applySettingsMenu(open) {
-    const { els, state } = this._ctx;
+    const { state } = this._ctx;
     state.settingsMenuOpen = !!open;
-    if (!els.sidebar) return;
-    const row = els.sidebar.querySelector('.cm-settings-row');
-    if (!row) return;
-    row.classList.toggle('open', state.settingsMenuOpen);
-    const tray = els.sidebar.querySelector('.cm-settings-tray');
-    if (tray) tray.classList.toggle('open', state.settingsMenuOpen);
-    const chev = row.querySelector('.cm-new-chev');
-    if (chev) {
-      chev.classList.toggle('open', state.settingsMenuOpen);
-      chev.setAttribute('aria-expanded', state.settingsMenuOpen ? 'true' : 'false');
-    }
+    if (this._view) this._view.set({ settingsOpen: state.settingsMenuOpen }).flush();
   }
 
-  static iconButton(icon, act, label, cls, hint) {
+  showConversations(rows) {
+    this._view.state.convRows.update(rows);
+  }
+
+  showBackgroundToggle(label, pressed) {
+    this._view.set({ backgroundLabel: label, backgroundPressed: pressed ? 'true' : 'false' });
+  }
+
+  showModes(entries, hasTray) {
+    this._view.set({ sideHasTray: !!hasTray });
+    this._view.state.sideModes.update(entries);
+    this._view.flush();
+  }
+
+  markAllArtifactsOpen(open) {
+    if (this._view) this._view.set({ allArtsOpen: !!open }).flush();
+  }
+
+  showModesOpen(open) {
+    this._view.set({ newModesOpen: !!open }).flush();
+  }
+
+  static _initialState() {
+    return {
+      sideExpanded: false, sideHasTray: false, collapseTitle: 'Collapse sidebar',
+      searchOn: false, searchText: '', newModesOpen: false, settingsOpen: false, allArtsOpen: false,
+      sideModes: [], convRows: [], backgroundLabel: '', backgroundPressed: 'false',
+    };
+  }
+
+  static _iconButton(icon, act, label, { cls, hint, attrs } = {}) {
     const esc = HtmlEscaper.escape;
-    return '<button type="button" class="cm-icon-btn' + (cls ? ' ' + cls : '') + '" data-act="'
-      + act + '" title="' + esc(hint ? label + ' (' + hint + ')' : label) + '">' + icon
+    return '<button type="button" class="cm-icon-btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" res-onclick="res.' + act + '" '
+      + 'title="' + esc(hint ? label + ' (' + hint + ')' : label) + '"' + (attrs ? ' ' + attrs : '') + '>' + icon
       + '<span class="cm-label">' + esc(label) + '</span>'
       + (hint ? '<span class="cm-kbd-hint">' + esc(hint) + '</span>' : '')
       + '</button>';
   }
 
+  static _rowOpen(openExpr) {
+    return `res-style="${openExpr} ? 'open' : ''"`;
+  }
+
+  static _chevron(act, title, openExpr) {
+    return `<button type="button" class="cm-new-chev" data-act="${act}" title="${title}" res-onclick="res.${act}" `
+      + `${Sidebar._rowOpen(openExpr)} res-attr="{ 'aria-expanded': ${openExpr} ? 'true' : 'false' }">${ChatIcons.chevron}</button>`;
+  }
+
   _markup() {
-    const ib = Sidebar.iconButton;
+    const ib = Sidebar._iconButton;
     return '<div class="cm-side-head">'
-      +   ib(ChatIcons.search, 'search', this.hasPalette() ? 'Search chats, settings and more (Shift Shift, Ctrl+K or Ctrl+F)' : 'Search chats (Ctrl+K)')
-      +   ib(ChatIcons.panel, 'collapse', 'Collapse sidebar')
+      +   ib(ChatIcons.search, 'search', this.hasPalette() ? 'Search chats, settings and more (Shift Shift, Ctrl+K or Ctrl+F)' : 'Search chats (Ctrl+K)',
+        { attrs: 'res-style="searchOn ? \'active\' : \'\'"' })
+      +   ib(ChatIcons.panel, 'collapse', 'Collapse sidebar', { attrs: 'res-attr="{ title: collapseTitle }"' })
       + '</div>'
       + '<div class="cm-side-top">'
-      +   '<div class="cm-new-row">'
-      +     ib(ChatIcons.plus, 'new', 'New chat', 'cm-new-btn', 'Ctrl+Shift+N')
-      +     '<button type="button" class="cm-new-chev" data-act="newModes" title="Start in a mode" aria-expanded="false">' + ChatIcons.chevron + '</button>'
+      +   '<div class="cm-new-row" ' + Sidebar._rowOpen('newModesOpen') + '>'
+      +     ib(ChatIcons.plus, 'new', 'New chat', { cls: 'cm-new-btn', hint: 'Ctrl+Shift+N' })
+      +     Sidebar._chevron('newModes', 'Start in a mode', 'newModesOpen')
       +   '</div>'
       + '</div>'
-      + '<div class="cm-side-modes"></div>'
-      + '<div class="cm-search-box"><input type="text" placeholder="Search chats..." res-oninput="res.cmSearch" /></div>'
+      + SidebarModes.MARKUP
+      + '<div class="cm-search-box" res-style="searchOn ? \'on\' : \'\'">'
+      +   '<input type="text" placeholder="Search chats..." res="searchText" res-oninput="res.searchInput" res-onkeydown="res.searchKey" /></div>'
       + '<div class="cm-recents">'
       +   '<div class="cm-chats-list">'
-      +     '<div><div res="cm.visible" res-use="cmConvRow" res-empty="cmEmptyChats"></div></div>'
-      +     '<button type="button" class="cm-bg-toggle" data-act="background" hidden></button>'
+      +     ConversationList.MARKUP
+      +     '<button type="button" class="cm-bg-toggle" data-act="background" hidden res-onclick="res.background" res="backgroundLabel" '
+      +       'res-attr="{ hidden: !backgroundLabel, \'aria-pressed\': backgroundPressed }"></button>'
       +   '</div>'
       +   '<div class="cm-arts-list" style="display:none"></div>'
       + '</div>'
@@ -128,39 +165,36 @@ export default class Sidebar {
   }
 
   _footMarkup() {
-    const ib = Sidebar.iconButton;
+    const ib = Sidebar._iconButton;
     const api = this._ctx.api;
     const settings = api && api.openAppSettings
-      ? '<div class="cm-new-row cm-settings-row">'
+      ? '<div class="cm-new-row cm-settings-row" ' + Sidebar._rowOpen('settingsOpen') + '>'
         +   ib(ChatIcons.gear, 'settingsMenu', 'Settings')
-        +   '<button type="button" class="cm-new-chev" data-act="settingsMenu" title="Settings" aria-expanded="false">' + ChatIcons.chevron + '</button>'
+        +   Sidebar._chevron('settingsMenu', 'Settings', 'settingsOpen')
         + '</div>'
-        + '<div class="cm-side-new-modes cm-settings-tray"><div class="cm-side-new-inner">'
-        +   ib(ChatIcons.sliders, 'setup', 'Advanced / Setup', 'cm-side-mode-sub')
-        +   ib(ChatIcons.gear, 'appSettings', 'General', 'cm-side-mode-sub')
+        + '<div class="cm-side-new-modes cm-settings-tray" ' + Sidebar._rowOpen('settingsOpen') + '><div class="cm-side-new-inner">'
+        +   ib(ChatIcons.sliders, 'setup', 'Advanced / Setup', { cls: 'cm-side-mode-sub' })
+        +   ib(ChatIcons.gear, 'appSettings', 'General', { cls: 'cm-side-mode-sub' })
         + '</div></div>'
       : ib(ChatIcons.sliders, 'setup', 'Advanced / Setup');
     return settings
-      + ib(ChatIcons.doc, 'allArts', 'All artifacts')
+      + ib(ChatIcons.doc, 'allArts', 'All artifacts', { attrs: 'res-style="allArtsOpen ? \'active\' : \'\'"' })
       + (api && api.openDashboard ? ib(ChatIcons.grid, 'dashboard', 'Dashboard') : '')
       + '<div class="cm-brand"><span class="cm-star">' + ChatIcons.logo + '</span></div>';
   }
 
-  _wireSearchBox() {
-    const { els, resonant, state } = this._ctx;
-    els.searchBox = els.sidebar.querySelector('.cm-search-box');
-    resonant.handler('cmSearch', (item, e) => this._ctx.convList.search(e.target.value));
-    resonant.bindEvents(els.searchBox);
-    els.searchBox.querySelector('input').addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.searchOn) { e.stopPropagation(); this.toggleSearch(); }
-    });
+  _searchHandlers() {
+    return {
+      searchInput: () => this._ctx.convList.search(this._view.state.searchText),
+      searchKey: (item, e) => {
+        if (e.key === 'Escape' && this._ctx.state.searchOn) { e.stopPropagation(); this.toggleSearch(); }
+      },
+    };
   }
 
-  _wireActions() {
-    const acts = this._actions();
-    this._ctx.els.sidebar.querySelectorAll('[data-act]').forEach((b) => {
-      b.addEventListener('click', (e) => acts[b.dataset.act](e));
-    });
+  _focusSearch() {
+    const input = this._ctx.els.sidebar.querySelector('.cm-search-box input');
+    if (input) input.focus();
   }
 
   _actions() {
@@ -204,7 +238,7 @@ export default class Sidebar {
       e.preventDefault();
       if (this.hasPalette()) { this.openSearch(); return; }
       if (!state.searchOn) this.toggleSearch();
-      else els.searchBox.querySelector('input').focus();
+      else this._focusSearch();
     });
   }
 }

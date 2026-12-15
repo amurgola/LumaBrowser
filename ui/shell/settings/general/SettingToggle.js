@@ -1,19 +1,17 @@
+import BoundSave from './BoundSave.js';
+
 export default class SettingToggle {
-  static wire(el, write, feedback, after) {
-    if (!el) return;
-    el.addEventListener('change', async () => {
-      const next = el.checked;
-      let result;
-      try { result = await write(next); } catch (e) { result = { success: false, error: e.message }; }
-      const ok = !result || result.success !== false;
-      if (ok) {
-        feedback.markSaved(el, true);
-        if (typeof after === 'function') after(next, result);
-        return;
-      }
-      el.checked = !next;
-      feedback.markSaved(el, false, result.error || 'Could not save this setting');
-      if (typeof after === 'function') after(!next, result);
-    });
+  static handler(state, name, write, feedback, after) {
+    return async (_item, event) => {
+      const next = state()[name] === true;
+      let result = null;
+      const kept = await BoundSave.save({
+        write: async () => { result = await write(next); return result; },
+        revert: () => { state()[name] = !next; },
+        control: event.target,
+        feedback,
+      });
+      if (typeof after === 'function') after(kept ? next : !next, result);
+    };
   }
 }

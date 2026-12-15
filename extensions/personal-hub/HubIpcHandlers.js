@@ -19,6 +19,7 @@ class HubIpcHandlers {
     HubIpcHandlers._registerSync(on, api);
     HubIpcHandlers._registerConnections(on, api);
     HubIpcHandlers._registerDistilled(on, api);
+    HubIpcHandlers._registerAssistant(on, api);
     return table;
   }
 
@@ -47,6 +48,10 @@ class HubIpcHandlers {
     on('setSummariesEnabled', (_e, enabled) => ({ status: api.setSummariesEnabled(!!enabled) }));
     on('setSummarySources', (_e, on) => ({ status: api.setSummarySources(!!on) }));
     on('summarizeNow', async (_e, opts) => ({ result: await api.summarizeNow(opts || {}), status: api.summaryStatus() }));
+  }
+
+  static _registerAssistant(on, api) {
+    on('assistant', async (_e, name, args) => ({ result: await api.assistantSetup(name, args) }));
   }
 
   static _contextChoices(api) {

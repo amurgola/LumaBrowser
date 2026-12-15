@@ -5,7 +5,7 @@
 Mounts one extension-contributed widget or page: imports its ES module from
 the gateway and calls its default export's `mount(root, host)`. A page
 ([DashboardTabs](DashboardTabs.md)) follows the same contract; its `root` is
-the page's `.db-page-view`.
+the page's `.db-page-root` inside its `.db-page-view`.
 
 ## Widget module contract
 
@@ -28,8 +28,9 @@ export default {
   import a URL), builds the host with
   [ExtensionWidgetHost](ExtensionWidgetHost.md) and awaits `mount`. A module
   without a `default.mount` function (`NO_MOUNT`), a failed import or a
-  throwing mount renders `<pre class="cm-live-err">` escaped with
-  `HtmlEscaper.escapeText` and resolves a no-op dispose; nothing throws.
+  throwing mount replaces the root's content with `<pre class="cm-live-err">`
+  (a small ResonantView, the message bound as text) and resolves a no-op
+  dispose; nothing throws.
 - `dispose` runs the widget's teardown once, swallowing a throw or rejection.
 
 Styling: widgets render inside the same `.cm-live-root` card as live modules,

@@ -41,3 +41,5 @@
 .tf-actionbar { display: flex; flex-direction: column; gap: var(--space-3); }
 .tf-testargs { min-height: 48px; font-family: var(--font-mono); font-size: var(--text-sm); }
 .tf-actionbar-btns { display: flex; gap: var(--space-2); }
+
+.tf-setting-fields, .tf-slot-rows { display: contents; }

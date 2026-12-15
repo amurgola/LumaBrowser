@@ -21,11 +21,15 @@ wait: the token check, the host name and the chat mount. An unreachable host can
 leave a request hanging, so once the limit passes the chat mounts and shows
 anyway. The chat retries on its own, and a late 401 still drops to the card.
 
+The connecting view and the card are one ResonantJs view over `#pairGate`
+(state `booting`, `gateShown`, `hostName`, `pin`, `busy`, `connectLabel`,
+`error`); the PIN field is bound to `pin`, Connect and Enter call `connect`.
+
 ## Methods
 
 - `new PairingGate({ api, chatApi, chatMode, doc, win, onMounted })`. `onMounted(root)` runs once the chat has
   mounted into `#chatRoot` ([WebApp](WebApp.md) attaches the [MobileDrawer](MobileDrawer.md) there).
-- `start()`: wires Connect and Enter on the PIN field, listens for
+- `start()`: listens for
   `luma-unauthorized`, and starts naming the host from `api.info()` (default
   `LumaBrowser`) without waiting for it. A login link (`?apiKey=<key>`) signs in
   with that key once the name is known, after the key is taken out of the address

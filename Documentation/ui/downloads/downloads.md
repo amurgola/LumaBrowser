@@ -13,12 +13,16 @@ Downloads, Ctrl+J and the toolbar popup's "Show all downloads" open it.
   `tokens.css`), dark whatever the system prefers like the app around it, and the app's quiet scrollbars. It follows
   the [design system](../DesignSystem.md): a day is one panel whose downloads are parted by hairlines, actions are
   28px ghost icon buttons, accent only on the progress bar and focus rings.
-- **Script.** Starts a [DownloadsView](DownloadsView.md) on the document with `window.lumaDownloads`.
+- **Script.** Loads the shared `resonant.js` from `/llm-ui/` of the page's own host
+  ([SharedUiRoute](../../core/browser/SharedUiRoute.md)), then the module entry, which starts a
+  [DownloadsView](DownloadsView.md) on the document with `window.lumaDownloads`. The search box, the list, Clear all,
+  the empty line and the notice carry their `res-*` bindings in the HTML.
 - **Icon.** The tab's favicon.
 
 The page's classes: [DownloadsView](DownloadsView.md), [DownloadGroups](DownloadGroups.md),
 [DownloadRowView](DownloadRowView.md), [FileKind](FileKind.md), [DownloadText](DownloadText.md). They are plain ES
-modules loaded from the page's folder with no build step, so they may only import files inside `ui/downloads`.
+modules loaded from the page's folder with no build step; besides files inside `ui/downloads` they import the shared
+UI modules as `/llm-ui/js/...` (jest maps that path to `core/llm-server/ui/`).
 
 ## Checking it live
 

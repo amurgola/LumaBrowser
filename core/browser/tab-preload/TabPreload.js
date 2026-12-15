@@ -1,5 +1,6 @@
 const MainWorldScript = require('./MainWorldScript');
 const NotificationForwarder = require('./NotificationForwarder');
+const WebPushBridge = require('./WebPushBridge');
 const LoginFormWatcher = require('./LoginFormWatcher');
 const AddressFormWatcher = require('./AddressFormWatcher');
 const NewTabBridge = require('./NewTabBridge');
@@ -20,6 +21,7 @@ class TabPreload {
   install() {
     this._injectMainWorld();
     new NotificationForwarder(this._ipcRenderer, this._window).listen();
+    new WebPushBridge(this._ipcRenderer, this._window).listen();
     new LoginFormWatcher(this._ipcRenderer, this._window).install();
     new AddressFormWatcher(this._ipcRenderer, this._window).install();
     NewTabBridge.install(this._contextBridge, this._ipcRenderer, this._window);

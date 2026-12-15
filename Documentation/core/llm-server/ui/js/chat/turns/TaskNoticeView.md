@@ -12,8 +12,8 @@ shown under it. Component `taskNotices` of [ChatMode](../ChatMode.md), called by
 ## Methods
 
 - `TaskNoticeView.isNotice(m)`: a user message with provider `background-task`.
-- `render(m)`: a `.cm-turn.task-notice` element (with `data-msg-id`) holding a
-  `<details class="cm-task-notice">`: the summary (headline, detail, chevron), then one
+- `render(m)`: a `.cm-turn.task-notice` element (with `data-msg-id`), drawn as a
+  [TurnView](TurnView.md), holding a `<details class="cm-task-notice">`: the summary (headline, detail, chevron), then one
   row per task with its title, state and time, the label "What the model was told" and
   the message text in a `<pre>`. The row's artifacts follow as
   [ArtifactChips](ArtifactChips.md): what was not shown earlier (a row written before

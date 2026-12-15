@@ -2,10 +2,16 @@
 
 `extensions/ai-chat/ui/lite-panel/LiteHistoryList.js`
 
+The rows of the side panel's conversation history (`aiHistoryItem` in
+[LitePanelTemplates](LitePanelTemplates.md); "No conversations yet." is its empty
+state).
+
 ## Methods
 
-- `LiteHistoryList.render(listEl, conversations, activeId, onOpen)`: "No
-  conversations yet." when empty; else one `.ai-history-item` button per
-  conversation (`active` for the open one) with its title ("New chat"
-  fallback, also the tooltip) and `updatedAt` as a local HH:MM time. A click
-  calls `onOpen(id)`.
+- `LiteHistoryList.rows(conversations, activeId)`: one row per conversation keyed by its
+  id: `{ key, id, title ("New chat" fallback, also the tooltip), time (updatedAt as a
+  local HH:MM), active }`.
+
+## Globals
+
+None.

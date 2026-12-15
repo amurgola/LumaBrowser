@@ -28,9 +28,14 @@ Only `personal-hub` is listed. Run: its data and actions (`listThreads`, `getThr
 `listSummaries`, `summarizeNow`, `getFocus`, `setFocusTask`, `snapshotThread`, `listContacts`, `settingsInvoke`,
 the board methods, `syncNow`, `syncStatus`, `listConnections`, and the People page's reads and edits:
 `peopleIndex`, `personDetail`, `contextDetail`, `contactTimeline`, affiliations, relations, identities, merges and
-profiles, `learnContact`). `settingsInvoke` is limited by the Hub itself to its
+profiles, `learnContact`, and `assistant`, the focus assistant's everyday tier: reads, answering its cards, focus
+sessions, corrections and hand-offs, where a hand-off may message the person only within the reply policy the owner
+set on the host). `settingsInvoke` is limited by the Hub itself to its
 panel channels (contexts, people, summaries); account setup stays in the host's settings tab. Redirect:
-`openUrl` (its URL opens on the phone). Refuse: `openThread` and `showConnectionTab` (they show a tab on the host).
+`openUrl` (its URL opens on the phone). Refuse: `openThread` and `showConnectionTab` (they show a tab on the host,
+`HOST_ONLY`) and `assistantSetup` (the assistant's setup tier: reply policies, the replies switch, reporter tokens,
+checks that make the host fetch, profile import, source tags, devices; reason `SETUP_ON_HOST`). A method in
+`refuseReasons` is refused with its own reason, the rest of the refuse list with `HOST_ONLY`.
 A method the Hub adds later is refused until it is classified here (a test fails meanwhile).
 
 ## Why the page fetch is headless only

@@ -1,4 +1,3 @@
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import ReadmeRenderer from '../models/ReadmeRenderer.js';
 import ImageModal from './ImageModal.js';
 import CivitaiModalMarkup from './CivitaiModalMarkup.js';
@@ -38,7 +37,6 @@ export default class CivitaiModal extends ImageModal {
 
   open(opts = {}) {
     if (this.isOpen()) return;
-    this.show(CivitaiModalMarkup.HTML);
     this._items = [];
     this._cursor = null;
     this._selected = null;
@@ -48,10 +46,17 @@ export default class CivitaiModal extends ImageModal {
     this._onClose = opts.onClose || null;
     this._libraryVersions = new Set();
     this._addedLoras = [];
-    this._bind();
-    this._paintFilters();
-    if (opts.type) { this._type.value = opts.type; this._paintSubtitle(this._defaultFilters().types); }
-    setTimeout(() => { if (this._query) this._query.focus(); }, 30);
+    this.show({
+      markup: CivitaiModalMarkup.MARKUP,
+      templates: CivitaiModalMarkup.TEMPLATES,
+      state: {
+        subtitle: '', query: '', sort: '', sortOptions: [], type: '', typeOptions: [], base: '', baseOptions: [],
+        nsfw: false, status: '', rows: [], moreShown: false, keyState: '', token: '', pane: [{ key: 'empty' }],
+      },
+      handlers: this._handlers(),
+    });
+    this._paintFilters(opts.type);
+    setTimeout(() => { if (this.wrap) this.wrap.querySelector('#civQuery').focus(); }, 30);
     Promise.all([this._loadSettings(), this._loadLibrary()]).then(() => this.search());
   }
 
@@ -64,41 +69,54 @@ export default class CivitaiModal extends ImageModal {
     if (wasOpen && onClose) onClose(this._addedLoras.slice());
   }
 
-  _bind() {
-    const q = (s) => this.wrap.querySelector(s);
-    this._query = q('#civQuery');
-    this._type = q('#civType');
-    this._base = q('#civBase');
-    this._sort = q('#civSort');
-    this._nsfw = q('#civNsfw');
-    this._token = q('#civToken');
-    this._status = q('[data-civ="status"]');
-    this._results = q('[data-civ="results"]');
-    this._detail = q('[data-civ="detail"]');
-    this._more = q('[data-civ="more"]');
-    this._query.addEventListener('input', () => this._debounceSearch());
-    this._query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.search(); } });
-    for (const el of [this._type, this._base, this._sort]) el.addEventListener('change', () => this.search());
-    this._nsfw.addEventListener('change', () => this._saveSettings({ nsfw: this._nsfw.checked }).then(() => this.search()));
-    q('[data-act="save-key"]').addEventListener('click', () => this._saveSettings({ token: this._token.value }));
-    q('[data-act="clear-key"]').addEventListener('click', () => { this._token.value = ''; this._saveSettings({ token: '' }); });
-    q('[data-act="more"]').addEventListener('click', () => this.search({ more: true }));
-    this.wrap.addEventListener('click', (e) => this._onClick(e));
-    this.wrap.addEventListener('change', (e) => this._onChange(e));
-    this.wrap.addEventListener('mouseover', (e) => this._onHover(e));
+  _handlers() {
+    return {
+      queryTyped: () => this._debounceSearch(),
+      queryKey: (_item, event) => { if (event.key === 'Enter') { event.preventDefault(); this.search(); } },
+      refilter: () => this.search(),
+      typePicked: () => { this._paintSubtitle(); this.search(); },
+      nsfwChanged: () => this._saveSettings({ nsfw: !!this.view.state.nsfw }).then(() => this.search()),
+      saveKey: () => this._saveSettings({ token: this.view.state.token }),
+      clearKey: () => { this.view.state.token = ''; this._saveSettings({ token: '' }); },
+      more: () => this.search({ more: true }),
+      pickRow: (row) => this.select(row.modelId, null),
+      hoverRow: (row) => this._loadDetail({ modelId: row.modelId, versionId: null }),
+      pickVersion: (pane, event) => this.select(pane.modelId, Number(event.target.value)),
+      openLink: (_pane, event) => this._panel.openInTab(event.currentTarget.dataset.href),
+      pageClick: (_pane, event) => this._onPageClick(event),
+      install: (bar) => this._onInstall(bar),
+    };
   }
 
-  _paintFilters() {
-    const esc = HtmlEscaper.escape;
+  _onPageClick(event) {
+    const link = event.target.closest && event.target.closest('[data-href]');
+    if (!link) return;
+    event.preventDefault();
+    this._panel.openInTab(link.dataset.href);
+  }
+
+  _onInstall(bar) {
+    const args = { modelId: Number(bar.modelId), versionId: Number(bar.versionId), fileId: bar.fileId ? Number(bar.fileId) : undefined };
+    if (bar.kind === 'lora') this.installLora(args, bar); else this.install(args, bar);
+  }
+
+  _paintFilters(type) {
     const f = this._filters || this._defaultFilters();
-    const keep = (el, options, fallback) => {
-      const current = el.value || fallback;
-      el.innerHTML = options.map((o) => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+    const state = this.view.state;
+    const keep = (options, current, fallback) => {
+      const wanted = current || fallback;
+      return options.some((o) => o.value === wanted) ? wanted : (options[0] ? options[0].value : '');
     };
-    keep(this._type, f.types, 'Checkpoint');
-    keep(this._base, f.bases, this._family ? CivitaiModal.FAMILY_BASE.id : 'importable');
-    keep(this._sort, f.sorts.map((s) => ({ id: s, label: s })), 'Most Downloaded');
-    this._paintSubtitle(f.types);
+    const typeOptions = f.types.map((t) => ({ value: t.id, label: t.label }));
+    const baseOptions = f.bases.map((b) => ({ value: b.id, label: b.label }));
+    const sortOptions = f.sorts.map((s) => ({ value: s, label: s }));
+    this.view.set({
+      typeOptions, baseOptions, sortOptions,
+      type: keep(typeOptions, type || state.type, 'Checkpoint'),
+      base: keep(baseOptions, state.base, this._family ? CivitaiModal.FAMILY_BASE.id : 'importable'),
+      sort: keep(sortOptions, state.sort, 'Most Downloaded'),
+    });
+    this._paintSubtitle();
   }
 
   _defaultFilters() {
@@ -106,10 +124,10 @@ export default class CivitaiModal extends ImageModal {
     return this._family ? { ...defaults, bases: [CivitaiModal.FAMILY_BASE, ...defaults.bases] } : defaults;
   }
 
-  _paintSubtitle(types) {
-    const sub = this.wrap.querySelector('.ms-sub');
-    const type = types.find((t) => t.id === this._type.value);
-    if (sub && type) sub.textContent = `CivitAI · ${type.label}`;
+  _paintSubtitle() {
+    const state = this.view.state;
+    const type = state.typeOptions.find((t) => t.value === state.type);
+    if (type) state.subtitle = `CivitAI · ${type.label}`;
   }
 
   async _loadLibrary() {
@@ -132,15 +150,14 @@ export default class CivitaiModal extends ImageModal {
     this.setError('');
     try {
       const r = await this._panel.api().setCivitaiSettings(patch);
-      if (r && r.success) { this._applySettings(r); if (patch.token) this._token.value = ''; } else this.setError((r && r.error) || 'Could not save.');
+      if (r && r.success) { this._applySettings(r); if (patch.token) this.view.state.token = ''; } else this.setError((r && r.error) || 'Could not save.');
     } catch (err) { this.setError(err.message); }
   }
 
   _applySettings(s) {
     this._settings = { hasToken: !!s.hasToken, tokenSource: s.tokenSource || null, nsfw: !!s.nsfw };
-    this._nsfw.checked = this._settings.nsfw;
-    const state = this.wrap.querySelector('[data-civ="key-state"]');
-    if (state) state.textContent = this._settings.hasToken ? (this._settings.tokenSource === 'env' ? '(from environment)' : '(saved)') : '(none)';
+    const keyState = this._settings.hasToken ? (this._settings.tokenSource === 'env' ? '(from environment)' : '(saved)') : '(none)';
+    if (this.view) this.view.set({ nsfw: this._settings.nsfw, keyState });
   }
 
   _debounceSearch() {
@@ -151,54 +168,46 @@ export default class CivitaiModal extends ImageModal {
   async search({ more = false } = {}) {
     if (!this.isOpen()) return;
     if (this._searchTimer) { clearTimeout(this._searchTimer); this._searchTimer = null; }
-    const query = this._query.value.trim();
+    const state = this.view.state;
+    const query = String(state.query || '').trim();
     if (CivitaiModal.CIVITAI_URL.test(query)) { this.openUrl(query); return; }
     this.setError('');
     const seq = ++this._searchSeq;
-    if (!more) { this._items = []; this._cursor = null; this._results.innerHTML = ''; }
-    this._status.textContent = 'Searching…';
-    this._more.hidden = true;
+    if (!more) { this._items = []; this._cursor = null; this._paintRows(); }
+    this.view.set({ status: 'Searching…', moreShown: false });
     let r;
     try {
       r = await this._panel.api().civitaiSearch({
-        query: query || undefined, types: [this._type.value], base: this._base.value, sort: this._sort.value, cursor: more ? this._cursor : undefined,
+        query: query || undefined, types: [state.type], base: state.base, sort: state.sort, cursor: more ? this._cursor : undefined,
         ...(this._family ? { family: this._family } : {}),
       });
     } catch (err) { r = { success: false, error: err.message || 'CivitAI search failed.' }; }
     if (!this.isOpen() || seq !== this._searchSeq) return;
-    if (!r || !r.success) { this._status.textContent = ''; this.setError((r && r.error) || 'CivitAI search failed.'); return; }
+    if (!r || !r.success) { this.view.state.status = ''; this.setError((r && r.error) || 'CivitAI search failed.'); return; }
     if (r.filters) { this._filters = r.filters; this._paintFilters(); }
     const fresh = r.items || [];
     this._items = more ? this._items.concat(fresh) : fresh;
     this._cursor = r.nextCursor || null;
-    if (!more) this._results.innerHTML = '';
-    for (const item of fresh) this._results.appendChild(this._row(item));
-    this._status.textContent = CivitaiResultRow.statusText(this._items.length, query);
-    this._more.hidden = !this._cursor;
+    this._paintRows();
+    this.view.set({ status: CivitaiResultRow.statusText(this._items.length, query), moreShown: !!this._cursor });
   }
 
-  _row(item) {
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'ms-row ms-row-civ' + (this._selected && this._selected.modelId === item.modelId ? ' sel' : '');
-    row.dataset.civModel = String(item.modelId);
-    row.innerHTML = CivitaiResultRow.html(item);
-    return row;
+  _paintRows() {
+    const selectedId = this._selected ? this._selected.modelId : null;
+    this.view.state.rows = this._items.map((item, index) => CivitaiResultRow.row(item, index, selectedId));
   }
 
   async openUrl(url) {
     this.setError('');
     this._searchSeq += 1;
-    this._status.textContent = 'Reading the model page…';
-    this._more.hidden = true;
+    this.view.set({ status: 'Reading the model page…', moreShown: false });
     const r = await this._loadDetail({ url });
     if (!this.isOpen()) return;
-    if (!r || !r.success || !r.preview) { this._status.textContent = ''; this.setError((r && r.error) || 'Could not read that model.'); return; }
+    if (!r || !r.success || !r.preview) { this.view.state.status = ''; this.setError((r && r.error) || 'Could not read that model.'); return; }
     this._items = [r.preview];
     this._cursor = null;
-    this._results.innerHTML = '';
-    this._results.appendChild(this._row(r.preview));
-    this._status.textContent = 'Model page';
+    this._paintRows();
+    this.view.state.status = 'Model page';
     for (const key of [this._key(r.preview.modelId, null), this._key(r.preview.modelId, r.preview.versionId)]) this._details.set(key, Promise.resolve(r));
     this.select(r.preview.modelId, r.preview.versionId);
   }
@@ -206,25 +215,19 @@ export default class CivitaiModal extends ImageModal {
   async select(modelId, versionId = null) {
     if (!this.isOpen()) return;
     this._selected = { modelId, versionId };
-    this.wrap.querySelectorAll('.ms-row').forEach((row) => row.classList.toggle('sel', Number(row.dataset.civModel) === modelId));
+    for (const row of this.view.state.rows) row.selected = row.modelId === modelId;
     const seq = ++this._detailSeq;
-    this._detail.innerHTML = '<div class="ms-detail"><div class="ms-loading">Loading model page…</div></div>';
+    this.view.state.pane = [{ key: 'loading', kind: 'loading' }];
     const r = await this._loadDetail({ modelId, versionId });
     if (!this.isOpen() || seq !== this._detailSeq) return;
     if (!r || !r.success || !r.preview) {
-      this._detail.innerHTML = '<div class="ms-detail"><div class="ms-bad">' + HtmlEscaper.escape((r && r.error) || 'Could not load this model.') + '</div></div>';
+      this.view.state.pane = [{ key: 'error', kind: 'error', text: (r && r.error) || 'Could not load this model.' }];
       return;
     }
-    this._paintDetail(r.preview);
-  }
-
-  _paintDetail(d) {
-    const detail = document.createElement('div');
-    detail.className = 'ms-detail';
-    detail.innerHTML = CivitaiResultRow.detailHtml(d, { busy: !!this._panel.store.activeDl, lora: this._loraState(d) });
-    detail.querySelector('.ms-card-md').innerHTML = ReadmeRenderer.render(d.description);
-    this._detail.innerHTML = '';
-    this._detail.appendChild(detail);
+    const d = r.preview;
+    this.view.state.pane = [CivitaiResultRow.pane(d, {
+      busy: !!this._panel.store.activeDl, lora: this._loraState(d), pageHtml: ReadmeRenderer.render(d.description),
+    })];
   }
 
   _loraState(d) {
@@ -253,34 +256,10 @@ export default class CivitaiModal extends ImageModal {
     return `${modelId}:${versionId || ''}`;
   }
 
-  _onHover(e) {
-    const row = e.target.closest && e.target.closest('.ms-row');
-    if (row && row.dataset.civModel) this._loadDetail({ modelId: Number(row.dataset.civModel), versionId: null });
-  }
-
-  _onChange(e) {
-    const select = e.target.closest && e.target.closest('select.img-civ-version');
-    if (!select) return;
-    this.select(Number(select.dataset.civModel), Number(select.value));
-  }
-
-  _onClick(e) {
-    const link = e.target.closest && e.target.closest('[data-href]');
-    if (link) { e.preventDefault(); this._panel.openInTab(link.dataset.href); return; }
-    const btn = e.target.closest && e.target.closest('button[data-act="install"]');
-    if (btn) {
-      const args = { modelId: Number(btn.dataset.model), versionId: Number(btn.dataset.version), fileId: btn.dataset.file ? Number(btn.dataset.file) : undefined };
-      if (btn.dataset.kind === 'lora') this.installLora(args, btn); else this.install(args, btn);
-      return;
-    }
-    const row = e.target.closest && e.target.closest('.ms-row');
-    if (row && row.dataset.civModel) this.select(Number(row.dataset.civModel), null);
-  }
-
-  async install(args, button) {
+  async install(args, bar) {
     this.setError('');
     if (this._panel.store.activeDl) { this.setError('Another download is still running.'); return; }
-    if (button) { button.disabled = true; button.textContent = 'Starting…'; }
+    CivitaiModal._barBusy(bar, 'Starting…');
     this._panel.store.downloadError = null;
     this._installing = true;
     let r;
@@ -297,17 +276,25 @@ export default class CivitaiModal extends ImageModal {
     }
     if (r && r.canceled) { this.close(); return; }
     this.setError((r && r.error) || 'Install failed.');
-    if (button) ImageModal.resetButton(button, 'Install');
+    CivitaiModal._barIdle(bar, 'Install');
+  }
+
+  static _barBusy(bar, label) {
+    if (bar) { bar.disabled = true; bar.label = label; }
+  }
+
+  static _barIdle(bar, label) {
+    if (bar) { bar.disabled = false; bar.label = label; }
   }
 
   onModelEvent(evt) {
     if (this._installing && evt && evt.type === 'start' && this.isOpen()) this.close();
   }
 
-  async installLora(args, button) {
+  async installLora(args, bar) {
     this.setError('');
     if (this._panel.store.activeDl) { this.setError('Another download is still running.'); return; }
-    if (button) { button.disabled = true; button.textContent = 'Downloading…'; }
+    CivitaiModal._barBusy(bar, 'Downloading…');
     this._panel.store.downloadError = null;
     let r;
     try {
@@ -316,7 +303,7 @@ export default class CivitaiModal extends ImageModal {
     if (!this.isOpen()) return;
     if (!r || !r.success) {
       if (!r || !r.canceled) this.setError((r && r.error) || 'Download failed.');
-      if (button) ImageModal.resetButton(button, 'Add to library');
+      CivitaiModal._barIdle(bar, 'Add to library');
       return;
     }
     this._libraryVersions.add(args.versionId);

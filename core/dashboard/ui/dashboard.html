@@ -12,42 +12,43 @@
     <link rel="stylesheet" href="css/dashboard-dock.css">
     <link rel="stylesheet" href="css/dashboard-cards.css">
     <link rel="stylesheet" href="css/dashboard-tasks.css">
-    <script type="importmap">{ "imports": { "/llm-server/ui/": "/llm-ui/" } }</script>
+    <script type="importmap">{ "imports": { "/llm-server/ui/": "/llm-ui/", "/llm-ui/core/llm-server/ui/": "/llm-ui/" } }</script>
 </head>
 <body>
-    <div id="dbRoot">
+    <div id="dbRoot" res-style="(edit ? 'db-edit' : '') + (onPage ? ' db-on-page' : '')">
         <div id="dbModeSlider" class="db-mode-slider" role="tablist" aria-label="Dashboard mode">
-            <button type="button" data-mode="live" class="active" role="tab">Live</button>
-            <button type="button" data-mode="edit" role="tab">Edit</button>
+            <button type="button" data-mode="live" role="tab" res-style="edit ? '' : 'active'" res-onclick="res.showLive">Live</button>
+            <button type="button" data-mode="edit" role="tab" res-style="edit ? 'active' : ''" res-onclick="res.showEdit">Edit</button>
         </div>
         <header class="db-page-head">
             <div class="db-page-head-row">
                 <h1 class="db-title">Dashboard</h1>
-                <nav id="dbTabs" class="db-tabs" role="tablist" aria-label="Dashboard pages" hidden></nav>
+                <nav id="dbTabs" class="db-tabs" role="tablist" aria-label="Dashboard pages" hidden
+                     res="tabs" res-use="dbTab" res-container res-attr="{ hidden: !tabsShown }"></nav>
             </div>
-            <p class="db-sub" id="dbSub"></p>
+            <p class="db-sub" id="dbSub" hidden res="sub" res-attr="{ hidden: !edit }"></p>
         </header>
         <main class="db-main">
             <section class="db-grid-wrap">
-                <div class="grid-stack"></div>
-                <div id="dbEmpty" class="db-empty" hidden>
+                <div class="grid-stack" res-scope></div>
+                <div id="dbEmpty" class="db-empty" hidden res-attr="{ hidden: !emptyShown }">
                     <h2>Nothing here yet</h2>
-                    <p id="dbEmptyHint"></p>
+                    <p id="dbEmptyHint" res="emptyHint"></p>
                 </div>
             </section>
-            <aside id="dbDock" class="db-dock" hidden>
+            <aside id="dbDock" class="db-dock" hidden res-scope res-attr="{ hidden: !edit }">
                 <div class="db-dock-head">
                     <h2>Widgets</h2>
-                    <button id="dbDockRefresh" class="db-ghost" type="button" title="Refresh list">Refresh</button>
+                    <button id="dbDockRefresh" class="db-ghost" type="button" title="Refresh list" res-onclick="res.refresh">Refresh</button>
                 </div>
-                <div id="dbDockList" class="db-dock-list"></div>
+                <div id="dbDockList" class="db-dock-list" res="entries" res-use="dockEntry" res-use-by="kind" res-container></div>
                 <div class="db-dock-foot">
-                    <button id="dbHiddenToggle" class="db-ghost" type="button" hidden></button>
+                    <button id="dbHiddenToggle" class="db-ghost" type="button" hidden res="hiddenToggleLabel" res-attr="{ hidden: !hiddenCount }" res-onclick="res.toggleHidden"></button>
                     <p class="db-dock-hint">Modules created in chat and widgets from extensions such as the Hub appear here. Drag one onto the grid; each can be placed once.</p>
                 </div>
             </aside>
         </main>
-        <section id="dbPages" class="db-pages" hidden></section>
+        <section id="dbPages" class="db-pages" hidden res="pageViews" res-use="dbPageView" res-container res-attr="{ hidden: !onPage }"></section>
     </div>
 
     <script src="/llm-ui/resonant.js"></script>

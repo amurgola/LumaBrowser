@@ -50,6 +50,16 @@ and reaches the main process only through its host's `invoke`.
   `Summaries are off: cards are filled in by rules.`, `Last written <time>.`
   or `Cards are written as activity arrives.`.
 
+## Drawing
+
+A `ResonantView` mounted on `#ext-hub-sumSection`
+([HubSettingsTemplates](HubSettingsTemplates.md)`.host`). The controls sit
+in one bound object (`summary`: `enabled`, `model`, `models`, `canRun`,
+`statusText`, `sources`); the select's options come from `models` (an
+unavailable model is a disabled entry) after the static default option.
+Hooks: `#ext-hub-sumEnabled`, `#ext-hub-sumModel`, `#ext-hub-sumRunBtn`,
+`#ext-hub-sumStatus`, `#ext-hub-sumSources`.
+
 ## Methods
 
 - `new SummarySection(tab)` (see [HubSection](HubSection.md)).

@@ -7,4 +7,4 @@ wrapper becomes `.cm-xgroup` with a title (label row and hint dropped).
 
 ## Methods
 
-- `render(wrap, spec)` recurses through `spec.renderer`.
+- `field(spec)`: the `group` template with the sub-fields (through the renderer) writing into `model[key]`, which is also their sibling model.

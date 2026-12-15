@@ -5,7 +5,11 @@ export default class FitTestController {
   constructor(ctx) {
     this._ctx = ctx;
     this.state = new FitTestState();
-    this.view = new FitTestView(this.state, () => ctx.lastDefaults);
+    this.view = new FitTestView(this.state, () => ctx.lastDefaults, {
+      start: (path) => this.start(path),
+      cancel: () => this.cancel(),
+      use: (path, contextTokens, kv) => this.use(path, contextTokens, kv),
+    });
     this._eventsBound = false;
   }
 
@@ -20,6 +24,9 @@ export default class FitTestController {
 
   refresh() {
     this._ctx.cards.models.refreshFitSections((path) => this.view.blockHtml(path));
+    const doc = this._ctx.doc;
+    if (doc) this.view.mountSlots(doc.getElementById('modelsBody') || doc.body);
+    this.view.drawAll();
   }
 
   async start(path) {

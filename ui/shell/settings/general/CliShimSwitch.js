@@ -1,19 +1,23 @@
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SettingToggle from './SettingToggle.js';
 
 export default class CliShimSwitch {
   constructor({ feedback }) {
     this._feedback = feedback;
-    this._el = document.getElementById('gsCliShim');
-    this._help = document.getElementById('gsCliShimHelp');
-    this._defaultHelp = this._help ? this._help.innerHTML : '';
+    this._host = document.getElementById('gsCliShimRow');
+    this._view = new ResonantView({
+      state: { installed: false, locked: false, helpText: '' },
+      handlers: {
+        save: SettingToggle.handler(() => this._view.state, 'installed', (v) => this._write(v), feedback, () => this.load()),
+      },
+    });
+    if (this._host) this._view.mount(this._host);
   }
 
-  install() {
-    SettingToggle.wire(this._el, (v) => this._write(v), this._feedback, () => this.load());
-  }
+  install() {}
 
   async load() {
-    if (!this._el) return;
+    if (!this._view.isMounted) return;
     try {
       const s = await window.ipcBridge.invoke('core.settings.cliShim.status');
       if (!s || s.success === false) this._showUnavailable(s);
@@ -22,13 +26,12 @@ export default class CliShimSwitch {
   }
 
   async _write(v) {
-    this._el.disabled = true;
-    if (this._help) this._help.textContent = v ? 'Installing the luma command…' : 'Removing the luma command…';
+    this._view.set({ locked: true, helpText: v ? 'Installing the luma command…' : 'Removing the luma command…' });
     try {
       const r = await window.ipcBridge.invoke(v ? 'core.settings.cliShim.install' : 'core.settings.cliShim.uninstall');
       if (r && r.success !== false && v) this._feedback.toast(CliShimSwitch.installedMessage(r));
       return r;
-    } finally { this._el.disabled = false; }
+    } finally { this._view.state.locked = false; }
   }
 
   static installedMessage(r) {
@@ -36,16 +39,15 @@ export default class CliShimSwitch {
   }
 
   _showUnavailable(s) {
-    this._el.checked = false;
-    this._el.disabled = true;
-    if (this._help) this._help.textContent = (s && s.error) || 'Not available in this build.';
+    this._view.set({ installed: false, locked: true, helpText: (s && s.error) || 'Not available in this build.' }).flush();
   }
 
   _showStatus(s) {
-    this._el.disabled = false;
-    this._el.checked = !!s.installed;
-    if (!this._help) return;
-    if (s.installed) this._help.textContent = `${s.note ? `${s.note} ` : ''}Launcher: ${s.shimPath}`;
-    else this._help.innerHTML = this._defaultHelp;
+    this._view.set({
+      installed: !!s.installed,
+      locked: false,
+      helpText: s.installed ? `${s.note ? `${s.note} ` : ''}Launcher: ${s.shimPath}` : '',
+    }).flush();
   }
+
 }

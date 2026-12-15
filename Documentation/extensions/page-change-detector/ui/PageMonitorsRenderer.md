@@ -2,10 +2,10 @@
 
 `extensions/page-change-detector/ui/PageMonitorsRenderer.js`
 
-The Page Monitors renderer in the main window. It wires the right-dock panel
+The Page Monitors renderer in the main window. It binds the right-dock panel
 (`panel.html`) and the settings page (`settings.html`) that the shell mounts
-from the manifest, loads monitors over IPC, and keeps both live from the
-`changed` event.
+from the manifest as ResonantJs views (no markup of their own), loads monitors
+over IPC, and keeps both live from the `changed` event.
 
 ## Methods
 
@@ -13,7 +13,10 @@ from the manifest, loads monitors over IPC, and keeps both live from the
   settings tab's `onActivate` (refreshes the settings page) through
   `context.slotManager.setCallback`; builds [MonitorForm](MonitorForm.md),
   [MonitorRowActions](MonitorRowActions.md) and
-  [MonitorListView](MonitorListView.md) over `context.containers.panelContainer`
+  [MonitorListView](MonitorListView.md), then one `ResonantView` over
+  `context.containers.panelContainer` with the form's and the list's variables
+  and handlers (a row's Check, more, link and history stop their click so it
+  does not toggle the row),
   and [MonitorHistoryPage](MonitorHistoryPage.md) over
   `context.containers.settingsContainer` (each only when its container
   exists); loads monitors; subscribes to `ext.page-change-detector.changed`

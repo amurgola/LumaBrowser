@@ -15,8 +15,12 @@ reads as text. Used by [MailboxReader](MailboxReader.md).
 - `searchAddress(item, tab)` -> `https://mail.proton.me/u/<n>/all-mail#keyword=<subject>`,
   or `null`. The account comes from the notification's address, else from
   the persisted tab's; the keyword is the item's title (the subject), else
-  the sender. `null` when the account is not known or there is nothing to
-  search for.
+  the sender, as words only: everything that is not a letter or a digit
+  becomes a space. Proton's search matches word by word, and a keyword
+  that carries a question mark finds nothing at all (seen live on
+  2026-12-11 with the subject `glitch?`; `glitch` found it, and commas,
+  colons, dashes and apostrophes made no difference). `null` when the
+  account is not known or there is nothing to search for.
 - `async open(page, item)` -> whether the mail is open. When the
   notification carried a message id (its `tag`), the row with that id
   (`[data-element-id="<id>"]`) is waited for first, since the list may

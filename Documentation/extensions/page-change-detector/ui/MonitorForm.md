@@ -2,16 +2,24 @@
 
 `extensions/page-change-detector/ui/MonitorForm.js`
 
-The Page Monitors panel's create-and-edit form.
+The Page Monitors panel's create-and-edit form, as variables and handlers of
+the panel's ResonantJs view (the fields are bound two-way in `panel.html`).
 
 ## Methods
 
-- `new MonitorForm(root, invoke, onSaved)`: finds the `pcd-bar-*` elements in
-  the panel, mounts an IntervalPicker (`pcd-bar-interval`, 5 min) in
-  `#pcd-bar-interval-mount`, and wires "+ New monitor" (toggles the form),
-  Cancel and Create/Save.
+- `new MonitorForm(invoke, onSaved)`; `STATE` holds the form's variables
+  (`formOpen`, `newLabel`, `formTitle`, `formName`, `formUrl`, `formJitter`,
+  `formWebhook`, `formNotifications`, `formNoRefresh`, `formError`,
+  `submitLabel`, `submitBusy`) and `handlers()` its handlers (`toggleForm`
+  for "+ New monitor", `closeForm`, `submitForm`).
+- `attach(view, root)`: takes the panel view and mounts the shared
+  IntervalPicker (`IntervalPicker.mount`, id `pcd-bar-interval`, 5 min) in
+  `#pcd-bar-interval-mount`; the interval is a view of its own (ui-kit).
 - `open(monitor)` / `close()`: show blank (`New monitor`, `Create`) or
-  filled (`Edit monitor`, `Save`); the new button reads `Cancel` while open.
+  filled (`Edit monitor`, `Save`); the new button reads `Cancel` (and loses
+  `primary`) while open; the name box takes focus. Both draw at once
+  (the view is flushed), so the rows under the form are in place when they
+  return.
 - `closeIfEditing(id)`, `isOpen()`, `editingId`, `setError(msg)`, `read()`.
 - `create()`: needs a name (`Give the monitor a name.`) and a URL
   (`Enter the page URL to watch.`); prefixes `https://` when the URL does not
@@ -25,4 +33,4 @@ Both show `Creating...` / `Saving...` on a disabled button, close and call
 
 ## Globals
 
-Reads `document` only.
+None.

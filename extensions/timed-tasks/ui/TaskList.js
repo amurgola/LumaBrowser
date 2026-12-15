@@ -1,40 +1,47 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
-import ExtIcons from '../../ui-kit/ui/ExtIcons.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import TaskRowText from './TaskRowText.js';
 
 export default class TaskList {
   constructor(deps) {
-    this._listEl = deps.listEl;
     this._invoke = deps.invoke;
     this._runList = deps.runList;
     this._form = deps.form;
     this._reload = deps.reload;
+    this._view = null;
     this._tasks = [];
     this._expandedId = null;
+    this._triggering = new Set();
   }
 
   get expandedId() { return this._expandedId; }
 
+  attach(view) {
+    this._view = view;
+    this.draw();
+  }
+
+  handlers() {
+    return {
+      toggleRuns: (task, event) => this._onRowClick(task, event),
+      runTask: (task) => this._trigger(task.id),
+      openTaskMenu: (task, event) => this._openRowMenu(event.currentTarget, task.id),
+    };
+  }
+
   render(tasks) {
     this._tasks = tasks;
-    if (!this._listEl) return;
-    if (tasks.length === 0) {
-      this._listEl.innerHTML = '<div class="luma-empty">No timed tasks yet. Click New task to schedule a prompt that runs on its own.</div>';
-      return;
-    }
-    this._listEl.innerHTML = tasks.map((t) => this._rowHtml(t)).join('');
-    this._bindRows();
+    this.draw();
     if (this._expandedId) this.loadRuns(this._expandedId);
   }
 
+  draw() {
+    if (!this._view) return;
+    this._view.set({ tasks: this._tasks.map((task) => this._row(task)) }).flush();
+  }
+
   tick() {
-    if (!this._listEl) return;
-    for (const t of this._tasks) {
-      const meta = this._listEl.querySelector(`.luma-dockpanel-row[data-task-id="${t.id}"] .luma-dockpanel-rowmeta`);
-      if (meta) meta.textContent = TaskRowText.meta(t);
-    }
+    this.draw();
   }
 
   reopenRuns(taskId) {
@@ -43,50 +50,32 @@ export default class TaskList {
   }
 
   loadRuns(taskId) {
-    const runsEl = this._listEl?.querySelector(`[data-runs-for="${taskId}"]`);
-    return this._runList.load(taskId, runsEl);
+    return this._runList.load(taskId);
   }
 
-  _rowHtml(t) {
-    const esc = HtmlEscaper.escape;
-    const dot = TaskRowText.dot(t);
-    const open = this._expandedId === t.id;
-    const running = t.status === 'running';
-    return `
-          <div class="luma-dockpanel-row is-clickable${open ? ' is-open' : ''}" data-task-id="${esc(t.id)}">
-            <div class="luma-dockpanel-rowhead">
-              <span class="luma-dot ${dot.cls}" title="${esc(dot.title)}"></span>
-              <span class="luma-dockpanel-rowname" title="${esc(t.name)}">${esc(t.name)}</span>
-              ${!t.enabled ? '<span class="luma-badge muted">Paused</span>' : ''}
-              <div class="luma-dockpanel-rowactions">
-                <button class="luma-btn luma-btn--sm tt-run-btn" data-task-id="${esc(t.id)}" title="Run now"${running ? ' disabled' : ''}>${running ? 'Running' : 'Run'}</button>
-                <button class="luma-btn luma-btn--sm tt-more-btn" data-task-id="${esc(t.id)}" title="More actions" aria-haspopup="menu">${ExtIcons.MORE}</button>
-              </div>
-            </div>
-            <div class="luma-dockpanel-rowmeta">${esc(TaskRowText.meta(t))}</div>
-            ${t.last_error ? `<div class="luma-dockpanel-rowerr" title="${esc(t.last_error)}">${esc(t.last_error)}</div>` : ''}
-            <div class="luma-dockpanel-detail${open ? '' : ' ext-hidden'}" data-runs-for="${esc(t.id)}"></div>
-          </div>`;
+  _row(task) {
+    const dot = TaskRowText.dot(task);
+    const busy = task.status === 'running' || this._triggering.has(task.id);
+    return {
+      key: String(task.id),
+      id: task.id,
+      name: String(task.name || ''),
+      open: this._expandedId === task.id,
+      dotClass: dot.cls,
+      dotTitle: dot.title,
+      paused: !task.enabled,
+      runBusy: busy,
+      runLabel: busy ? 'Running' : 'Run',
+      meta: TaskRowText.meta(task),
+      lastError: task.last_error ? String(task.last_error) : '',
+      ...this._runList.fields(task.id),
+    };
   }
 
-  _bindRows() {
-    const list = this._listEl;
-    list.querySelectorAll('.luma-dockpanel-row').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        if (e.target.closest('.luma-dockpanel-rowactions') || e.target.closest('.luma-dockpanel-detail')) return;
-        this._toggleRuns(el.dataset.taskId);
-      });
-    });
-    list.querySelectorAll('.tt-run-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => { e.stopPropagation(); this._trigger(btn.dataset.taskId, btn); });
-    });
-    list.querySelectorAll('.tt-more-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const task = this._tasks.find((t) => t.id === btn.dataset.taskId);
-        if (task) this._openRowMenu(btn, task);
-      });
-    });
+  _onRowClick(task, event) {
+    const target = event && event.target;
+    if (target && target.closest && (target.closest('.luma-dockpanel-rowactions') || target.closest('.luma-dockpanel-detail'))) return;
+    this._toggleRuns(task.id);
   }
 
   _toggleRuns(taskId) {
@@ -94,7 +83,9 @@ export default class TaskList {
     this.render(this._tasks);
   }
 
-  _openRowMenu(anchor, task) {
+  _openRowMenu(anchor, taskId) {
+    const task = this._tasks.find((t) => t.id === taskId);
+    if (!task) return;
     OverflowMenu.open(anchor, [
       { label: task.enabled ? 'Pause' : 'Resume', onClick: () => this._toggleEnabled(task) },
       { label: 'Edit', onClick: () => this._form && this._form.open(task) },
@@ -103,15 +94,17 @@ export default class TaskList {
     ]);
   }
 
-  async _trigger(taskId, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = 'Running'; }
+  async _trigger(taskId) {
+    this._triggering.add(taskId);
+    this.draw();
     try {
       const result = await this._invoke('triggerNow', taskId);
       if (!result.success && result.error) await Dialogs.alert(`Run failed: ${result.error}`);
     } catch (err) {
       console.error('timed-tasks: trigger failed:', err);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Run'; }
+      this._triggering.delete(taskId);
+      this.draw();
       await this._reload();
       if (this._expandedId === taskId) await this.reopenRuns(taskId);
     }

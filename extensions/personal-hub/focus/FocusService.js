@@ -13,8 +13,8 @@ class FocusService {
 
   get() {
     const columns = this._board.listColumns();
-    const done = new Set(columns.filter((c) => c.isDone).map((c) => c.key));
-    const tasks = this._board.listTasks({}).filter((t) => !done.has(t.columnKey));
+    const finished = new Set(columns.filter((c) => c.isDone || c.myPartDone).map((c) => c.key));
+    const tasks = this._board.listTasks({}).filter((t) => !finished.has(t.columnKey));
     const working = this._workingTask(tasks);
     const needs = [...this._taskNeeds(tasks, working), ...this._activityNeeds()];
     return {

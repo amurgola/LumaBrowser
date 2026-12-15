@@ -1,32 +1,34 @@
 import HubSection from './HubSection.js';
+import HubSettingsTemplates from './HubSettingsTemplates.js';
 
 export default class SyncStatusSection extends HubSection {
-  constructor(tab) {
-    super(tab);
-    this._status = null;
-  }
+  static HOST_ID = 'syncSection';
+
+  static MARKUP = '<div class="ext-layout-inline ext-layout-inline--space-between">'
+    + '<div class="ext-status-row">'
+    + '<span class="luma-dot" id="ext-hub-syncDot" res-style="dot"></span>'
+    + '<span id="ext-hub-syncText" res="text"></span>'
+    + '</div>'
+    + HubSettingsTemplates.button('Sync everything now', 'syncAll', { id: 'ext-hub-syncAllBtn', attrs: 'disabled: running' })
+    + '</div>';
 
   html() {
-    return `
-    <div class="ext-layout-inline ext-layout-inline--space-between">
-      <div class="ext-status-row">
-        <span class="luma-dot" id="ext-hub-syncDot"></span>
-        <span id="ext-hub-syncText">Loading sync status</span>
-      </div>
-      <button class="luma-btn luma-btn--sm" id="ext-hub-syncAllBtn">Sync everything now</button>
-    </div>`;
+    return HubSettingsTemplates.host(SyncStatusSection.HOST_ID);
   }
 
   bind(container) {
     super.bind(container);
-    this.$('syncAllBtn').addEventListener('click', () => this._syncAll());
+    this._mountView(SyncStatusSection.HOST_ID, {
+      markup: SyncStatusSection.MARKUP,
+      state: { dot: '', text: 'Loading sync status', running: false },
+      handlers: { syncAll: () => this._syncAll() },
+    });
   }
 
   async load() {
-    if (!this._root) return;
+    if (!this._view) return;
     const { status } = await this.call('syncStatus');
-    this._status = status || { running: false, calendars: [], tasks: [] };
-    this._render();
+    this._view.set(SyncStatusSection._shown(status || { running: false, calendars: [], tasks: [] })).flush();
   }
 
   static text(status) {
@@ -39,14 +41,9 @@ export default class SyncStatusSection extends HubSection {
     return `${head} ${parts.join(' and ')}${failing ? `, ${failing} failing` : ''}.`;
   }
 
-  _render() {
-    const status = this._status;
+  static _shown(status) {
     const failing = [...(status.calendars || []), ...(status.tasks || [])].some((s) => s.lastStatus === 'error');
-    const dot = this.$('syncDot');
-    dot.classList.toggle('bad', failing);
-    dot.classList.toggle('ok', !failing && !status.running);
-    this.$('syncText').textContent = SyncStatusSection.text(status);
-    this.$('syncAllBtn').disabled = !!status.running;
+    return { dot: failing ? 'bad' : (status.running ? '' : 'ok'), text: SyncStatusSection.text(status), running: !!status.running };
   }
 
   _syncAll() {

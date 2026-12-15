@@ -1,31 +1,37 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import AgentCard from './AgentCard.js';
 
 export default class AgentKnowledgeSection {
-  constructor({ wrap, errBox, agent, docs, inv, onDocsChanged }) {
-    this._wrap = wrap;
-    this._errBox = errBox;
+  static FOLDER_TITLE = "title: 'Every PDF, Markdown, text or HTML file in the folder and its subfolders'";
+
+  static MARKUP = '<div class="am-kb">'
+    + '<div class="luma-empty" res-display="!form.kbSaved">Save the agent first, then edit it to add knowledge documents.</div>'
+    + '<div class="luma-empty" res-display="form.kbSaved && form.kbDocs.length === 0">No documents yet. Add PDFs or text files to give this agent reference knowledge.</div>'
+    + '<div class="am-kb-docs" res-prop="kbDocs" res-use="amKbDoc"></div>'
+    + '<div class="am-kb-actions" res-display="form.kbSaved">'
+    + UiParts.button({ label: 'Add documents…', on: 'kbAdd' }) + ' '
+    + UiParts.button({ label: 'Add folder…', on: 'kbAddFolder', attrs: AgentKnowledgeSection.FOLDER_TITLE })
+    + '</div></div>';
+
+  static DOC = '<div class="am-kb-doc">'
+    + '<span class="am-kb-name" res-prop="name" res-attr="{ title: filename }"></span>'
+    + '<span class="am-kb-meta" res-prop="meta"></span>'
+    + UiParts.button({ label: 'Remove', on: 'kbRemove', tone: 'danger' })
+    + '</div>';
+
+  static TEMPLATES = { amKbDoc: AgentKnowledgeSection.DOC };
+
+  constructor({ draft, agent, inv, onDocsChanged }) {
+    this._draft = draft;
     this._agent = agent;
-    this._docs = docs;
+    this._docs = [];
     this._inv = inv;
     this._onDocsChanged = onDocsChanged;
   }
 
-  render() {
-    if (!this._agent) {
-      this._wrap.innerHTML = '<div class="luma-empty">Save the agent first, then edit it to add knowledge documents.</div>';
-      return;
-    }
-    this._wrap.innerHTML = this._listHtml()
-      + '<div class="am-kb-actions">'
-      + '<button type="button" class="luma-btn" data-kb-add>Add documents…</button> '
-      + '<button type="button" class="luma-btn" data-kb-add-folder title="Every PDF, Markdown, text or HTML file in the folder and its subfolders">Add folder…</button>'
-      + '</div>';
-    this._wrap.querySelector('[data-kb-add]').addEventListener('click', () => this.add());
-    this._wrap.querySelector('[data-kb-add-folder]').addEventListener('click', () => this.addFolder());
-    this._wrap.querySelectorAll('[data-kb-remove]').forEach((btn) => {
-      btn.addEventListener('click', () => this.remove(Number(btn.dataset.kbRemove)));
-    });
+  show(docs) {
+    this._docs = docs || [];
+    this._draft.kbDocs = this._docs.map((doc) => AgentKnowledgeSection.docRow(doc));
   }
 
   add() {
@@ -36,48 +42,40 @@ export default class AgentKnowledgeSection {
     return this._addVia('kb.addFolder');
   }
 
-  async _addVia(action) {
-    this._errBox.textContent = '';
-    try {
-      const r = await this._inv(action, { agentId: this._agent.id });
-      if (!r.canceled) this._docs = r.documents || this._docs;
-      const failed = (r.results || []).filter((x) => !x.success);
-      if (failed.length) this._errBox.textContent = failed.map((f) => (f.path || 'file') + ': ' + (f.error || 'failed')).join('; ');
-      this._changed();
-    } catch (e) {
-      this._errBox.textContent = 'Add documents failed: ' + e.message;
-    }
-  }
-
   async remove(docId) {
-    this._errBox.textContent = '';
+    this._draft.error = '';
     try {
-      const r = await this._inv('kb.remove', { agentId: this._agent.id, docId });
-      this._docs = r.documents || [];
-      this._changed();
+      const result = await this._inv('kb.remove', { agentId: this._agent.id, docId });
+      this._changed(result.documents || []);
     } catch (e) {
-      this._errBox.textContent = 'Remove failed: ' + e.message;
+      this._draft.error = 'Remove failed: ' + e.message;
     }
   }
 
-  _changed() {
+  static docRow(doc) {
+    return {
+      key: String(doc.id),
+      id: doc.id,
+      filename: doc.filename || '',
+      name: doc.filename || ('Document ' + doc.id),
+      meta: AgentCard.plural(doc.pages || 1, 'page') + ' · ' + AgentCard.plural(doc.chunks || 0, 'chunk'),
+    };
+  }
+
+  async _addVia(action) {
+    this._draft.error = '';
+    try {
+      const result = await this._inv(action, { agentId: this._agent.id });
+      const failed = (result.results || []).filter((entry) => !entry.success);
+      if (failed.length) this._draft.error = failed.map((f) => (f.path || 'file') + ': ' + (f.error || 'failed')).join('; ');
+      this._changed(!result.canceled && result.documents ? result.documents : this._docs);
+    } catch (e) {
+      this._draft.error = 'Add documents failed: ' + e.message;
+    }
+  }
+
+  _changed(docs) {
+    this.show(docs);
     this._onDocsChanged(this._docs);
-    this.render();
-  }
-
-  _listHtml() {
-    if (!this._docs.length) {
-      return '<div class="luma-empty">No documents yet. Add PDFs or text files to give this agent reference knowledge.</div>';
-    }
-    return this._docs.map((d) => AgentKnowledgeSection._docHtml(d)).join('');
-  }
-
-  static _docHtml(d) {
-    const esc = HtmlEscaper.escape;
-    return '<div class="am-kb-doc">'
-      + '<span class="am-kb-name" title="' + esc(d.filename || '') + '">' + esc(d.filename || ('Document ' + d.id)) + '</span>'
-      + '<span class="am-kb-meta">' + AgentCard.plural(d.pages || 1, 'page') + ' · ' + AgentCard.plural(d.chunks || 0, 'chunk') + '</span>'
-      + '<button type="button" class="luma-btn danger" data-kb-remove="' + esc(d.id) + '">Remove</button>'
-      + '</div>';
   }
 }

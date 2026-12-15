@@ -6,36 +6,32 @@ export default class FrameworkControls {
     this._card = card;
   }
 
-  wire(body) {
+  activeBuild(frame) {
     const api = this._ctx.api || {};
-    FrameworkControls._each(body, '[data-fw-active-build]', (el) => this._save(true,
-      () => api.setActiveBuild(el.getAttribute('data-fw-active-build'), el.value || null)));
-    FrameworkControls._each(body, '[data-format-framework]', (el) => this._save(true,
-      () => api.setFormatFramework(el.getAttribute('data-format-framework'), el.value || null)));
-    FrameworkControls._each(body, '[data-fw-option]', (el) => {
-      const { frameworkId, optionId } = FrameworkControls.optionOf(el);
-      return this._save(false, () => api.setFrameworkOption(frameworkId, optionId, FrameworkControls.valueOf(el)));
-    });
+    return this._save(true, () => api.setActiveBuild(frame.id, frame.activeBuildId || null));
   }
 
-  static optionOf(el) {
-    const tag = el.getAttribute('data-fw-option') || '';
-    const cut = tag.lastIndexOf(':');
-    return { frameworkId: tag.slice(0, cut), optionId: tag.slice(cut + 1) };
+  change(row) {
+    const api = this._ctx.api || {};
+    if (row.formatId) return this._save(true, () => api.setFormatFramework(row.formatId, row.value || null));
+    if (!row.fwOption) return Promise.resolve();
+    const { frameworkId, optionId } = FrameworkControls.optionOf(row.fwOption);
+    return this._save(false, () => api.setFrameworkOption(frameworkId, optionId, FrameworkControls.valueOf(row)));
   }
 
-  static valueOf(el) {
-    const kind = el.getAttribute('data-fw-value');
+  static optionOf(tag) {
+    const text = String(tag || '');
+    const cut = text.lastIndexOf(':');
+    return { frameworkId: text.slice(0, cut), optionId: text.slice(cut + 1) };
+  }
+
+  static valueOf(row) {
     const VALUE = FrameworkOptionRows.VALUE;
-    if (kind === VALUE.BOOL) return !!el.checked;
-    if (kind === VALUE.NOT) return !el.checked;
-    if (kind === VALUE.NUMBER) return Number(el.value) || 1;
-    if (kind === VALUE.OPTIONAL) return el.value || null;
-    return el.value;
-  }
-
-  static _each(body, selector, onChange) {
-    body.querySelectorAll(selector).forEach((el) => el.addEventListener('change', () => onChange(el)));
+    if (row.fwValue === VALUE.BOOL) return row.checked === true;
+    if (row.fwValue === VALUE.NOT) return row.checked !== true;
+    if (row.fwValue === VALUE.NUMBER) return Number(row.value) || 1;
+    if (row.fwValue === VALUE.OPTIONAL) return row.value || null;
+    return row.value;
   }
 
   async _save(selection, call) {

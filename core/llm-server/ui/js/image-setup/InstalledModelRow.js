@@ -1,9 +1,9 @@
 import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
+import ModelRowParts from '../models/ModelRowParts.js';
 import ModelTree from '../models/ModelTree.js';
 import ModelTreeOptions from '../models/ModelTreeOptions.js';
 import CatalogModelRow from './CatalogModelRow.js';
-import Int8WeightsMarkup from './Int8WeightsMarkup.js';
+import Int8WeightsBlock from './Int8WeightsBlock.js';
 
 export default class InstalledModelRow {
   static KIND_LABEL = { generate: 'generation', edit: 'edit', video: 'video' };
@@ -22,19 +22,16 @@ export default class InstalledModelRow {
     const pinnedId = kind === 'edit' ? d.editModelId : (kind === 'video' ? d.videoModelId : d.modelId);
     const unified = kind === 'generate' && !!m.supportsEdit;
     const flags = { kind, pinned: pinnedId === m.id, unified, editPinned: unified && d.editModelId === m.id };
-    return {
-      mlKey: m.id,
-      expanded: false,
-      caretEmpty: false,
+    return ModelRowParts.row({
+      key: m.id,
+      heads: ModelTreeOptions.heads(pos),
       name: pos ? ModelTree.rowName(m) : (m.label || m.id),
-      tagsHtml: (pos && ModelTree.showsQuant(m) ? ModelTreeOptions.quantChip(m) + ' ' : '') + InstalledModelRow._tags(m, flags),
+      tags: (pos && ModelTree.showsQuant(m) ? ModelTreeOptions.quantTags(m) : []).concat(InstalledModelRow._tags(m, flags)),
       sizeText: InstalledModelRow._sizeText(m),
-      actionsHtml: InstalledModelRow._actions(m, flags, downloading),
-      metaHtml: InstalledModelRow._meta(m),
-      dlHtml: Int8WeightsMarkup.html(m.id, m.int8Weights, int8Build),
-      groupHtml: pos ? ModelTreeOptions.headHtml(pos) : '',
-      ctxFitHtml: '', fitHtml: '', quantHtml: '', blurbHtml: '', shardsHtml: '',
-    };
+      actions: InstalledModelRow._actions(m, flags, downloading),
+      meta: [{ key: 'meta', kind: 'kv', cls: 'img-mrow-meta', rows: InstalledModelRow._meta(m) }],
+      dl: Int8WeightsBlock.blocks(m.id, m.int8Weights, int8Build),
+    });
   }
 
   static _files(m) {
@@ -55,63 +52,59 @@ export default class InstalledModelRow {
   }
 
   static _tags(m, f) {
-    const esc = HtmlEscaper.escape;
-    const ncPill = m.licenseNote ? `<span class="luma-badge warn" title="${esc(m.licenseNote)}">NC</span>` : '';
-    const importedPill = m.manifest && m.manifest.imported
-      ? '<span class="luma-badge accent" title="Imported fine-tune">imported</span>' : '';
-    const kindPill = `<span class="luma-badge ${f.kind === 'video' ? 'accent' : 'muted'}" title="Image category">${f.unified ? 'generation + edit' : InstalledModelRow.KIND_LABEL[f.kind]}</span>`;
-    const defaultBadge = (f.pinned ? `<span class="luma-badge accent">${InstalledModelRow.KIND_SHORT[f.kind]} default</span>` : '')
-      + (f.editPinned ? ' <span class="luma-badge accent">edit default</span>' : '');
-    const updatePills = InstalledModelRow._fileUpdates(m).map((u) =>
-      `<span class="luma-badge accent" title="${esc(u.note || `Newer ${InstalledModelRow._roleLabel(u)} available: ${u.file}`)}">${esc(InstalledModelRow._roleLabel(u))} update</span>`).join(' ');
-    return `${kindPill} ${defaultBadge} ${updatePills} ${ncPill} ${importedPill} ${CatalogModelRow.trainablePill(m)}`;
+    const badge = ModelRowParts.badge;
+    const tags = [badge('kind', f.unified ? 'generation + edit' : InstalledModelRow.KIND_LABEL[f.kind], f.kind === 'video' ? 'accent' : 'muted', 'Image category')];
+    if (f.pinned) tags.push(badge('default', `${InstalledModelRow.KIND_SHORT[f.kind]} default`, 'accent'));
+    if (f.editPinned) tags.push(badge('edit-default', 'edit default', 'accent'));
+    InstalledModelRow._fileUpdates(m).forEach((u, index) => tags.push(badge(`update${index}`, `${InstalledModelRow._roleLabel(u)} update`, 'accent',
+      u.note || `Newer ${InstalledModelRow._roleLabel(u)} available: ${u.file}`)));
+    if (m.licenseNote) tags.push(badge('nc', 'NC', 'warn', m.licenseNote));
+    if (m.manifest && m.manifest.imported) tags.push(badge('imported', 'imported', 'accent', 'Imported fine-tune'));
+    return tags.concat(CatalogModelRow.trainableTags(m));
   }
 
   static _actions(m, f, downloading) {
-    const id = HtmlEscaper.escape(m.id);
+    const action = (key, act, label, extra = {}) => ModelRowParts.action(key, act, label, { target: m.id, ...extra });
     const short = InstalledModelRow.KIND_SHORT[f.kind];
-    return [
-      f.pinned ? '' : `<button class="luma-btn primary luma-btn--sm" data-ml-act="pin" data-id="${id}" data-kind="${f.kind}">Pin as ${short} default</button>`,
-      (f.unified && !f.editPinned) ? `<button class="luma-btn primary luma-btn--sm" data-ml-act="pin" data-id="${id}" data-kind="edit">Pin as edit default</button>` : '',
-      `<button class="luma-btn luma-btn--sm" data-ml-act="tune" data-id="${id}" title="Steps, guidance, sampler and more for this model">Tune</button>`,
-      InstalledModelRow._updateButtons(m, downloading),
-      InstalledModelRow._moveButtons(id, f),
-      `<button class="luma-btn luma-btn--sm" data-ml-act="loras" data-id="${id}">LoRAs / speed</button>`,
-      InstalledModelRow._civitaiButton(m),
-      `<button class="luma-btn luma-btn--sm" data-ml-act="uninstall" data-id="${id}">Remove</button>`,
-    ].filter(Boolean).join('');
+    const actions = [];
+    if (!f.pinned) actions.push(action('pin', 'pin', `Pin as ${short} default`, { tone: 'primary', pinKind: f.kind }));
+    if (f.unified && !f.editPinned) actions.push(action('pin-edit', 'pin', 'Pin as edit default', { tone: 'primary', pinKind: 'edit' }));
+    actions.push(action('tune', 'tune', 'Tune', { title: 'Steps, guidance, sampler and more for this model' }));
+    actions.push(...InstalledModelRow._updateActions(m, downloading, action));
+    actions.push(...InstalledModelRow._moveActions(f, action));
+    actions.push(action('loras', 'loras', 'LoRAs / speed'));
+    actions.push(...InstalledModelRow._civitaiActions(m, action));
+    actions.push(action('uninstall', 'uninstall', 'Remove'));
+    return actions;
   }
 
-  static _civitaiButton(m) {
+  static _civitaiActions(m, action) {
     const url = m.civitai && m.civitai.pageUrl;
-    if (!url || !/^https:\/\/civitai\.com\//i.test(url)) return '';
-    const esc = HtmlEscaper.escape;
-    return `<button class="luma-btn luma-btn--sm" data-ml-act="civitai-page" data-id="${esc(m.id)}" data-href="${esc(url)}" title="Open this model's CivitAI page in a tab">CivitAI page</button>`;
+    if (!url || !/^https:\/\/civitai\.com\//i.test(url)) return [];
+    return [action('civitai', 'civitai-page', 'CivitAI page', { href: url, title: "Open this model's CivitAI page in a tab" })];
   }
 
-  static _updateButtons(m, downloading) {
-    const esc = HtmlEscaper.escape;
-    return InstalledModelRow._fileUpdates(m).map((u) =>
-      `<button class="luma-btn primary luma-btn--sm" data-ml-act="update-file" data-id="${esc(m.id)}" data-role="${esc(u.role)}" title="${esc(u.note || '')}"${downloading ? ' disabled' : ''}>Update ${esc(InstalledModelRow._roleLabel(u))}${u.approxBytes ? ' · ' + ByteFormatter.bytes(u.approxBytes) : ''}</button>`).join('');
+  static _updateActions(m, downloading, action) {
+    return InstalledModelRow._fileUpdates(m).map((u, index) => action(`update${index}`, 'update-file',
+      `Update ${InstalledModelRow._roleLabel(u)}${u.approxBytes ? ' · ' + ByteFormatter.bytes(u.approxBytes) : ''}`,
+      { tone: 'primary', role: u.role, title: u.note || '', disabled: !!downloading }));
   }
 
-  static _moveButtons(id, f) {
+  static _moveActions(f, action) {
     return ['generate', 'edit', 'video']
       .filter((k) => k !== f.kind && !(f.unified && k === 'edit'))
       .map((to) => {
         const label = InstalledModelRow.KIND_LABEL[to];
-        return `<button class="luma-btn luma-btn--sm" data-ml-act="move" data-id="${id}" data-to="${to}">Move to ${label[0].toUpperCase() + label.slice(1)}</button>`;
-      }).join('');
+        return action(`move-${to}`, 'move', `Move to ${label[0].toUpperCase() + label.slice(1)}`, { to });
+      });
   }
 
   static _meta(m) {
-    const esc = HtmlEscaper.escape;
     const files = InstalledModelRow._files(m);
-    return `
-      <div class="img-mrow-meta">
-        <div class="img-mrow-meta-row"><span class="img-mrow-meta-label">Name</span><span class="img-mrow-meta-value">${esc(m.displayName || m.label || m.id)}</span></div>
-        <div class="img-mrow-meta-row"><span class="img-mrow-meta-label">Files</span><span class="img-mrow-meta-value dim">${esc(files.length ? files.join(', ') : 'n/a')}</span></div>
-        ${m.dir ? `<div class="img-mrow-meta-row"><span class="img-mrow-meta-label">Path</span><span class="img-mrow-meta-value dim">${esc(m.dir)}</span></div>` : ''}
-      </div>`;
+    const row = (key, label, value, dim) => ({
+      key, label, value, rowCls: 'img-mrow-meta-row', labelCls: 'img-mrow-meta-label', valueCls: dim ? 'img-mrow-meta-value dim' : 'img-mrow-meta-value',
+    });
+    return [row('name', 'Name', m.displayName || m.label || m.id), row('files', 'Files', files.length ? files.join(', ') : 'n/a', true)]
+      .concat(m.dir ? [row('path', 'Path', m.dir, true)] : []);
   }
 }

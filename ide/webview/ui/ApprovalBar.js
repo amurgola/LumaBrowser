@@ -1,10 +1,22 @@
-import HtmlEscaper from '../../../core/llm-server/ui/js/format/HtmlEscaper.js';
 import PageIcons from './PageIcons.js';
 
 export default class ApprovalBar {
   static KEYS = Object.freeze({ y: 'once', a: 'run', n: 'reject', escape: 'reject' });
 
-  constructor(container, page) {
+  static initialState() {
+    return { approval: ApprovalBar._closed() };
+  }
+
+  static handlers(page) {
+    return {
+      allowOnce: () => page.approval.decide('once'),
+      allowRun: () => page.approval.decide('run'),
+      deny: () => page.approval.decide('reject'),
+    };
+  }
+
+  constructor(view, container, page) {
+    this._view = view;
     this._container = container;
     this._page = page;
     this.lastParams = null;
@@ -12,23 +24,21 @@ export default class ApprovalBar {
   }
 
   isOpen() {
-    return !this._container.hidden;
+    return this._view.state.approval.open;
   }
 
   show(p) {
     this.lastParams = p.params || null;
     this._page.transcript.setStatus(null);
-    this._container.innerHTML = this._markup(p);
-    this._container.hidden = false;
-    this._container.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => this.decide(b.dataset.d)));
+    this._view.set({ approval: this._openBar(p) });
     this._page.composer.setSuggestion('');
+    this._view.flush();
     this._container.querySelector('button').focus();
     this._page.transcript.autoscroll();
   }
 
   hide() {
-    this._container.hidden = true;
-    this._container.innerHTML = '';
+    this._view.set({ approval: ApprovalBar._closed() });
   }
 
   decide(decision) {
@@ -39,13 +49,18 @@ export default class ApprovalBar {
     this._page.composer.focus();
   }
 
-  _markup(p) {
-    const esc = HtmlEscaper.escapeKeepingApostrophes;
+  _openBar(p) {
     const g = this._page.grammar;
-    const detail = p.detail || g.toolDetail(p.tool, p.params) || p.tool;
-    return '<div class="h"><span class="g">' + PageIcons.ICONS.approval + '</span>Approval needed · ' + esc(g.toolStyle(p.tool).verb || p.tool) + '</div>'
-      + '<div class="d">' + esc(detail) + '</div>'
-      + '<div class="row"><button class="btn primary" data-d="once">Allow once</button><button class="btn" data-d="run">Allow for this run</button><button class="btn" data-d="reject">Deny</button><span class="k">y · a · n</span></div>';
+    return {
+      open: true,
+      icon: PageIcons.ICONS.approval,
+      title: 'Approval needed · ' + (g.toolStyle(p.tool).verb || p.tool),
+      detail: p.detail || g.toolDetail(p.tool, p.params) || p.tool,
+    };
+  }
+
+  static _closed() {
+    return { open: false, icon: PageIcons.ICONS.approval, title: '', detail: '' };
   }
 
   _onKeydown(e) {

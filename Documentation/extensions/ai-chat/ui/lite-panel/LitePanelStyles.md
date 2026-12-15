@@ -8,7 +8,9 @@ controls, the toolbar state dot, and for background tasks the running line
 and the results line `.ai-lite-task-notice`), on tokens.css per the
 [design system](../../../../ui/DesignSystem.md): header controls share a 28px
 height, the tools popover is a level 2 surface, and approval/takeover cards
-are a raised neutral fill with one primary button (no accent frame). The rest
+are a raised neutral fill with one primary button (no accent frame).
+`.ai-lite-contents` is `display: contents`: the boxes the panel view's lists draw into
+(the thread, a message with its artifacts) leave the layout to their rows. The rest
 of the panel is styled by `ui/shell/css/ai-chat-panel.css`.
 
 ## Methods

@@ -3,25 +3,6 @@ export default class WidgetDom {
   static HOUR_MS = 3600000;
   static DAY_MS = 86400000;
 
-  static esc(value) {
-    return String(value == null ? '' : value)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  static el(tag, attrs = {}, children = []) {
-    const node = document.createElement(tag);
-    for (const [key, value] of Object.entries(attrs || {})) WidgetDom._applyAttr(node, key, value);
-    for (const child of Array.isArray(children) ? children : [children]) {
-      if (child == null) continue;
-      node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
-    }
-    return node;
-  }
-
   static relativeTime(iso, now = Date.now()) {
     if (!iso) return '';
     const time = new Date(iso).getTime();
@@ -72,16 +53,5 @@ export default class WidgetDom {
     const date = new Date(`${dayKey}T12:00:00`);
     if (Number.isNaN(date.getTime())) return dayKey;
     return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  }
-
-  static _applyAttr(node, key, value) {
-    if (value == null || value === false) return;
-    if (key === 'class') node.className = value;
-    else if (key === 'text') node.textContent = value;
-    else if (key === 'html') node.innerHTML = value;
-    else if (key === 'data') for (const [k, v] of Object.entries(value)) node.dataset[k] = v;
-    else if (key === 'on') for (const [event, fn] of Object.entries(value)) node.addEventListener(event, fn);
-    else if (key === 'style') node.setAttribute('style', value);
-    else node.setAttribute(key, value === true ? '' : String(value));
   }
 }

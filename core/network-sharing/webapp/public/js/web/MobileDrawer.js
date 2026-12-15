@@ -1,3 +1,5 @@
+import ResonantView from '../../../../../llm-server/ui/js/resonant/ResonantView.js';
+
 export default class MobileDrawer {
   static NARROW_QUERY = '(max-width: 760px)';
   static DESTINATIONS = '.cm-conv, [data-ver-id], [data-mode], [data-act="new"], [data-act="setup"], [data-act="dashboard"]';
@@ -5,8 +7,9 @@ export default class MobileDrawer {
   static SCRIM_CLASS = 'web-drawer-scrim';
   static BACK_HANDLER = 'LumaHandleBack';
 
-  constructor({ chatApi, win }) {
+  constructor({ chatApi, chatMode, win }) {
     this._chatApi = chatApi;
+    this._chatMode = chatMode;
     this._win = win;
     this._sidebar = null;
   }
@@ -32,8 +35,9 @@ export default class MobileDrawer {
   _addScrim() {
     const scrim = this._win.document.createElement('div');
     scrim.className = MobileDrawer.SCRIM_CLASS;
-    scrim.addEventListener('click', () => this.closeIfOpen());
+    scrim.setAttribute('res-onclick', 'res.closeDrawer');
     this._sidebar.after(scrim);
+    new ResonantView({ handlers: { closeDrawer: () => this.closeIfOpen() } }).mount(scrim);
   }
 
   _onSidebarClick(e) {
@@ -43,12 +47,11 @@ export default class MobileDrawer {
   }
 
   _isOpen() {
-    return !!this._sidebar && this._narrow() && this._sidebar.classList.contains('expanded');
+    return !!this._sidebar && this._narrow() && this._chatMode.sidebarExpanded();
   }
 
   _collapse() {
-    const toggle = this._sidebar.querySelector('[data-act="collapse"]');
-    if (toggle) toggle.click();
+    this._chatMode.collapseSidebar();
   }
 
   _narrow() {

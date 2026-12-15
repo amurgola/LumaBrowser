@@ -6,7 +6,7 @@
       A view link lets them watch the tab live in their own browser. An interact link also lets them click, scroll and type in it, as if they were sitting at your keyboard.
       Links are served by the Network Sharing web backend and stop working the moment you stop sharing the tab or turn the web backend off.
     </div>
-    <div class="luma-callout ext-mt-8" id="ext-ts-availability"></div>
+    <div class="luma-callout ext-mt-8" id="ext-ts-availability" res="availabilityText"></div>
   </div>
 
   <hr class="ext-divider">
@@ -14,9 +14,9 @@
   <div class="luma-field">
     <div class="ext-layout-inline ext-layout-inline--gap-sm ext-layout-inline--space-between">
       <label class="luma-field-label ext-m-0">Shared tabs</label>
-      <button class="luma-btn luma-btn--sm danger" id="ext-ts-stopAll" type="button">Stop all</button>
+      <button class="luma-btn luma-btn--sm danger" id="ext-ts-stopAll" type="button" res-attr="{ disabled: !hasShares }" res-onclick="res.stopAll">Stop all</button>
     </div>
-    <div class="luma-list ext-mt-8" id="ext-ts-list"></div>
+    <div class="luma-list ext-mt-8" id="ext-ts-list" res="shares" res-use="tsShare" res-empty="tsNoShares" res-container></div>
   </div>
 
   <hr class="ext-divider">
@@ -28,15 +28,15 @@
       With the optimized stream on, a guest's browser upgrades to a real video stream of the tab (smoother, sharper, lighter on your machine) when it can reach this computer directly, such as on your network or over a VPN.
     </div>
     <label class="luma-check ext-mt-8">
-      <span class="luma-switch"><input type="checkbox" id="ext-ts-rtcEnabled"><span class="luma-switch-track"></span></span>
+      <span class="luma-switch"><input type="checkbox" id="ext-ts-rtcEnabled" res="rtcEnabled" res-onchange="res.saveRtc"><span class="luma-switch-track"></span></span>
       <span>Optimized video stream (WebRTC)</span>
     </label>
-    <div class="luma-field-help" id="ext-ts-rtcStatus"></div>
+    <div class="luma-field-help" id="ext-ts-rtcStatus" res="rtcStatusText"></div>
   </div>
 
   <div class="luma-field">
     <label class="luma-check">
-      <span class="luma-switch"><input type="checkbox" id="ext-ts-turnEnabled"><span class="luma-switch-track"></span></span>
+      <span class="luma-switch"><input type="checkbox" id="ext-ts-turnEnabled" res="turnEnabled" res-onchange="res.saveTurn"><span class="luma-switch-track"></span></span>
       <span>Relay server for guests outside your network</span>
     </label>
     <div class="luma-field-help">
@@ -45,14 +45,14 @@
     <div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">
       <div class="luma-field ext-m-0 ts-turn-port">
         <label class="luma-field-label" for="ext-ts-turnPort">UDP port</label>
-        <input class="luma-field-input" id="ext-ts-turnPort" type="number" min="1" max="65535" placeholder="3478">
+        <input class="luma-field-input" id="ext-ts-turnPort" type="number" min="1" max="65535" placeholder="3478" res="turnPort" res-attr="{ disabled: turnOff }" res-onchange="res.saveTurnPort">
       </div>
       <div class="luma-field ext-m-0 ext-grow">
         <label class="luma-field-label" for="ext-ts-turnHost">Relay address guests use</label>
-        <input class="luma-field-input" id="ext-ts-turnHost" type="text" placeholder="Defaults to your public URL's host, else your LAN address" spellcheck="false">
+        <input class="luma-field-input" id="ext-ts-turnHost" type="text" placeholder="Defaults to your public URL's host, else your LAN address" spellcheck="false" res="turnHost" res-attr="{ disabled: turnOff }" res-onchange="res.saveTurnHost">
       </div>
     </div>
-    <div class="luma-field-help" id="ext-ts-turnStatus"></div>
+    <div class="luma-field-help" id="ext-ts-turnStatus" res="turnStatusText"></div>
   </div>
 
   <hr class="ext-divider">

@@ -9,7 +9,7 @@ and builds the action row's speed pill with the counts in its tooltip.
 ## Methods
 
 - `TurnTimings.normalize(timings)`: `null` when neither rate is usable.
-- `TurnTimings.pillHtml(normalized)`.
+- `TurnTimings.pill(normalized)`: `{ text, title }` for the speed pill, or `null`.
 
 ## Speculation
 

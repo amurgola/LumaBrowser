@@ -74,11 +74,11 @@ export default class SettingsScreens {
 
   _build(panes) {
     const s = {};
-    const showList = () => s.list.show();
+    const showList = () => { s.config.hide(); return s.list.show(); };
     s.fileActions = new ExtensionFileActions({ meta: this._meta, host: this._host, hooks: this._hooks, onDeleted: showList });
     s.config = new ExtensionConfigView({
-      pane: panes.extensions, meta: this._meta, settingsEntries: this._entries, hooks: this._hooks, fileActions: s.fileActions, onBack: showList,
-      onOpenTab: (tabName) => this.switchTab(tabName),
+      host: panes.extensionConfig, meta: this._meta, settingsEntries: this._entries, hooks: this._hooks, fileActions: s.fileActions,
+      onBack: showList, onOpenTab: (tabName) => this.switchTab(tabName), onShown: () => s.list.hide(),
     });
     s.addons = new AddonsBrowser({ pane: panes.browse });
     s.addMenu = new ExtensionAddMenu({
@@ -94,7 +94,8 @@ export default class SettingsScreens {
       onConfigure: (id) => s.config.show(id),
       onDelete: (id, name) => s.fileActions.delete(id, name),
     });
-    s.list = new ExtensionsListView({ panes, meta: this._meta, rowFactory });
+    s.list = new ExtensionsListView({ panes, meta: this._meta, rowFactory, onCount: (count) => this._tabs.setActiveCount(count) });
+    s.showList = showList;
     s.chrome = new ChromeExtensionsPanel(panes.chrome);
     s.about = new AboutPanel(this._hooks);
     s.telemetry = new TelemetryPanel(panes.license, this._hooks);
@@ -114,7 +115,7 @@ export default class SettingsScreens {
   _loadSubtab(subtab) {
     const s = this._screens;
     if (!s) return;
-    if (subtab === 'extensions' || subtab === 'inactiveExtensions') this._listLoads = Promise.allSettled([this._listLoads, s.list.show()]);
+    if (subtab === 'extensions' || subtab === 'inactiveExtensions') this._listLoads = Promise.allSettled([this._listLoads, s.showList()]);
     else if (subtab === 'browseExtensions') s.addons.load();
     else if (subtab === 'chromeExtensions') s.chrome.load();
     else if (subtab === 'about') { if (window.electronAPI && window.electronAPI.getLicenses) s.about.load(); }

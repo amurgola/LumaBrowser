@@ -1,14 +1,16 @@
 import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
 import Dom from '../dom/Dom.js';
-import ChatIcons from '../chat/ChatIcons.js';
 import PaletteDeepLinks from '../chat/PaletteDeepLinks.js';
 import FoldMemory from '../setup/FoldMemory.js';
 import ModelTree from '../models/ModelTree.js';
+import ResonantView from '../resonant/ResonantView.js';
+import UiParts from '../templates/UiParts.js';
+import UiTemplates from '../templates/UiTemplates.js';
+import CardHead from '../setup-ui/CardHead.js';
 import CatalogModelRow from './CatalogModelRow.js';
 import DownloadDetail from './DownloadDetail.js';
 import InstalledModelRow from './InstalledModelRow.js';
-import Int8WeightsMarkup from './Int8WeightsMarkup.js';
+import Int8WeightsBlock from './Int8WeightsBlock.js';
 import ModelsDirControls from './ModelsDirControls.js';
 import ProgressPercent from './ProgressPercent.js';
 import QuantPicker from './QuantPicker.js';
@@ -22,31 +24,64 @@ export default class ImageModelsCard {
   };
 
   static IMPORT_HINT = '<details class="fit-note img-import-hint"><summary>Run a fine-tune like Pony Diffusion V6 XL?</summary>Click <strong>Import custom model</strong>: paste a direct download URL or pick a local .safetensors / .gguf file, choose the base architecture, and the app will install it like a catalog entry.</details>';
+
+  static FOLD_CHIP = '<span class="fold-chip" res-prop="text" res-style="item.current ? \'is-current\' : \'\'"></span>';
+
+  static MARKUP = '<div data-ml-chrome="top">'
+    + '<div res="errorNotices" res-use="notice" res-container></div>'
+    + ModelsDirControls.MARKUP
+    + '<div class="luma-empty" res-display="noneInstalled">No models downloaded yet: pick one from the catalogue below.</div>'
+    + '</div>'
+    + '<details class="setup-fold" data-fold-key="image.installedModels" data-ml-fold="installed" res-attr="{ open: installedOpen }">'
+    + '<summary><span class="setup-fold-title">Installed models</span>'
+    + '<span class="setup-fold-meta" data-ml-chrome="installed-meta" res="installedChips" res-use="foldChip" res-container></span></summary>'
+    + '<div class="setup-fold-body"><div class="model-row-list" data-ml-mount="installed"></div></div>'
+    + '</details>'
+    + '<details class="setup-fold" data-fold-key="image.modelCatalogue" data-ml-fold="catalog" res-attr="{ open: catalogOpen }">'
+    + '<summary><span class="setup-fold-title">Catalogue</span>'
+    + '<span class="setup-fold-meta" data-ml-chrome="catalog-meta" res="catalogChips" res-use="foldChip" res-container></span></summary>'
+    + '<div class="setup-fold-body">'
+    + '<div data-ml-chrome="cat"><div class="img-section-title"><span></span><span class="img-section-actions">'
+    + UiParts.button({ label: 'Browse CivitAI', on: 'civitaiOpen', small: true, cls: 'img-import-btn', attrs: 'disabled: downloading, \'data-act\': \'civitai-open\'' })
+    + ' '
+    + UiParts.button({ label: '+ Import custom model', on: 'importOpen', small: true, cls: 'img-import-btn', attrs: 'disabled: downloading, \'data-act\': \'import-open\'' })
+    + '</span></div></div>'
+    + '<div class="model-row-list" data-ml-mount="catalog"></div>'
+    + `<div data-ml-chrome="bottom">${ImageModelsCard.IMPORT_HINT}</div>`
+    + '</div>'
+    + '</details>';
+
+  static TEMPLATES = { foldChip: ImageModelsCard.FOLD_CHIP };
+
   static ROW_WAITS = 20;
   static ROW_WAIT_MS = 25;
 
   constructor(panel) {
     this._panel = panel;
-    this._body = null;
+    this._view = null;
+    this._head = null;
     this._installedCtl = null;
     this._catalogCtl = null;
     this._catalogFoldSeeded = false;
+    this._dirControls = new ModelsDirControls(() => panel.api(), () => this._view.state, () => panel.refreshModels());
   }
 
   paint() {
     const body = Dom.byId('imageModelsBody');
     if (!body) return;
-    this._ensureScaffold(body);
-    body.className = '';
+    this._ensureView(body);
     const store = this._panel.store;
     const installed = store.installedModels();
     this._paintPill(installed);
-    this._paintTopChrome(body, installed);
+    this._view.set({
+      errorNotices: ImageModelsCard._errorNotices(store.downloadError),
+      ...ModelsDirControls.state(store.models && store.models.config),
+      noneInstalled: installed.length === 0,
+      downloading: !!store.activeDl,
+    });
     this.paintInstalledMeta();
     this.paintCatalogMeta();
-    this._seedCatalogFold(body, installed);
-    this._paintCatalogChrome(body);
-    body.querySelector('[data-ml-chrome="bottom"]').innerHTML = ImageModelsCard.IMPORT_HINT;
+    this._seedCatalogFold(installed);
     this._setRows(installed);
     SystemStatus.emit(document, 'image-models',
       SystemStatus.imageModels(installed, store.models && store.models.config, store.downloadError, store.activeDl));
@@ -79,8 +114,6 @@ export default class ImageModelsCard {
   async focus(modelId) {
     const body = Dom.byId('imageModelsBody');
     if (!body || !this._installedCtl || !this._installedCtl.patchRow(modelId, { expanded: true })) return false;
-    const fold = body.querySelector('[data-ml-fold="installed"]');
-    if (fold) fold.open = true;
     const row = await ImageModelsCard._renderedRow(body, modelId);
     if (!row) return false;
     PaletteDeepLinks.openFolds(row);
@@ -116,7 +149,7 @@ export default class ImageModelsCard {
     else builds[payload.id] = { doneBytes: payload.doneBytes || 0, totalBytes: payload.totalBytes || 0 };
     const model = this._panel.store.findModel(payload.id);
     if (model && this._installedCtl) {
-      this._installedCtl.patchRow(payload.id, { dlHtml: Int8WeightsMarkup.html(model.id, model.int8Weights, builds[payload.id] || null) });
+      this._installedCtl.patchRow(payload.id, { dl: Int8WeightsBlock.blocks(model.id, model.int8Weights, builds[payload.id] || null) });
     }
   }
 
@@ -142,18 +175,17 @@ export default class ImageModelsCard {
 
   patchDownloadRow() {
     const dl = this._panel.store.activeDl;
-    if (dl && this._catalogCtl) this._catalogCtl.patchRow(dl.id, { dlHtml: DownloadDetail.html(dl) });
+    if (dl && this._catalogCtl) this._catalogCtl.patchRow(dl.id, { dl: DownloadDetail.blocks(dl) });
     this.paintCatalogMeta();
   }
 
   paintInstalledMeta() {
-    const meta = document.querySelector('#imageModelsBody [data-ml-chrome="installed-meta"]');
-    if (!meta) return;
+    if (!this._view) return;
     const store = this._panel.store;
     const installed = store.installedModels();
-    meta.innerHTML = `<span class="fold-chip">${installed.length}</span>`
-      + [...ImageModelsCard.jobsByModel(installed, store.defaults || {})]
-        .map(([name, jobs]) => `<span class="fold-chip is-current">${HtmlEscaper.escape(jobs.join(' + '))}: ${HtmlEscaper.escape(name)}</span>`).join('');
+    const jobs = [...ImageModelsCard.jobsByModel(installed, store.defaults || {})]
+      .map(([name, names]) => ImageModelsCard._chip(`job-${name}`, `${names.join(' + ')}: ${name}`, true));
+    this._view.state.installedChips = [ImageModelsCard._chip('count', String(installed.length), false), ...jobs];
   }
 
   static jobsByModel(installed, defaults) {
@@ -170,34 +202,57 @@ export default class ImageModelsCard {
   }
 
   paintCatalogMeta() {
-    const meta = document.querySelector('#imageModelsBody [data-ml-chrome="catalog-meta"]');
-    if (!meta) return;
+    if (!this._view) return;
     const store = this._panel.store;
     const installed = store.installedModels();
     const left = (store.catalog || []).filter((m) => !installed.some((x) => x.id === m.id)).length;
-    let dl = '';
+    const chips = [ImageModelsCard._chip('left', `${left} available`, false)];
     if (store.activeDl) {
       const pct = ProgressPercent.of(store.activeDl.received, store.activeDl.total);
-      dl = `<span class="fold-chip is-current">downloading${pct == null ? '' : ' ' + pct + '%'}</span>`;
+      chips.push(ImageModelsCard._chip('download', `downloading${pct == null ? '' : ' ' + pct + '%'}`, true));
     }
-    meta.innerHTML = `<span class="fold-chip">${left} available</span>` + dl;
+    this._view.state.catalogChips = chips;
+    this._view.state.downloading = !!store.activeDl;
   }
 
-  onQuantChange(row, control) {
-    const id = control.dataset.id || (row && row.mlKey);
+  static _chip(key, text, current) {
+    return { key, text, current };
+  }
+
+  onQuantChange(row, quant) {
+    const id = (quant && quant.target) || (row && row.key);
     const model = (this._panel.store.catalog || []).find((x) => x.id === id);
-    if (!model) return;
-    const rowEl = control.closest('.model-row');
-    const chip = rowEl && rowEl.querySelector('.model-size');
-    if (!chip) return;
-    const bytes = QuantPicker.totalBytes(model, control.value);
-    chip.textContent = `~${bytes ? ByteFormatter.bytes(bytes) : '?'}`;
+    if (!model || !this._catalogCtl || !quant) return;
+    const bytes = QuantPicker.totalBytes(model, quant.value);
+    this._catalogCtl.patchRow(id, { sizeText: `~${bytes ? ByteFormatter.bytes(bytes) : '?'}` });
   }
 
-  _ensureScaffold(body) {
-    if (this._body === body && body.querySelector('[data-ml-mount="installed"]')) return;
-    body.innerHTML = ImageModelsCard._scaffoldHtml();
-    this._body = body;
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
+  }
+
+  _ensureView(body) {
+    if (this._view && this._view.isMounted) return;
+    body.className = '';
+    this._view = new ResonantView({
+      markup: ImageModelsCard.MARKUP,
+      templates: ImageModelsCard.TEMPLATES,
+      state: {
+        errorNotices: [], ...ModelsDirControls.state(null), noneInstalled: false, downloading: false,
+        installedChips: [], catalogChips: [],
+        installedOpen: FoldMemory.isOpen('image.installedModels'), catalogOpen: FoldMemory.isOpen('image.modelCatalogue'),
+      },
+      handlers: {
+        ...this._dirControls.handlers(),
+        dismissNotice: () => { this._panel.store.downloadError = null; this.paint(); },
+        importOpen: () => this._panel.importModal.open(),
+        civitaiOpen: () => this._panel.civitaiModal.open(),
+      },
+    }).mount(body);
+    this._mountLists(body);
+  }
+
+  _mountLists(body) {
     const actions = (row, act, event, btn) => this._panel.actions.handle(row, act, event, btn);
     this._installedCtl = this._panel.modelList.mount(body.querySelector('[data-ml-mount="installed"]'), 'mlImgInstalled', {
       onAction: actions,
@@ -205,7 +260,7 @@ export default class ImageModelsCard {
     });
     this._catalogCtl = this._panel.modelList.mount(body.querySelector('[data-ml-mount="catalog"]'), 'mlImgCatalog', {
       onAction: actions,
-      onChange: (row, control) => this.onQuantChange(row, control),
+      onChange: (row, quant) => this.onQuantChange(row, quant),
     });
   }
 
@@ -223,69 +278,21 @@ export default class ImageModelsCard {
     };
   }
 
-  static _scaffoldHtml() {
-    return '<div data-ml-chrome="top"></div>'
-      + `<details class="setup-fold" data-fold-key="image.installedModels" data-ml-fold="installed" ${FoldMemory.attr('image.installedModels')}>`
-      + '<summary><span class="setup-fold-title">Installed models</span><span class="setup-fold-meta" data-ml-chrome="installed-meta"></span></summary>'
-      + '<div class="setup-fold-body"><div class="model-row-list" data-ml-mount="installed"></div></div>'
-      + '</details>'
-      + `<details class="setup-fold" data-fold-key="image.modelCatalogue" data-ml-fold="catalog" ${FoldMemory.attr('image.modelCatalogue')}>`
-      + '<summary><span class="setup-fold-title">Catalogue</span><span class="setup-fold-meta" data-ml-chrome="catalog-meta"></span></summary>'
-      + '<div class="setup-fold-body">'
-      + '<div data-ml-chrome="cat"></div>'
-      + '<div class="model-row-list" data-ml-mount="catalog"></div>'
-      + '<div data-ml-chrome="bottom"></div>'
-      + '</div>'
-      + '</details>';
-  }
-
   _paintPill(installed) {
-    const pill = Dom.byId('imageModelsPill');
-    if (!pill) return;
-    pill.textContent = `${installed.length} installed`;
-    pill.className = installed.length ? 'luma-badge ok' : 'luma-badge muted';
+    if (!this._head) this._head = new CardHead(document, 'imageModelsPill');
+    this._head.pill(`${installed.length} installed`, installed.length ? 'ok' : 'muted');
   }
 
-  _paintTopChrome(body, installed) {
-    const store = this._panel.store;
-    const top = body.querySelector('[data-ml-chrome="top"]');
-    const cfg = store.models && store.models.config;
-    top.innerHTML = ImageModelsCard._errorBanner(store.downloadError)
-      + (cfg ? ModelsDirControls.html(cfg) : '')
-      + (installed.length === 0 ? '<div class="luma-empty">No models downloaded yet: pick one from the catalogue below.</div>' : '');
-    new ModelsDirControls(top, this._panel.api(), () => this._panel.refreshModels()).wire();
-    const dismiss = top.querySelector('[data-act="dismiss-err"]');
-    if (dismiss) dismiss.addEventListener('click', () => { store.downloadError = null; this.paint(); });
+  static _errorNotices(error) {
+    return error ? [UiTemplates.notice({ kind: 'bad', text: error }, { key: 'download-error', cls: 'img-error' })] : [];
   }
 
-  static _errorBanner(error) {
-    if (!error) return '';
-    return `<div class="luma-callout luma-notice bad img-error" role="alert">
-           <div class="luma-notice-body"><div class="luma-notice-line img-error-msg">${HtmlEscaper.escape(error)}</div></div>
-           <div class="luma-notice-controls"><button type="button" class="luma-notice-x" data-act="dismiss-err" aria-label="Dismiss" title="Dismiss">${ChatIcons.x}</button></div>
-         </div>`;
-  }
-
-  _seedCatalogFold(body, installed) {
+  _seedCatalogFold(installed) {
     if (!this._panel.store.models || installed.length !== 0 || this._catalogFoldSeeded) return;
     this._catalogFoldSeeded = true;
     let stored = null;
     try { stored = window.localStorage.getItem(FoldMemory.PREFIX + 'image.modelCatalogue'); } catch (_) { stored = null; }
-    if (stored == null) body.querySelector('[data-ml-fold="catalog"]').open = true;
-  }
-
-  _paintCatalogChrome(body) {
-    const chrome = body.querySelector('[data-ml-chrome="cat"]');
-    chrome.innerHTML = `
-      <div class="img-section-title">
-        <span></span>
-        <span class="img-section-actions">
-          <button class="luma-btn luma-btn--sm img-import-btn" data-act="civitai-open"${this._panel.store.activeDl ? ' disabled' : ''}>Browse CivitAI</button>
-          <button class="luma-btn luma-btn--sm img-import-btn" data-act="import-open"${this._panel.store.activeDl ? ' disabled' : ''}>+ Import custom model</button>
-        </span>
-      </div>`;
-    chrome.querySelector('[data-act="import-open"]').addEventListener('click', () => this._panel.importModal.open());
-    chrome.querySelector('[data-act="civitai-open"]').addEventListener('click', () => this._panel.civitaiModal.open());
+    if (stored == null) this._view.state.catalogOpen = true;
   }
 
   _setRows(installed) {

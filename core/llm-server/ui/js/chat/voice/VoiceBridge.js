@@ -1,6 +1,6 @@
 import ChatIcons from '../ChatIcons.js';
 import ReplyChoices from '../turns/ReplyChoices.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import TurnView from '../turns/TurnView.js';
 
 export default class VoiceBridge {
   constructor(ctx) {
@@ -20,7 +20,7 @@ export default class VoiceBridge {
         abort: () => this._ctx.sender.abort(),
         isStreaming: () => !!this._ctx.state.streaming,
       },
-      onReadingChange: (key, readingState) => this.paintReadButtons(key, readingState),
+      onReadingChange: (key, readingState) => this._showReading(key, readingState),
     });
     return this._ctl;
   }
@@ -70,24 +70,20 @@ export default class VoiceBridge {
     if (this._ctl && typeof this._ctl.stopReading === 'function') this._ctl.stopReading();
   }
 
-  readButtonHtml(m) {
-    if (!this.canReadAloud()) return '';
-    const on = !!m.id && this._readingKey() === m.id;
-    return '<button class="cm-act' + (on ? ' reading' : '') + '" data-tact="speak"'
-      + (on ? ' data-reading="' + HtmlEscaper.escape(this._ctl.readingState || 'starting') + '"' : '')
-      + ' title="' + (on ? 'Stop reading' : 'Read aloud') + '">'
-      + (on ? ChatIcons.readStop : ChatIcons.readAloud) + '</button>';
+  readButton(messageId, readingKey = this._readingKey(), readingState = this._ctl && this._ctl.readingState) {
+    const reading = !!messageId && !!readingKey && readingKey === messageId;
+    return {
+      reading,
+      readingState: reading ? (readingState || 'starting') : null,
+      speakTitle: reading ? 'Stop reading' : 'Read aloud',
+      speakIcon: reading ? ChatIcons.readStop : ChatIcons.readAloud,
+    };
   }
 
-  paintReadButtons(key, readingState) {
-    document.querySelectorAll('.cm-turn[data-msg-id] [data-tact="speak"]').forEach((b) => {
-      const turn = b.closest('.cm-turn[data-msg-id]');
-      const on = !!key && turn && turn.dataset.msgId === key;
-      b.classList.toggle('reading', on);
-      if (on) b.dataset.reading = readingState || 'starting';
-      else delete b.dataset.reading;
-      b.title = on ? 'Stop reading' : 'Read aloud';
-      b.innerHTML = on ? ChatIcons.readStop : ChatIcons.readAloud;
+  _showReading(readingKey, readingState) {
+    document.querySelectorAll('.cm-turn.assistant[data-msg-id]').forEach((element) => {
+      const turn = TurnView.of(element);
+      if (turn) turn.set(this.readButton(turn.message.id, readingKey, readingState));
     });
   }
 

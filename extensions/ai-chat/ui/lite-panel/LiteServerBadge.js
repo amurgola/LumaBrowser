@@ -1,17 +1,15 @@
 export default class LiteServerBadge {
   static DOT_CLASS = { starting: 'busy', ready: 'ok', busy: 'busy', waiting: 'busy', error: 'bad' };
 
-  constructor({ toggleBtn, stateDot, contextEl }) {
+  constructor({ toggleBtn, stateDot }) {
     this._toggleBtn = toggleBtn;
     this._stateDot = stateDot;
-    this._contextEl = contextEl;
   }
 
-  paint(st, contextLabel) {
+  paint(st) {
     const configured = st.configured !== false;
     this._paintDot(st, configured);
     this._paintButton(st, configured);
-    if (this._contextEl && contextLabel != null) this._contextEl.textContent = contextLabel;
   }
 
   _paintDot(st, configured) {

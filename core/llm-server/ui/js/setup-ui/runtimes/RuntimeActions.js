@@ -1,13 +1,15 @@
 import Dialogs from '../../dialogs/Dialogs.js';
 import RuntimeInstallModal from '../../setup/RuntimeInstallModal.js';
-import RuntimeRowProgress from './RuntimeRowProgress.js';
 import PrereleaseInstall from './PrereleaseInstall.js';
 
 export default class RuntimeActions {
   constructor(ctx) {
     this._ctx = ctx;
-    this._progress = new RuntimeRowProgress(ctx.doc);
-    this._prerelease = new PrereleaseInstall(ctx, this._progress, this);
+    this._prerelease = new PrereleaseInstall(ctx, this);
+  }
+
+  get rows() {
+    return this._ctx.cards.runtimes.rows;
   }
 
   async trigger(action, id, url) {
@@ -23,24 +25,24 @@ export default class RuntimeActions {
   }
 
   async autoInstall(id, channel) {
-    this._progress.setButtonsDisabled(id, true);
-    this._progress.set(id, { phase: 'Starting…', indeterminate: true });
+    this.rows.setBusy(id, true);
+    this.rows.setProgress(id, { phase: 'Starting…', indeterminate: true });
     const res = await this._ctx.api.installRuntime(id, channel === 'prerelease' ? { channel: 'prerelease' } : null);
     if (!res || !res.success) {
-      this._progress.set(id, { phase: `Failed: ${(res && res.error) || 'unknown'}`, indeterminate: false, received: 0, total: 0 });
-      this._progress.setButtonsDisabled(id, false);
+      this.rows.setProgress(id, { phase: `Failed: ${(res && res.error) || 'unknown'}`, indeterminate: false, received: 0, total: 0 });
+      this.rows.setBusy(id, false);
       return;
     }
     await this._ctx.cards.runtimes.render();
   }
 
   async locate(id) {
-    this._progress.setButtonsDisabled(id, true);
+    this.rows.setBusy(id, true);
     const res = await this._ctx.api.locateRuntime(id);
-    if (res && res.canceled) { this._progress.setButtonsDisabled(id, false); return; }
+    if (res && res.canceled) { this.rows.setBusy(id, false); return; }
     if (!res || !res.success) {
       await Dialogs.alert((res && res.error) || 'Could not find the runtime executable in that folder.');
-      this._progress.setButtonsDisabled(id, false);
+      this.rows.setBusy(id, false);
       return;
     }
     await this._repaint();
@@ -76,10 +78,10 @@ export default class RuntimeActions {
   }
 
   async _uninstall(id) {
-    this._progress.setButtonsDisabled(id, true);
-    this._progress.set(id, { phase: 'Removing…', indeterminate: true });
+    this.rows.setBusy(id, true);
+    this.rows.setProgress(id, { phase: 'Removing…', indeterminate: true });
     const res = await this._ctx.api.uninstallRuntime(id);
-    if (!res || !res.success) this._progress.set(id, { phase: `Failed: ${(res && res.error) || 'unknown'}`, indeterminate: false });
+    if (!res || !res.success) this.rows.setProgress(id, { phase: `Failed: ${(res && res.error) || 'unknown'}`, indeterminate: false });
     await this._repaint();
   }
 

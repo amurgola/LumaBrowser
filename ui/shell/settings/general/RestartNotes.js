@@ -1,34 +1,27 @@
 import Dialogs from '../../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 
 export default class RestartNotes {
+  static STATE = { portRestart: false, apiRestart: false, mcpRestart: false };
+
   constructor({ feedback }) {
     this._feedback = feedback;
+    this._view = null;
   }
 
-  install() {
-    document.querySelectorAll('.gs-restart-note').forEach((note) => {
-      if (note.querySelector('[data-gs-relaunch]')) return;
-      note.appendChild(this._restartLink());
-    });
+  handlers() {
+    return { relaunch: () => this._relaunch() };
   }
 
-  static hideAll() {
-    document.querySelectorAll('.gs-restart-note').forEach((n) => n.classList.remove('visible'));
+  attach(view) {
+    this._view = view;
   }
 
-  static show(id) {
-    document.getElementById(id).classList.add('visible');
+  hideAll() {
+    this._view.set({ ...RestartNotes.STATE });
   }
 
-  _restartLink() {
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'luma-btn link gs-inline-link';
-    link.setAttribute('data-gs-relaunch', '1');
-    link.textContent = 'Restart now';
-    link.style.marginLeft = '6px';
-    link.addEventListener('click', () => this._relaunch());
-    return link;
+  show(name) {
+    this._view.state[name] = true;
   }
 
   async _relaunch() {

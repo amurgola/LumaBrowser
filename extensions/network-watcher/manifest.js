@@ -1,7 +1,7 @@
 module.exports = {
   id: 'network-watcher',
   name: 'Network Watcher',
-  version: '1.0.0',
+  version: '1.0.1',
   description: 'Capture HTTP responses that match a URL pattern and forward them to a webhook',
 
   dependencies: {

@@ -16,12 +16,12 @@ export default class SetupExtensionTabs {
 
   static NO_BUNDLE = 'the extension declares no UI bundle for this tab';
 
-  constructor({ api, doc = document, win = window, navigator = null }) {
+  constructor({ api, doc = document, win = window, navigator = null, tabNav = new ExtensionTabNav(doc) }) {
     this._api = api;
     this._doc = doc;
     this._win = win;
     this._navigator = navigator;
-    this._tabNav = new ExtensionTabNav(doc);
+    this._tabNav = tabNav;
     this._loader = new ExtensionScriptLoader(doc);
     this._defs = new Map();
     this._urlByTab = new Map();
@@ -81,8 +81,9 @@ export default class SetupExtensionTabs {
     const hosts = this._tabNav.hosts();
     if (!hosts) return;
     const wanted = this._addMissing(hosts, tabs);
-    for (const id of this._tabNav.ids()) if (!wanted.has(id)) this._removeTab(hosts.nav, id);
+    for (const id of this._tabNav.ids()) if (!wanted.has(id)) this._removeTab(id);
     this._lastSyncAt = Date.now();
+    await this._tabNav.settled();
     if (this._navigator) { try { this._navigator.flushPending(); } catch (_) {} }
   }
 
@@ -99,16 +100,16 @@ export default class SetupExtensionTabs {
   _addTab(hosts, tab) {
     this._tabNav.add(hosts, tab);
     this._urlByTab.set(tab.id, tab.url || '');
-    if (!tab.url) { this._setPane(tab.id, ExtensionTabNav.failedHtml(SetupExtensionTabs.NO_BUNDLE)); return; }
-    if (this._servedFromFile()) { this._setPane(tab.id, ExtensionTabNav.OFFLINE_HTML); return; }
+    if (!tab.url) { this._tabNav.showState(tab.id, 'failed', SetupExtensionTabs.NO_BUNDLE); return; }
+    if (this._servedFromFile()) { this._tabNav.showState(tab.id, 'offline'); return; }
     this._loader.inject(tab.url, tab.module === true, () => this._bundleFailed(tab.id, SetupExtensionTabs.BUNDLE_FAILED));
     if (this._defs.has(tab.id)) return;
-    if (this._failed.has(tab.id)) this._setPane(tab.id, ExtensionTabNav.failedHtml(this._failed.get(tab.id)));
+    if (this._failed.has(tab.id)) this._tabNav.showState(tab.id, 'failed', this._failed.get(tab.id));
     else this._armRegisterTimer(tab.id);
   }
 
-  _removeTab(nav, tabId) {
-    const wasActive = this._tabNav.remove(nav, tabId);
+  _removeTab(tabId) {
+    const wasActive = this._tabNav.remove(tabId);
     this._clearRegisterTimer(tabId);
     const def = this._defs.get(tabId);
     if (def) def.mounted = false;
@@ -125,7 +126,7 @@ export default class SetupExtensionTabs {
   _bundleFailed(tabId, message) {
     this._clearRegisterTimer(tabId);
     this._failed.set(tabId, message);
-    if (!this._defs.has(tabId)) this._setPane(tabId, ExtensionTabNav.failedHtml(message));
+    if (!this._defs.has(tabId)) this._tabNav.showState(tabId, 'failed', message);
   }
 
   _armRegisterTimer(tabId) {
@@ -144,21 +145,17 @@ export default class SetupExtensionTabs {
     this._registerTimers.delete(tabId);
   }
 
-  _setPane(tabId, html) {
-    const pane = this._tabNav.pane(tabId);
-    if (pane) pane.innerHTML = html;
-  }
-
   _mount(tabId) {
     const def = this._defs.get(tabId);
     const pane = this._tabNav.pane(tabId);
     if (!def || !pane || def.mounted || typeof def.mount !== 'function') return;
     def.mounted = true;
     try {
-      pane.innerHTML = '';
+      this._tabNav.clearPane(tabId);
       def.mount(pane, this._mountApi(tabId));
     } catch (e) {
-      pane.innerHTML = ExtensionTabNav.failedHtml(e && e.message);
+      this._tabNav.clearPane(tabId);
+      this._tabNav.showState(tabId, 'failed', e && e.message);
     }
   }
 

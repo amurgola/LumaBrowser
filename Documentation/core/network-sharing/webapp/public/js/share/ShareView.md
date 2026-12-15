@@ -9,6 +9,13 @@ composer and no `/sharing` API. In export mode (the LLM tab's PDF/PNG download,
 [ConversationExportHtml](../../../../../llm-server/chat/ConversationExportHtml.md))
 it renders `window.__LUMA_EXPORT__` and fetches nothing.
 
+The page is a ResonantJs view over `.sv-wrap` in `share-view.html` (title, meta,
+badge, footer and the thread `#svThread`); it shows `Loading conversation…` until
+the thread arrives. `share-view.html` loads the classic `/llm-ui/resonant.js`
+before the module entry, and the export inlines it like any classic script. The
+view's handlers are `ShareTurnView.handlers`, given the view's `flush` so an opened
+file card shows its body at once.
+
 ## Methods
 
 - `new ShareView({ win = window, doc = document })`: the share base is
@@ -23,7 +30,7 @@ it renders `window.__LUMA_EXPORT__` and fetches nothing.
   `exported <date>` and the footer `Exported from LumaBrowser`. Renders user and
   assistant turns through [ShareTurnView](ShareTurnView.md); no messages shows
   `This conversation has no messages.`
-- `fail(message)`: one escaped `.sv-status` line.
+- `fail(message)`: one `.sv-status` line in place of the thread.
 
 ## Globals
 

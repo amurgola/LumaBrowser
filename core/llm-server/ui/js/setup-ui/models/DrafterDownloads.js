@@ -1,5 +1,5 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ModelRowParts from '../../models/ModelRowParts.js';
 import AddonRow from './AddonRow.js';
 
 export default class DrafterDownloads {
@@ -22,26 +22,25 @@ export default class DrafterDownloads {
     return !!this._active;
   }
 
-  onAction(row, act, btn) {
+  onAction(row, act, entry) {
     if (act === DrafterDownloads.CANCEL) { this._cancel(); return true; }
     if (act !== DrafterDownloads.DOWNLOAD) return false;
-    const data = (btn && btn.dataset) || {};
-    const key = row && row.mlKey != null ? row.mlKey : data.key;
+    const data = entry || {};
+    const key = row && row.key != null ? row.key : data.target;
     if (data.drafterId && data.modelPath) this.start(key, data.drafterId, data.modelPath);
     return true;
   }
 
-  static progressHtml(active) {
-    const esc = HtmlEscaper.escape;
-    return AddonRow.progressHtml(active)
-      + `<div class="model-drafter-actions"><button class="luma-btn luma-btn--sm danger" type="button" data-ml-act="${DrafterDownloads.CANCEL}" data-key="${esc(active.key)}">Cancel</button></div>`;
+  static progress(active) {
+    const cancel = ModelRowParts.action('cancel', DrafterDownloads.CANCEL, 'Cancel', { tone: 'danger', target: active.key });
+    return AddonRow.progress(active).concat(ModelRowParts.buttons('buttons', [cancel]));
   }
 
   async start(key, id, modelPath) {
     const api = this._ctx.api;
     if (this._active || !api || !api.downloadDrafter) return;
     this._active = { key, id, phase: 'Starting…', received: 0, total: 0, indeterminate: true, label: '' };
-    this._paint(DrafterDownloads.progressHtml(this._active));
+    this._paint(DrafterDownloads.progress(this._active));
     this._off = typeof api.onModelEvent === 'function' ? api.onModelEvent((event) => this._onEvent(event)) : null;
     let res;
     try {
@@ -57,7 +56,7 @@ export default class DrafterDownloads {
     const api = this._ctx.api;
     if (!this._active || !api || !api.cancelModelDownload) return;
     this._active.phase = 'Canceling…';
-    this._paint(DrafterDownloads.progressHtml(this._active));
+    this._paint(DrafterDownloads.progress(this._active));
     try { api.cancelModelDownload(); } catch (_) {}
   }
 
@@ -78,7 +77,7 @@ export default class DrafterDownloads {
     } else {
       return;
     }
-    this._paint(DrafterDownloads.progressHtml(a));
+    this._paint(DrafterDownloads.progress(a));
   }
 
   _finish(res) {
@@ -86,7 +85,7 @@ export default class DrafterDownloads {
     this._active = null;
     if (!a) return;
     if (res && res.success) {
-      this._paint('', a.key);
+      this._paint([], a.key);
       this._ctx.refreshLibrary();
       return;
     }
@@ -94,11 +93,11 @@ export default class DrafterDownloads {
     const phase = stopped
       ? 'Canceled: progress is saved, downloading again resumes.'
       : `Failed: ${(res && res.error) || 'unknown error'}`;
-    this._paint(AddonRow.progressHtml({ ...a, phase, indeterminate: false, received: 0, total: 0, label: '' }), a.key);
+    this._paint(AddonRow.progress({ ...a, phase, indeterminate: false, received: 0, total: 0, label: '' }), a.key);
   }
 
-  _paint(html, key = this._active && this._active.key) {
-    if (this._ctl && key != null) this._ctl.patchRow(key, { dlHtml: html });
+  _paint(dl, key = this._active && this._active.key) {
+    if (this._ctl && key != null) this._ctl.patchRow(key, { dl });
   }
 
   _unsubscribe() {

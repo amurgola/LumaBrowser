@@ -4,7 +4,7 @@
 
 The blocked pop-up icon at the end of the address bar (`#urlBarPopups`). Visible while the active tab's
 `blockedPopups` (from `tab:state`) is non-empty; clicking opens a menu with one "Open <url>" row per blocked
-open (blank pop-ups are listed disabled) and "Always allow pop-ups from <host>".
+open (blank pop-ups are listed disabled) and "Always allow pop-ups from <host>". The icon is a [BoundElement](../app/BoundElement.md) (`count`, `title`), bound in index.html.
 
 ## Methods
 

@@ -5,7 +5,7 @@ import GameServerApi from './GameServerApi.js';
 import GameSetupSchema from './GameSetupSchema.js';
 import GameStrip from './GameStrip.js';
 import GameStripActions from './GameStripActions.js';
-import GameStripMarkup from './GameStripMarkup.js';
+import GameStripTemplates from './GameStripTemplates.js';
 
 export default class GameChatMode {
   static MODE_ID = 'game';
@@ -55,7 +55,7 @@ export default class GameChatMode {
 
   showPlay() {
     if (!this._convId) return;
-    this._overlay.show(this._latest && this._latest.name, GameStripMarkup.isAiGame(this._latest));
+    this._overlay.show(this._latest && this._latest.name, GameStripTemplates.isAiGame(this._latest));
   }
 
   popOut() {

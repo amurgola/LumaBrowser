@@ -54,9 +54,9 @@ export default class TabStripDrag {
     if (!over || over.draggable !== true) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    const dragging = this._strip.tabBar.querySelector('.tab.dragging');
-    if (!dragging || dragging === over) return;
-    if (TabStripDrag._inLeftHalf(e, over)) over.before(dragging); else over.after(dragging);
+    const overId = TabStripDrag._tabId(over);
+    if (overId === this._dragTabId) return;
+    this._strip.moveNextTo(this._dragTabId, overId, !TabStripDrag._inLeftHalf(e, over));
   }
 
   _onDragLeave(e) {

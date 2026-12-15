@@ -8,30 +8,26 @@ export default class SetupNavigator {
     advanced: { eyebrow: 'LLM Server', title: 'Advanced' },
   };
 
-  constructor({ doc = document, openers = {}, extensionTabs = null }) {
+  constructor({ doc = document, openers = {}, extensionTabs = null, tabNav }) {
     this._doc = doc;
     this._openers = openers;
     this._extensionTabs = extensionTabs;
+    this._tabNav = tabNav;
+    this._current = 'settings';
     this._pendingView = null;
   }
 
   start() {
-    const nav = this._doc.getElementById('pageNav');
-    if (nav) {
-      nav.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-view]');
-        if (btn && !btn.disabled) this.switchTo(btn.dataset.view);
-      });
-    }
-    const initial = this._doc.querySelector('#pageNav button.active');
-    if (initial) this.updateHeader(initial.dataset.view);
+    this._tabNav.start((view) => this.switchTo(view));
+    this._tabNav.setCurrent(this._current);
+    this.updateHeader(this._current);
   }
 
   go(view) {
     if (!view) return false;
     let v = String(view);
     if (!SetupNavigator.HEADERS[v] && v.indexOf('ext:') !== 0) v = 'ext:' + v;
-    if (!this._button(v)) { this._pendingView = v; return false; }
+    if (!this._hasButton(v)) { this._pendingView = v; return false; }
     this._pendingView = null;
     this.switchTo(v);
     return true;
@@ -42,12 +38,12 @@ export default class SetupNavigator {
   }
 
   current() {
-    const b = this._doc.querySelector('#pageNav button.active');
-    return b ? b.dataset.view : null;
+    return this._current;
   }
 
   switchTo(name) {
-    for (const b of this._doc.querySelectorAll('#pageNav button')) b.classList.toggle('active', b.dataset.view === name);
+    this._current = name;
+    this._tabNav.setCurrent(name);
     this.updateHeader(name);
     this._showPanes(name);
     this._lazyOpen(name);
@@ -58,8 +54,7 @@ export default class SetupNavigator {
     const view = this._doc.defaultView;
     const api = view && view.llmDiagAPI;
     if (!api || !api.palette || typeof api.palette.record !== 'function') return;
-    const btn = this._button(name);
-    const title = (SetupNavigator.HEADERS[name] && SetupNavigator.HEADERS[name].title) || (btn && btn.textContent.trim()) || name;
+    const title = (SetupNavigator.HEADERS[name] && SetupNavigator.HEADERS[name].title) || this._extensionLabel(name) || name;
     try { api.palette.record({ kind: 'setup', ref: name, title }); } catch (_) {}
   }
 
@@ -73,9 +68,8 @@ export default class SetupNavigator {
       title.textContent = preset.title;
       return;
     }
-    const btn = this._button(name);
     if (eyebrow) eyebrow.textContent = 'Extension';
-    title.textContent = (btn ? btn.textContent.trim() : name) || 'Setup';
+    title.textContent = this._extensionLabel(name) || name || 'Setup';
   }
 
   _showPanes(name) {
@@ -99,7 +93,11 @@ export default class SetupNavigator {
     }
   }
 
-  _button(view) {
-    return Array.from(this._doc.querySelectorAll('#pageNav button[data-view]')).find((b) => b.dataset.view === view) || null;
+  _hasButton(view) {
+    return !!SetupNavigator.HEADERS[view] || this._extensionLabel(view) !== null;
+  }
+
+  _extensionLabel(view) {
+    return view.indexOf('ext:') === 0 ? this._tabNav.label(view.slice(4)) : null;
   }
 }

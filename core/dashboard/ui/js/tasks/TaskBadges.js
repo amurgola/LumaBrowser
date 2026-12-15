@@ -1,15 +1,11 @@
 export default class TaskBadges {
-  constructor(api, doc) {
+  constructor(api, cards) {
     this._api = api;
-    this._doc = doc;
+    this._cards = cards;
   }
 
   async refresh() {
-    const scheduled = await this._scheduledRootIds();
-    this._doc.querySelectorAll('.db-card[data-root-id]').forEach((card) => {
-      const badge = card.querySelector('.db-task-badge');
-      if (badge) badge.hidden = !scheduled.has(card.dataset.rootId);
-    });
+    this._cards.setScheduled(await this._scheduledRootIds());
   }
 
   async _scheduledRootIds() {

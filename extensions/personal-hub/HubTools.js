@@ -1,3 +1,5 @@
+const SignalReportTool = require('./assistant/signals/SignalReportTool');
+
 class HubTools {
   static NOT_ACTIVE = 'The Hub is not active';
   static DEFAULT_THREAD_LIMIT = 50;
@@ -180,7 +182,7 @@ class HubTools {
     },
     {
       name: 'hub_list_tasks',
-      description: 'Tasks on the unified board (local tasks and ClickUp tasks assigned to the user), optionally one column or one source.',
+      description: 'Tasks on the unified board (local tasks and ClickUp tasks assigned to the user), optionally one column or one source. Tasks the assistant parked for later or that wait on someone else are left out unless includeHeld.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -188,6 +190,7 @@ class HubTools {
           sourceId: { type: 'string', description: 'A task source id (ClickUp workspace)' },
           includeArchived: { type: 'boolean' },
           includeHidden: { type: 'boolean', description: 'Also return tasks the user hid from the board' },
+          includeHeld: { type: 'boolean', description: 'Also return parked tasks and tasks handed to someone else (assistantState Parked or Waiting, with resurfaceAt)' },
         },
       },
     },
@@ -338,6 +341,7 @@ class HubTools {
       description: 'Every calendar and task source with its last sync time, status and error.',
       inputSchema: { type: 'object', properties: {} },
     },
+    SignalReportTool.DEFINITION,
   ];
 
   static HANDLERS = {
@@ -365,7 +369,7 @@ class HubTools {
     hub_set_thread_state: (api, args) => ({ success: true, thread: api.setThreadState(args.id, args.state, { snoozeUntil: args.snoozeUntil }) }),
     hub_enrich_thread: (api, args) => HubTools._enrich(api, args),
     hub_list_columns: (api) => ({ success: true, columns: api.listColumns() }),
-    hub_list_tasks: (api, args) => ({ success: true, tasks: api.listTasks({ columnKey: args.columnKey || null, sourceId: args.sourceId || null, includeArchived: !!args.includeArchived, includeHidden: !!args.includeHidden }) }),
+    hub_list_tasks: (api, args) => ({ success: true, tasks: api.listTasks({ columnKey: args.columnKey || null, sourceId: args.sourceId || null, includeArchived: !!args.includeArchived, includeHidden: !!args.includeHidden, includeHeld: !!args.includeHeld }) }),
     hub_get_task: (api, args) => HubTools._found(api.getTask(args.id), 'Task not found'),
     hub_create_task: async (api, args) => HubTools._created(await api.createTask(args)),
     hub_update_task: async (api, args) => ({ success: true, ...(await api.updateTask(args.id, HubTools._without(args, 'id'))) }),
@@ -380,6 +384,7 @@ class HubTools {
     hub_list_notifications: (api, args) => ({ success: true, notifications: api.listNotifications({ app: args.app || null, since: args.since || null, limit: args.limit || HubTools.DEFAULT_NOTIFICATION_LIMIT, offset: args.offset || 0 }) }),
     hub_sync_now: (api, args) => api.syncNow({ kind: args.kind || 'all', sourceId: args.sourceId || null }),
     hub_sync_status: (api) => ({ success: true, status: api.syncStatus() }),
+    [SignalReportTool.NAME]: (api, args) => new SignalReportTool({ intake: api.assistantSignalIntake() }).handle(args),
   };
 
   static async handle(api, toolName, args = {}) {

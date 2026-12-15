@@ -1,7 +1,8 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import SavedBadge from '../../ui-kit/ui/SavedBadge.js';
-import NetworkWatcherMarkup from './NetworkWatcherMarkup.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import NetworkWatcherTemplates from './NetworkWatcherTemplates.js';
 import WatcherForm from './WatcherForm.js';
 import WatcherListView from './WatcherListView.js';
 
@@ -12,10 +13,9 @@ export default class NetworkWatcherTab {
     this._active = false;
     this._ipc = null;
     this._container = null;
-    this._els = {};
+    this._view = null;
     this._watchers = [];
     this._form = null;
-    this._listView = null;
   }
 
   async activate(context) {
@@ -27,9 +27,7 @@ export default class NetworkWatcherTab {
       console.error('network-watcher: failed to register settings tab');
       return;
     }
-    this._findElements();
-    this._buildViews();
-    this._bindEvents();
+    this._mountView();
   }
 
   deactivate() {
@@ -44,7 +42,7 @@ export default class NetworkWatcherTab {
     if (!this._active) return;
     try {
       this._watchers = await this._invoke('getAll');
-      this._listView.render(this._watchers);
+      this._view.set({ watchers: WatcherListView.rows(this._watchers) }).flush();
       await this._updateStats();
     } catch (error) {
       console.error('network-watcher: failed to load watchers:', error);
@@ -72,11 +70,11 @@ export default class NetworkWatcherTab {
     if (!data.urlPattern) return this._form.setError('Enter a URL pattern to test.');
     if (!data.sendTo) return this._form.setError('Enter the webhook URL to test.');
     this._form.setError('');
-    this._setTesting(true);
+    this._form.setTesting(true);
     try {
       await this._sendTest(data);
     } finally {
-      this._setTesting(false);
+      this._form.setTesting(false);
     }
     return undefined;
   }
@@ -101,44 +99,27 @@ export default class NetworkWatcherTab {
   }
 
   _registerTab(slotManager) {
-    return slotManager.register('settings-tab', NetworkWatcherTab.EXTENSION_ID, NetworkWatcherMarkup.SETTINGS_HTML, {
+    return slotManager.register('settings-tab', NetworkWatcherTab.EXTENSION_ID, NetworkWatcherTemplates.SETTINGS_HTML, {
       label: 'Network Watcher',
       tabId: 'watchers',
       onActivate: () => this.loadWatchers(),
     });
   }
 
-  _findElements() {
-    const q = (id) => this._container.querySelector(`#${id}`);
-    this._els = {
-      totalWatchers: q('ext-nw-totalWatchers'),
-      enabledWatchers: q('ext-nw-enabledWatchers'),
-      totalTriggers: q('ext-nw-totalTriggers'),
-      urlPattern: q('ext-nw-urlPattern'),
-      sendTo: q('ext-nw-sendTo'),
-      note: q('ext-nw-note'),
-      method: q('ext-nw-method'),
-      captureHeaders: q('ext-nw-captureHeaders'),
-      captureBody: q('ext-nw-captureBody'),
-      addBtn: q('ext-nw-addBtn'),
-      testBtn: q('ext-nw-testBtn'),
-      testResult: q('ext-nw-testResult'),
-      formErr: q('ext-nw-formErr'),
-      watcherList: q('ext-nw-watcherList'),
-    };
-  }
-
-  _buildViews() {
-    this._form = new WatcherForm(this._els);
-    this._listView = new WatcherListView(this._els.watcherList, {
-      onToggle: (id, enabled) => this.handleToggle(id, enabled),
-      onDelete: (id) => this.handleDelete(id),
-    });
-  }
-
-  _bindEvents() {
-    this._els.addBtn.addEventListener('click', () => this.handleAdd());
-    this._els.testBtn.addEventListener('click', () => this.handleTest());
+  _mountView() {
+    this._view = new ResonantView({
+      templates: NetworkWatcherTemplates.TEMPLATES,
+      state: { totalWatchers: 0, enabledWatchers: 0, totalTriggers: 0, watchers: [], ...WatcherForm.INITIAL_STATE },
+      handlers: {
+        addWatcher: () => this.handleAdd(),
+        testWatcher: () => this.handleTest(),
+        ...WatcherListView.handlers({
+          onToggle: (id, enabled) => this.handleToggle(id, enabled),
+          onDelete: (id) => this.handleDelete(id),
+        }),
+      },
+    }).mount(this._container).flush();
+    this._form = new WatcherForm(this._view);
   }
 
   _invoke(channel, ...args) {
@@ -148,9 +129,7 @@ export default class NetworkWatcherTab {
   async _updateStats() {
     try {
       const stats = await this._invoke('getStats');
-      this._els.totalWatchers.textContent = stats.total;
-      this._els.enabledWatchers.textContent = stats.enabled;
-      this._els.totalTriggers.textContent = stats.totalTriggers;
+      this._view.set({ totalWatchers: stats.total, enabledWatchers: stats.enabled, totalTriggers: stats.totalTriggers }).flush();
     } catch (error) {
       console.error('network-watcher: failed to update stats:', error);
     }
@@ -159,12 +138,7 @@ export default class NetworkWatcherTab {
   async _onAdded() {
     this._form.clear();
     await this.loadWatchers();
-    SavedBadge.flash(this._els.addBtn, 'Added');
-  }
-
-  _setTesting(busy) {
-    this._els.testBtn.disabled = busy;
-    this._els.testBtn.textContent = busy ? 'Sending' : 'Send a test';
+    SavedBadge.flash(this._container.querySelector('#ext-nw-addBtn'), 'Added');
   }
 
   async _sendTest(data) {

@@ -22,7 +22,7 @@ seeds the default board columns the first time.
   `kind` is kept here), `task_id`, `snooze_until` and `dismissed_at` (when
   the user last dismissed the item; it stays after new activity brings the
   item back).
-- `hub_board_columns`: the board's columns (`key` unique, `sort_order`, `is_done`).
+- `hub_board_columns`: the board's columns (`key` unique, `sort_order`, `is_done`, and `my_part_done`: the user marked the column "My part is done", so the assistant counts a task there as finished for them).
 - `hub_tasks`: local and imported tasks (`source_id` + `remote_id` unique),
   the `column_key` they sit in, the `remote_status` last seen and its
   `remote_status_color`, the `list_id` / `list_name` it came from, a
@@ -47,7 +47,8 @@ seeds the default board columns the first time.
   [ContactProfile](contacts/ContactProfile.md)), `context_id`, the
   context the contact belongs to, kept equal to its primary tie's (empty
   for none; [ContextService](context/ContextService.md)`.contextOfContact`),
-  and `confirmed_at`, when the user confirmed it (null: still to sort).
+  `confirmed_at`, when the user confirmed it (null: still to sort), and
+  `added_at`, when the user added it by hand (null for one made from a sender).
 - `hub_affiliations`: a contact's ties to contexts, unique per
   `(contact_id, context_id)`, with `role`, `is_primary`, `starts_on` and
   `ends_on` ([AffiliationService](contacts/AffiliationService.md)).
@@ -72,7 +73,9 @@ seeds the default board columns the first time.
   activity the text reflects) and `taken_at`
   ([ConversationReader](snapshot/ConversationReader.md)).
 
-That is eighteen tables. Index names avoid the words `from`, `into`, `join`
+That is eighteen tables. The focus assistant adds twenty-one more
+(`hub_assistant_*`) and a few columns on `hub_contacts` and `hub_tasks`;
+[AssistantSchema](assistant/AssistantSchema.md) lists them. Index names avoid the words `from`, `into`, `join`
 and `update` followed by a space: the extension DatabaseService reads the
 word after one of them as a table name.
 
@@ -83,11 +86,16 @@ word after one of them as a table name.
   and `hub_contacts.kind` (`TEXT NOT NULL DEFAULT 'general'`),
   `hub_contacts.profile` (`TEXT NOT NULL DEFAULT '{}'`) and
   `hub_contacts.context_id` (`TEXT NOT NULL DEFAULT ''`), and
-  `hub_threads.dismissed_at` (`TEXT`), and `hub_contacts.confirmed_at`
-  (`TEXT`); each skipped when the column exists), seeds `DEFAULT_COLUMNS`
+  `hub_threads.dismissed_at` (`TEXT`), `hub_contacts.confirmed_at`
+  (`TEXT`) and `hub_contacts.added_at` (`TEXT`), and
+  `hub_board_columns.my_part_done` (`INTEGER NOT NULL DEFAULT 0`); each skipped when the column exists), seeds `DEFAULT_COLUMNS`
   (backlog, todo, doing, review, done) when the column table is empty, and
   runs [PeopleMigration](contacts/PeopleMigration.md) (once: Belongs to
-  becomes the primary tie, described contacts are confirmed).
+  becomes the primary tie, described contacts are confirmed), then
+  [AssistantSchema](assistant/AssistantSchema.md)`.ensure` (the assistant's
+  tables, `hub_contacts.is_priority`, `priority_source`, `priority_reason`
+  and `priority_set_at`, and `hub_tasks.context_id`, `origin`,
+  `assistant_state`, `resurface_at` and `parked_reason`).
 
 ## Why
 

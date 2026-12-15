@@ -9,7 +9,7 @@ the router, chat, Setup UI and context estimator read.
 
 - `BasaltLaunchPlanner.plan({ model, runtime, port, overrides?, apiKey?, diagnostics?, userArgs? })`
   returns `{ binaryPath, args, plan, killTree: true, suspend?, modelPath, authKey, cudaDevice: null, healthTimeoutMs }`
-  (`suspend: { path: '/v1/sleep' }` when the pack can sleep; see Hotswap suspend below).
+  (`suspend: { paths }`, the hotswap release; see Hotswap suspend below).
   - Throws `basalt planLaunch: model is required`, `runtime has no binaryPath`,
     `model has no pack path`, `port is required`, and
     [BasaltCard](BasaltCard.md)`.noCardReason(build)` when neither the
@@ -114,16 +114,18 @@ Asleep, the engine moves the model's GPU memory to RAM and gives the VRAM back; 
 a second. That RAM cannot be paged out while asleep, and keep holds it while awake too, which makes later sleeps
 faster. This is the engine's own sleep; the app's idle unload still stops the process.
 
-## Hotswap suspend (add-on 1.3.1)
+## Hotswap suspend (add-on 1.3.1, reworked in 1.5.4)
 
-When the pack can sleep at all (the same `_packCanSleep` rule: every pack on Linux, the card-sized dense pack on
-Windows) the launch carries `suspend: { path: '/v1/sleep' }` (`SLEEP_PATH`), next to `killTree`, whether or not the
-idle sleep option is on. Core reads it in [LlmRuntimeServer](../../core/llm-server/server/LlmRuntimeServer.md): a
-hotswap eviction then POSTs `/v1/sleep` and, on `asleep`, leaves the engine alive with its VRAM released instead of
-ending it, so the chat model comes back from a pool swap in about 2 s instead of a full load. A `busy`, `no ram`,
-`unsupported` or `not loaded` answer falls back to the stop. A pack that cannot sleep declares nothing, so its swaps
-stop the engine without a round trip to an endpoint that would answer `unsupported`. Core never names Basalt: the
-capability is the launch field.
+The launch carries `suspend: { paths }` (`_releasePaths`), next to `killTree`: how a singularity eviction takes the
+model off the card while the engine process lives on.
+
+- `['/v1/sleep', '/v1/unload']` when this launch sleeps (`_sleepOn`: Sleep when idle is on and the pack can sleep
+  here) on a build with the sleep route ([BasaltCatalog](BasaltCatalog.md) `hasSleepEndpoint`, LumaByte's). The
+  state waits in RAM and the next request wakes it in about a second; a sleep the engine refuses (`no ram`,
+  `unsupported`) falls through to the unload.
+- `['/v1/unload']` otherwise: Sleep when idle off, a pack that cannot sleep on Windows, or upstream's build (it has
+  no `/v1/sleep` route and answered 404). The engine drops the model and the next request loads the pack again.
+- Nothing on the unified-memory host: there is no VRAM of its own to give back.
 
 ## The unified-memory host (2026-12-05)
 

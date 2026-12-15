@@ -16,14 +16,21 @@ export default class DrafterModal extends ImageModal {
     const model = ((scan && scan.models) || []).find((m) => LlmModelRow.nameKey(m) === key);
     if (!model) return false;
     this._model = model;
-    this.show(DrafterModalMarkup.html({
-      label: model.displayName || model.name,
-      offer: model.drafterOffer || null,
-      options: DrafterModalMarkup.options(model, (scan && scan.drafters) || []),
-    }));
-    this.wrap.querySelector('[data-act="save"]').addEventListener('click', () => this._save());
-    const dl = this.wrap.querySelector('[data-act="dl-drafter"]');
-    if (dl) dl.addEventListener('click', () => this._download());
+    const options = DrafterModalMarkup.options(model, (scan && scan.drafters) || []);
+    const saved = DrafterModalMarkup.selectedValue(model);
+    this.show({
+      markup: DrafterModalMarkup.MARKUP,
+      templates: DrafterModalMarkup.TEMPLATES,
+      state: {
+        label: model.displayName || model.name,
+        curated: DrafterModalMarkup.curated(model.drafterOffer || null),
+        options,
+        choice: options.some((option) => option.value === saved) ? saved : DrafterModalMarkup.AUTO,
+        busy: false,
+        saveLabel: 'Save',
+      },
+      handlers: { save: () => this._save(), download: (entry) => { if (!entry.disabled) this._download(); } },
+    });
     return true;
   }
 
@@ -45,19 +52,21 @@ export default class DrafterModal extends ImageModal {
   async _save() {
     this.setError('');
     const api = this._ctx.api;
-    const button = this.wrap.querySelector('[data-act="save"]');
     if (!api || !api.setModelDrafter) { this.setError('Saving a drafter choice is unavailable.'); return; }
-    button.disabled = true;
-    button.textContent = 'Saving…';
+    this.view.set({ busy: true, saveLabel: 'Saving…' });
     try {
-      const choice = DrafterModal.choiceOf(this.wrap.querySelector('#drafterSel').value);
+      const choice = DrafterModal.choiceOf(this.view.state.choice);
       const res = await api.setModelDrafter({ key: LlmModelRow.nameKey(this._model), choice });
-      if (!res || res.success === false) { this.setError((res && res.error) || 'Save failed.'); ImageModal.resetButton(button, 'Save'); return; }
+      if (!res || res.success === false) { this._saveFailed((res && res.error) || 'Save failed.'); return; }
       this.close();
       this._ctx.refreshLibrary();
     } catch (err) {
-      this.setError(err.message);
-      ImageModal.resetButton(button, 'Save');
+      this._saveFailed(err.message);
     }
+  }
+
+  _saveFailed(message) {
+    this.setError(message);
+    if (this.view) this.view.set({ busy: false, saveLabel: 'Save' });
   }
 }

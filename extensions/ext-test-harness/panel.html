@@ -1,24 +1,24 @@
 <div class="luma-bottombar th-bottom-bar" id="ext-th-bottomBar">
-  <div class="luma-bottombar-summary th-bar-summary" id="ext-th-barSummary">
+  <div class="luma-bottombar-summary th-bar-summary" id="ext-th-barSummary" res-onclick="res.toggleExpanded">
     <span class="th-bar-label">Test harness</span>
-    <span class="th-bar-count" id="ext-th-barCount">0 tests</span>
-    <span class="th-bar-status" id="ext-th-barStatus"></span>
-    <button class="luma-btn luma-btn--sm" id="th-bar-refresh-btn" title="Refresh test list">Refresh</button>
-    <button class="luma-caret-btn th-bar-toggle" id="ext-th-barToggle" title="Expand or collapse" aria-label="Expand or collapse"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="th-bar-count" id="ext-th-barCount" res="countText"></span>
+    <span class="th-bar-status" id="ext-th-barStatus" res="statusText"></span>
+    <button class="luma-btn luma-btn--sm" id="th-bar-refresh-btn" title="Refresh test list" res-onclick="res.refresh">Refresh</button>
+    <button class="luma-caret-btn th-bar-toggle" id="ext-th-barToggle" title="Expand or collapse" aria-label="Expand or collapse" res-style="expanded ? 'expanded' : ''"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 
-  <div class="luma-bottombar-expanded th-bar-expanded ext-hidden" id="ext-th-barExpanded">
+  <div class="luma-bottombar-expanded th-bar-expanded" id="ext-th-barExpanded" res-display="expanded">
     <div class="th-section" id="ext-th-testList">
       <div class="th-section-header">Available tests</div>
-      <div class="th-test-items" id="ext-th-testItems"></div>
+      <div class="th-test-items" id="ext-th-testItems" res="tests" res-use="thTestRow" res-empty="thNoTests" res-container></div>
     </div>
 
     <div class="th-section" id="ext-th-runHistory">
       <div class="th-section-header">
         Run history
-        <button class="luma-btn luma-btn--sm danger" id="th-bar-clear-btn" title="Clear all runs">Clear all</button>
+        <button class="luma-btn luma-btn--sm danger" id="th-bar-clear-btn" title="Clear all runs" res-onclick="res.clearAll">Clear all</button>
       </div>
-      <div class="th-run-items" id="ext-th-runItems"></div>
+      <div class="th-run-items" id="ext-th-runItems" res="runs" res-use="thRunRow" res-empty="thNoRuns" res-container></div>
     </div>
   </div>
 </div>
@@ -154,6 +154,13 @@
   }
   .th-tool-name { font-family: var(--font-mono); font-weight: var(--weight-medium); color: var(--text-primary); }
   .th-tool-duration { color: var(--text-muted); }
+  .th-tool-iteration { opacity: 0.4; }
+  .th-tool-params { opacity: 0.6; }
+  .th-tool-outcome,
+  .th-assertion-detail { opacity: 0.5; }
+  .th-assertion-detail { font-size: 10px; }
+  .th-detail-block { margin-top: 8px; }
+  .th-run-error { margin-top: 8px; color: #f44336; }
 
   .th-empty { padding: var(--space-2); color: var(--text-muted); text-align: center; }
 

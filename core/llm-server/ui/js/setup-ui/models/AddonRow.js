@@ -1,88 +1,75 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
+import ModelRowParts from '../../models/ModelRowParts.js';
 
 export default class AddonRow {
+  static ACTS = Object.freeze({ download: 'addon-dl', cancel: 'addon-cancel' });
+
+  static SETUP_LABEL = 'Download & set up';
+
   static view(m, active) {
     const busy = !!(active && active.id === m.id);
-    return {
-      mlKey: m.id,
+    return ModelRowParts.row({
+      key: m.id,
       expanded: busy,
-      caretEmpty: false,
       name: m.label || m.id,
-      renameHtml: '',
-      tagsHtml: AddonRow._tags(m).join(' '),
+      tags: AddonRow._tags(m),
       sizeText: (m.file && m.file.bytes) ? ByteFormatter.bytes(m.file.bytes) : '',
-      actionsHtml: AddonRow._action(m, busy, !!(active && !busy)),
-      metaHtml: `<div class="runtime-meta">${AddonRow._meta(m).join('')}</div>`,
-      ctxFitHtml: '',
-      fitHtml: '',
-      quantHtml: '',
-      groupHtml: '',
-      dlHtml: busy ? AddonRow.progressHtml(active) : '',
-      blurbHtml: AddonRow._blurb(m),
-      shardsHtml: '',
-    };
+      actions: AddonRow._actions(m, busy, !!(active && !busy)),
+      meta: [{ key: 'meta', kind: 'kv', cls: 'runtime-meta', rows: AddonRow._meta(m) }],
+      dl: busy ? AddonRow.progress(active) : [],
+      blurb: AddonRow._blurb(m),
+    });
   }
 
-  static progressHtml(a) {
-    const fmt = ByteFormatter.bytes;
-    const esc = HtmlEscaper.escape;
-    const pct = a.total > 0 ? Math.min(100, (a.received / a.total) * 100) : 0;
-    const bytes = a.total > 0 ? `${fmt(a.received)} / ${fmt(a.total)}` : (a.received ? fmt(a.received) : '');
-    return '<div class="runtime-progress is-active">'
-      + `<div class="runtime-progress-label"><span>${esc(a.phase || '')}</span><span>${esc(bytes)}</span></div>`
-      + `<div class="luma-progress ${a.indeterminate ? 'indeterminate' : ''}"><div class="luma-progress-fill" style="width:${pct}%"></div></div>`
-      + (a.label ? `<div class="models-default-note">${esc(a.label)}</div>` : '')
-      + '</div>';
+  static progress(active) {
+    return [ModelRowParts.progress(active)];
   }
 
   static _tags(m) {
-    const esc = HtmlEscaper.escape;
     const rt = m.runtime;
-    const tags = [`<span class="luma-badge muted" title="Model format">${esc(m.kind || 'add-on')}</span>`];
+    const tags = [ModelRowParts.badge('kind', m.kind || 'add-on', 'muted', 'Model format')];
     if (rt) {
-      tags.push(`<span class="luma-badge ${rt.installed ? 'ok' : 'muted'}" title="Bound runtime">${esc(rt.name)}${rt.installed ? '' : ' · not installed'}</span>`);
-      if (rt.hardware && !rt.hardware.ready) tags.push(`<span class="luma-badge bad" title="${esc(rt.hardware.note || '')}">hardware: not ready</span>`);
+      tags.push(ModelRowParts.badge('runtime', `${rt.name}${rt.installed ? '' : ' · not installed'}`, rt.installed ? 'ok' : 'muted', 'Bound runtime'));
+      if (rt.hardware && !rt.hardware.ready) tags.push(ModelRowParts.badge('hardware', 'hardware: not ready', 'bad', rt.hardware.note || ''));
     }
-    if (m.installed) tags.push('<span class="luma-badge ok">installed</span>');
-    if (m.licenseNote) tags.push(`<span class="luma-badge warn" title="${esc(m.licenseNote)}">license</span>`);
+    if (m.installed) tags.push(ModelRowParts.badge('installed', 'installed', 'ok'));
+    if (m.licenseNote) tags.push(ModelRowParts.badge('license', 'license', 'warn', m.licenseNote));
     return tags;
   }
 
-  static _action(m, busy, otherBusy) {
+  static _actions(m, busy, otherBusy) {
     const rt = m.runtime;
-    if (m.installed) return '';
-    if (busy) return '<button class="luma-btn luma-btn--sm danger" data-ml-act="addon-cancel">Cancel</button>';
-    if (otherBusy) return '<button class="luma-btn primary luma-btn--sm" disabled title="Another setup is in progress">Download &amp; set up</button>';
-    if (rt && !rt.installed && !rt.installable) {
-      return `<button class="luma-btn primary luma-btn--sm" disabled title="${HtmlEscaper.escape(rt.name)} cannot be installed automatically on this host">Download &amp; set up</button>`;
-    }
-    return `<button class="luma-btn primary luma-btn--sm" data-ml-act="addon-dl" data-id="${HtmlEscaper.escape(m.id)}">Download &amp; set up</button>`;
+    const setup = (extra) => [ModelRowParts.action('setup', '', AddonRow.SETUP_LABEL, { tone: 'primary', target: m.id, ...extra })];
+    if (m.installed) return [];
+    if (busy) return [ModelRowParts.action('cancel', AddonRow.ACTS.cancel, 'Cancel', { tone: 'danger', target: m.id })];
+    if (otherBusy) return setup({ disabled: true, title: 'Another setup is in progress' });
+    if (rt && !rt.installed && !rt.installable) return setup({ disabled: true, title: `${rt.name} cannot be installed automatically on this host` });
+    return setup({ act: AddonRow.ACTS.download });
   }
 
   static _meta(m) {
-    const esc = HtmlEscaper.escape;
-    const row = (label, value, dim) => `<div class="runtime-meta-row"><span class="runtime-meta-label">${label}</span><span class="runtime-meta-value${dim ? ' dim' : ''}">${value}</span></div>`;
+    const row = (key, label, value, dim) => ({
+      key, label, value, rowCls: 'runtime-meta-row', labelCls: 'runtime-meta-label', valueCls: dim ? 'runtime-meta-value dim' : 'runtime-meta-value',
+    });
     const rt = m.runtime;
     const meta = [];
-    if (m.file && m.file.bytes) meta.push(row('Download', `${ByteFormatter.bytes(m.file.bytes)} · ${esc(m.file.filename)}`));
-    if (m.contextLength) meta.push(row('Context', `up to ${Number(m.contextLength).toLocaleString()} tokens`));
+    if (m.file && m.file.bytes) meta.push(row('download', 'Download', `${ByteFormatter.bytes(m.file.bytes)} · ${m.file.filename}`));
+    if (m.contextLength) meta.push(row('context', 'Context', `up to ${Number(m.contextLength).toLocaleString()} tokens`));
     if (rt) {
-      meta.push(row('Runtime', `${esc(rt.name)} · ${AddonRow._runtimeState(rt)}`));
-      if (rt.hardware && rt.hardware.note) meta.push(row('Hardware', esc(rt.hardware.note)));
+      meta.push(row('runtime', 'Runtime', `${rt.name} · ${AddonRow._runtimeState(rt)}`));
+      if (rt.hardware && rt.hardware.note) meta.push(row('hardware', 'Hardware', rt.hardware.note));
     }
-    if (m.destPath) meta.push(row('Path', esc(m.destPath), true));
+    if (m.destPath) meta.push(row('path', 'Path', m.destPath, true));
     return meta;
   }
 
   static _runtimeState(rt) {
-    if (rt.installed) return `installed${rt.version ? ', ' + HtmlEscaper.escape(rt.version) : ''}`;
+    if (rt.installed) return `installed${rt.version ? ', ' + rt.version : ''}`;
     return rt.installable ? 'will be installed first' : 'cannot be installed automatically here';
   }
 
   static _blurb(m) {
-    const esc = HtmlEscaper.escape;
-    return (m.blurb ? `<div class="img-mrow-blurb">${esc(m.blurb)}</div>` : '')
-      + (m.licenseNote ? `<div class="img-mrow-blurb img-license-note">${esc(m.licenseNote)}</div>` : '');
+    return (m.blurb ? [{ key: 'blurb', cls: 'img-mrow-blurb', text: m.blurb }] : [])
+      .concat(m.licenseNote ? [{ key: 'license', cls: 'img-mrow-blurb img-license-note', text: m.licenseNote }] : []);
   }
 }

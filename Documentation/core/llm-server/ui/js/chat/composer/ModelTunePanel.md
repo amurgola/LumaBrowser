@@ -9,9 +9,11 @@ either inherits or is overridden: a select's first choice and a number field's
 placeholder read "Inherit (<value>)", naming what a blank field resolves to
 (for a profile, "model: <value>" when its base model sets one), and an overridden
 row carries an accent dot. Settings layer Defaults, then model, then profile;
-see [ModelSettings](../../../../service/ModelSettings.md). The rows, the modal shell, its keys,
-the outline and reading the form back are [TuneDialog](TuneDialog.md)'s, which the image Tune
-dialog ([ImageTunePanel](../../image-setup/ImageTunePanel.md)) shares.
+see [ModelSettings](../../../../service/ModelSettings.md). This class describes the card (title,
+profile name, intro, sections of rows, the left button); drawing it as a view, the rows (a
+[FieldForm](../../forms/FieldForm.md) of family `tune`), the modal shell, its keys, the outline and
+reading the form back are [TuneDialog](TuneDialog.md)'s, which the image Tune dialog
+([ImageTunePanel](../../image-setup/ImageTunePanel.md)) shares.
 
 - Every model and profile: Thinking, Temperature, Reply limit (tokens),
   Parallel tools (1 to 8 calls at once in Tools-on turns; "Inherit (one at a
@@ -39,7 +41,7 @@ while the nested name prompt or delete confirm is open.
 - `static available(api)`: whether the host exposes `api.modelSettings` (the
   web client does not, so no Tune button is drawn there).
 - `open(ref, label, { highlight? })`: fetches `modelSettings.get(ref)` and
-  shows the dialog. `highlight` names a field whose row opens outlined
+  shows the dialog; resolves once it shows (and the highlighted row has focus). `highlight` names a field whose row opens outlined
   (`cm-setting-hl`, `OUTLINE_CLASS`), scrolled to and focused, until it is
   edited: an [ErrorCard](../turns/ErrorCard.md)'s "Edit setting" lands here
   through [SettingLink](../turns/SettingLink.md).
@@ -49,4 +51,5 @@ while the nested name prompt or delete confirm is open.
 
 The panel carries the sampler fields (Top P, Top K, Min P, Repeat penalty,
 Presence penalty) and, when values were filled in from a model card, a line
-saying where from.
+saying where from (`.cm-tune-source`, below the request rows). `FLAGS_FIELD` is
+the Extra flags row (`data-field="launchFlags"`, free text, sent untrimmed).

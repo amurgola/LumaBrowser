@@ -1,4 +1,4 @@
-import MenuHtml from './MenuHtml.js';
+import MenuSurface from './MenuSurface.js';
 
 export default class PopupMenu {
   constructor({ host }) {
@@ -12,24 +12,22 @@ export default class PopupMenu {
     this._choose = choose;
   }
 
-  open(mode, items, actionMap, { x, y, width = 220 }) {
+  open(mode, items, actionMap, { x, y, width = 220, secondaryMap = null }) {
     this._host.hide();
-    const { html, actions } = MenuHtml.render(items);
+    const { surface, actions } = MenuSurface.build(items);
     this.actions = actions;
     this.actionMap = actionMap;
+    this.secondaryMap = secondaryMap;
     this.active = -1;
-    this._host.show(mode, {
-      html: `${MenuHtml.STYLE}<div class="bd-context-menu">${html}</div>`,
-      x, y, width, estHeight: items.length * 34 + 12,
-    });
+    this._host.show(mode, { surface, x, y, width, estHeight: items.length * 34 + 12 });
     this._host.armDismiss();
   }
 
-  openFolder(children, html, { x, y, width, estHeight }) {
+  openFolder(children, surface, { x, y, width, estHeight }) {
     this._host.hide();
     this.folderChildren = children;
     this.active = -1;
-    this._host.show('folder', { html, x, y, width, estHeight });
+    this._host.show('folder', { surface, x, y, width, estHeight });
     this._host.armDismiss();
   }
 
@@ -37,8 +35,8 @@ export default class PopupMenu {
     return this.folderChildren[index];
   }
 
-  runAction(action) {
-    const fn = this.actionMap && this.actionMap[action];
+  runAction(action, secondary = false) {
+    const fn = (secondary && this.secondaryMap && this.secondaryMap[action]) || (this.actionMap && this.actionMap[action]);
     this._host.hide();
     if (fn) fn();
   }
@@ -86,6 +84,7 @@ export default class PopupMenu {
     this.actions = [];
     this.active = -1;
     this.actionMap = null;
+    this.secondaryMap = null;
     this.folderChildren = [];
   }
 }

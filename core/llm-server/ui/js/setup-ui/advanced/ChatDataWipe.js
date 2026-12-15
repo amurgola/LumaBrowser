@@ -1,4 +1,5 @@
 import Dialogs from '../../dialogs/Dialogs.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class ChatDataWipe {
   static QUESTION = 'Delete ALL conversations and artifacts, including Dashboard widgets and scheduled tasks? This cannot be undone.';
@@ -9,29 +10,31 @@ export default class ChatDataWipe {
     this._api = api;
     this._doc = doc;
     this._reload = reload;
+    this._view = null;
   }
 
   wire() {
-    const btn = this._doc.getElementById('chatDataWipe');
-    if (!btn || btn.dataset.wired) return false;
-    btn.dataset.wired = '1';
-    btn.addEventListener('click', () => this.run(btn));
+    const card = this._doc.getElementById('cardChatData');
+    if (!card || this._view) return false;
+    this._view = new ResonantView({ state: { busy: false, status: '' }, handlers: { wipe: () => this.run() } }).mount(card);
     return true;
   }
 
-  async run(btn) {
+  async run() {
     if (!(await Dialogs.confirm(ChatDataWipe.QUESTION))) return;
-    btn.disabled = true;
-    this._say('Clearing...');
+    this._view.set({ busy: true, status: 'Clearing...' });
     try {
       const r = await this._wipe();
       if (!r || !r.success) throw new Error((r && r.error) || 'wipe failed');
-      this._say(ChatDataWipe.doneText(r.deleted || {}));
+      this._view.set({ status: ChatDataWipe.doneText(r.deleted || {}) });
       setTimeout(() => { try { this._reload(); } catch (_) {} }, ChatDataWipe.RELOAD_DELAY_MS);
     } catch (err) {
-      this._say('Failed: ' + (err && err.message ? err.message : String(err)));
-      btn.disabled = false;
+      this._view.set({ busy: false, status: 'Failed: ' + (err && err.message ? err.message : String(err)) });
     }
+  }
+
+  settled() {
+    return this._view ? this._view.settled() : Promise.resolve();
   }
 
   static doneText(deleted) {
@@ -44,10 +47,5 @@ export default class ChatDataWipe {
   _wipe() {
     const conv = this._api && this._api.conv;
     return conv && typeof conv.wipeAll === 'function' ? conv.wipeAll() : Promise.resolve({ success: false, error: 'not available' });
-  }
-
-  _say(text) {
-    const status = this._doc.getElementById('chatDataStatus');
-    if (status) status.textContent = text || '';
   }
 }

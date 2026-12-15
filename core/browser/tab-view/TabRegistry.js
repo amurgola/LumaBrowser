@@ -58,6 +58,12 @@ class TabRegistry {
     return this.entries().filter((entry) => entry.keepAlive);
   }
 
+  showingOrigin(origin) {
+    if (!origin) return [];
+    const showing = this.entries().filter((entry) => TabRegistry._originOf(entry.url) === origin);
+    return [...showing.filter((entry) => entry.keepAlive), ...showing.filter((entry) => !entry.keepAlive)];
+  }
+
   list({ includeSilent = false, includeInternal = false, hostId } = {}) {
     return this._ordered(hostId).filter((entry) => {
       if (!includeSilent && (entry.silent || entry.hidden)) return false;
@@ -114,6 +120,15 @@ class TabRegistry {
 
   static notFound(tabId) {
     return { success: false, error: `Tab ${tabId} not found` };
+  }
+
+  static _originOf(url) {
+    try {
+      const origin = new URL(String(url || '')).origin;
+      return origin && origin !== 'null' ? origin : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   _ordered(hostId) {

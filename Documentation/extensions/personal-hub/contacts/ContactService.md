@@ -86,7 +86,9 @@ with the same handle in the same context.
   }, role, about, affiliations: [{ id, contextId, role, primary, startsOn,
   endsOn }], identities: [{ id, app, handle, display, contextId, lastAt,
   count }], lastAt, count }]`, most recently seen first; `confirmed` true
-  or false keeps only confirmed contacts, or only those still to sort; `lastAt` and `count` are the newest
+  or false keeps only confirmed contacts, or only those still to sort. A contact
+  with no identity is listed only when the user added it by hand (`addedAt`; one that lost its identities to a
+  tidy stays out), and sorts by when it was added until it is seen; `lastAt` and `count` are the newest
   sighting and the total over the identities. The contact's own `contextId`
   is the context it belongs to, or `null`. `role` is `ContactProfile.role` (a person's
   relation, what a general contact is) and `about` is
@@ -115,7 +117,9 @@ with the same handle in the same context.
   contexts and relations move; the merge is logged for an exact undo).
   Throws `Name two different contacts to merge.` and `Contact not found.`.
 - `join(intoId, fromId)`: the same, for the joins the Hub makes on its own
-  ([ContactTidy](ContactTidy.md)); the contact is not counted as confirmed.
+  ([ContactTidy](ContactTidy.md)); the contact is not counted as confirmed. Its `contact.changed` carries
+  `{ contactId: intoId, fromId, reason: 'merged' }`, so the focus assistant's reply layer keeps the joined
+  person's reply policy right ([HubChangeFlow](../assistant/HubChangeFlow.md)).
 - `undoMerge(mergeId)` -> `{ contact, into, profileKept }`.
 - `split(identityId)` -> the new contact: one identity (every row of its
   [IdentityKey](IdentityKey.md)) becomes a person of its own, named as that
@@ -129,6 +133,9 @@ with the same handle in the same context.
 - `setIdentity(identityId, { contextId?, shared? })` -> the contact: what
   the user says about one identity, kept per key; with neither set the
   setting is forgotten.
+- `create({ name, kind = 'person' })` -> the contact: one the user adds by hand (a person who never wrote, such as a
+  colleague named for a hand-off): the name trimmed and cut to `MAX_NAME` = 60, `addedAt` stamped, the kind saved,
+  confirmed, `contact.changed` emitted. Throws `A contact needs a name.` for an empty name.
 - `confirm(id)` -> the contact: it leaves To sort.
 - `rename(id, name)` -> the contact; the name is trimmed and cut to
   `MAX_NAME` = 60. Throws `A contact needs a name.` and `Contact not

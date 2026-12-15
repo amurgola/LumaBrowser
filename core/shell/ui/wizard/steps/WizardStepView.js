@@ -1,4 +1,6 @@
 export default class WizardStepView {
+  static ID = '';
+
   constructor(wizard) {
     this._w = wizard;
   }
@@ -11,12 +13,27 @@ export default class WizardStepView {
     throw new Error(`${this.constructor.name} must implement render()`);
   }
 
+  livePane(key) {
+    const panel = this._livePanel();
+    const pane = panel && panel.pane[0];
+    return pane && (!key || pane.key === key) ? pane : null;
+  }
+
   get _state() {
     return this._w.state;
   }
 
-  get _body() {
-    return this._w.bodyEl;
+  _show({ title = '', desc = '', cards = [], sections = [], pane = null }) {
+    return this._w.frame.showPanel({ key: this.constructor.ID, title, desc, cards, sections, pane: pane ? [pane] : [] });
+  }
+
+  _livePanel() {
+    return this._w.frame.livePanel(this.constructor.ID);
+  }
+
+  liveSection(key) {
+    const panel = this._livePanel();
+    return (panel && panel.sections.find((section) => section.key === key)) || null;
   }
 
   _isCurrent(stepId) {

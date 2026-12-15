@@ -6,7 +6,7 @@ The "Download pre-release" action: resolves the newest upstream build first so t
 
 ## Methods
 
-- `run(id)`; `confirmText(current, candidate)`.
+- `new PrereleaseInstall(ctx, actions)`; `run(id)` (busy row and progress through `actions.rows`); `confirmText(current, candidate)`.
 
 ## Globals
 

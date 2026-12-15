@@ -1,17 +1,22 @@
 import ChatIcons from '../ChatIcons.js';
-import Dom from '../../dom/Dom.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class FileDrop {
+  static VEIL = '<div class="cm-drop-veil" res-style="dropping ? \'is-on\' : \'\'"></div>';
+
+  static VEIL_CARD = '<div class="cm-drop-card">' + ChatIcons.paperclip + '<span>Drop to attach</span></div>';
+
   constructor(ctx) {
     this._ctx = ctx;
     this._depth = 0;
+    this._veil = null;
   }
 
   install() {
     const { api, root, els } = this._ctx;
     if (!api.readDroppedAttachments) return;
-    els.content.appendChild(Dom.el('div', 'cm-drop-veil',
-      '<div class="cm-drop-card">' + ChatIcons.paperclip + '<span>Drop to attach</span></div>'));
+    els.content.insertAdjacentHTML('beforeend', FileDrop.VEIL);
+    this._veil = new ResonantView({ markup: FileDrop.VEIL_CARD, state: { dropping: false } }).mount(els.content.lastElementChild);
     root.addEventListener('dragenter', (e) => this._onEnter(e));
     root.addEventListener('dragleave', (e) => this._onLeave(e));
     root.addEventListener('dragover', (e) => this._onOver(e));
@@ -25,7 +30,7 @@ export default class FileDrop {
   }
 
   _setVeil(on) {
-    this._ctx.els.content.classList.toggle('cm-dropping', on);
+    this._veil.set({ dropping: on }).flush();
   }
 
   _reset() {

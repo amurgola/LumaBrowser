@@ -13,7 +13,11 @@ the stage.
 
 ## Methods
 
-- `install()`, `restore()`, `reset()`, `clamp(width)`.
+- `PanelResizer.HANDLE`: the separator's markup, placed by the
+  [ArtifactPanel](ArtifactPanel.md) view; `handlers()` (`resizeDown`,
+  `resizeMove`, `resizeUp`, `resizeReset`, `resizeKey`) merged into it.
+- `down(e)`, `move(e)`, `up(e)`, `key(e)`.
+- `install()` (restores the stored width), `restore()`, `reset()`, `clamp(width)`.
 - `isTheater()`, `setTheater(on)`, `toggleTheater()`.
 
 `onResize()` runs at most once a frame while the width moves (the panel

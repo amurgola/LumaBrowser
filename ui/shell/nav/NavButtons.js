@@ -1,5 +1,11 @@
+import BoundElement from '../app/BoundElement.js';
+
 export default class NavButtons {
   static HOLD_MS = 450;
+
+  static RELOAD = { mode: 'reload', glyph: '#i-rotate-cw', title: 'Reload (Ctrl+R)', label: 'Reload' };
+
+  static STOP = { mode: 'stop', glyph: '#i-x', title: 'Stop loading (Esc)', label: 'Stop loading' };
 
   constructor({ store, historyMenu }) {
     this._store = store;
@@ -7,6 +13,9 @@ export default class NavButtons {
     this.backBtn = document.getElementById('backBtn');
     this.forwardBtn = document.getElementById('forwardBtn');
     this.reloadBtn = document.getElementById('reloadBtn');
+    this._back = new BoundElement('backBtn');
+    this._forward = new BoundElement('forwardBtn');
+    this._reload = new BoundElement('reloadBtn');
   }
 
   install() {
@@ -16,21 +25,12 @@ export default class NavButtons {
   }
 
   setHistoryState(state) {
-    if (this.backBtn) this.backBtn.disabled = !state.canGoBack;
-    if (this.forwardBtn) this.forwardBtn.disabled = !state.canGoForward;
+    this._back.set({ enabled: !!state.canGoBack });
+    this._forward.set({ enabled: !!state.canGoForward });
   }
 
   updateReloadButton() {
-    const btn = this.reloadBtn;
-    if (!btn) return;
-    const loading = this._activeIsLoading();
-    if (btn.dataset.mode === (loading ? 'stop' : 'reload')) return;
-    btn.dataset.mode = loading ? 'stop' : 'reload';
-    const use = btn.querySelector('use');
-    if (use) use.setAttribute('href', loading ? '#i-x' : '#i-rotate-cw');
-    btn.title = loading ? 'Stop loading (Esc)' : 'Reload (Ctrl+R)';
-    btn.setAttribute('aria-label', loading ? 'Stop loading' : 'Reload');
-    btn.classList.toggle('is-stop', loading);
+    this._reload.set({ ...(this._activeIsLoading() ? NavButtons.STOP : NavButtons.RELOAD) });
   }
 
   _activeIsLoading() {

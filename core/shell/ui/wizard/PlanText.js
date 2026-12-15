@@ -16,10 +16,4 @@ export default class PlanText {
     if (failedStep === 'llm' && /runtime install failed/i.test(m)) return 'The chat runtime could not be installed. Retry, or choose a smaller setup that uses the CPU runtime.';
     return '';
   }
-
-  static downloadLine(dlBytes, haveBytes, gb) {
-    if (haveBytes <= 0) return `~${gb(dlBytes)} total download`;
-    if (haveBytes >= dlBytes) return 'Already downloaded, nothing more to fetch';
-    return `~${gb(dlBytes - haveBytes)} left to download (already have ${gb(haveBytes)} of ${gb(dlBytes)})`;
-  }
 }

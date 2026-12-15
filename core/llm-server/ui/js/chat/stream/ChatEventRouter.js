@@ -1,11 +1,13 @@
 import AgentEventReducer from './AgentEventReducer.js';
 import StatusText from './StatusText.js';
 import ToolEventReducer from './ToolEventReducer.js';
-import ChatIcons from '../ChatIcons.js';
 import TurnTimings from '../turns/TurnTimings.js';
-import Dom from '../../dom/Dom.js';
+import TurnView from '../turns/TurnView.js';
+import ResonantView from '../../resonant/ResonantView.js';
 
 export default class ChatEventRouter {
+  static COMPACTED_PILL = '<div class="cm-compacted-pill" res="text" res-attr="{ title: title }"></div>';
+
   constructor(ctx) {
     this._ctx = ctx;
     this._handlers = {
@@ -37,8 +39,8 @@ export default class ChatEventRouter {
     const msg = this._ctx.state.streamMsg;
     if (p && p.assistantMessageId && msg) {
       msg.id = p.assistantMessageId;
-      const el = this._ctx.stream.turnEl();
-      if (el) el.dataset.msgId = p.assistantMessageId;
+      const turn = this._ctx.stream.turnView();
+      if (turn) turn.set({ msgId: p.assistantMessageId });
     }
     if (p && p.userMessageId) this._adoptUserTurn(p);
   }
@@ -72,22 +74,19 @@ export default class ChatEventRouter {
     const msg = this._ctx.state.streamMsg;
     if (p && p.phase === 'compacted') { this._compacted(turnEl, p); return; }
     if (!turnEl || !msg || msg.content) return;
-    turnEl.querySelector('.cm-asst-body').innerHTML = ChatIcons.pulse() + ' ' + StatusText.forPhase(p && p.phase);
+    this._ctx.stream.showStatus(StatusText.forPhase(p && p.phase));
   }
 
   _clearStatus(msg) {
-    if (msg.content) return;
-    const turnEl = this._ctx.stream.turnEl();
-    const body = turnEl && turnEl.querySelector('.cm-asst-body');
-    if (body && body.textContent.trim()) body.innerHTML = ChatIcons.pulse();
+    if (!msg.content) this._ctx.stream.showStatus('');
   }
 
   _compacted(turnEl, p) {
     if (!turnEl || !turnEl.parentElement) return;
     const prev = turnEl.previousElementSibling;
     if (prev && prev.classList && prev.classList.contains('cm-compacted-pill')) return;
-    const pill = Dom.el('div', 'cm-compacted-pill', StatusText.COMPACTED);
-    pill.title = StatusText.compactedTitle(p.removed);
+    const pill = TurnView.element(ChatEventRouter.COMPACTED_PILL);
+    new ResonantView({ state: { text: StatusText.COMPACTED, title: StatusText.compactedTitle(p.removed) } }).mount(pill).flush();
     turnEl.parentElement.insertBefore(pill, turnEl);
     this._ctx.main.maybeScroll();
   }

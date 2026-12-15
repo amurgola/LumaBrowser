@@ -185,6 +185,7 @@ html[data-light] .cm-tk-fn { color: #2f5fd0; }
 .tool .body .add { background: var(--diff-add); color: var(--good); display: block; }
 .tool .body .del { background: var(--diff-del); color: var(--bad); display: block; }
 .tool .body .more { color: var(--ide-muted); font-style: italic; display: block; }
+.tool .body .lines { display: contents; }
 .spin { width: 11px; height: 11px; border: 2px solid var(--card-border); border-top-color: var(--accent); border-radius: 999px; display: inline-block; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

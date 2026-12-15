@@ -1,3 +1,4 @@
+import ResonantView from '../../llm-server/ui/js/resonant/ResonantView.js';
 import PanelPreferences from './PanelPreferences.js';
 import PanelStatus from './PanelStatus.js';
 import PointerDrag from './PointerDrag.js';
@@ -15,8 +16,12 @@ export default class OnDemandPanel {
     this._api = win.onDemandAPI;
     this._el = OnDemandPanel.elements(doc);
     this._prefs = new PanelPreferences(win.localStorage);
-    this._status = new PanelStatus(this._el);
-    this._transcript = new Transcript(this._el.log);
+    this._view = new ResonantView({
+      templates: Transcript.TEMPLATES,
+      state: OnDemandPanel.initialState(),
+      handlers: this._handlers(),
+    });
+    this._transcript = new Transcript(this._view, this._el.log);
     this._state = null;
     this._tabId = null;
     this._convId = null;
@@ -26,23 +31,26 @@ export default class OnDemandPanel {
     this._voice = null;
   }
 
-  static elements(doc) {
-    const $ = (id) => doc.getElementById(id);
+  static initialState() {
     return {
-      tile: $('tile'), tileDot: $('tileDot'), panel: $('panel'), head: $('head'),
-      live: $('liveBadge'), pageTitle: $('pageTitle'), model: $('modelLabel'),
-      speak: $('btnSpeak'), close: $('btnClose'), log: $('log'), hint: $('hint'),
-      mic: $('btnMic'), txt: $('txt'), send: $('btnSend'),
+      expanded: false, tileLive: false, tileDot: '', pageTitle: 'This page', pageUrl: '', modelLabel: '', messages: [],
+      draft: '', streaming: false, hint: '', hintWarn: false, micState: 'unavailable', micTitle: 'Voice', liveClass: '',
+      speakPressed: 'false', speakShown: false,
     };
   }
 
+  static elements(doc) {
+    const $ = (id) => doc.getElementById(id);
+    return { tile: $('tile'), head: $('head'), log: $('log'), txt: $('txt') };
+  }
+
   start() {
+    this._view.mount(this._doc.body);
     this._createVoice();
     this._api.onChatEvent((evt) => this.handleChatEvent(evt));
     this._api.onState((st) => this.applyState(st));
     this._wireDrag();
     this._wireKeys();
-    this._wireComposer();
     this._transcript.clear();
     this._api.ready();
     return this._api.getState().then((st) => this.applyState(st)).catch(() => {});
@@ -56,6 +64,10 @@ export default class OnDemandPanel {
     this._beginTurn(t);
     const res = await this._sendTurn(t);
     if (res && res.success === false) this.finishTurn({ error: res.error || 'Request failed' });
+  }
+
+  settled() {
+    return this._view.settled();
   }
 
   finishTurn({ error, aborted } = {}) {
@@ -114,12 +126,12 @@ export default class OnDemandPanel {
       onPartial: (text) => this._transcript.showPartial(text),
       onUtterance: (text) => this.submit(text),
       onSetupNeeded: () => { this._state = { ...(this._state || {}), stt: false }; this._paint(); },
-      onMicError: (err) => this._status.setHint('Microphone unavailable: ' + (err && err.message ? err.message : 'permission denied'), true),
+      onMicError: (err) => this._view.set({ hint: 'Microphone unavailable: ' + (err && err.message ? err.message : 'permission denied'), hintWarn: true }),
       onBargeIn: () => { if (this._streaming) this._api.abort().catch(() => {}); },
     };
   }
 
-  _view() {
+  _status() {
     return {
       state: this._state,
       voiceState: this._voice ? this._voice.state : 'off',
@@ -130,9 +142,11 @@ export default class OnDemandPanel {
   }
 
   _paint() {
-    const view = this._view();
-    this._status.paintVoice(view);
-    this._status.paintHint(view);
+    const status = this._status();
+    this._view.set(PanelStatus.voice(status));
+    if (!status.state) return;
+    const hint = PanelStatus.hintFor(status);
+    this._view.set({ hint: hint.text, hintWarn: !!hint.warn });
   }
 
   async _interruptTurn() {
@@ -145,8 +159,8 @@ export default class OnDemandPanel {
 
   _beginTurn(text) {
     this._transcript.addUser(text);
-    const bubble = this._transcript.addAssistant('', '');
-    this._reply = new ReplyStream(bubble, {
+    const message = this._transcript.addAssistant('');
+    this._reply = new ReplyStream(message, {
       onScroll: () => this._transcript.scrollBottom(),
       requestFrame: (fn) => this._win.requestAnimationFrame(fn),
     });
@@ -167,8 +181,7 @@ export default class OnDemandPanel {
 
   _setStreaming(on) {
     this._streaming = on;
-    this._el.send.classList.toggle('stop', on);
-    this._el.send.title = on ? 'Stop' : 'Send';
+    this._view.state.streaming = on;
   }
 
   _notifyVoiceTurnEnd(error) {
@@ -204,26 +217,25 @@ export default class OnDemandPanel {
 
   _paintHeader(st) {
     const tab = st && st.tab;
-    this._el.pageTitle.textContent = (tab && (tab.title || OnDemandPanel._hostOf(tab.url))) || 'This page';
-    this._el.pageTitle.title = (tab && tab.url) || '';
-    this._el.model.textContent = st && st.model ? st.model : (st && st.hasModel ? '' : 'No model set up');
-    this._el.tileDot.className = 'od-tile-dot ' + (st && st.hasModel ? 'ready' : 'bad');
-    this._doc.body.classList.toggle('tile-live', !!(st && st.hasModel && st.stt));
+    this._view.set({
+      pageTitle: (tab && (tab.title || OnDemandPanel._hostOf(tab.url))) || 'This page',
+      pageUrl: (tab && tab.url) || '',
+      modelLabel: st && st.model ? st.model : (st && st.hasModel ? '' : 'No model set up'),
+      tileDot: st && st.hasModel ? 'ready' : 'bad',
+      tileLive: !!(st && st.hasModel && st.stt),
+    });
   }
 
   _paintExpansion(st) {
     const expanded = !!(st && st.expanded);
-    this._doc.body.classList.toggle('expanded', expanded);
-    this._doc.body.classList.toggle('collapsed', !expanded);
-    this._el.panel.hidden = !expanded;
+    this._view.state.expanded = expanded;
     return expanded;
   }
 
   _resetForNewTab() {
     if (this._streaming) {
       this._reqId = null;
-      this._streaming = false;
-      this._el.send.classList.remove('stop');
+      this._setStreaming(false);
     }
     this._abandonReply();
     this._transcript.clear();
@@ -236,7 +248,7 @@ export default class OnDemandPanel {
 
   _onOpened(st) {
     this.loadHistory();
-    this._el.txt.focus();
+    this._view.settled().then(() => this._el.txt.focus());
     const mayListen = st.autoListen !== false && this._prefs.autoVoice;
     if (mayListen && st.stt && st.hasModel && this._voice && !this._voice.isOn()) this._voice.start();
   }
@@ -252,23 +264,22 @@ export default class OnDemandPanel {
   }
 
   _wireKeys() {
-    this._el.close.addEventListener('click', () => this._api.setExpanded(false));
     this._doc.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); this._api.setExpanded(false); }
     });
   }
 
-  _wireComposer() {
-    this._el.send.addEventListener('click', () => this._onSendClick());
-    this._el.txt.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._submitTyped(); }
-    });
-    this._el.mic.addEventListener('click', () => this._toggleMic());
-    this._el.speak.addEventListener('click', () => this._toggleSpeak());
-    this._el.log.addEventListener('click', (e) => {
-      const ex = e.target.closest && e.target.closest('.od-ex');
-      if (ex) this.submit(ex.dataset.ex);
-    });
+  _handlers() {
+    return {
+      close: () => this._api.setExpanded(false),
+      send: () => this._onSendClick(),
+      composerKey: (_item, e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._submitTyped(); }
+      },
+      mic: () => this._toggleMic(),
+      toggleSpeak: () => this._toggleSpeak(),
+      example: (example) => this.submit(example.text),
+    };
   }
 
   _onSendClick() {
@@ -277,9 +288,9 @@ export default class OnDemandPanel {
   }
 
   _submitTyped() {
-    const t = this._el.txt.value;
-    this._el.txt.value = '';
-    this.submit(t);
+    const text = this._view.state.draft;
+    this._view.state.draft = '';
+    this.submit(text);
   }
 
   _toggleMic() {
@@ -297,6 +308,6 @@ export default class OnDemandPanel {
   _toggleSpeak() {
     this._prefs.setSpeak(!this._prefs.speak);
     if (this._voice) this._voice.setSpeak(this._prefs.speak);
-    this._status.paintVoice(this._view());
+    this._view.set(PanelStatus.voice(this._status()));
   }
 }

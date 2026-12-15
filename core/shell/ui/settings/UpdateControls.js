@@ -1,13 +1,19 @@
 import Dialogs from '../../../llm-server/ui/js/dialogs/Dialogs.js';
+import BoundSave from '../../../../ui/shell/settings/general/BoundSave.js';
 
 export default class UpdateControls {
   static INSTALL_CHANNEL = 'core.app.installUpdate';
 
   static BUSY_STATES = ['checking', 'downloading', 'available'];
 
+  static INITIAL_STATE = {
+    autoCheck: false, checkBusy: false, updateShown: false, updateText: '', updateDot: '',
+    progressShown: false, progress: 0, installShown: false,
+  };
+
   constructor(hooks) {
     this._hooks = hooks;
-    this._el = {};
+    this._view = null;
   }
 
   static describe(state, detail) {
@@ -30,45 +36,23 @@ export default class UpdateControls {
     return { text, dot, progress: null, install: false };
   }
 
-  async wire() {
-    const api = window.electronAPI;
-    this._findElements();
-    if (!api || !this._el.toggle || !this._el.btn) return;
-    await this._wireAutoCheck(api);
-    if (api.onUpdateStatus) api.onUpdateStatus((payload) => this._onStatus(payload));
-    this._el.btn.addEventListener('click', () => this._checkNow(api));
-    if (this._el.installBtn) this._el.installBtn.addEventListener('click', () => this._install());
-  }
-
-  _findElements() {
-    const byId = (id) => document.getElementById(id);
-    this._el = {
-      toggle: byId('aboutAutoUpdateToggle'),
-      btn: byId('aboutCheckUpdatesBtn'),
-      status: byId('aboutUpdateStatus'),
-      statusRow: byId('aboutUpdateStatusRow'),
-      dot: byId('aboutUpdateDot'),
-      progress: byId('aboutUpdateProgress'),
-      progressFill: byId('aboutUpdateProgressFill'),
-      installBtn: byId('aboutInstallUpdateBtn'),
+  handlers() {
+    const api = () => window.electronAPI || {};
+    return {
+      autoCheckChanged: (_item, event) => this._saveAutoCheck(api(), event.target),
+      checkNow: () => this._checkNow(api()),
+      installUpdate: () => this._install(),
     };
   }
 
-  async _wireAutoCheck(api) {
-    const toggle = this._el.toggle;
+  async wire(view) {
+    const api = window.electronAPI;
+    this._view = view;
+    if (!api) return;
     try {
-      if (api.getAutoCheckUpdates) toggle.checked = !!(await api.getAutoCheckUpdates());
+      if (api.getAutoCheckUpdates) this._view.set({ autoCheck: !!(await api.getAutoCheckUpdates()) }).flush();
     } catch {}
-    toggle.addEventListener('change', async () => {
-      if (!api.setAutoCheckUpdates) return;
-      try {
-        await api.setAutoCheckUpdates(toggle.checked);
-        this._hooks.markSaved(toggle, true);
-      } catch (e) {
-        toggle.checked = !toggle.checked;
-        this._hooks.markSaved(toggle, false, e.message);
-      }
-    });
+    if (api.onUpdateStatus) api.onUpdateStatus((payload) => this._onStatus(payload));
   }
 
   _onStatus(payload) {
@@ -77,20 +61,28 @@ export default class UpdateControls {
   }
 
   setState(state, detail) {
-    const el = this._el;
-    if (!el.statusRow) return;
+    if (!this._view) return;
     const line = UpdateControls.describe(state, detail);
-    el.statusRow.style.display = state === 'idle' ? 'none' : 'flex';
-    UpdateControls._show(el.progress, line.progress !== null);
-    UpdateControls._show(el.installBtn, line.install);
-    if (line.progress !== null && el.progressFill) el.progressFill.style.width = `${line.progress}%`;
-    if (el.status) el.status.textContent = line.text;
-    if (el.dot) el.dot.className = line.dot ? `luma-dot ${line.dot}` : 'luma-dot';
-    el.btn.disabled = UpdateControls.BUSY_STATES.includes(state);
+    this._view.set({
+      updateShown: state !== 'idle',
+      updateText: line.text,
+      updateDot: line.dot,
+      progressShown: line.progress !== null,
+      progress: line.progress === null ? this._view.state.progress : line.progress,
+      installShown: line.install,
+      checkBusy: UpdateControls.BUSY_STATES.includes(state),
+    }).flush();
   }
 
-  static _show(el, on) {
-    if (el) el.style.display = on ? '' : 'none';
+  _saveAutoCheck(api, control) {
+    if (!api.setAutoCheckUpdates) return null;
+    const value = this._view.state.autoCheck === true;
+    return BoundSave.save({
+      write: () => api.setAutoCheckUpdates(value),
+      revert: () => { this._view.state.autoCheck = !value; },
+      control,
+      feedback: this._hooks,
+    });
   }
 
   async _checkNow(api) {

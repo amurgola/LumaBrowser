@@ -6,6 +6,13 @@ The play overlay (`.gm-play`, body-mounted, tagged `data-cm-overlay`): a
 toolbar (Back to chat, title, AI pill, Reload, Pop out) over a sandboxed
 `iframe.gm-frame` (`sandbox` = `SANDBOX`, `referrerpolicy="no-referrer"`).
 
+`MARKUP` is the whole overlay, added to the body once and bound in place by a
+ResonantView (variables `open`, `title`, `pillShown`, `pillText`,
+`pillClass`; handlers `back`, `reload`, `popout` on the `data-gm` buttons).
+The overlay and the pill are hidden with the `hidden` attribute (the
+stylesheet's `[hidden]` guards key on it). The iframe is created by hand and
+appended to `.gm-play-body`: a frame is not drawn from state.
+
 ## Methods
 
 - `new GamePlayOverlay({ playUrl, onPopOut })`: `playUrl(bust)` gives the

@@ -1,59 +1,65 @@
-import SettingToggle from './SettingToggle.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import BoundSave from './BoundSave.js';
 
 export default class LlmServerSettings {
   static CLEAR_RESET_MS = 1500;
+  static CLEAR_LABEL = 'Clear traces';
 
   constructor({ feedback }) {
     this._feedback = feedback;
-    this._enabled = document.getElementById('gsLlmServerEnabled');
-    this._openOnLoad = document.getElementById('gsLlmDefaultTabOnLoad');
-    this._openOnLoadRow = document.getElementById('gsLlmDefaultTabRow');
-    this._traceRow = document.getElementById('gsLlmTraceRow');
-    this._trace = document.getElementById('gsLlmTraceCalls');
-    this._traceClear = document.getElementById('gsLlmTraceClear');
-    this._traceForced = document.getElementById('gsLlmTraceForced');
+    this._host = document.getElementById('gsSecLocalModels');
+    this._view = new ResonantView({
+      state: { enabled: false, openOnLoad: false, trace: false, traceForced: false, clearing: false, clearLabel: LlmServerSettings.CLEAR_LABEL },
+      handlers: {
+        saveEnabled: (_item, event) => this._saveSwitch('enabled', 'core.llmServer.setEnabled', event.target),
+        saveOpenOnLoad: (_item, event) => this._saveSwitch('openOnLoad', 'core.llmServer.setOpenTabOnLoad', event.target),
+        saveTrace: (_item, event) => this._saveSwitch('trace', 'core.llmServer.setTraceCalls', event.target,
+          (result) => { if (result && result.data) this.applyTraceStatus(result.data); }),
+        clearTraces: () => this._clearTraces(),
+      },
+    });
   }
 
   install() {
-    const invoke = (channel) => (v) => window.ipcBridge.invoke(channel, v);
-    SettingToggle.wire(this._enabled, invoke('core.llmServer.setEnabled'), this._feedback, () => this.syncRows());
-    SettingToggle.wire(this._openOnLoad, invoke('core.llmServer.setOpenTabOnLoad'), this._feedback);
-    SettingToggle.wire(this._trace, invoke('core.llmServer.setTraceCalls'), this._feedback,
-      (_v, result) => { if (result && result.data) this.applyTraceStatus(result.data); });
-    if (this._traceClear) this._traceClear.addEventListener('click', () => this._clearTraces());
+    if (this._host) this._view.mount(this._host);
   }
 
   async load() {
-    try { this._enabled.checked = await window.ipcBridge.invoke('core.llmServer.getEnabled'); } catch (e) {}
-    try { this._openOnLoad.checked = await window.ipcBridge.invoke('core.llmServer.getOpenTabOnLoad'); } catch (e) {}
+    if (!this._view.isMounted) return;
+    const state = this._view.state;
+    try { state.enabled = !!(await window.ipcBridge.invoke('core.llmServer.getEnabled')); } catch (e) {}
+    try { state.openOnLoad = !!(await window.ipcBridge.invoke('core.llmServer.getOpenTabOnLoad')); } catch (e) {}
     try { this.applyTraceStatus(await window.ipcBridge.invoke('core.llmServer.getTraceCalls')); } catch (e) {}
-    this.syncRows();
-  }
-
-  syncRows() {
-    if (!this._enabled) return;
-    const display = this._enabled.checked ? 'flex' : 'none';
-    if (this._openOnLoadRow) this._openOnLoadRow.style.display = display;
-    if (this._traceRow) this._traceRow.style.display = display;
   }
 
   applyTraceStatus(st) {
-    if (!this._trace || !st) return;
-    this._trace.checked = !!st.enabled;
-    this._trace.disabled = !!st.forced;
-    if (this._traceForced) this._traceForced.style.display = st.forced ? '' : 'none';
+    if (!st || !this._view.isMounted) return;
+    this._view.set({ trace: !!st.enabled, traceForced: !!st.forced });
+  }
+
+  _saveSwitch(name, channel, control, saved = null) {
+    const state = this._view.state;
+    const value = state[name];
+    return BoundSave.save({
+      write: () => window.ipcBridge.invoke(channel, value),
+      revert: () => { state[name] = !value; },
+      control,
+      feedback: this._feedback,
+      saved,
+    });
   }
 
   async _clearTraces() {
-    const btn = this._traceClear;
-    btn.disabled = true;
-    const label = btn.textContent;
+    const state = this._view.state;
+    state.clearing = true;
+    let cleared = false;
     try {
       const r = await window.ipcBridge.invoke('core.llmServer.clearTraces');
-      btn.textContent = (r && r.success === false) ? 'Could not clear' : 'Cleared';
+      cleared = !(r && r.success === false);
     } catch (e) {
-      btn.textContent = 'Could not clear';
+      cleared = false;
     }
-    setTimeout(() => { btn.textContent = label; btn.disabled = false; }, LlmServerSettings.CLEAR_RESET_MS);
+    state.clearLabel = cleared ? 'Cleared' : 'Could not clear';
+    setTimeout(() => { state.clearLabel = LlmServerSettings.CLEAR_LABEL; state.clearing = false; }, LlmServerSettings.CLEAR_RESET_MS);
   }
 }

@@ -32,14 +32,39 @@ Activity, so the timeline starts right under the name there too.
 - **About:** the form Settings > Hub > People shows
   ([ContactAbout](../settings/ContactAbout.md)), without Belongs to, which
   the Contexts section above replaces here.
+- **Assistant replies:** what the assistant may say to them for the user
+  ([ReplyPolicyView](ReplyPolicyView.md)): the mode, the "I have told them"
+  switch, each channel they have, tone notes and what was sent. Shown only
+  when the assistant answers; while it is off, one line saying so with
+  `Assistant settings` (through the page's `openSettings`).
+- **Hand-offs:** one switch, "Can take hand-offs" ([HandOffMarkView](HandOffMarkView.md)), right after
+  Assistant replies; for any contact, only while the assistant answers (otherwise
+  the section stays hidden).
 - **Merged into this person:** each merge with Undo (only while any).
 - The graph around them ([LocalGraph](LocalGraph.md)); clicking a context
   or a person opens it.
 - **Timeline** ([TimelineView](TimelineView.md)).
 
+## How it is built
+
+One [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md).
+Each section's lines are one keyed list drawn with `res-use-by="kind"`, so
+all lines stay siblings and `.hub-pp-line:last-child` keeps its meaning:
+Contexts (`tie`, `described`, `empty`, `adder`), Relations (`relation`,
+`adder`), Reaches you through (`group`, `identity`). Inputs and selects are
+bound to their row (`role`, `startsOn`, `contextId`, `shared`, ...) and a
+handler reads the row, never the control. The shared shapes (section,
+swatch, identity block, Make it a tie, group heading) come from
+[PeopleTemplates](PeopleTemplates.md). Slots marked `res-scope` hold what
+others draw: the timeline's element, ContactAbout's form
+(`about.mount(slot, contact, kinds, [])`), the replies and hand-offs views
+(mounted once, `show` on every reload) and the graph (drawn again on every
+reload).
+
 ## Methods
 
 - `new PersonView(page)`: the page's `{ call, act, open, notify, refresh,
   contexts, index, about, timeline }`.
-- `element(detail, mode, onMode)` -> the view; `mode` is the pane to show
-  first, `onMode(mode)` hears a switch.
+- `mount(host)` -> this; `show(detail, mode, onMode)` gives it a person (or
+  the same person again after a reload); `mode` is the pane to show,
+  `onMode(mode)` hears a switch.

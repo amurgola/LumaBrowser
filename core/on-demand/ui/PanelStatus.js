@@ -1,30 +1,17 @@
 export default class PanelStatus {
   static ELLIPSIS = String.fromCharCode(0x2026);
 
-  constructor(el) {
-    this._el = el;
-  }
-
-  paintVoice(view) {
-    const st = view.voiceState;
+  static voice(view) {
+    const voiceState = view.voiceState;
     const usable = !!(view.state && view.state.stt) && view.hasVoice;
-    this._el.mic.dataset.state = usable ? st : 'unavailable';
-    this._el.mic.title = PanelStatus._micTitle(usable, st);
-    this._el.live.classList.toggle('on', st === 'listening' || st === 'capturing');
-    this._el.live.classList.toggle('busy', view.streaming || st === 'transcribing' || st === 'waiting' || st === 'speaking');
-    this._el.speak.setAttribute('aria-pressed', view.speak ? 'true' : 'false');
-    this._el.speak.hidden = !(view.state && view.state.tts);
-  }
-
-  paintHint(view) {
-    if (!view.state) return;
-    const hint = PanelStatus.hintFor(view);
-    this.setHint(hint.text, hint.warn);
-  }
-
-  setHint(text, warn) {
-    this._el.hint.textContent = text || '';
-    this._el.hint.classList.toggle('warn', !!warn);
+    const busy = view.streaming || ['transcribing', 'waiting', 'speaking'].includes(voiceState);
+    return {
+      micState: usable ? voiceState : 'unavailable',
+      micTitle: PanelStatus._micTitle(usable, voiceState),
+      liveClass: [voiceState === 'listening' || voiceState === 'capturing' ? 'on' : '', busy ? 'busy' : ''].filter(Boolean).join(' '),
+      speakPressed: view.speak ? 'true' : 'false',
+      speakShown: !!(view.state && view.state.tts),
+    };
   }
 
   static hintFor(view) {

@@ -8,6 +8,11 @@ const IdePluginInstaller = require('../../core/shell/IdePluginInstaller');
 const VscodeExtensionInstaller = require('../../core/shell/VscodeExtensionInstaller');
 const WindhawkModInstaller = require('../../core/shell/WindhawkModInstaller');
 const DashboardService = require('../../core/dashboard/DashboardService');
+const EditorService = require('../../core/text-editor/EditorService');
+const EditorCapabilities = require('../../core/text-editor/EditorCapabilities');
+const EditorModels = require('../../core/text-editor/EditorModels');
+const EditorChat = require('../../core/text-editor/EditorChat');
+const EditorApiRoutes = require('../../core/text-editor/web/EditorApiRoutes');
 const AppGlobals = require('../AppGlobals');
 
 class GatewayServices {
@@ -26,6 +31,7 @@ class GatewayServices {
     this._s.restGateway = new RestGateway(this._ctx.apiPort, { apiSecurity: this._s.apiSecurity, rawBodyPrefixes: GatewayServices.RAW_BODY_PREFIXES });
     this._buildTerminalAndIdeBridges();
     this._serveInAppPagesOverGateway();
+    this._buildTextEditor();
     this._buildMcpAggregator();
     return this._s;
   }
@@ -49,6 +55,12 @@ class GatewayServices {
     if (!this._ctx.apiEnabled) return;
     this._s.llmServerService.setWebBaseUrl(this._ctx.gatewayOrigin());
     this._s.dashboardService.setWebBaseUrl(this._ctx.gatewayOrigin());
+  }
+
+  _buildTextEditor() {
+    const capabilities = new EditorCapabilities(this._db, () => EditorModels.list());
+    this._s.textEditorService = new EditorService({ chat: new EditorChat(), capabilities });
+    this._s.restGateway.mountCore(EditorApiRoutes.PREFIX, EditorApiRoutes.create(this._s.textEditorService));
   }
 
   _buildMcpAggregator() {

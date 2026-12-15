@@ -26,6 +26,10 @@ Copy and Rotate, and the two example payloads.
   `Authorization: Bearer <token>`. The help notes that the Notifications tab's
   webhook keeps forwarding every intercepted notification to the automation.
 
+## How it is drawn
+
+A ResonantJs view on the host `html()` returns (`#ext-hub-autoSection`): the three addresses (`#ext-hub-autoBase`, `#ext-hub-autoQueue`, `#ext-hub-autoEnrich`) and the token field (`#ext-hub-autoToken`) are bound to its state; Copy copies the token from the state. The examples are fixed markup, escaped once.
+
 ## IPC
 
 `getInboundInfo`, `rotateInboundToken`.

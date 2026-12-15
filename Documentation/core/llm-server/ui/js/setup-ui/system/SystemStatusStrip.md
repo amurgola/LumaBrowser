@@ -19,7 +19,7 @@ The LLM tab's line (`#systemStrip`, `ITEMS`, remembered under `luma.setup.sys.op
 
 ## Methods
 
-- `new SystemStatusStrip({ doc?, win?, rootId?, items?, storeKey? })`; `start()` (false without `#systemStrip`), `stop()`.
+- `new SystemStatusStrip({ doc?, win?, rootId?, items?, storeKey? })`; `start()` (false without `#systemStrip`), `stop()`, `settled()`.
 - `isOpen(key)`.
 - `ITEMS`: `{ key, label, card }` for the three parts.
 
@@ -30,3 +30,11 @@ None.
 ## Changes (2026-11-22, framework refactor)
 
 The first part is labelled "Framework" and stands for the Frameworks card (still `#cardRuntimes`).
+
+## ResonantJs (2026-12-13)
+
+The parts are a ResonantView over the strip element: a keyed list of `button.sys-item` rows (`data-sys-item`,
+`data-tone`, `aria-controls`, `aria-expanded`, `is-open`, title, and the `[data-sys-value]` text) inside a
+`.sys-strip-items` wrapper (`display: contents`, so the buttons stay the strip's flex items). A status change
+redraws the row in place. The cards it folds belong to other views, so their `.sys-folded` class and
+`data-sys-fold` attribute are still set directly.

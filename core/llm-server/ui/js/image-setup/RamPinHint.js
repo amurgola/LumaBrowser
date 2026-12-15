@@ -1,24 +1,21 @@
 export default class RamPinHint {
   static POLL_MS = 1500;
 
-  static HINT_ID = 'imgRamPinHint';
-
-  constructor(store, getApi) {
+  constructor(store, getApi, onText) {
     this._store = store;
     this._api = getApi;
+    this._onText = onText;
     this._timer = null;
   }
 
-  async refresh() {
+  async refresh(shown) {
     this._stop();
-    if (!this._api().getRamPinStatus || !document.getElementById(RamPinHint.HINT_ID)) return;
+    if (!shown || !this._api().getRamPinStatus) return;
     const status = await this._store.loadRamPinStatus();
     if (!status) return;
-    const hint = document.getElementById(RamPinHint.HINT_ID);
-    if (!hint) return;
     const { text, poll } = RamPinHint.describe(status);
-    hint.textContent = text;
-    if (poll) this._timer = setTimeout(() => this.refresh(), RamPinHint.POLL_MS);
+    this._onText(text);
+    if (poll) this._timer = setTimeout(() => this.refresh(true), RamPinHint.POLL_MS);
   }
 
   static describe(status) {

@@ -1,9 +1,8 @@
 export default class StatusLine {
-  static for(element, baseClass) {
-    return (cls, text) => {
-      if (!element) return;
-      element.className = baseClass + (cls ? ' ' + cls : '');
-      element.textContent = text;
+  static on(target) {
+    return (tone, text) => {
+      target.statusLineTone = tone || '';
+      target.statusText = text;
     };
   }
 }

@@ -34,9 +34,13 @@ Tokens live under the secret id `BoardService.tokenId(sourceId)` =
 ## Columns
 
 - `listColumns()`.
-- `saveColumns([{ key, title, isDone }])`: replaces the set. Keys must be
-  unique kebab-case, titles non-empty, at most one `isDone` (the last column
-  when none is flagged); `sortOrder` is the array position. Local tasks in a
+- `saveColumns([{ key, title, isDone, myPartDone }])`: replaces the set. Keys
+  must be unique kebab-case, titles non-empty, at most one `isDone` (the last
+  column when none is flagged); `sortOrder` is the array position.
+  `myPartDone` ("My part is done", any number of columns) is kept as given,
+  except on the done column, where it is always false. The board itself
+  treats such a column like any other; the Hub Focus Assistant reads the
+  mark (see [AssistantTaskStore](../assistant/worklog/AssistantTaskStore.md)). Local tasks in a
   dropped column move to the first column; every source's links and
   `statusMap` entries to dropped columns are pruned and its remote tasks are
   placed again by status (a pseudo column when nothing links it any more).
@@ -49,6 +53,7 @@ Tokens live under the secret id `BoardService.tokenId(sourceId)` =
 - `addStatusColumn(status)` -> the new column: makes a pseudo column real, a
   column titled after the status with a unique kebab key (`-2`, `-3` when
   taken), inserted before the done column, then linked with `linkStatus`.
+  The other columns keep their `myPartDone` mark.
 - `resetStatusLinks(sourceId)` -> the public source: clears the source's
   `statusColumns`, `statusLabels` and `statusMap`; its tasks go back to name
   matching or pseudo columns. Emits `board.changed { reason: 'status-linked',
@@ -56,9 +61,10 @@ Tokens live under the secret id `BoardService.tokenId(sourceId)` =
 
 ## Tasks
 
-- `listTasks({ columnKey?, sourceId?, includeArchived?, includeHidden? })`:
+- `listTasks({ columnKey?, sourceId?, includeArchived?, includeHidden?, includeHeld? })`:
   tasks with `sourceLabel` and `sourceKind` (`''` for local ones); hidden
-  tasks are left out unless `includeHidden`.
+  tasks are left out unless `includeHidden`, and tasks the focus assistant parked or is waiting on (a set
+  `assistant_state`) unless `includeHeld`.
 - `getTask(id)` -> `{ task, messages, source }` or `null`.
 - `async createTask({ title, description?, columnKey?, priority?, dueAt?,
   tags?, sourceId?, listId?, status? })`: without `sourceId` a local task
@@ -129,6 +135,23 @@ sent: `.
   syncError? }`: a local message; on a remote task it is posted as a comment
   at once (marked synced with the remote id) or marked with the error for the
   sync to retry.
+- `async taskStatuses(id)` -> `{ current, statuses: [{ status, type, color, columnKey, columnTitle }] }`: the
+  statuses the task's tracker list has, for a picker, with the status the task has (its pending one when a push
+  is waiting). A local task, or a tracker that cannot be asked, has none.
+- `async setTaskStatus(id, status)` -> `{ task, moved, pushed, pushError? }`: gives a tracker task one of its
+  list's statuses as picking it in the tracker would. The task moves to the column that status shows in (its
+  pseudo column when the status is linked to none), the status is pushed now or kept pending for the sync, and
+  `task.changed` (`moved`) is emitted. The status it already has changes nothing; a status the list does not
+  have, or a local task, is refused.
+- `addNote(taskId, body)` -> the stored message: a note kept in the Hub only
+  (the note typed at the end of a focus session, through
+  [AssistantTaskStore](../assistant/worklog/AssistantTaskStore.md)`.addNote`),
+  trimmed, refused when empty or for an unknown task, with direction `note`
+  (`NOTE_DIRECTION`), no author, and the time it was written. It is never
+  posted, not even on a tracker task, and the sync's retry (which reads only
+  unsynced `local` messages) never picks it up. Emits `task.changed` with
+  reason `message`. The user's decision so far: a session note stays in the
+  Hub and never becomes a tracker comment.
 
 ## Sources
 

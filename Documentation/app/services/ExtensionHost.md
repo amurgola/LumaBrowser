@@ -13,7 +13,8 @@ coreServices map extensions receive as `context.sharedServices`.
   `<dataDir>/extensions`, with the IPC bridge, REST gateway and MCP aggregator.
 - `ExtensionHost.coreServices(services)` returns `{ database, llm, browser: null,
   identity, chromeExtensions, adblocker, networkWatcherService,
-  networkInterceptor, activityLog, ttsServer, sttServer, apiSecurity, siteSetup, dashboard }`.
+  networkInterceptor, activityLog, ttsServer, sttServer, apiSecurity, siteSetup, textEditor, dashboard }`.
+  `textEditor` is the [EditorService](../../core/text-editor/EditorService.md), which `context.textEditor.capabilities()` reads ([TextEditorSurface](../../core/shell/extensions/TextEditorSurface.md)); it is `null` before the gateway services exist.
   `siteSetup` is the [SiteSetupService](../../core/site-setup/SiteSetupService.md), which
   `context.siteSetup.refresh()` reaches ([SiteSetupSurface](../../core/shell/extensions/SiteSetupSurface.md)).
   `apiSecurity` is the app's single [ApiSecurity](../../core/shell/ApiSecurity.md);

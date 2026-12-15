@@ -25,6 +25,8 @@ There is no Save as profile: image profiles were not built (see the Why in
 
 - `new ImageTunePanel({ imageApi, root, onSaved? })`.
 - `static available(imageApi)` whether the host can read and save a tune (the web client cannot).
-- `open(modelId, { highlight? })` resolves `true` once the dialog is up, `false` when the view cannot be read.
+- `open(modelId, { highlight? })` resolves `true` once the dialog is up, `false` when the view cannot be read. The
+  dialog is TuneDialog's card (`_showCard`), described by `_cardSpec()`: the three sections above as FieldForm `tune`
+  rows.
 - `static valueText(field, value)` the words inside "Inherit (...)": Auto for a launch switch, "runtime default" for
   no scheduler, "none" for empty text.

@@ -1,4 +1,5 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SettingsListTemplates from '../SettingsListTemplates.js';
 
 export default class SitePermissionsPanel {
   static KINDS = [
@@ -9,14 +10,30 @@ export default class SitePermissionsPanel {
     { key: 'localModel', label: 'Local AI model' },
   ];
 
+  static ROW = '<div class="gs-ide-row">'
+    + '<span class="gs-ide-cell gs-ide-cell--grow gs-ide-name" res-prop="origin"></span>'
+    + '<span class="gs-item-slot" res-prop="states" res-use="sitePermState"></span>'
+    + SettingsListTemplates.button({ label: 'Clear', on: 'clear', table: true })
+    + '</div>';
+
+  static STATE = '<span class="gs-ide-state" res-prop="text"></span>';
+
+  constructor() {
+    this._view = new ResonantView({
+      templates: { sitePermRow: SitePermissionsPanel.ROW, sitePermState: SitePermissionsPanel.STATE },
+      state: { sitePerms: { rows: [] } },
+      handlers: {
+        clear: (row) => this._run(() => this._api.clear(row.origin)),
+        clearAll: () => this._run(() => this._api.clearAll()),
+      },
+    });
+  }
+
   install() {
     this._api = window.electronAPI && window.electronAPI.sitePermissions;
-    this._list = document.getElementById('gsSitePermList');
-    this._empty = document.getElementById('gsSitePermEmpty');
-    this._clearAll = document.getElementById('gsSitePermClearAll');
-    if (!this._api || !this._list) return;
-    this._list.addEventListener('click', (e) => this._onRowClick(e));
-    if (this._clearAll) this._clearAll.addEventListener('click', () => this._run(() => this._api.clearAll()));
+    const host = document.getElementById('gsSecSitePerms');
+    if (!this._api || !host) return;
+    this._view.mount(host);
     const tab = document.querySelector('.settings-tab[data-tab="privacy"]');
     if (tab) tab.addEventListener('click', () => { this.refresh(); });
     document.addEventListener('settings:open', () => { this.refresh(); });
@@ -36,29 +53,20 @@ export default class SitePermissionsPanel {
       .map((k) => `${k.label}: ${SitePermissionsPanel.answerLabel(r[k.key])}`);
   }
 
-  static rowsHtml(rows) {
-    const esc = HtmlEscaper.escape;
-    return rows.map((r) => `<div class="gs-ide-row" data-origin="${esc(r.origin)}">`
-      + `<span class="gs-ide-cell gs-ide-cell--grow gs-ide-name">${esc(r.origin)}</span>`
-      + SitePermissionsPanel.statesOf(r).map((t) => `<span class="gs-ide-state">${esc(t)}</span>`).join('')
-      + '<button class="gs-action-btn" data-act="clear">Clear</button>'
-      + '</div>').join('');
+  static row(r) {
+    return {
+      key: r.origin,
+      origin: r.origin,
+      states: SitePermissionsPanel.statesOf(r).map((text) => ({ key: text, text })),
+    };
   }
 
   async refresh() {
+    if (!this._view.isMounted) return;
     let rows = [];
     try { rows = await this._api.list(); } catch (_) { rows = []; }
     rows = Array.isArray(rows) ? rows : [];
-    this._list.innerHTML = SitePermissionsPanel.rowsHtml(rows);
-    if (this._empty) this._empty.style.display = rows.length ? 'none' : '';
-    if (this._clearAll) this._clearAll.disabled = !rows.length;
-  }
-
-  _onRowClick(e) {
-    const btn = e.target.closest('button[data-act="clear"]');
-    const row = btn && btn.closest('[data-origin]');
-    if (!row) return;
-    this._run(() => this._api.clear(row.dataset.origin));
+    this._view.state.sitePerms.rows = rows.map((r) => SitePermissionsPanel.row(r));
   }
 
   async _run(op) {

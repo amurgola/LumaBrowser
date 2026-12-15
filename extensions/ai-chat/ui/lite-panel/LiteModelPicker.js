@@ -1,21 +1,11 @@
 export default class LiteModelPicker {
-  static render(select, models, selectedRef) {
-    if (!select) return;
-    select.textContent = '';
-    if (!models.length) {
-      select.appendChild(LiteModelPicker._option('', 'No model configured', false));
-      select.disabled = true;
-      return;
-    }
-    select.disabled = false;
-    for (const m of models) select.appendChild(LiteModelPicker._option(m.ref, m.label || m.ref, m.ref === selectedRef));
-  }
-
-  static _option(value, text, selected) {
-    const opt = document.createElement('option');
-    opt.value = value;
-    opt.textContent = text;
-    if (selected) opt.selected = true;
-    return opt;
+  static state(models, selectedRef) {
+    if (!models.length) return { modelOptions: [{ value: '', label: 'No model configured' }], pickedModel: '', modelsListed: false };
+    const listed = models.some((m) => m.ref === selectedRef);
+    return {
+      modelOptions: models.map((m) => ({ value: m.ref, label: m.label || m.ref })),
+      pickedModel: listed ? selectedRef : models[0].ref,
+      modelsListed: true,
+    };
   }
 }

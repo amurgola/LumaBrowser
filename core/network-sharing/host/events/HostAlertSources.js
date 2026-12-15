@@ -1,12 +1,17 @@
 const DashboardEventBroadcast = require('../../../shell/extensions/DashboardEventBroadcast');
 const DesktopNotificationTap = require('../../../shell/DesktopNotificationTap');
 const HostAlertEvents = require('./HostAlertEvents');
+const RawRelayGate = require('./RawRelayGate');
 
 class HostAlertSources {
   static INTERCEPTOR_ID = 'notification-interceptor';
 
-  constructor({ publish, listenDashboard = (fn) => DashboardEventBroadcast.listen(fn), listenDesktop = (fn) => DesktopNotificationTap.listen(fn) }) {
+  constructor({
+    publish, listenDashboard = (fn) => DashboardEventBroadcast.listen(fn), listenDesktop = (fn) => DesktopNotificationTap.listen(fn),
+    allowsRaw = (fields) => RawRelayGate.allows(fields),
+  }) {
     this._publish = publish;
+    this._allowsRaw = allowsRaw;
     this._listenDashboard = listenDashboard;
     this._listenDesktop = listenDesktop;
     this._detachers = [];
@@ -31,13 +36,15 @@ class HostAlertSources {
   _attachInterceptor() {
     const api = this._extensionApi(HostAlertSources.INTERCEPTOR_ID);
     if (!api || typeof api.onIngest !== 'function') return;
-    this._keep(api.onIngest(({ notification }) => this._emit(HostAlertEvents.intercepted(notification))));
+    this._keep(api.onIngest(({ notification }) => this._emitRaw(HostAlertEvents.intercepted(notification))));
   }
 
   _attachDashboardEvents() {
     this._keep(this._listenDashboard((extensionId, message) => {
       if (!message) return;
-      this._emit(HostAlertEvents.hubEvent(extensionId, message.type, message.payload, (threadId) => this._hubThread(threadId)));
+      const fields = HostAlertEvents.hubEvent(extensionId, message.type, message.payload, (threadId) => this._hubThread(threadId));
+      if (fields && fields.kind === HostAlertEvents.KINDS.HUB_ITEM) this._emitRaw(fields);
+      else this._emit(fields);
     }));
   }
 
@@ -75,6 +82,11 @@ class HostAlertSources {
   _emit(fields) {
     if (!fields) return;
     try { this._publish(fields); } catch (_) {}
+  }
+
+  _emitRaw(fields) {
+    if (!fields || !this._allowsRaw(fields)) return;
+    this._emit(fields);
   }
 
   _keep(detach) {

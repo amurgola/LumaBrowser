@@ -6,7 +6,7 @@ What the edit model will be given for a painted area, worked out in the
 editor so the user sees it before sending: the padded close-up the main
 process cuts around a small area, or the whole image when the area is large.
 The arithmetic mirrors
-[RegionCrop.box](../../../../../../image-server/region/RegionCrop.md) exactly;
+[RegionCrop.box](../../../../../image-server/region/RegionCrop.md) exactly;
 a test holds the constants and the results of the two together.
 
 ## Methods (all static)

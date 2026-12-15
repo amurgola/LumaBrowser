@@ -13,16 +13,19 @@ after the cards.
 
 ## Methods
 
-- `ApiServerBanner.render(doc, api, bannerId = 'apiServerBanner')`: `api` is
-  `window.llmDiagAPI`; reads `api.apiServer.status()`
-  ([AppLinksApi](../../../../preload/AppLinksApi.md)) and wires the
-  `[data-open-settings]` button to `api.openAppSettings('apimcp')`. Hidden when
-  the gateway listens, the API is off, the status is unreadable or the preload
-  lacks the getter; never throws.
-- `ApiServerBanner.view(status)`: `{ html }` for an enabled gateway that is not
-  listening, else null. "port N is in use by <owner>" when the error or the
-  diagnosed conflict says so (owner escaped), otherwise the escaped error text.
+- `new ApiServerBanner(doc, api, bannerId = 'apiServerBanner')`: `api` is
+  `window.llmDiagAPI`. A view over the banner: its `hidden` follows `shown`
+  (bound on the element before mounting), the reason is `why`, and the
+  `[data-open-settings]` button is the view's `openSettings` handler
+  (`api.openAppSettings('apimcp')`).
+- `render()`: reads `api.apiServer.status()`
+  ([AppLinksApi](../../../../preload/AppLinksApi.md)). Hidden when the gateway
+  listens, the API is off, the status is unreadable or the preload lacks the
+  getter; never throws.
+- `ApiServerBanner.view(status)`: `{ shown, why }`; shown for an enabled
+  gateway that is not listening. "port N is in use by <owner>" when the error
+  or the diagnosed conflict says so, otherwise the error text.
 
 ## Globals
 
-Reads `document` by id.
+Reads the banner element by id.

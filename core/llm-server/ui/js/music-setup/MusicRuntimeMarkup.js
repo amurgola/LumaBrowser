@@ -1,8 +1,39 @@
 import ByteFormatter from '../format/ByteFormatter.js';
-import HtmlEscaper from '../format/HtmlEscaper.js';
 
 export default class MusicRuntimeMarkup {
   static STATUS_PILLS = { ready: ['ok', 'Running'], starting: ['accent', 'Starting…'], error: ['danger', 'Error'] };
+
+  static MARKUP = '<span res-display="mode === \'message\'" res="message"></span>'
+    + '<div res-display="mode === \'runtime\'">'
+    + '<div class="kv-row"><span class="kv-key">Runtime</span><span class="kv-val"><span res="runtimeName"></span>'
+    + '<span res-display="runtimeVersion"> <span class="luma-muted" res="runtimeVersion"></span></span></span></div>'
+    + '<div class="kv-row"><span class="kv-key">Status</span><span class="kv-val" res="statusText"></span></div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" res="hwPills" res-use="musicHwPill" res-container></div>'
+    + '<p class="luma-muted" res="description"></p>'
+    + '<p class="luma-muted" res="requirementNote" res-display="requirementNote"></p>'
+    + '<div class="plan-error" res-display="staleShown"><div class="plan-error-title">Rebuild needed</div>'
+    + '<div class="plan-error-advice">This environment was built with an older setup recipe and is missing pieces the current server needs (MiniMax-Music3 support, build tools). Click Reinstall to rebuild it.</div></div>'
+    + '<div res="progress" res-use="musicProgress" res-use-by="kind" res-container></div>'
+    + '<div class="plan-action-row">'
+    + '<button class="luma-btn luma-btn--sm" id="musicInstallBtn" res="installLabel" res-style="installPrimary ? \'primary\' : \'\'" '
+    + 'res-attr="{ disabled: installDisabled }" res-onclick="res.install"></button> '
+    + '<button class="luma-btn luma-btn--sm" id="musicCancelInstallBtn" res-display="installing" res-onclick="res.cancelInstall">Cancel</button> '
+    + '<button class="luma-btn luma-btn--sm" id="musicCheckUpdatesBtn" res-display="installed" res-attr="{ disabled: installing }" '
+    + 'res-onclick="res.checkUpdates">Check for updates</button> '
+    + '<button class="luma-btn luma-btn--sm danger" id="musicUninstallBtn" res-display="installed" res-attr="{ disabled: uninstallLocked }" '
+    + 'res-onclick="res.uninstall">Uninstall</button> '
+    + '<button class="luma-btn luma-btn--sm danger" id="musicStopBtn" res-display="running" res-onclick="res.stop">Stop server</button>'
+    + '</div></div>';
+
+  static TEMPLATES = {
+    musicHwPill: '<span class="luma-badge" res-prop="label" res-style="item.ok ? \'ok\' : \'danger\'" res-attr="{ title: item.title || null }"></span>',
+    musicProgress: '<div class="luma-muted">Preparing install…</div>',
+    'musicProgress:download': '<div class="luma-muted" res-prop="text"></div>',
+    'musicProgress:failed': '<div class="plan-error"><div class="plan-error-title">Install failed</div>'
+      + '<div class="plan-error-advice" res-prop="text"></div></div>',
+    'musicProgress:installing': '<div class="luma-muted">Installing Python environment… this pulls several GB of CUDA wheels and can take a while.'
+      + '<br><code id="musicInstallLine" res-prop="text"></code></div>',
+  };
 
   static pill(state, installed) {
     return MusicRuntimeMarkup.STATUS_PILLS[state] || ['accent', installed ? 'Installed' : 'Not installed'];
@@ -17,77 +48,61 @@ export default class MusicRuntimeMarkup {
     return !!(row.installed && row.source === 'managed' && (refStale || revStale));
   }
 
-  static html(row, progress, running) {
-    const esc = HtmlEscaper.escape;
-    const installing = !!progress && progress.phase !== 'failed';
-    const stale = MusicRuntimeMarkup.isStaleBuild(row);
-    return `
-      <div class="kv-row"><span class="kv-key">Runtime</span><span class="kv-val">${esc(row.name)}${row.version ? ` <span class="luma-muted">v${esc(row.version)}</span>` : ''}</span></div>
-      <div class="kv-row"><span class="kv-key">Status</span><span class="kv-val">${row.installed ? `Installed${row.manifest && row.manifest.mode === 'wsl' ? ' (inside WSL2)' : ''}` : 'Not installed'}</span></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${MusicRuntimeMarkup._pills(row).join(' ')}</div>
-      <p class="luma-muted">${esc(row.description || '')}</p>
-      ${row.requirementNote ? `<p class="luma-muted">${esc(row.requirementNote)}</p>` : ''}
-      ${stale && !installing ? MusicRuntimeMarkup._staleHtml() : ''}
-      ${MusicRuntimeMarkup._progress(progress)}
-      <div class="plan-action-row">${MusicRuntimeMarkup._buttons(row, installing, running, stale).join(' ')}</div>
-    `;
+  static message(text) {
+    return { mode: 'message', message: text };
   }
 
-  static _hwPill(ok, labelOk, labelBad, note) {
-    return `<span class="luma-badge ${ok ? 'ok' : 'danger'}" ${note ? `title="${HtmlEscaper.escape(note)}"` : ''}>${ok ? labelOk : labelBad}</span>`;
+  static state(row, progress, running) {
+    const installing = !!progress && progress.phase !== 'failed';
+    const stale = MusicRuntimeMarkup.isStaleBuild(row);
+    return {
+      mode: 'runtime',
+      message: '',
+      runtimeName: row.name,
+      runtimeVersion: row.version ? `v${row.version}` : '',
+      statusText: row.installed ? `Installed${row.manifest && row.manifest.mode === 'wsl' ? ' (inside WSL2)' : ''}` : 'Not installed',
+      hwPills: MusicRuntimeMarkup._pills(row),
+      description: row.description || '',
+      requirementNote: row.requirementNote || '',
+      staleShown: stale && !installing,
+      progress: MusicRuntimeMarkup._progress(progress),
+      ...MusicRuntimeMarkup._install(row, installing, running, stale),
+      installing,
+      installed: !!row.installed,
+      uninstallLocked: installing || !!running,
+      running: !!running,
+    };
+  }
+
+  static _pill(key, ok, labelOk, labelBad, note) {
+    return { key, ok: !!ok, label: ok ? labelOk : labelBad, title: note || '' };
   }
 
   static _pills(row) {
-    const pills = [MusicRuntimeMarkup._hwPill(row.hardware && row.hardware.ready, 'Hardware ready', 'Hardware not ready', row.hardware && row.hardware.note)];
+    const pills = [MusicRuntimeMarkup._pill('hardware', row.hardware && row.hardware.ready, 'Hardware ready', 'Hardware not ready', row.hardware && row.hardware.note)];
     if (row.wsl) {
-      pills.push(MusicRuntimeMarkup._hwPill(row.wsl.wsl2, `WSL2 (${HtmlEscaper.escape(row.wsl.distro || '')})`, 'WSL2 missing', row.wsl.note));
-      pills.push(MusicRuntimeMarkup._hwPill(row.wsl.nvidiaDriverOk, 'GPU visible in WSL', 'GPU not visible in WSL', row.wsl.note));
+      pills.push(MusicRuntimeMarkup._pill('wsl', row.wsl.wsl2, `WSL2 (${row.wsl.distro || ''})`, 'WSL2 missing', row.wsl.note));
+      pills.push(MusicRuntimeMarkup._pill('gpu', row.wsl.nvidiaDriverOk, 'GPU visible in WSL', 'GPU not visible in WSL', row.wsl.note));
     }
     return pills;
   }
 
   static _progress(p) {
-    if (!p) return '';
+    if (!p) return [];
     if (p.phase === 'download') {
       const received = p.received || 0;
       const total = p.total || 0;
-      return `<div class="luma-muted">Downloading installer… ${ByteFormatter.bytes(received)}${total ? ` / ${ByteFormatter.bytes(total)}` : ''}</div>`;
+      return [{ key: 'download', kind: 'download', text: `Downloading installer… ${ByteFormatter.bytes(received)}${total ? ` / ${ByteFormatter.bytes(total)}` : ''}` }];
     }
-    if (p.phase === 'failed') {
-      return `<div class="plan-error"><div class="plan-error-title">Install failed</div><div class="plan-error-advice">${HtmlEscaper.escape(p.error || '')}</div></div>`;
-    }
-    if (p.phase === 'installing' || p.phase === 'extracted') {
-      return `<div class="luma-muted">Installing Python environment… this pulls several GB of CUDA wheels and can take a while.<br><code id="musicInstallLine">${HtmlEscaper.escape(p.label || '')}</code></div>`;
-    }
-    return '<div class="luma-muted">Preparing install…</div>';
+    if (p.phase === 'failed') return [{ key: 'failed', kind: 'failed', text: p.error || '' }];
+    if (p.phase === 'installing' || p.phase === 'extracted') return [{ key: 'installing', kind: 'installing', text: p.label || '' }];
+    return [{ key: 'preparing', kind: 'preparing' }];
   }
 
-  static _staleHtml() {
-    return '<div class="plan-error"><div class="plan-error-title">Rebuild needed</div>'
-      + '<div class="plan-error-advice">This environment was built with an older setup recipe and is missing pieces the current server needs (MiniMax-Music3 support, build tools). Click Reinstall to rebuild it.</div></div>';
-  }
-
-  static _buttons(row, installing, running, stale) {
-    const cancel = '<button class="luma-btn luma-btn--sm" id="musicCancelInstallBtn">Cancel</button>';
-    const buttons = [];
-    if (!row.installed) {
-      buttons.push(`<button class="luma-btn primary luma-btn--sm" id="musicInstallBtn" ${row.assetSupported && !installing ? '' : 'disabled'}>Install SGLang-Omni</button>`);
-      if (installing) buttons.push(cancel);
-    } else {
-      buttons.push(MusicRuntimeMarkup._installedPrimary(row, installing, running, stale));
-      if (installing) buttons.push(cancel);
-      buttons.push(`<button class="luma-btn luma-btn--sm" id="musicCheckUpdatesBtn" ${installing ? 'disabled' : ''}>Check for updates</button>`);
-      buttons.push(`<button class="luma-btn luma-btn--sm danger" id="musicUninstallBtn" ${installing || running ? 'disabled' : ''}>Uninstall</button>`);
-    }
-    if (running) buttons.push('<button class="luma-btn luma-btn--sm danger" id="musicStopBtn">Stop server</button>');
-    return buttons;
-  }
-
-  static _installedPrimary(row, installing, running, stale) {
+  static _install(row, installing, running, stale) {
+    if (!row.installed) return { installLabel: 'Install SGLang-Omni', installPrimary: true, installDisabled: !(row.assetSupported && !installing) };
     const update = row.update;
-    if (update && update.available) {
-      return `<button class="luma-btn primary luma-btn--sm" id="musicInstallBtn" ${installing ? 'disabled' : ''}>Update to ${HtmlEscaper.escape(update.latest)}</button>`;
-    }
-    return `<button class="luma-btn ${stale ? 'primary ' : ''}luma-btn--sm" id="musicInstallBtn" ${installing || running ? 'disabled' : ''}>Reinstall</button>`;
+    if (update && update.available) return { installLabel: `Update to ${update.latest}`, installPrimary: true, installDisabled: installing };
+    return { installLabel: 'Reinstall', installPrimary: stale, installDisabled: installing || !!running };
   }
 }

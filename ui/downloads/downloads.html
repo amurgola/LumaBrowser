@@ -28,14 +28,15 @@
     <h1 class="dl-title">Downloads</h1>
     <label class="dl-search">
       <svg class="dl-search-icon" aria-hidden="true"><use href="#dl-search-icon"></use></svg>
-      <input id="dlSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search downloads" aria-label="Search downloads">
+      <input id="dlSearch" res="query" res-oninput="res.search" type="search" autocomplete="off" spellcheck="false" placeholder="Search downloads" aria-label="Search downloads">
     </label>
-    <button class="dl-button" id="dlClear" type="button" title="Remove finished downloads from the list. The files stay on disk." hidden>Clear all</button>
+    <button class="dl-button" id="dlClear" type="button" title="Remove finished downloads from the list. The files stay on disk." res-onclick="res.clear" res-attr="{ hidden: !canClear }" hidden>Clear all</button>
   </header>
-  <div id="dlList"></div>
-  <p class="dl-empty" id="dlEmpty" hidden></p>
+  <div id="dlList" res="groups" res-use="downloadDay" res-container></div>
+  <p class="dl-empty" id="dlEmpty" res="emptyText" res-attr="{ hidden: !emptyText }" hidden></p>
 </main>
-<div class="dl-notice" id="dlNotice" role="status" aria-live="polite" hidden></div>
+<div class="dl-notice" id="dlNotice" role="status" aria-live="polite" res="notice" res-attr="{ hidden: !noticeShown }" hidden></div>
+<script src="/llm-ui/resonant.js"></script>
 <script type="module" src="downloads.js"></script>
 </body>
 </html>

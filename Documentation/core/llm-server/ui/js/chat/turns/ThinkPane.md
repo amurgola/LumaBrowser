@@ -16,5 +16,9 @@ read "Thought for" while still thinking.
   now while thinking, else to the last one (`_reasonAt`); null for a reloaded
   message, which kept no clock; `tokens` is `message.reasoningTokens` when the
   provider reported a count.
-- `ThinkPane.create(text, open, streaming, facts?)`,
-  `ThinkPane.update(pane, text, streaming, facts?)`, `ThinkPane.scrollToEnd(pane)`.
+- `ThinkPane.MARKUP`: the pane in a turn's markup, shown while the message has reasoning.
+- `model(message)`: `{ thinkShown, thinkOpen, thinkSummary, thinkText }`. Open is the user's
+  choice (`message._thinkOpen`) when they toggled it, else open while the live answer has not
+  started (`_tc`, set by [StreamView](../stream/StreamView.md) at the first answer text).
+- `ThinkPane.handlers(message, turn)`: `toggleThink`, which keeps the choice on the message.
+- `ThinkPane.scrollToEnd(pane)`.

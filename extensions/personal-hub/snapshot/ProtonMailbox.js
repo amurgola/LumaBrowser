@@ -38,9 +38,13 @@ class ProtonMailbox {
   static searchAddress(item, tab) {
     const last = item.lastNotification || {};
     const account = (String(last.url || '').match(ProtonMailbox.ACCOUNT) || String((tab && tab.url) || '').match(ProtonMailbox.ACCOUNT) || [])[1];
-    const keyword = String(item.title || last.sender || '').trim();
+    const keyword = ProtonMailbox._searchWords(item.title) || ProtonMailbox._searchWords(last.sender);
     if (account === undefined || !keyword) return null;
     return `https://mail.proton.me/u/${account}/all-mail#keyword=${encodeURIComponent(keyword)}`;
+  }
+
+  static _searchWords(text) {
+    return String(text || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
 
   static async open(page, item) {

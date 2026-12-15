@@ -47,12 +47,21 @@ notifications reach `notification-intercepted`, then the shell's
 
 Gmail, Outlook and Teams raise most notifications through
 `registration.showNotification(...)` from page scripts; the prototype wrap
-catches those. A push handled entirely inside the worker (no page involved)
-never passes through the page and is still missed.
+catches those. A notification a worker shows by itself (on a push, no page
+involved) never passes through the page; those are reported from inside the
+worker by [web-push-worker-preload.js](../../web-push/web-push-worker-preload.md).
+
+## Web Push
+
+After the overrides and the ClickUp script, the script embeds
+[WebPushPageScript](WebPushPageScript.md), which makes
+`pushManager.subscribe` and `getSubscription` work (Electron's own always
+fail). Its failure never breaks the rest of the script.
 
 ## ClickUp
 
-ClickUp only shows notifications through Web Push, which Electron cannot
-subscribe to at all, so neither override ever sees them. After the overrides
-the script embeds [ClickUpSocketScript](ClickUpSocketScript.md), which on
-clickup.com reports the same notifications from the app's websocket.
+ClickUp only shows notifications through Web Push, from its service worker,
+so neither override ever sees them. They arrive through
+[WebPushService](../../web-push/WebPushService.md). The script also still
+embeds [ClickUpSocketScript](ClickUpSocketScript.md), the older route, which
+on clickup.com reports notifications from the app's websocket.

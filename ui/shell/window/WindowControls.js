@@ -1,12 +1,17 @@
-export default class WindowControls {
-  static MAXIMIZED_GLYPH = '<svg class="icon" aria-hidden="true"><use href="#i-win-restore"/></svg>';
+import BoundElement from '../app/BoundElement.js';
 
-  static RESTORED_GLYPH = '<svg class="icon" aria-hidden="true"><use href="#i-win-max"/></svg>';
+export default class WindowControls {
+  static MAXIMIZED_GLYPH = '#i-win-restore';
+
+  static RESTORED_GLYPH = '#i-win-max';
+
+  constructor() {
+    this._maxBtn = new BoundElement('winMaximize');
+  }
 
   install() {
     const api = window.windowAPI;
     if (!api) return;
-    this._maxBtn = document.getElementById('winMaximize');
     this._wireButton('winMinimize', () => api.minimize());
     this._wireButton('winMaximize', () => api.toggleMaximize());
     this._wireButton('winClose', () => api.close());
@@ -20,12 +25,10 @@ export default class WindowControls {
 
   _applyState(state) {
     const maximized = !!(state && state.maximized);
-    if (this._maxBtn) {
-      this._maxBtn.innerHTML = maximized ? WindowControls.MAXIMIZED_GLYPH : WindowControls.RESTORED_GLYPH;
-      const label = maximized ? 'Restore' : 'Maximize';
-      this._maxBtn.title = label;
-      this._maxBtn.setAttribute('aria-label', label);
-    }
+    this._maxBtn.set({
+      glyph: maximized ? WindowControls.MAXIMIZED_GLYPH : WindowControls.RESTORED_GLYPH,
+      label: maximized ? 'Restore' : 'Maximize',
+    });
     document.body.classList.toggle('window-maximized', maximized);
   }
 }

@@ -1,9 +1,20 @@
 import AiActivityState from './AiActivityState.js';
-import AiActivityHtml from './AiActivityHtml.js';
+import AiActivityRows from './AiActivityRows.js';
+import AiActivityTemplates from './AiActivityTemplates.js';
+import BoundElement from '../app/BoundElement.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class AiActivityPanel {
-  constructor() {
+  static PANEL_ID = 'aiActivityPanel';
+  static TOGGLE_ID = 'aiActivityToggle';
+
+  constructor({ doc = document } = {}) {
+    this._doc = doc;
     this._state = new AiActivityState();
+    this._toggleButton = new BoundElement(AiActivityPanel.TOGGLE_ID, { doc });
+    this._view = null;
+    this._open = false;
+    this._countText = '';
     this._timer = null;
     this._renderScheduled = false;
   }
@@ -11,37 +22,23 @@ export default class AiActivityPanel {
   install() {
     const api = window.llmQueueAPI;
     if (!api) return;
-    this._el = AiActivityPanel._elements();
-    if (!this._el.panel || !this._el.toggleBtn) return;
-    this._el.toggleBtn.addEventListener('click', () => this._toggle());
-    this._el.closeBtn.addEventListener('click', () => this._close());
+    const panel = this._doc.getElementById(AiActivityPanel.PANEL_ID);
+    const toggle = this._doc.getElementById(AiActivityPanel.TOGGLE_ID);
+    if (!panel || !toggle) return;
+    this._view = new ResonantView({
+      templates: AiActivityTemplates.all(),
+      state: { open: false, total: 0, groups: [] },
+      handlers: { close: () => this._close() },
+    }).mount(panel);
+    toggle.addEventListener('click', () => this._toggle());
     this._subscribe(api);
   }
 
   render() {
-    const { body, emptyMsg, badge, toggleCount, toggleBtn } = this._el;
+    if (!this._view) return;
     const total = this._state.totalActive();
-    badge.textContent = total;
-    toggleCount.classList.toggle('visible', total > 0);
-    toggleBtn.classList.toggle('has-active', total > 0);
-    if (total > 0) toggleCount.textContent = total;
-    if (total === 0 && this._state.models.size === 0) {
-      body.innerHTML = '';
-      body.appendChild(emptyMsg);
-      emptyMsg.style.display = '';
-      return;
-    }
-    emptyMsg.style.display = 'none';
-    AiActivityPanel._replaceBody(body, emptyMsg, AiActivityHtml.render(this._state));
-    this._updateTimers();
-  }
-
-  static _elements() {
-    const $ = (id) => document.getElementById(id);
-    return {
-      panel: $('aiActivityPanel'), toggleBtn: $('aiActivityToggle'), closeBtn: $('aiActivityClose'), body: $('aiActivityBody'),
-      emptyMsg: $('aiActivityEmpty'), badge: $('aiActivityBadge'), toggleCount: $('aiActivityToggleCount'),
-    };
+    this._view.set({ total, groups: AiActivityRows.groups(this._state) }).flush();
+    this._drawToggle(total);
   }
 
   _subscribe(api) {
@@ -68,24 +65,25 @@ export default class AiActivityPanel {
   }
 
   _toggle() {
-    const isActive = this._el.panel.classList.toggle('active');
-    this._el.toggleBtn.classList.toggle('is-open', isActive);
-    if (isActive && !this._timer) {
-      this._timer = setInterval(() => this._updateTimers(), 1000);
-      this._refreshFromSnapshot();
-    } else if (!isActive && this._timer) {
-      this._stopTimer();
-    }
+    this._setOpen(!this._open);
+    if (this._open) this._refreshFromSnapshot();
   }
 
   _close() {
-    this._el.panel.classList.remove('active');
-    this._el.toggleBtn.classList.remove('is-open');
-    this._stopTimer();
+    this._setOpen(false);
   }
 
-  _stopTimer() {
-    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+  _setOpen(open) {
+    this._open = open;
+    this._view.set({ open }).flush();
+    this._drawToggle(this._state.totalActive());
+    if (open && !this._timer) this._timer = setInterval(() => this.render(), 1000);
+    if (!open && this._timer) { clearInterval(this._timer); this._timer = null; }
+  }
+
+  _drawToggle(total) {
+    if (total > 0) this._countText = String(total);
+    this._toggleButton.set({ total, open: this._open, countText: this._countText });
   }
 
   _refreshFromSnapshot() {
@@ -93,21 +91,5 @@ export default class AiActivityPanel {
       this._state.loadSnapshot(snapshot);
       this.render();
     }).catch(() => {});
-  }
-
-  _updateTimers() {
-    const now = Date.now();
-    for (const el of this._el.body.querySelectorAll('.ai-activity-task-timer[data-timestamp]')) {
-      const ts = parseInt(el.dataset.timestamp, 10);
-      if (ts) el.textContent = AiActivityHtml.elapsed(now - ts);
-    }
-  }
-
-  static _replaceBody(body, emptyMsg, html) {
-    const fragment = document.createElement('div');
-    fragment.innerHTML = html;
-    body.innerHTML = '';
-    body.appendChild(emptyMsg);
-    while (fragment.firstChild) body.appendChild(fragment.firstChild);
   }
 }

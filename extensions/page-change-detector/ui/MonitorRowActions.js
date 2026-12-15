@@ -8,14 +8,16 @@ export default class MonitorRowActions {
     this._hooks = hooks;
   }
 
-  async check(id, btn) {
-    if (btn) { btn.disabled = true; btn.textContent = 'Checking'; }
+  async check(row) {
+    row.checking = true;
+    row.checkLabel = 'Checking';
     try {
-      await this._invoke('checkNow', id);
+      await this._invoke('checkNow', row.id);
     } catch (err) {
       console.error('page-change-detector: check failed:', err);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Check'; }
+      row.checking = false;
+      row.checkLabel = 'Check';
       await this._reload();
     }
   }

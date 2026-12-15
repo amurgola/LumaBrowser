@@ -33,7 +33,8 @@ without `resources/docs-rag/docs-rag.db` answers `available: false`.
 - `on()`, `set(on)` (repaints the chips, persists onto the open conversation),
   `enable()` (also focuses the composer), `disable()`.
 - `restore(conversationId)`: sets the flag from the conversation's meta.
-- `pillHtml()`: the chip, its hover text naming the page count.
+- `chip()`: the pill's chip row for [AttachmentStrip](AttachmentStrip.md)
+  (`kind: 'docs'`), its hover text naming the page count.
 - `DocsSourceContext.iconHtml()`, `NAME`, `MENTION`, `ALIASES`, `HINT`, `SOURCE_ID`.
 
 ## Globals

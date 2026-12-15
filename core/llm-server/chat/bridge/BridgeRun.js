@@ -51,7 +51,7 @@ class BridgeRun {
     agentBudget: null, shouldAbort: null, nativeHistory: false, nativeToolsOverride: null, promptExperiments: null,
     approvalOverride: null, pinnedTabId: null, approvalTimeoutMs: null, priorMessages: null, modeSystemPrompt: null, systemRole: null,
     approvedTools: null, onRunApproval: null, onRunApprovalUsed: null, userMessageId: null, userText: null,
-    withholdTools: null, forGuest: false, conversationMeta: null,
+    withholdTools: null, forGuest: false, conversationMeta: null, includeScreenshot: false, keepTabs: false,
   };
 
   constructor(host, options) {
@@ -194,6 +194,7 @@ class BridgeRun {
     } catch (err) {
       runError = err instanceof Error ? err : new Error(String(err));
     }
+    this._reportRunResult(result);
     this._endProgress();
     await preview.end().catch(() => {});
     await this._finisher(result).finish({ result, runError });
@@ -219,6 +220,7 @@ class BridgeRun {
       tabId: o.pinnedTabId != null ? o.pinnedTabId : undefined,
       lazyTab: o.pinnedTabId == null,
       autoCloseTab: false,
+      includeScreenshot: !!o.includeScreenshot,
       ...this._budget,
       tools,
       systemPromptAppend,
@@ -253,6 +255,11 @@ class BridgeRun {
 
   static _requestClose(requestReminder) {
     return requestReminder ? `\n\n${requestReminder}` : '';
+  }
+
+  _reportRunResult(result) {
+    if (!result || !this._hooks || typeof this._hooks.onRunResult !== 'function') return;
+    try { this._hooks.onRunResult(result); } catch (_) {}
   }
 
   _endProgress() {
@@ -321,6 +328,7 @@ class BridgeRun {
   }
 
   _tabsToClose(result) {
+    if (this._o.keepTabs) return [];
     const tabIds = result.createdTab && result.tabId != null ? [result.tabId] : [];
     if (this._o.allowTakeover || !Array.isArray(result.openedTabIds)) return tabIds;
     return [...tabIds, ...result.openedTabIds.filter((tabId) => !tabIds.includes(tabId))];

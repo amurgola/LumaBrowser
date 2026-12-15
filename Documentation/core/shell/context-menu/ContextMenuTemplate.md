@@ -34,7 +34,11 @@ Builds the Electron menu template for one right click, Chrome style.
   (clipboard busy) is swallowed rather than shown.
 - Editing: inputs get undo/redo/cut/copy/paste/pasteAndMatchStyle/delete/selectAll
   roles with their edit flags; a selection gets copy (and selectAll); a plain
-  area gets selectAll when there is anything to select.
+  area gets selectAll when there is anything to select, on a tab's page only.
+  Outside a tab (the browser's own chrome: toolbar, tab strip, Settings,
+  overlay popups) a right-click on a button or on empty space builds no menu at
+  all, so nothing pops up there; the address bar and other text fields, and
+  selected text, keep their editing items.
 - Search `<engine>` for "<selection>": tab pages with a selection, opens a
   foreground tab via [SearchEngines](../../browser/SearchEngines.md).
 - Inspect element: non-internal tab pages; focuses devtools if open.

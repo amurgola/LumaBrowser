@@ -1,4 +1,5 @@
 const express = require('express');
+const SignalReportRoute = require('./assistant/signals/SignalReportRoute');
 
 class HubRoutes {
   static SIGNED_IN_HTML = '<!DOCTYPE html><html><body style="font-family:system-ui;padding:40px"><h2>Signed in</h2><p>The calendar is connected. You can close this tab.</p></body></html>';
@@ -11,6 +12,7 @@ class HubRoutes {
   router() {
     const router = express.Router();
     router.get('/oauth/callback', (req, res) => this._oauthCallback(req, res));
+    if (typeof this._api.assistantSignalIntake === 'function') new SignalReportRoute({ intake: this._api.assistantSignalIntake() }).mount(router);
     router.use(this._guard());
     this._mountQueue(router);
     this._mountBoard(router);
@@ -58,7 +60,10 @@ class HubRoutes {
   _mountBoard(router) {
     router.get('/columns', (_req, res) => HubRoutes._reply(res, () => ({ columns: this._api.listColumns() })));
     router.get('/tasks', (req, res) => HubRoutes._reply(res, () => ({
-      tasks: this._api.listTasks({ columnKey: req.query.columnKey || null, sourceId: req.query.sourceId || null, includeHidden: req.query.includeHidden === 'true' }),
+      tasks: this._api.listTasks({
+        columnKey: req.query.columnKey || null, sourceId: req.query.sourceId || null,
+        includeHidden: req.query.includeHidden === 'true', includeHeld: req.query.includeHeld === 'true',
+      }),
     })));
     router.post('/tasks', (req, res) => HubRoutes._reply(res, async () => {
       const result = await this._api.createTask(req.body || {});

@@ -13,7 +13,8 @@ Registers the UI an extension declares in its manifest (settings page, navigatio
   top-level Settings tab);
   `navigationBar` -> the panel in `panel.location` (aliases `bottom` ->
   `bottom-bar`, `right` -> `right-sidebar`) and a `toolbar-button` with tooltip
-  `Toggle <label>`, the icon, and a [DockPanel](DockPanel.md) toggle when there is a panel.
+  `Toggle <label>`, the icon, and, when there is a panel, an onClick that calls
+  [UISlotManager](UISlotManager.md)`.togglePanel` ([DockPanel](DockPanel.md)).
 - `ManifestUi.normalizeLocation(location)`.
 
 ## Globals

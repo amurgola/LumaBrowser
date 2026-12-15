@@ -1,5 +1,3 @@
-import WidgetDom from './WidgetDom.js';
-
 export default class TaskChrome {
   static LOCAL = 'local';
   static LOCAL_COLOR = '#8a95ad';
@@ -14,6 +12,15 @@ export default class TaskChrome {
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>',
   };
+
+  static STATUS_PILL = '<span class="hub-status" res-prop="statusText" res-attr="{ title: item.statusTitle, style: item.statusStyle }"></span>';
+
+  static AVATAR = '<span class="hub-avatar" res-prop="text"></span>';
+
+
+  static iconSlot(name, binding = 'res-prop') {
+    return `<span style="display:inline-flex" ${binding}="${name}" res-html></span>`;
+  }
 
   static sourceKey(task) {
     return (task && task.sourceId) || TaskChrome.LOCAL;
@@ -32,15 +39,14 @@ export default class TaskChrome {
     return TaskChrome.HEX_COLOR.test(String(value || '')) ? String(value) : fallback;
   }
 
-  static statusPill(task) {
-    if (!task || !task.remoteStatus) return null;
-    const color = TaskChrome.safeColor(task.remoteStatusColor);
-    return WidgetDom.el('span', {
-      class: 'hub-status',
-      text: task.remoteStatus,
-      title: `Status in ${task.sourceLabel || 'the tracker'}: ${task.remoteStatus}`,
-      style: color ? `--hub-status:${color}` : null,
-    });
+  static statusFields(task) {
+    const text = (task && task.remoteStatus) || '';
+    const color = text ? TaskChrome.safeColor(task.remoteStatusColor) : '';
+    return {
+      statusText: text,
+      statusTitle: text ? `Status in ${task.sourceLabel || 'the tracker'}: ${text}` : null,
+      statusStyle: color ? `--hub-status:${color}` : null,
+    };
   }
 
   static names(assignees) {
@@ -57,15 +63,10 @@ export default class TaskChrome {
     return letters.toUpperCase();
   }
 
-  static avatars(assignees) {
+  static avatarRows(assignees) {
     const names = TaskChrome.names(assignees);
-    if (!names.length) return null;
-    const shown = names.slice(0, TaskChrome.MAX_AVATARS).map((n) => WidgetDom.el('span', { class: 'hub-avatar', text: TaskChrome.initials(n) }));
-    if (names.length > TaskChrome.MAX_AVATARS) shown.push(WidgetDom.el('span', { class: 'hub-avatar', text: `+${names.length - TaskChrome.MAX_AVATARS}` }));
-    return WidgetDom.el('span', { class: 'hub-avatars', title: names.join(', ') }, shown);
-  }
-
-  static icon(name) {
-    return WidgetDom.el('span', { html: TaskChrome.ICONS[name] || '', style: 'display:inline-flex' });
+    const shown = names.slice(0, TaskChrome.MAX_AVATARS).map((name, index) => ({ key: `a${index}`, text: TaskChrome.initials(name) }));
+    if (names.length > TaskChrome.MAX_AVATARS) shown.push({ key: 'more', text: `+${names.length - TaskChrome.MAX_AVATARS}` });
+    return shown;
   }
 }

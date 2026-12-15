@@ -84,5 +84,9 @@
     align-items: center;
     gap: var(--space-1);
 }
-.toolbar-slot-inline > .slot-content:empty { display: none; }
-.toolbar-slot-inline:empty { display: none; }
+[data-slot] > .slot-list { display: contents; }
+.toolbar-slot-inline .slot-content:empty { display: none; }
+.toolbar-slot-inline:not(:has(.toolbar-btn)) { display: none; }
+.toolbar-slot-inline[hidden],
+.toolbar-slot-inline .toolbar-btn[hidden],
+#extensionGroupBtn[hidden] { display: none; }

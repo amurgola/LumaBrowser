@@ -1,3 +1,4 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import MonitorForm from './MonitorForm.js';
 import MonitorHistoryPage from './MonitorHistoryPage.js';
@@ -72,17 +73,38 @@ export default class PageMonitorsRenderer {
     if (!root) return;
     const reload = () => this.loadMonitors();
     const invoke = (...args) => this._invoke(...args);
-    this._form = new MonitorForm(root, invoke, reload);
+    this._form = new MonitorForm(invoke, reload);
+    this._list = new MonitorListView(invoke);
     this._actions = new MonitorRowActions(invoke, reload, {
       onEdit: (m) => this._form.open(m),
       onFullHistory: (id) => this._openHistoryInSettings(id),
       onDeleted: (id) => { this._form.closeIfEditing(id); this._list.collapse(id); },
     });
-    this._list = new MonitorListView(root, invoke, {
-      onCheck: (id, btn) => this._actions.check(id, btn),
-      onMore: (btn, m) => this._actions.openMenu(btn, m),
-      onOpenUrl: (url) => PageMonitorsRenderer._openUrl(url),
-    });
+    const view = new ResonantView({
+      templates: MonitorListView.TEMPLATES,
+      state: { ...MonitorForm.STATE, ...MonitorListView.STATE },
+      handlers: { ...this._form.handlers(), ...this._rowHandlers() },
+    }).mount(root);
+    this._form.attach(view, root);
+    this._list.attach(view);
+  }
+
+  _rowHandlers() {
+    return {
+      toggleHistory: (row) => this._list.toggleHistory(row.id),
+      stay: (row, event) => event.stopPropagation(),
+      check: (row, event) => { event.stopPropagation(); this._actions.check(row); },
+      more: (row, event) => {
+        event.stopPropagation();
+        const monitor = this._list.monitor(row.id);
+        if (monitor) this._actions.openMenu(event.currentTarget, monitor);
+      },
+      openUrl: (row, event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        PageMonitorsRenderer._openUrl(row.url);
+      },
+    };
   }
 
   _buildSettings(root) {

@@ -1,5 +1,6 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import Clipboard from '../../../core/llm-server/ui/js/dom/Clipboard.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import RunListView from './RunListView.js';
 import RunMarkdown from './RunMarkdown.js';
 import RunnerModelPicker from './RunnerModelPicker.js';
@@ -20,9 +21,8 @@ export default class TestHarnessRenderer {
 
   constructor() {
     this._ipc = null;
-    this._bar = null;
-    this._settings = null;
-    this._els = {};
+    this._barView = null;
+    this._settingsView = null;
     this._picker = null;
     this._pollTimer = null;
     this._resetState();
@@ -30,9 +30,9 @@ export default class TestHarnessRenderer {
 
   async activate(context) {
     if (this._pollTimer) this.deactivate();
-    this._takeContext(context);
-    this._bindBottomBar();
-    this._bindSettings();
+    this._ipc = context.ipcBridge;
+    this._mountBottomBar(context.containers.panelContainer);
+    this._mountSettings(context.containers.settingsContainer);
     context.slotManager.setCallback('settings-tab', TestHarnessRenderer.EXTENSION_ID, 'onActivate', () => this._picker.populate());
     this._loadTests();
     this._loadRuns();
@@ -41,23 +41,15 @@ export default class TestHarnessRenderer {
 
   deactivate() {
     if (this._pollTimer) { clearInterval(this._pollTimer); this._pollTimer = null; }
-    this._bar = null;
-    this._settings = null;
-    this._tests = [];
-    this._runs = [];
+    this._barView = null;
+    this._settingsView = null;
+    this._resetState();
   }
 
   _resetState() {
     this._tests = [];
     this._runs = [];
-    this._expanded = false;
     this._openRun = null;
-  }
-
-  _takeContext(context) {
-    this._ipc = context.ipcBridge;
-    this._bar = context.containers.panelContainer;
-    this._settings = context.containers.settingsContainer;
   }
 
   _invoke(channel, ...args) {
@@ -70,41 +62,29 @@ export default class TestHarnessRenderer {
     }, TestHarnessRenderer.POLL_MS);
   }
 
-  _bindBottomBar() {
-    if (!this._bar) return;
-    this._findBarElements();
-    const { summary, refreshBtn, clearBtn } = this._els;
-    if (summary) {
-      summary.addEventListener('click', (e) => {
-        if (e.target.closest('#th-bar-refresh-btn')) return;
-        this._toggleExpanded();
-      });
-    }
-    if (refreshBtn) refreshBtn.addEventListener('click', () => { this._loadTests(); this._loadRuns(); });
-    if (clearBtn) clearBtn.addEventListener('click', () => this._clearAllRuns());
+  _mountBottomBar(container) {
+    if (!container) return;
+    this._barView = new ResonantView({
+      templates: { ...TestListView.TEMPLATES, ...RunListView.TEMPLATES },
+      state: { countText: '0 tests', statusText: '', expanded: false, tests: [], runs: [] },
+      handlers: {
+        toggleExpanded: () => this._toggleExpanded(),
+        refresh: (item, event) => { event.stopPropagation(); this._loadTests(); this._loadRuns(); },
+        clearAll: () => this._clearAllRuns(),
+        action: (button) => this._runTest(button),
+        toggleRun: (row) => this._toggleRunDetail(row.id),
+        keepOpen: (row, event) => event.stopPropagation(),
+        copyRun: (row) => this._copyRunAsMarkdown(row),
+      },
+    }).mount(container);
   }
 
-  _findBarElements() {
-    const q = (id) => this._bar.querySelector(`#${id}`);
-    this._els = {
-      count: q('ext-th-barCount'),
-      status: q('ext-th-barStatus'),
-      toggle: q('ext-th-barToggle'),
-      expanded: q('ext-th-barExpanded'),
-      summary: q('ext-th-barSummary'),
-      testItems: q('ext-th-testItems'),
-      runItems: q('ext-th-runItems'),
-      refreshBtn: q('th-bar-refresh-btn'),
-      clearBtn: q('th-bar-clear-btn'),
-    };
-  }
-
-  _bindSettings() {
-    this._picker = new RunnerModelPicker(this._settings ? this._settings.querySelector('#ext-th-modelSelect') : null);
-    if (!this._settings) return;
-    const clearBtn = this._settings.querySelector('#ext-th-clearAllBtn');
-    if (clearBtn) clearBtn.addEventListener('click', () => this._clearAllRuns());
-    this._picker.bind();
+  _mountSettings(container) {
+    this._settingsView = container ? new ResonantView({
+      state: RunnerModelPicker.initialState(),
+      handlers: { clearAll: () => this._clearAllRuns(), saveModel: () => this._picker.save() },
+    }).mount(container) : null;
+    this._picker = new RunnerModelPicker(this._settingsView);
   }
 
   async _clearAllRuns() {
@@ -112,17 +92,17 @@ export default class TestHarnessRenderer {
     try {
       await this._invoke('clearAllRuns');
       this._runs = [];
-      this._renderRuns();
+      this._showRuns();
     } catch (err) {
       console.error('test-harness: clear failed:', err);
     }
   }
 
   _toggleExpanded() {
-    this._expanded = !this._expanded;
-    if (this._els.expanded) this._els.expanded.classList.toggle('ext-hidden', !this._expanded);
-    if (this._els.toggle) this._els.toggle.classList.toggle('expanded', this._expanded);
-    if (this._expanded) {
+    if (!this._barView) return;
+    const expanded = !this._barView.state.expanded;
+    this._barView.set({ expanded });
+    if (expanded) {
       this._loadTests();
       this._loadRuns();
     }
@@ -131,8 +111,8 @@ export default class TestHarnessRenderer {
   async _loadTests() {
     try {
       this._tests = await this._invoke('discoverTests') || [];
-      this._renderTests();
-      if (this._els.count) this._els.count.textContent = `${this._tests.length} test${this._tests.length !== 1 ? 's' : ''}`;
+      if (!this._barView) return;
+      this._barView.set({ tests: TestListView.rows(this._tests), countText: `${this._tests.length} test${this._tests.length !== 1 ? 's' : ''}` });
     } catch (err) {
       console.error('test-harness: failed to load tests:', err);
     }
@@ -141,89 +121,61 @@ export default class TestHarnessRenderer {
   async _loadRuns() {
     try {
       this._runs = await this._invoke('getTestRuns', TestHarnessRenderer.RUN_PAGE_SIZE, 0) || [];
-      this._renderRuns();
+      this._showRuns();
       const running = this._runs.filter((r) => r.status === 'running').length;
-      if (this._els.status) this._els.status.textContent = running > 0 ? `${running} running...` : '';
+      if (this._barView) this._barView.set({ statusText: running > 0 ? `${running} running...` : '' });
     } catch (err) {
       console.error('test-harness: failed to load runs:', err);
     }
   }
 
-  _renderTests() {
-    const host = this._els.testItems;
-    if (!host) return;
-    host.innerHTML = TestListView.render(this._tests);
-    host.querySelectorAll('.th-run-test-btn').forEach((btn) => {
-      btn.addEventListener('click', () => this._runTest(btn));
-    });
+  _showRuns() {
+    if (this._barView) this._barView.set({ runs: this._runs.map((run) => RunListView.row(run, this._openRun)) });
   }
 
-  async _runTest(btn) {
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Starting...';
+  async _runTest(button) {
+    const original = button.label;
+    button.disabled = true;
+    button.label = 'Starting...';
     try {
-      const result = await this._invoke('runTest', btn.dataset.testId, btn.dataset.variantId || undefined);
+      const result = await this._invoke('runTest', button.testId, button.variantId || undefined);
       if (result.success) {
-        btn.textContent = 'Running...';
+        button.label = 'Running...';
         await this._loadRuns();
       } else {
         Dialogs.alert(`Failed to start test: ${result.error}`);
-        btn.textContent = original;
+        button.label = original;
       }
     } catch (err) {
       console.error('test-harness: run test failed:', err);
       Dialogs.alert('Failed to start test.');
-      btn.textContent = original;
+      button.label = original;
     } finally {
-      btn.disabled = false;
-      setTimeout(() => { btn.textContent = original; }, TestHarnessRenderer.BUTTON_RESET_MS);
+      button.disabled = false;
+      setTimeout(() => { button.label = original; }, TestHarnessRenderer.BUTTON_RESET_MS);
     }
-  }
-
-  _renderRuns() {
-    const host = this._els.runItems;
-    if (!host) return;
-    host.innerHTML = RunListView.render(this._runs, this._openRun);
-    this._bindRunRows(host);
-  }
-
-  _bindRunRows(host) {
-    host.querySelectorAll('.th-run-item').forEach((row) => {
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('.th-run-detail')) return;
-        this._toggleRunDetail(row.dataset.runId);
-      });
-    });
-    host.querySelectorAll('.th-copy-md-btn').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._copyRunAsMarkdown(btn.dataset.runId, btn);
-      });
-    });
   }
 
   async _toggleRunDetail(runId) {
     if (this._openRun && this._openRun.runId === runId) {
       this._openRun = null;
-      this._renderRuns();
+      this._showRuns();
       return;
     }
     try {
       const detail = await this._invoke('getTestRunDetail', runId);
       this._openRun = { runId, detail };
-      this._renderRuns();
+      this._showRuns();
     } catch (err) {
       console.error('test-harness: failed to load run detail:', err);
     }
   }
 
-  async _copyRunAsMarkdown(runId, btn) {
-    const original = btn.textContent;
-    btn.textContent = '...';
-    btn.disabled = true;
-    btn.textContent = await this._copyRun(runId);
-    setTimeout(() => { btn.textContent = original; btn.disabled = false; }, TestHarnessRenderer.COPY_RESET_MS);
+  async _copyRunAsMarkdown(row) {
+    row.copyLabel = '...';
+    row.copyBusy = true;
+    row.copyLabel = await this._copyRun(row.id);
+    setTimeout(() => { row.copyLabel = RunListView.COPY_LABEL; row.copyBusy = false; }, TestHarnessRenderer.COPY_RESET_MS);
   }
 
   async _copyRun(runId) {

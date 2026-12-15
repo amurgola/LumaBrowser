@@ -22,7 +22,7 @@ body.browser-fullscreen .bookmarks-bar { display: none !important; }
     font-weight: var(--weight-semibold);
     -webkit-app-region: no-drag;
 }
-.private-badge[hidden] { display: none; }
+body:not(.private-window) .private-badge { display: none; }
 body.private-window .app-titlebar { background: #120d22; }
 
 .app-titlebar-drag {

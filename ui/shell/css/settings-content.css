@@ -60,6 +60,7 @@
     color: var(--text-primary);
 }
 .gs-body { margin-top: var(--space-1); }
+.gs-body:has(#gsShareEnabled:not(:checked)) #gsShareHostBody { opacity: 0.65; }
 
 .settings-modal .gs-row {
     display: flex;
@@ -156,7 +157,8 @@
 .gs-saved--sticky { position: sticky; bottom: var(--space-2); float: right; }
 
 .gs-api-status.bad { color: var(--danger); }
-.gs-api-status .gs-inline-link { margin-left: 6px; }
+.gs-api-status .gs-inline-link,
+.gs-restart-note .gs-inline-link { margin-left: 6px; }
 
 .gs-restart-note { display: none; font-size: var(--text-sm); color: var(--warning); }
 .gs-restart-note.visible { display: inline; }
@@ -260,6 +262,8 @@ details[open] > summary .gs-chevron { transform: rotate(90deg); }
     padding: var(--space-2) var(--space-3);
 }
 .gs-item-card.is-revoked { opacity: 0.5; }
+.gs-item-slot { display: contents; }
+.gs-view-host { display: contents; }
 .gs-item-main { flex: 1; min-width: 0; font-size: var(--text-md); color: var(--text-primary); }
 .gs-item-title { font-weight: var(--weight-medium); }
 .gs-item-meta { font-size: var(--text-xs); color: var(--text-secondary); }
@@ -403,6 +407,10 @@ details[open] > summary .gs-chevron { transform: rotate(90deg); }
     text-transform: none;
     color: var(--text-primary);
 }
+.settings-modal .luma-field-label.ext-mt-8,
+.settings-modal .luma-section-label.ext-mt-8 { margin-top: var(--space-2); }
+.settings-modal .luma-field-label.ext-mt-12,
+.settings-modal .luma-section-label.ext-mt-12 { margin-top: var(--space-3); }
 .settings-modal .form-input,
 .settings-modal .form-select,
 .settings-modal .luma-field-input,

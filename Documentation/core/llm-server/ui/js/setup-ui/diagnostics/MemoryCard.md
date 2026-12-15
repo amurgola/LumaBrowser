@@ -6,8 +6,10 @@ The Server Info "Memory" card: installed, used and free RAM, plus the DIMM modul
 
 ## Methods
 
-- `MemoryCard.render(doc, mem)`; `MemoryCard.pillText(mem)`: total RAM with the fastest module speed.
+A view on the card body through [DiagnosticsCardView](DiagnosticsCardView.md); the pill is the card head's ([CardHead](../CardHead.md)). A refresh sets fresh values, so unchanged rows keep their elements.
+
+- `new MemoryCard(doc)`; `render(mem)`; `MemoryCard.values(mem)`; `MemoryCard.pillText(mem)`: total RAM with the fastest module speed. The modules block (`.mem-modules`) is a list of kinds `title`, `reason` and `module`.
 
 ## Globals
 
-Reads `document` by id.
+Reads the card's elements by id.

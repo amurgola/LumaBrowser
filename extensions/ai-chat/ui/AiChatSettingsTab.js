@@ -1,28 +1,32 @@
 import ConversationExport from './ConversationExport.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SlotModelOptions from '../../../core/llm-server/ui/js/models/SlotModelOptions.js';
 
 export default class AiChatSettingsTab {
   static SLOT_ID = 'ai-chat.navigator';
 
   constructor({ container, ipc, getChatApi }) {
+    this._container = container;
     this._ipc = ipc;
     this._getChatApi = getChatApi;
-    const q = (id) => container.querySelector(`#${id}`);
-    this._modelSelect = q('ext-ac-modelSelect');
-    this._systemPrompt = q('ext-ac-systemPrompt');
-    this._exportBtn = q('ext-ac-exportBtn');
+    this._view = null;
   }
 
   bind() {
-    this._modelSelect.addEventListener('change', () => this.saveModelSlot());
-    if (this._systemPrompt) this._systemPrompt.addEventListener('change', () => this.savePreferences());
-    this._exportBtn.addEventListener('click', () => this.exportAll());
+    this._view = new ResonantView({
+      state: { systemPrompt: '', slotRef: '', slotOptions: SlotModelOptions.options([], null) },
+      handlers: {
+        savePreferences: () => this.savePreferences(),
+        saveModelSlot: () => this.saveModelSlot(),
+        exportAll: () => this.exportAll(),
+      },
+    }).mount(this._container);
   }
 
   async load() {
     try {
       const prefs = await this._invoke('getPreferences');
-      if (this._systemPrompt) this._systemPrompt.value = prefs.systemPrompt || '';
+      this._view.set({ systemPrompt: prefs.systemPrompt || '' });
       await this._populateModels();
     } catch (e) {
       console.error('ai-chat: failed to load settings:', e);
@@ -31,9 +35,7 @@ export default class AiChatSettingsTab {
 
   async savePreferences() {
     try {
-      await this._invoke('savePreferences', {
-        systemPrompt: this._systemPrompt ? this._systemPrompt.value : '',
-      });
+      await this._invoke('savePreferences', { systemPrompt: this._view.state.systemPrompt || '' });
     } catch (e) {
       console.error('ai-chat: failed to save settings:', e);
     }
@@ -42,7 +44,7 @@ export default class AiChatSettingsTab {
   async saveModelSlot() {
     const slots = window.llmSlotAPI;
     if (!slots) return;
-    const picked = SlotModelOptions.parse(this._modelSelect.value);
+    const picked = SlotModelOptions.parse(this._view.state.slotRef);
     try {
       if (picked) await slots.setSlotConfig(AiChatSettingsTab.SLOT_ID, picked.provider, picked.model);
       else await slots.clearSlotConfig(AiChatSettingsTab.SLOT_ID);
@@ -67,16 +69,21 @@ export default class AiChatSettingsTab {
 
   async _populateModels() {
     const slots = window.llmSlotAPI;
-    if (!this._modelSelect || !slots) return;
-    SlotModelOptions.fill(this._modelSelect, [], null);
+    if (!slots) return;
+    this._showSlot([], null);
     try {
       const [models, slotConfig] = await Promise.all([
         slots.getAllAvailableModels(),
         slots.getSlotConfig(AiChatSettingsTab.SLOT_ID),
       ]);
-      SlotModelOptions.fill(this._modelSelect, models, slotConfig);
+      this._showSlot(Array.isArray(models) ? models : [], slotConfig);
     } catch (e) {
       console.error('ai-chat: failed to populate models:', e);
     }
+  }
+
+  _showSlot(models, slotConfig) {
+    const slotOptions = SlotModelOptions.options(models, slotConfig);
+    this._view.set({ slotOptions, slotRef: SlotModelOptions.selected(slotOptions, slotConfig) }).flush();
   }
 }

@@ -8,11 +8,12 @@ class PermissionManager {
   static DECISIONS = ['once', 'always', 'block'];
   static _current = null;
 
-  constructor({ db, getMainWindow, windowForTab, resolveTab, logger } = {}) {
+  constructor({ db, getMainWindow, windowForTab, resolveTab, tabShowing, logger } = {}) {
     this._sites = new SitePermissionStore(db);
     this._getMainWindow = typeof getMainWindow === 'function' ? getMainWindow : () => null;
     this._windowForTab = typeof windowForTab === 'function' ? windowForTab : () => null;
     this._resolveTab = typeof resolveTab === 'function' ? resolveTab : () => null;
+    this._tabShowing = typeof tabShowing === 'function' ? tabShowing : () => null;
     this._log = (logger && logger.log) || ((...a) => console.log(...a));
     this._onceGrants = new Map();
     this._pending = new Map();
@@ -83,7 +84,12 @@ class PermissionManager {
     const origin = PermissionKinds.originOf(requestingOrigin) || PermissionKinds.originOf(url);
     if (origin === PermissionKinds.APP_ORIGIN) return true;
     if (!origin) return false;
-    return this._isAllowed(this._tabOf(wc), origin, PermissionKinds.NOTIFICATIONS) === true;
+    const tab = wc ? this._tabOf(wc) : this._siteTabOf(origin);
+    return this._isAllowed(tab, origin, PermissionKinds.NOTIFICATIONS) === true;
+  }
+
+  _siteTabOf(origin) {
+    try { return this._tabShowing(origin) || null; } catch (_) { return null; }
   }
 
   decideSiteAccess(wc, requestingOrigin, kind) {

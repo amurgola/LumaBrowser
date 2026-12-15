@@ -9,20 +9,25 @@ Start here; the parts are:
 
 | Folder | Classes |
 |---|---|
-| `slots/` | UISlotManager, [ToolbarButton](ToolbarButton.md), [DockPanel](DockPanel.md), [ManifestUi](ManifestUi.md) |
+| `slots/` | UISlotManager, [SlotList](SlotList.md), [ToolbarButton](ToolbarButton.md), [DockPanel](DockPanel.md), [ManifestUi](ManifestUi.md) |
 | `extensions/` | [ExtensionRendererHost](../extensions/ExtensionRendererHost.md), [RendererScriptLoader](../extensions/RendererScriptLoader.md), [RendererGlobal](../extensions/RendererGlobal.md), [ExtensionMetaStore](../extensions/ExtensionMetaStore.md), [ExtensionInstallEvents](../extensions/ExtensionInstallEvents.md) |
 | `settings/` | [SettingsScreens](../settings/SettingsScreens.md) and the panels it wires |
 
 ## Public API (for the shell entry, C1)
 
-- `new UISlotManager({ hooks })`. `hooks` (all optional, see
+- `new UISlotManager({ hooks, toolbarGroup })`. `toolbarGroup` (optional) is the
+  shell's [ExtensionToolbarGroup](../../../../ui/shell/nav/ExtensionToolbarGroup.md):
+  its `sync()` is called whenever a toolbar button is added or removed, so
+  unpinned buttons leave the bar. `hooks` (all optional, see
   [ShellHooks](../settings/ShellHooks.md)): `toast(message, kind)` ('ok' |
   'bad', the Settings toast), `markSaved(control, ok, errorMessage)` (the
   General tab's saved badge), `closeSettings()`, `rerunSetupWizard()`. Without a
   hook the legacy window function of the same job is used if present
   (`settingsToast`, `addLogEntry`, `gsMarkSaved`, `closeSettings`,
   `__rerunSetupWizard`).
-- `init()`: finds every `[data-slot]` container. Call once the DOM is ready.
+- `init()`: finds every `[data-slot]` container and draws each one that holds a
+  `.slot-list` with a [SlotList](SlotList.md) (one view per slot). Call once the
+  DOM is ready.
 - `initSettingsTabs()`: adds the Extensions and About tabs to the Settings modal
   (needs `.settings-tabs`; see [SettingsTabs](../settings/SettingsTabs.md)).
 - `switchSettingsTab(tabName)`: `'general'`, `'extensions'`, `'about'` or any
@@ -44,6 +49,9 @@ Start here; the parts are:
   `getContainer(slotName)`, `getSlotExtensions(slotName)`, `hasContent(slotName)`,
   `toggle(slotName)`, `isVisible(slotName)`, `autoRegisterFromManifest(ext)`,
   `setCallback(slotName, extensionId, callbackName, fn)`.
+- `togglePanel(slotName, extensionId)`: opens or closes one extension's panel in
+  a toggle slot ([DockPanel](DockPanel.md)); the manifest toolbar button calls
+  it. Does nothing for other slots.
 - Fields `slots` (Map slot -> Map id -> `{ element, config }`), `containers`
   (Map slot -> element) and `activeExtensions` (Map slot -> id) stay public as in
   legacy.
@@ -54,12 +62,18 @@ Start here; the parts are:
 |---|---|
 | `right-sidebar` | Tabbed: only the active extension shows; the first registered is active; unregistering the active one activates the next. |
 | `right-panel`, `bottom-bar` | Toggle slots: each wrapper starts `ext-hidden` and is toggled by its toolbar button; the container is visible while any wrapper is ([DockPanel](DockPanel.md)). |
-| `toolbar-button`, `toolbar-buttons-right` | Also gets a [ToolbarButton](ToolbarButton.md). |
+| `toolbar-button`, `toolbar-buttons-right` | Also gets a [ToolbarButton](ToolbarButton.md). In the main window the buttons of `toolbar-button` are grouped: hidden unless pinned, and listed by the extensions group button. |
 | `settings-tab` | Not a container: the content becomes the extension's Configure page in Settings > Extensions, or, with `config.placement: 'tab'`, a top-level Settings tab of its own named `config.tabId` ([SettingsScreens](../settings/SettingsScreens.md)`.registerPage`); returns null before `initSettingsTabs()`. |
 
 `register` wraps content (HTML string or element) in
-`<div data-extension-id data-slot-content class="slot-content slot-content--<slot>">`
-and returns the wrapper (null and a warning for an unknown slot).
+`<div data-extension-id data-slot-content class="slot-content slot-content--<slot>">`,
+a row of the slot's [SlotList](SlotList.md), and returns the wrapper (null and a
+warning for an unknown slot or one without a `.slot-list`). The wrapper is the
+extension's element: it may mount its own view on it, or fill it, mark it and
+show or hide it by hand; the slot's redraws leave that alone (see SlotList).
+`activate` only shows and hides in the tabbed slot (it wrote `style.display` on
+any slot's wrappers before), and `toggle` / `isVisible` work on slots with a
+list.
 
 ## Extension renderer contract (add-ons and wave-2 extension ports)
 

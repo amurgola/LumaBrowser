@@ -38,6 +38,18 @@ over the widgets' [HubWidgetStyles](../widgets/HubWidgetStyles.md).
   only there) returns to it. Width-based only, in
   [PeoplePageStyles](PeoplePageStyles.md).
 
+## How it is built
+
+A [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md)
+holds the frame: the `has-open` class (`isOpen`), the notice line (`notice`,
+`noticeError`), and which of the blank text, the failure line or the detail
+slot shows (`shown`: `blank`, `failure`, `detail`). The list mounts its own
+view in the `aside` slot; the open person, context or To sort is its own view
+(`VIEWS`), mounted in a fresh host in the detail slot only when something
+else is opened. A reload gives that same view the new data (`show`), so its
+rows keep their elements, focus and what was typed, and the switch pane, the
+dates a tie had brought up and a name being edited stay as they were.
+
 ## Methods
 
 - `static mount(root, host)` -> the dispose function (the Dashboard's page
@@ -45,5 +57,12 @@ over the widgets' [HubWidgetStyles](../widgets/HubWidgetStyles.md).
 - `open({ type: 'person' | 'context' | 'sort', id })`; `back()` closes it
   and shows the list.
 - `call(method, ...args)`, `act(fn, message?)`, `refresh()`,
-  `notify(message, ok)`, `contexts()` (`Map` id -> context), `index()`: what
+  `notify(message, ok)`, `contexts()` (`Map` id -> context), `index()`,
+  `openSettings(pane)` (opens [HubSettingsPanel](../widgets/HubSettingsPanel.md)
+  on that pane; [ReplyPolicyView](ReplyPolicyView.md) uses `assistant`): what
   the views use.
+
+A save of the assistant's settings in the settings panel on the page
+(`hub-assistant-changed`) or in any window (`assistant.SettingsSaved`), both
+through [AssistantTier](../AssistantTier.md)`.onChanged`, refreshes the page,
+so a person's replies section follows the switch at once.

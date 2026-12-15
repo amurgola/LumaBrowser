@@ -1,5 +1,5 @@
 import ImageSetup from '../setup/ImageSetup.js';
-import ProgressBar from './ProgressBar.js';
+import WizardPanes from './WizardPanes.js';
 
 export default class ImageSetupFlow {
   constructor(wizard) {
@@ -16,7 +16,7 @@ export default class ImageSetupFlow {
       return;
     }
     Object.assign(image, { busy: true, canceled: false, view: 'progress' });
-    w.overlay.querySelector('.wz-back').disabled = true;
+    w.setBackLocked(true);
     w.setCloseDisabled(true);
     w.render();
     const result = await ImageSetup.run(w.imageApi(), {
@@ -24,7 +24,7 @@ export default class ImageSetupFlow {
       model: rec.model,
       found: image.found,
       isCanceled: () => image.canceled,
-      ...this._hooks(w.body()),
+      ...WizardPanes.progressHooks(() => w.livePane('progress')),
     });
     image.busy = false;
     w.setCloseDisabled(false);
@@ -35,17 +35,5 @@ export default class ImageSetupFlow {
       image.view = 'done';
     }
     w.render();
-  }
-
-  _hooks(body) {
-    const q = (s) => body.querySelector(s);
-    return {
-      onPhase: (t) => { const e = q('[data-img-phase]'); if (e) e.textContent = t; },
-      onBar: (fraction, sub) => {
-        ProgressBar.set(q('[data-img-bar]'), q('[data-img-fill]'), fraction);
-        if (sub != null) { const s = q('[data-img-sub]'); if (s) s.textContent = sub; }
-      },
-      onSub: (t) => { const s = q('[data-img-sub]'); if (s) s.textContent = t; },
-    };
   }
 }

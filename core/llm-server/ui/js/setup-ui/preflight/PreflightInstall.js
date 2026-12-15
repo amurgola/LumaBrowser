@@ -1,23 +1,17 @@
-import PreflightProgress from './PreflightProgress.js';
-
 export default class PreflightInstall {
   constructor(api) {
     this._api = api;
   }
 
-  async run(issue, row, btn) {
+  async run(issue, onProgress) {
     const fix = issue.fix;
     const surface = this._surfaceFor(fix.server);
-    if (!surface || !surface.installRuntime) return false;
-    btn.disabled = true;
-    PreflightProgress.set(row, { phase: 'Starting…', indeterminate: true });
-    const unsubscribe = this._followEvents(surface, fix.runtimeId, row);
+    if (!surface || !surface.installRuntime) return { ok: false, error: 'this runtime cannot be installed from here' };
+    const unsubscribe = this._followEvents(surface, fix.runtimeId, onProgress);
     const res = await this._install(surface, fix.runtimeId);
     if (unsubscribe) { try { unsubscribe(); } catch (_) {} }
-    if (res && res.success) return true;
-    PreflightProgress.set(row, { phase: `Failed: ${(res && res.error) || 'unknown error'}`, indeterminate: false, received: 0, total: 0 });
-    btn.disabled = false;
-    return false;
+    if (res && res.success) return { ok: true };
+    return { ok: false, error: (res && res.error) || 'unknown error' };
   }
 
   _surfaceFor(server) {
@@ -32,12 +26,12 @@ export default class PreflightInstall {
     }
   }
 
-  _followEvents(surface, runtimeId, row) {
+  _followEvents(surface, runtimeId, onProgress) {
     if (!surface.onRuntimeEvent) return null;
     return surface.onRuntimeEvent(({ id, type, payload }) => {
       if (id !== runtimeId) return;
       const progress = PreflightInstall.progressFor(type, payload);
-      if (progress) PreflightProgress.set(row, progress);
+      if (progress) onProgress(progress);
     });
   }
 

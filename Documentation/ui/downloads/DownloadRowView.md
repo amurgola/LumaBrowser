@@ -2,32 +2,34 @@
 
 `ui/downloads/DownloadRowView.js`
 
-One download on the downloads page, built with DOM calls (no markup strings, so a file name is never read as HTML):
-the kind icon ([FileKind](FileKind.md)), the name, the status and the site it came from
-([DownloadText](DownloadText.md)), a progress bar while it runs, and the actions its state allows.
+One download on the downloads page as ResonantJs templates (see [BuildingUi](../BuildingUi.md)), and `row(download)`,
+the row a download record is drawn from: the kind icon ([FileKind](FileKind.md)), the name, the status and the site it
+came from ([DownloadText](DownloadText.md)), a progress bar while it runs, and the actions its state allows. All text
+is bound as text, so a file name is never read as HTML.
 
-| State | Name | Actions |
-|---|---|---|
-| running | text | Copy download link, Cancel |
-| finished, file on disk | button that opens the file | Copy download link, Show in folder, Remove from list |
-| finished, file gone ("Deleted") | text | Copy download link, Remove from list |
-| failed, cancelled | text | Copy download link, Remove from list |
+| State | Shape (template) | Name | Actions |
+|---|---|---|---|
+| running | `progress` (`downloadRow:progress`) | text | Copy download link, Cancel |
+| finished, file on disk | `openable` (`downloadRow:openable`) | button that opens the file | Copy download link, Show in folder, Remove from list |
+| finished, file gone ("Deleted") | `plain` (`downloadRow`) | text | Copy download link, Remove from list |
+| failed, cancelled | `plain` (`downloadRow`) | text | Copy download link, Remove from list |
 
-Copy download link is left out for a download with no address. Buttons carry `data-action` (`open`, `copy`, `folder`,
-`cancel`, `remove`) and the row `data-id`; [DownloadsView](DownloadsView.md) listens once for the whole list. Icon
-buttons have a tooltip and an `aria-label`.
+A list draws rows with `res-use="downloadRow" res-use-by="shape"`. The actions are a list on the row
+(`downloadAction` for an icon button with tooltip and `aria-label`, `downloadAction:cancel` for Cancel); Copy download
+link is left out for a download with no address. The name calls the view's `open` handler with the row, an action
+calls `act` with its entry (`{ id, downloadId }`). Buttons keep `data-action` and the row `data-id`.
 
-## Why refresh exists
+## Progress in place
 
-Chromium reports progress several times a second. Rebuilding the row each time would swap the Cancel button out
-between mouse down and mouse up and lose the click, so `refresh(row, download)` updates the status text and the bar
-of the row that is there. It answers false when the row no longer fits (the download finished or failed, the file
-went missing, the size became known, the saved name changed), and the caller rebuilds.
+Chromium reports progress several times a second. Rows are keyed by download id, so a fresh `row()` for the same
+download rewrites only its status text and bar width (`fillStyle`, written through the element's style object, which
+the page's `style-src 'self'` allows); the Cancel button stays the same element between mouse down and mouse up. A
+download whose shape changes (it finished, failed, lost its file) is drawn again from its new template.
 
-## Methods
+## Methods and fields
 
-- `DownloadRowView.build(document, download)` -> `<li class="dl-row">`.
-- `DownloadRowView.refresh(row, download)` -> whether the row took the change.
+- `DownloadRowView.TEMPLATES`: the templates above, to register on a view.
+- `DownloadRowView.row(download)` -> `{ key, id, shape, stateClass, kindIcon, name, path, status, source, sized, fillStyle, actions }`.
 
 ## Globals
 

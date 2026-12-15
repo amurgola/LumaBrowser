@@ -1,3 +1,5 @@
+import ResonantView from '../../../../../llm-server/ui/js/resonant/ResonantView.js';
+
 export default class PairingGate {
   static EXPIRED = 'Pairing expired. Enter the PIN or your access key again.';
   static ENDED = 'Pairing ended. Enter the PIN or your access key again.';
@@ -20,10 +22,10 @@ export default class PairingGate {
     this._mounted = false;
     this._mounting = null;
     this._waitUntil = Date.now() + PairingGate.WAIT_LIMIT_MS;
+    this._view = this._buildView();
   }
 
   async start() {
-    this._wirePinForm();
     this._win.addEventListener('luma-unauthorized', () => this._onUnauthorized());
     const hostName = this._showHostName();
     const linkKey = this._takeLinkKey();
@@ -52,15 +54,28 @@ export default class PairingGate {
   }
 
   async submitPin() {
-    const pin = this._byId('pair-pin');
-    const value = (pin.value || '').trim();
+    const value = String(this._view.state.pin || '').trim();
     if (!value) return;
-    if (await this._signIn(value)) pin.value = '';
+    if (await this._signIn(value)) this._draw({ pin: '' });
+  }
+
+  _buildView() {
+    return new ResonantView({
+      state: { booting: true, gateShown: false, hostName: PairingGate.DEFAULT_HOST, pin: '', busy: false, connectLabel: PairingGate.CONNECT, error: '' },
+      handlers: {
+        connect: () => this.submitPin(),
+        pinKey: (item, event) => { if (event.key === 'Enter') this.submitPin(); },
+      },
+    }).mount(this._byId('pairGate'));
+  }
+
+  _draw(values) {
+    this._view.set(values);
+    this._view.flush();
   }
 
   async _signIn(secret) {
-    const btn = this._byId('pair-btn');
-    this._setBusy(btn, true);
+    this._setBusy(true);
     try {
       await this._api.pair(secret);
       this._enter();
@@ -69,7 +84,7 @@ export default class PairingGate {
       this._showGate((e && e.message) || PairingGate.CONNECT_FAILED);
       return false;
     } finally {
-      this._setBusy(btn, false);
+      this._setBusy(false);
     }
   }
 
@@ -85,15 +100,10 @@ export default class PairingGate {
     return key;
   }
 
-  _wirePinForm() {
-    this._byId('pair-btn').addEventListener('click', () => this.submitPin());
-    this._byId('pair-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') this.submitPin(); });
-  }
-
   async _showHostName() {
     try {
       const meta = await this._withinWaitLimit(this._api.info());
-      if (meta) this._byId('pair-host').textContent = meta.name || PairingGate.DEFAULT_HOST;
+      if (meta) this._draw({ hostName: meta.name || PairingGate.DEFAULT_HOST });
     } catch (_) {}
   }
 
@@ -121,7 +131,7 @@ export default class PairingGate {
   }
 
   _pageReady() {
-    this._byId('boot-view').style.display = 'none';
+    this._draw({ booting: false });
     const bridge = this._win[PairingGate.NATIVE_READY_BRIDGE];
     try {
       if (bridge && typeof bridge.ready === 'function') bridge.ready();
@@ -145,25 +155,18 @@ export default class PairingGate {
   }
 
   _showGate(message) {
-    this._byId('pair-view').style.display = 'flex';
-    if (message) this._showError(message);
+    this._draw(message ? { gateShown: true, error: message } : { gateShown: true });
     this._pageReady();
   }
 
   _hideGate() {
-    this._byId('pair-view').style.display = 'none';
+    this._draw({ gateShown: false });
   }
 
-  _showError(message) {
-    const el = this._byId('pair-error');
-    el.textContent = message;
-    el.style.display = 'block';
-  }
-
-  _setBusy(btn, busy) {
-    btn.disabled = busy;
-    btn.textContent = busy ? PairingGate.CONNECTING : PairingGate.CONNECT;
-    if (busy) this._byId('pair-error').style.display = 'none';
+  _setBusy(busy) {
+    const values = { busy, connectLabel: busy ? PairingGate.CONNECTING : PairingGate.CONNECT };
+    if (busy) values.error = '';
+    this._draw(values);
   }
 
   _byId(id) {

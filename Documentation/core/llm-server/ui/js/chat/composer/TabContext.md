@@ -21,10 +21,20 @@ globe, so the chat page never fetches them.
 
 ## Methods
 
-- `available()`, `wireButton(btn)`, `list()`.
+- `available()`, `watch()` (starts the focus and visibility listeners; the
+  globe button itself is bound in [ComposerView](ComposerView.md)), `list()`.
 - `toggle(btn)`, `open(btn)`, `close()`, `attach(tab, row?)`.
-- `refreshSuggestion()`, `acceptSuggestion()`, `dismissSuggestion()`.
-- `TabContext.suggestionHtml(tab)`, `TabContext.iconHtml(favicon)`,
+- `refreshSuggestion()`, `acceptSuggestion()`, `dismissSuggestion()`,
+  `suggestionChip()` (the dashed chip's row for the strip).
+- `TabContext.PICKER`, `TabContext.ROW`: the picker's ResonantView markup (one
+  row per tab: icon, title, host, the "Last viewed" badge; a row being read is
+  disabled and says "Reading…"). The icon is
+  [CaretMenu](../../dom/CaretMenu.md)`.iconSlot('cm-gear-ic')` over the row's
+  `iconSrc` and `icon` (the globe).
+- `TabContext.faviconSrc(favicon)`: the favicon itself when it is inline data,
+  else `''` (an icon slot then shows its icon). The picker rows, the suggestion
+  chip, page chips ([AttachmentStrip](AttachmentStrip.md)) and the `@` menu's
+  tab rows ([ComposerCommands](ComposerCommands.md)) carry it as `iconSrc`.
   `TabContext.pageAttachment(readResult, tab)`, `TabContext.host(url)`.
 
 ## Globals

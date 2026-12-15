@@ -7,7 +7,7 @@ Camera / microphone / notification prompts (notifications get Allow / Block, med
 ## Methods
 
 - `install()`, `current()`, `render()`, `handleAction(payload)`, `size`.
-- `PermissionPrompts.html(p)`.
+- `PermissionPrompts.surface(p)`: the prompt as a `permission` surface (title, what is asked, buttons), see [OverlayUi](../../../core/browser/ui/overlay/OverlayUi.md). Its style is `css/overlay-prompts.css` in the overlay page.
 
 ## Globals
 

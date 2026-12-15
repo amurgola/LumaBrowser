@@ -1,4 +1,7 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import FieldForm from '../../../core/llm-server/ui/js/forms/FieldForm.js';
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class DesktopSettingsTab {
   static EXTENSION_ID = 'desktop-integration';
@@ -7,38 +10,69 @@ export default class DesktopSettingsTab {
   static CHANGED_CHANNEL = 'ext.desktop-integration.changed';
   static STATUS_CLEAR_MS = 2500;
   static MASK = '•'.repeat(24);
+  static HOTKEY_PLACEHOLDER = 'e.g. Ctrl+Alt+Shift+R (empty = off)';
 
   static SETTINGS_HTML = `
     <div class="luma-callout">
       Lets programs on this computer (taskbar and shell mods, AutoHotkey, PowerToys, scripts) talk to Luma over a local API at
-      <span class="luma-code-inline" id="ext-dsk-base">/api/desktop</span>. Clients find the port and token in the handshake file below.
+      <span class="luma-code-inline" id="ext-dsk-base" res="baseUrl">/api/desktop</span>. Clients find the port and token in the handshake file below.
     </div>
     <div class="luma-field">
       <label class="luma-field-label" for="ext-dsk-token">Desktop token</label>
-      <input type="text" class="luma-field-input" id="ext-dsk-token" readonly autocomplete="off" spellcheck="false">
+      <input type="text" class="luma-field-input" id="ext-dsk-token" readonly autocomplete="off" spellcheck="false" res="tokenText">
       <div class="luma-form-actions">
-        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-reveal">Show</button>
-        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-copy">Copy</button>
-        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-rotate">Rotate</button>
-        <span class="luma-muted" id="ext-dsk-status" role="status" aria-live="polite"></span>
+        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-reveal" res="revealLabel" res-onclick="res.reveal">Show</button>
+        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-copy" res-onclick="res.copy">Copy</button>
+        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-rotate" res-onclick="res.rotate">Rotate</button>
+        <span id="ext-dsk-status" role="status" aria-live="polite" res="statusText" res-style="statusError ? 'luma-form-err' : 'luma-muted'"></span>
       </div>
       <div class="luma-field-help">Clients send it as <span class="luma-code-inline">X-Luma-Desktop-Token</span> (or <span class="luma-code-inline">Authorization: Bearer</span>). Rotating stops the old token at once; clients that read the handshake file pick up the new one by themselves.</div>
     </div>
     <div class="luma-field">
       <label class="luma-field-label" for="ext-dsk-handshake">Handshake file</label>
-      <input type="text" class="luma-field-input" id="ext-dsk-handshake" readonly spellcheck="false">
-      <div class="luma-field-help" id="ext-dsk-handshake-help"></div>
+      <input type="text" class="luma-field-input" id="ext-dsk-handshake" readonly spellcheck="false" res="handshakePath">
+      <div class="luma-field-help" id="ext-dsk-handshake-help" res="handshakeHelp"></div>
     </div>
     <h3 class="luma-section-label">Features</h3>
-    <div class="luma-list" id="ext-dsk-features"></div>
+    <div class="luma-list" id="ext-dsk-features" res="features" res-use="dskFeature" res-use-by="kind" res-empty="dskNoFeatures" res-container></div>
     <h3 class="luma-section-label">Connected clients</h3>
-    <div class="luma-list" id="ext-dsk-clients"></div>
+    <div class="luma-list" id="ext-dsk-clients" res="clients" res-use="dskClient" res-empty="dskNoClients" res-container></div>
   `;
+
+  static FEATURE = '<div class="luma-card luma-card--center"><div class="luma-card-main">'
+    + '<div class="luma-card-top"><span class="luma-card-name" res-prop="label"></span><span class="luma-badge muted" res-prop="id"></span>'
+    + '<span class="luma-badge bad" res-display="error" res-attr="{ title: item.error || null }">Failed to start</span></div>'
+    + '<div class="luma-card-desc" res-display="description" res-prop="description"></div>'
+    + '<div res-prop="settingsBlock" res-use="dskSettingsBlock"></div>'
+    + '</div>'
+    + '<label class="luma-switch"><input type="checkbox" res-prop="enabled" res-onchange="res.toggleFeature"'
+    + ' res-attr="{ \'data-feature\': item.id, \'aria-label\': \'Enable \' + item.label }"><span class="luma-switch-track"></span></label>'
+    + '</div>';
+
+  static SETTINGS_BLOCK = '<details class="gs-disclosure"><summary>Settings</summary><div res-attr="{ \'data-settings-of\': item.id }"></div></details>';
+
+  static FAILED = '<div class="luma-card"><div class="luma-card-main">'
+    + '<div class="luma-card-top"><span class="luma-card-name" res-prop="folder"></span><span class="luma-badge bad">Not loaded</span></div>'
+    + '<div class="luma-card-desc" res-prop="error"></div></div></div>';
+
+  static CLIENT = '<div class="luma-card"><div class="luma-card-main">'
+    + '<div class="luma-card-top"><span class="luma-card-name" res-prop="name"></span><span class="luma-badge muted" res-display="version" res-prop="version"></span></div>'
+    + '<div class="luma-card-desc" res-prop="usage"></div></div></div>';
+
+  static TEMPLATES = {
+    dskFeature: DesktopSettingsTab.FEATURE,
+    'dskFeature:failed': DesktopSettingsTab.FAILED,
+    dskSettingsBlock: DesktopSettingsTab.SETTINGS_BLOCK,
+    dskNoFeatures: UiParts.empty('No feature modules are installed.', { plain: true }),
+    dskClient: DesktopSettingsTab.CLIENT,
+    dskNoClients: UiParts.empty('No desktop client has connected since Luma started.', { plain: true }),
+  };
 
   constructor() {
     this._ipc = null;
     this._container = null;
-    this._els = {};
+    this._view = null;
+    this._forms = new Map();
     this._token = '';
     this._revealed = false;
     this._statusTimer = null;
@@ -49,8 +83,7 @@ export default class DesktopSettingsTab {
     this._ipc = context.ipcBridge;
     this._container = this._registerTab(context.slotManager);
     if (!this._container) return;
-    this._findElements();
-    this._bindEvents();
+    this._view = this._buildView().mount(this._container);
     this._listen();
     await this._load();
   }
@@ -68,25 +101,19 @@ export default class DesktopSettingsTab {
     });
   }
 
-  _findElements() {
-    const q = (id) => this._container.querySelector(`#${id}`);
-    this._els = {
-      base: q('ext-dsk-base'), token: q('ext-dsk-token'), reveal: q('ext-dsk-reveal'), copy: q('ext-dsk-copy'),
-      rotate: q('ext-dsk-rotate'), status: q('ext-dsk-status'), handshake: q('ext-dsk-handshake'),
-      handshakeHelp: q('ext-dsk-handshake-help'), features: q('ext-dsk-features'), clients: q('ext-dsk-clients'),
-    };
-  }
-
-  _bindEvents() {
-    const { reveal, copy, rotate, features } = this._els;
-    reveal.addEventListener('click', () => { this._revealed = !this._revealed; this._paintToken(); });
-    copy.addEventListener('click', () => this._copy());
-    rotate.addEventListener('click', () => this._rotate());
-    features.addEventListener('change', (e) => {
-      const input = e.target;
-      if (!input || !input.dataset) return;
-      if (input.dataset.setting) this._saveSetting(input);
-      else if (input.dataset.feature) this._toggle(input.dataset.feature, input.checked, input);
+  _buildView() {
+    return new ResonantView({
+      templates: DesktopSettingsTab.TEMPLATES,
+      state: {
+        baseUrl: '/api/desktop', tokenText: '', revealLabel: 'Show', statusText: '', statusError: false,
+        handshakePath: '', handshakeHelp: '', features: [], clients: [],
+      },
+      handlers: {
+        reveal: () => { this._revealed = !this._revealed; this._paintToken(); },
+        copy: () => this._copy(),
+        rotate: () => this._rotate(),
+        toggleFeature: (row) => this._toggle(row),
+      },
     });
   }
 
@@ -111,82 +138,89 @@ export default class DesktopSettingsTab {
 
   _fill(info) {
     this._token = info.token || '';
+    const features = info.features || [];
+    this._view.set({
+      baseUrl: info.baseUrl || info.apiBase || '/api/desktop',
+      handshakePath: info.handshakePath || '',
+      handshakeHelp: info.handshakeWritten
+        ? 'Written. Holds the port, token, app version and enabled features; rewritten on every change.'
+        : 'Not written yet: the local API is off or has not started (Settings > API).',
+      features: features.map((f) => DesktopSettingsTab._featureRow(f)).concat((info.failed || []).map((f) => DesktopSettingsTab._failedRow(f))),
+      clients: (info.clients || []).map((c) => DesktopSettingsTab._clientRow(c)),
+    });
     this._paintToken();
-    this._els.base.textContent = info.baseUrl || info.apiBase || '/api/desktop';
-    this._els.handshake.value = info.handshakePath || '';
-    this._els.handshakeHelp.textContent = info.handshakeWritten
-      ? 'Written. Holds the port, token, app version and enabled features; rewritten on every change.'
-      : 'Not written yet: the local API is off or has not started (Settings > API).';
-    this._renderFeatures(info.features || [], info.failed || []);
-    this._renderClients(info.clients || []);
+    this._view.flush();
+    this._syncSettings(features);
   }
 
   _paintToken() {
-    this._els.token.value = this._revealed ? this._token : (this._token ? DesktopSettingsTab.MASK : '');
-    this._els.reveal.textContent = this._revealed ? 'Hide' : 'Show';
+    this._view.set({
+      tokenText: this._revealed ? this._token : (this._token ? DesktopSettingsTab.MASK : ''),
+      revealLabel: this._revealed ? 'Hide' : 'Show',
+    });
   }
 
-  _renderFeatures(features, failed) {
-    const rows = features.map((f) => DesktopSettingsTab._featureCard(f));
-    for (const f of failed) rows.push(DesktopSettingsTab._failedCard(f));
-    this._els.features.innerHTML = rows.length ? rows.join('') : '<div class="luma-empty luma-empty--plain">No feature modules are installed.</div>';
+  static _featureRow(f) {
+    const hasSettings = Array.isArray(f.settings) && f.settings.length > 0;
+    return {
+      key: `feature:${f.id}`,
+      kind: 'feature',
+      id: f.id,
+      label: f.label || '',
+      description: f.description || '',
+      error: f.error || '',
+      enabled: !!f.enabled,
+      settingsBlock: hasSettings ? [{ key: f.id, id: f.id }] : [],
+    };
   }
 
-  static _featureCard(f) {
-    const esc = DesktopSettingsTab._esc;
-    const badge = f.error ? `<span class="luma-badge bad" title="${esc(f.error)}">Failed to start</span>` : '';
-    return `
-      <div class="luma-card luma-card--center">
-        <div class="luma-card-main">
-          <div class="luma-card-top"><span class="luma-card-name">${esc(f.label)}</span><span class="luma-badge muted">${esc(f.id)}</span>${badge}</div>
-          ${f.description ? `<div class="luma-card-desc">${esc(f.description)}</div>` : ''}
-          ${DesktopSettingsTab._settingsBlock(f)}
-        </div>
-        <label class="luma-switch">
-          <input type="checkbox" data-feature="${esc(f.id)}" ${f.enabled ? 'checked' : ''} aria-label="Enable ${esc(f.label)}">
-          <span class="luma-switch-track"></span>
-        </label>
-      </div>`;
+  static _failedRow(f) {
+    return { key: `failed:${f.folder}`, kind: 'failed', folder: f.folder || '', error: f.error || '' };
   }
 
-  static _settingsBlock(f) {
-    const fields = Array.isArray(f.settings) ? f.settings : [];
-    if (!fields.length) return '';
-    return `
-      <details class="gs-disclosure">
-        <summary>Settings</summary>
-        ${fields.map((field) => DesktopSettingsTab._settingField(f.id, field)).join('')}
-      </details>`;
+  static _clientRow(c) {
+    const used = Object.entries(c.features || {}).map(([id, n]) => `${id} (${n})`).join(', ');
+    return {
+      key: c.name,
+      name: c.name || '',
+      version: c.version || '',
+      usage: `Last seen ${DesktopSettingsTab._when(c.lastSeen)}, ${c.requests} request${c.requests === 1 ? '' : 's'}${used ? `, used ${used}` : ''}`,
+    };
   }
 
-  static _settingField(featureId, field) {
-    const esc = DesktopSettingsTab._esc;
-    const id = `ext-dsk-set-${featureId}-${field.key}`.replace(/[^A-Za-z0-9_-]/g, '-');
-    const attrs = `id="${id}" data-setting="${esc(field.key)}" data-setting-feature="${esc(featureId)}" data-setting-type="${esc(field.type)}"`;
-    const help = field.help ? `<div class="luma-field-help">${esc(field.help)}</div>` : '';
-    const value = field.value == null ? '' : field.value;
-    if (field.type === 'bool') {
-      return `<div class="luma-field"><label class="luma-field-label"><input type="checkbox" ${attrs} ${value ? 'checked' : ''}> ${esc(field.label)}</label>${help}</div>`;
+  _syncSettings(features) {
+    const kept = new Set();
+    for (const feature of features) {
+      const host = this._container.querySelector(`[data-settings-of="${DesktopSettingsTab._attr(feature.id)}"]`);
+      if (!host) continue;
+      kept.add(feature.id);
+      const shape = DesktopSettingsTab._shape(feature.settings);
+      const current = this._forms.get(feature.id);
+      if (current && current.host === host && current.shape === shape) {
+        current.form.setValues(Object.fromEntries(feature.settings.map((field) => [field.key, field.value])));
+        continue;
+      }
+      const form = new FieldForm({
+        fields: feature.settings.map((field) => DesktopSettingsTab._formField(field)),
+        idPrefix: `ext-dsk-set-${feature.id}`,
+        onCommit: (key, value) => this._saveSetting(feature.id, key, value),
+      }).mount(host);
+      this._forms.set(feature.id, { form, host, shape });
     }
-    const label = `<label class="luma-field-label" for="${id}">${esc(field.label)}</label>`;
-    if (field.type === 'select') {
-      const options = (field.options || []).map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
-      return `<div class="luma-field">${label}<select class="luma-field-select" ${attrs}>${options}</select>${help}</div>`;
-    }
-    if (field.type === 'textarea') {
-      return `<div class="luma-field">${label}<textarea class="luma-field-textarea" rows="3" ${attrs}>${esc(value)}</textarea>${help}</div>`;
-    }
-    const type = field.type === 'number' ? 'number' : 'text';
-    const bounds = ['min', 'max', 'step'].filter((k) => field[k] !== undefined).map((k) => `${k}="${esc(field[k])}"`).join(' ');
-    const placeholder = field.type === 'hotkey' ? 'placeholder="e.g. Ctrl+Alt+Shift+R (empty = off)"' : '';
-    return `<div class="luma-field">${label}<input type="${type}" class="luma-field-input" ${attrs} ${bounds} ${placeholder} value="${esc(value)}" spellcheck="false">${help}</div>`;
+    for (const id of [...this._forms.keys()]) if (!kept.has(id)) this._forms.delete(id);
   }
 
-  async _saveSetting(input) {
-    const { settingFeature, setting, settingType } = input.dataset;
-    const value = settingType === 'bool' ? input.checked : input.value;
+  static _shape(settings) {
+    return JSON.stringify(settings.map(({ value, ...field }) => field));
+  }
+
+  static _formField(field) {
+    return field.type === 'hotkey' ? { ...field, placeholder: DesktopSettingsTab.HOTKEY_PLACEHOLDER } : field;
+  }
+
+  async _saveSetting(featureId, key, value) {
     try {
-      const r = await this._invoke('setFeatureSetting', settingFeature, setting, value);
+      const r = await this._invoke('setFeatureSetting', featureId, key, value);
       if (r && r.success === false) throw new Error(r.error || 'Could not save the setting');
       this._flash('Saved');
     } catch (e) {
@@ -194,42 +228,14 @@ export default class DesktopSettingsTab {
     }
   }
 
-  static _failedCard(f) {
-    const esc = DesktopSettingsTab._esc;
-    return `
-      <div class="luma-card">
-        <div class="luma-card-main">
-          <div class="luma-card-top"><span class="luma-card-name">${esc(f.folder)}</span><span class="luma-badge bad">Not loaded</span></div>
-          <div class="luma-card-desc">${esc(f.error)}</div>
-        </div>
-      </div>`;
-  }
-
-  _renderClients(clients) {
-    const esc = DesktopSettingsTab._esc;
-    if (!clients.length) {
-      this._els.clients.innerHTML = '<div class="luma-empty luma-empty--plain">No desktop client has connected since Luma started.</div>';
-      return;
-    }
-    this._els.clients.innerHTML = clients.map((c) => {
-      const used = Object.entries(c.features || {}).map(([id, n]) => `${id} (${n})`).join(', ');
-      return `
-        <div class="luma-card">
-          <div class="luma-card-main">
-            <div class="luma-card-top"><span class="luma-card-name">${esc(c.name)}</span>${c.version ? `<span class="luma-badge muted">${esc(c.version)}</span>` : ''}</div>
-            <div class="luma-card-desc">Last seen ${esc(DesktopSettingsTab._when(c.lastSeen))}, ${c.requests} request${c.requests === 1 ? '' : 's'}${used ? `, used ${esc(used)}` : ''}</div>
-          </div>
-        </div>`;
-    }).join('');
-  }
-
-  async _toggle(id, enabled, input) {
+  async _toggle(row) {
+    const enabled = row.enabled;
     try {
-      const r = await this._invoke('setFeatureEnabled', id, enabled);
+      const r = await this._invoke('setFeatureEnabled', row.id, enabled);
       if (r && r.success === false) throw new Error(r.error || 'Could not change the feature');
       await this._load();
     } catch (e) {
-      input.checked = !enabled;
+      row.enabled = !enabled;
       this._flash(e.message || 'Could not change the feature', true);
     }
   }
@@ -258,12 +264,11 @@ export default class DesktopSettingsTab {
   }
 
   _flash(text, isError) {
-    const { status } = this._els;
-    if (!status) return;
-    status.textContent = text;
-    status.className = isError ? 'luma-form-err' : 'luma-muted';
+    if (!this._view) return;
+    this._view.set({ statusText: text, statusError: !!isError });
+    this._view.flush();
     if (this._statusTimer) clearTimeout(this._statusTimer);
-    if (!isError) this._statusTimer = setTimeout(() => { status.textContent = ''; }, DesktopSettingsTab.STATUS_CLEAR_MS);
+    if (!isError) this._statusTimer = setTimeout(() => this._view.set({ statusText: '' }), DesktopSettingsTab.STATUS_CLEAR_MS);
   }
 
   static _when(iso) {
@@ -275,7 +280,7 @@ export default class DesktopSettingsTab {
     return new Date(t).toLocaleString();
   }
 
-  static _esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  static _attr(value) {
+    return String(value).replace(/["\\]/g, '\\$&');
   }
 }

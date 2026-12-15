@@ -32,3 +32,10 @@ turn on until it is installed). `AddonsBrowser.stateOf(addon)`:
 
 The tray lists the installed version, the available version and the download
 size. Every button that downloads carries `ext-addon-get-btn`.
+
+## ResonantJs view (2026-12-13)
+
+The pane is one ResonantView mounted once: the intro, `#ext-addons-list` with
+its loading line, error callout, empty line and the card list. A load writes
+the phase and the cards; an install changes its button with
+`ExtCard.setButton` and its outcome with `ExtCard.setOutcome`.

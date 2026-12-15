@@ -1,4 +1,4 @@
-import HtmlEscaper from '../../../../llm-server/ui/js/format/HtmlEscaper.js';
+import WizardPanes from '../../../../llm-server/ui/js/wizard/WizardPanes.js';
 import LlmExistingPane from '../llm/LlmExistingPane.js';
 import LlmLocalRunner from '../llm/LlmLocalRunner.js';
 import LlmLocalStatusPanes from '../llm/LlmLocalStatusPanes.js';
@@ -9,6 +9,13 @@ import WizardState from '../WizardState.js';
 import WizardStepView from './WizardStepView.js';
 
 export default class LlmStep extends WizardStepView {
+  static ID = 'llm';
+
+  static DESC = 'Some of the features you picked (<em>ai-chat</em>, <em>selenium-driver</em>) need a language model. '
+    + 'Run one locally, or bring your own API key.';
+
+  static SWITCH_DESC = 'Point LumaBrowser at a model you already have, download one, or bring your own API key.';
+
   static CARDS = [
     {
       mode: 'local', type: null,
@@ -51,69 +58,41 @@ export default class LlmStep extends WizardStepView {
   }
 
   render() {
-    this._w.clearSpeedTimers();
     const llm = this._state.llm;
     const local = llm.local;
     const hideCards = llm.mode === 'local'
       && (local.busy || local.view === 'progress' || local.view === 'done' || local.view === 'error');
-    this._body.innerHTML = `
-        <div class="setup-wizard__panel">
-          <h2 class="setup-wizard__step-title">Connect your LLM</h2>
-          <p class="setup-wizard__step-desc">
-            ${this._state.persona === 'switch'
-    ? 'Point LumaBrowser at a model you already have, download one, or bring your own API key.'
-    : `Some of the features you picked (<em>ai-chat</em>, <em>selenium-driver</em>)
-            need a language model. Run one locally, or bring your own API key.`}
-          </p>
-          ${hideCards ? '' : `<div class="setup-wizard__card-grid" id="setupLlmModeGrid">${this._cardsHtml()}</div>`}
-          <div id="setupLlmPane"></div>
-        </div>
-      `;
-    if (!hideCards) this._wireCards();
-    this._renderPane(this.pane());
+    if (llm.mode !== 'local' || local.view !== 'questions') this._w.clearSpeedTimers();
+    this._show({
+      title: 'Connect your LLM',
+      desc: this._state.persona === 'switch' ? LlmStep.SWITCH_DESC : LlmStep.DESC,
+      cards: hideCards ? [] : this._cards(),
+      sections: llm.mode === 'remote' ? [this._remote.section()] : [],
+      pane: llm.mode === 'local' ? this._localPane(local.view) : null,
+    });
   }
 
-  pane() {
-    return this._body.querySelector('#setupLlmPane');
+  pastedUrl() {
+    return this._recommend.pastedUrl();
   }
 
-  _renderPane(pane) {
-    const llm = this._state.llm;
-    if (llm.mode === 'remote') { this._remote.render(pane); return; }
-    if (llm.mode !== 'local') return;
-    const v = llm.local.view;
-    if (v === 'existing') this._existing.render(pane);
-    else if (v === 'recommend') this._recommend.render(pane);
-    else if (v === 'progress') this._status.progress(pane);
-    else if (v === 'done') this._status.done(pane);
-    else if (v === 'error') this._status.error(pane);
-    else this._questions.render(pane);
+  _localPane(view) {
+    if (view === 'existing') return this._existing.pane();
+    if (view === 'recommend') return this._recommend.pane();
+    if (view === 'progress') return this._status.progress();
+    if (view === 'done') return this._status.done();
+    if (view === 'error') return this._status.error();
+    return this._questions.pane();
   }
 
-  _cardsHtml() {
-    const esc = HtmlEscaper.escape;
+  _cards() {
     const llm = this._state.llm;
     const isSel = (c) => (c.mode === 'local' ? llm.mode === 'local' : (llm.mode === 'remote' && llm.type === c.type));
-    return LlmStep.CARDS.map((c) => `
-        <button class="setup-wizard__card${isSel(c) ? ' setup-wizard__card--selected' : ''}"
-                type="button" data-llm-mode="${c.mode}" data-llm-type="${c.type || ''}">
-          <div class="setup-wizard__card-title">
-            ${esc(c.title)}
-            <span class="setup-wizard__card-badge">${esc(c.badge)}</span>
-          </div>
-          <div class="setup-wizard__card-desc">${esc(c.desc)}</div>
-        </button>
-      `).join('');
-  }
-
-  _wireCards() {
-    this._body.querySelectorAll('[data-llm-mode]').forEach((el) => {
-      el.addEventListener('click', () => {
-        this._pick(el.getAttribute('data-llm-mode'), el.getAttribute('data-llm-type'));
-        this.render();
-        this._w.renderFooter();
-      });
-    });
+    return LlmStep.CARDS.map((c) => WizardPanes.choice(`${c.mode}:${c.type || ''}`, c.title, c.desc, () => {
+      this._pick(c.mode, c.type);
+      this.render();
+      this._w.renderFooter();
+    }, { selected: isSel(c), badge: c.badge }));
   }
 
   _pick(mode, type) {

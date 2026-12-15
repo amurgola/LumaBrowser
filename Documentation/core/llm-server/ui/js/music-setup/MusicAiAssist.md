@@ -6,7 +6,7 @@ Attaches the shared AI-fill buttons to the lyrics and style fields through the c
 
 ## Methods
 
-- `MusicAiAssist.attach(lyricsEl, styleEl, chatExt, diag)` (false when the contract or `diag.chat.complete` is missing); `lyricsRequest({ lyrics, style })`; `styleRequest({ lyrics, style })`.
+- `MusicAiAssist.attach(lyricsEl, styleEl, chatExt, diag, fields?)` (false when the contract or `diag.chat.complete` is missing); `fields` is the object the boxes' values are mirrored into (`lyrics`, `style`), passed to `attachAssist` as its `model`; `lyricsRequest({ lyrics, style })`; `styleRequest({ lyrics, style })`.
 
 ## Collaborators
 

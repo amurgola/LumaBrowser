@@ -1,3 +1,5 @@
+import BoundElement from '../app/BoundElement.js';
+
 export default class PopupBlockedBadge {
   static WIDTH = 360;
 
@@ -6,6 +8,7 @@ export default class PopupBlockedBadge {
   constructor({ store, popupMenu }) {
     this._store = store;
     this._menu = popupMenu;
+    this._badge = new BoundElement('urlBarPopups');
     this.el = null;
   }
 
@@ -17,10 +20,7 @@ export default class PopupBlockedBadge {
   update(tab) {
     if (!this.el) return;
     const count = tab && Array.isArray(tab.blockedPopups) ? tab.blockedPopups.length : 0;
-    this.el.hidden = !count;
-    const title = count === 1 ? 'Pop-up blocked' : `${count} pop-ups blocked`;
-    this.el.title = title;
-    this.el.setAttribute('aria-label', title);
+    this._badge.set({ count, title: count === 1 ? 'Pop-up blocked' : `${count} pop-ups blocked` });
   }
 
   openMenu() {

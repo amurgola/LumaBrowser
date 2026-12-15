@@ -39,3 +39,11 @@ Catalog entries are [ExtCard](ExtCard.md)s grouped under
 with the description plus notes, Category, how well it works, and Remove for
 an installed one. `cardSpec(entry)` builds the card. The install-by-link field
 sits under the list with a one-line note.
+
+## ResonantJs view (2026-12-13)
+
+The store is one ResonantView: the load error, the search field (`query`,
+filtered on input), the install error, the category groups with their nested
+card lists and "No extensions match.", and the install-by-link field and
+button (`customLink`, disabled while it installs). The search text is kept
+when the catalog is drawn again after an install or remove.

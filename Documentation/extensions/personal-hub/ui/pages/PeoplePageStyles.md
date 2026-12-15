@@ -17,6 +17,10 @@ the graph is left out while Activity shows, inputs take the full width,
 timeline rows wrap without their time-column indent, and section notes wrap
 under their titles.
 
+`.hub-pp-contents` (`display: contents`) is the wrapper a nested list needs
+inside a flex row ([PeopleTemplates](PeopleTemplates.md)); a line's error in
+one still takes the full width of the line.
+
 ## Methods
 
 - `ensure(doc)`: adds the `<style>` once.

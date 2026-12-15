@@ -15,12 +15,13 @@ the Data sub-tab the chat data wipe.
 State and arithmetic: [PlacementLayoutModel](PlacementLayoutModel.md),
 [PlacementFit](PlacementFit.md), [LlmSplit](LlmSplit.md), [RemoteRefs](RemoteRefs.md),
 [PlacementItems](PlacementItems.md), [PlacementText](PlacementText.md).
-Rendering: [PlacementRows](PlacementRows.md), [PlacementLanes](PlacementLanes.md),
+Drawing: [PlacementCanvas](PlacementCanvas.md) (the ResonantView) with [PlacementTemplates](PlacementTemplates.md);
+data for it: [PlacementRows](PlacementRows.md), [PlacementLanes](PlacementLanes.md),
 [PlacementChips](PlacementChips.md), [PlacementRunningMarks](PlacementRunningMarks.md),
 [PlacementStaleNotice](PlacementStaleNotice.md), [DropTargets](DropTargets.md),
 [SplitEditorPanel](SplitEditorPanel.md), [PlacementControls](PlacementControls.md),
 [TestRenderPanel](TestRenderPanel.md), [TestRenderTables](TestRenderTables.md),
-[PromptPreviewPanel](PromptPreviewPanel.md), [PlacementButtons](PlacementButtons.md).
+[PromptPreviewPanel](PromptPreviewPanel.md).
 Sub-tabs: [AdvancedSubtabs](AdvancedSubtabs.md), [ChatDataWipe](ChatDataWipe.md).
 Example PC preview: [PlacementPreviewMode](PlacementPreviewMode.md).
 
@@ -35,13 +36,14 @@ Example PC preview: [PlacementPreviewMode](PlacementPreviewMode.md).
   `openers.advanced`): applies the current sub-tab, wires
   Auto-arrange, loads the config and VRAM snapshot, renders. Without a placement
   API the body reads "Placement API unavailable."
-- `render()`: the example PC row, then gate, the stale notice (when a running model is not where the saved
-  layout puts it), context row, split editor, Automatic
-  tray, combine row, lanes, chips, running marks, controls, then the test render and prompt preview cards side by
-  side in a `.grid.adv-tools`. While an
-  example PC is previewed it draws only the row, the preview banner, the tray, the
-  lanes and the chips, adds `adv-previewing` to `#advBody` and disables
+- `render()`: works out the canvas data (the example PC row, the gate and stale notices, context row, split
+  editor, Automatic tray, combine row, lanes with their chips and running marks, controls) and hands it to
+  [PlacementCanvas](PlacementCanvas.md)`.draw`. The test render and prompt preview cards are their own views,
+  mounted once into the canvas's `.grid.adv-tools`. While an example PC is previewed it shows only the row, the
+  preview banner, the tray, the lanes and the chips, puts `adv-previewing` on `.adv-canvas` and disables
   `#advAutoArrange`. `open()` always returns to this PC.
+- `controlValues()`: what the control row holds now (typed auto-start and auto-stop included), read by Save.
+- `settled()`: resolves once the canvas, the sub-tabs and the panels show the last change.
 - Canvas actions used by the renderers: `drop(itemKey, target)`,
   `setContextSplit(enabled)`, `createGroup(devices)`, `ungroup(id)`,
   `reorder(id, from, to)`, `addSingularity(resId)`, `removeSingularity(id)`,
@@ -51,13 +53,14 @@ Example PC preview: [PlacementPreviewMode](PlacementPreviewMode.md).
 ## Globals
 
 Reads `document` (`#advancedRoot`, `#advSubtabs`, `#advBody`, `#advAutoArrange`,
-`#pageTitle`, `#chatDataWipe`, `#chatDataStatus`). No `window` globals; it injects no stylesheet.
+`#pageTitle`, `#cardChatData`). No `window` globals; it injects no stylesheet.
 
 ## Scroll position across a redraw
 
-`render()` rebuilds the whole body. It holds the body at its current height (an inline `min-height`) until the
-rebuild is done, so the page does not scroll back up under the pointer each time a chip is dropped or an example PC
-is picked. A preview is shorter than the real canvas, so `.adv-previewing` keeps a `min-height` of the viewport.
+Until 2026-12-13 `render()` rebuilt the whole body and held its height during the rebuild. The canvas is now a
+ResonantView whose lanes, chips and rows are keyed, so a drop or a picked example PC changes only what moved and
+the page keeps its scroll position. A preview is shorter than the real canvas, so `.adv-previewing` keeps a
+`min-height` of the viewport.
 
 ## Full width and the shared look (2026-11-29)
 
@@ -65,7 +68,7 @@ Advanced used to open in a 1100 px column (`#advancedRoot { max-width: 1100px }`
 with its own head, buttons, badges and dots. It now spans the page like LLM and Image, and its rules live in
 `core/llm-server/ui/css/setup.css` (the "Advanced (AdvancedView)" block), so nothing is injected and the view is
 styled before its first open. It is built from the shared recipes: `.card` / `.card-head` / `.card-title` (lanes
-take the same surface, radius and title size), `.luma-btn` (through [PlacementButtons](PlacementButtons.md)),
+take the same surface, radius and title size), `.luma-btn` (through [UiParts](../../templates/UiParts.md)`.button`),
 `.luma-check`, `.luma-field-input`, `.luma-segmented` (example PCs, split targets), `.luma-tag` / `.luma-badge`
 (through [PlacementText](PlacementText.md)) and [Notice](../../notice/Notice.md) for the gate, the stale notice and
 the preview banner. Lanes are `repeat(auto-fit, minmax(280px, 1fr))`, so they grow to fill the row; helper text
@@ -73,3 +76,14 @@ keeps an 80ch measure (`--adv-measure`). Chips state "loaded" in words instead o
 (the plus, scissors, arrows, filled and hollow circles) became stroked icons or words. The page head is the shared
 one (the title already reads "Model placement"), so the pane opens with its explanation and Auto-arrange, which
 keeps `.page-head`'s 170 px reserve for the fixed Setup / Chat switch (ISSUES.md 29).
+
+## ResonantJs (2026-12-13)
+
+The view no longer writes HTML. The collaborators return data, [PlacementCanvas](PlacementCanvas.md) draws it
+through [PlacementTemplates](PlacementTemplates.md), and [TestRenderPanel](TestRenderPanel.md),
+[PromptPreviewPanel](PromptPreviewPanel.md), [AdvancedSubtabs](AdvancedSubtabs.md) and
+[ChatDataWipe](ChatDataWipe.md) are views of their own. Changes a test or tool may notice: an error shows in
+`#advBody .error` (the body no longer takes the `error` class), `.adv-previewing` is on `.adv-canvas`, the stale
+notice's button is `.adv-stale .luma-notice-action` (no `#advReloadStale`), the gate has no `data-gate`, the combine
+inputs have no `data-dev` / `data-ref`, and parts of the canvas that are off are hidden instead of absent. Typed
+auto-start and auto-stop values now survive a redraw (a drag) until Save.

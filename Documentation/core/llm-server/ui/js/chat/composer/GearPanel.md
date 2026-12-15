@@ -3,18 +3,28 @@
 `core/llm-server/ui/js/chat/composer/GearPanel.js`
 
 The composer's gear panel, this chat's options: Attach a file (desktop), the
-model row (keeps the `cm-model-pill` class the picker anchors to and the PWA's
-info intercept reads) with a one-line launch-plan summary, this chat's image,
+model row (keeps the `cm-model-pill` class the picker anchors to and the web
+app's phone stylesheet restyles; a tap asks the `modelInfo` collaborator first, which on a phone shows the
+host's model instead of the picker) with a one-line launch-plan summary, this chat's image,
 image editor and video model, Suggest replies,
 Watch the browser tab live (a global preference), and the per-chat tool list.
+
+The panel is one ResonantView: `.cm-gear-pop` holds a flat list of rows by
+`kind` ([GearTemplates](GearTemplates.md)): section and subsection headings,
+check rows (Suggest replies, Watch the browser tab live), Attach a file, the model
+pill, the plan line, and three empty slots (`.cm-gear-media`, `.cm-gear-mode`,
+`.cm-gear-tools`, each `res-scope`) that [MediaModelChoice](MediaModelChoice.md),
+the mode's `renderGear` and [GearToolList](GearToolList.md) fill.
 
 ## Methods
 
 - `toggle(btn)`, `open(btn)`, `close()`, `fit()` (re-fit under the clip edge on
-  resize and whenever the tool list grows).
-- `GearPanel.fillPlanLine(line, serverStatus)`: "Running: Full GPU offload ·
-  16,384 ctx" from the planner's Decision note (first clause, split on ". " or the
-  planner's dash, never inside "llama.cpp"); hidden unless ready or starting.
+  resize and whenever the tool list grows), `showModelLabel()` (repaints the
+  model pill's label; [ModelPicker](ModelPicker.md) calls it).
+- `GearPanel.planLine(serverStatus)`: `{ text, title }` or `null`: "Running: Full
+  GPU offload · 16,384 ctx" from the planner's Decision note (first clause, split
+  on ". " or the planner's dash, never inside "llama.cpp"); `null` unless ready or
+  starting.
 
 Clicks inside the panel or its nested model popover keep it open.
 

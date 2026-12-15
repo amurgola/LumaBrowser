@@ -23,11 +23,12 @@ for them, and the send when the editor's Edit now was used. The chat's
   typed text go out as the composer stands; otherwise the caret goes to the
   composer (Add to message).
 - `RegionStaging.chip(artifact, result)`, `RegionStaging.region(result)`.
-- `RegionStaging.chipHtml(f, i)`: the strip's region chip (preview thumbnail
-  and hover preview, brush icon, name, share, change and remove buttons).
-- `RegionStaging.imageButtonHtml(f, i)`: the brush on an image chip, lit
-  (`has-region`) once the image has a region.
-- `RegionStaging.describe(f)`, `RegionStaging.share(coverage)`.
+- `RegionStaging.SENT_CHIP`, `RegionStaging.sentChip(region, index)`: a sent turn's
+  area chip as a row of the user turn's view (`{ key, src, title, name, share }`; a
+  reloaded region shows its mask as the thumb).
+- `RegionStaging.describe(f)`, `RegionStaging.share(coverage)`: the words of
+  the composer strip's region chip and of an image chip's brush, which
+  [AttachmentStrip](../composer/AttachmentStrip.md) puts on its chip rows.
 
 Without a canvas (`RegionEditor.supported()` false) every entry point alerts
 `UNSUPPORTED` and changes nothing.

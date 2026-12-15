@@ -21,11 +21,14 @@ modules own.
   pass. Only Refresh and a finished driver install force a host re-probe.
 - Cards built: runtimes, runtimeActions, fitTest, models, defaults,
   plan and `drivers` (the [DriverInstallPanel](diagnostics/DriverInstallPanel.md),
-  whose reload is a forced `load`).
+  whose reload is a forced `load`) and `hostFixes` (the
+  [HostFixActions](diagnostics/HostFixActions.md) the GPU and CUDA card views call).
 - Public fields for the page entry: `systemStrip` ([SystemStatusStrip](system/SystemStatusStrip.md)),
   `jumpButton` ([SetupJumpButton](nav/SetupJumpButton.md)), `navigator` ([SetupNavigator](nav/SetupNavigator.md)),
   `advanced` ([AdvancedView](advanced/AdvancedView.md)), `extensionTabs`
   ([SetupExtensionTabs](extensions/SetupExtensionTabs.md)), `ctx` ([SetupContext](SetupContext.md)).
+- One [ExtensionTabNav](extensions/ExtensionTabNav.md) view over `#pageNav` is shared: the extension tabs add their
+  buttons to it and the navigator lights the current one.
 
 ## Wiring for the page entry (wave 3)
 
@@ -39,8 +42,7 @@ setup.start();
 new PreflightBanner({ api: window.llmDiagAPI }).start();
 ```
 
-Call it after `FoldMemory.install(document)` and `SegmentedPicker.install(document)`
-(the Defaults card renders segmented pickers and remembered folds).
+Call it after `FoldMemory.install(document)` (the Defaults card renders remembered folds).
 
 `setup.navigator` replaces legacy `window.LumaSetupNav` (`go(view)`,
 `flushPending()`, `current()`). Legacy readers were `mode-toggle.js` (deep links
@@ -68,7 +70,7 @@ refreshes the library on it.
 ## Events
 
 Listens to `window` `luma-models-changed`, and through the preload
-`onRuntimeEvent` (row progress; `finalize` refreshes the library with runtimes),
+`onRuntimeEvent` (row progress through `ctx.cards.runtimes.rows.applyEvent` ([RuntimeRows](runtimes/RuntimeRows.md)); `finalize` refreshes the library with runtimes),
 `onModelEvent` (`done` refreshes the library), `onServerEvent`, `onAddonEvent`,
 `onFitTestEvent`. A [ShowModelEvent](../models/ShowModelEvent.md) calls `cards.models.reveal(path)`, after the first
 load: that load repaints every card body, so a row revealed earlier would be thrown away.

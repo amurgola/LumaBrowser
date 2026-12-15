@@ -1,5 +1,6 @@
 const TelemetryIpcHandlers = require('../../core/telemetry/TelemetryIpcHandlers');
 const PromptApiIpcHandlers = require('../../core/prompt-api/PromptApiIpcHandlers');
+const WebPushIpcHandlers = require('../../core/web-push/WebPushIpcHandlers');
 const SettingsIpcHandlers = require('../../core/shell/SettingsIpcHandlers');
 const ShellIpcHandlers = require('../../core/shell/ShellIpcHandlers');
 const ChromeExtensionIpcHandlers = require('../../core/chrome-extensions/ChromeExtensionIpcHandlers');
@@ -87,6 +88,7 @@ class CoreIpcRegistrar {
     }).register();
     new AdblockerIpcHandlers(s.adblockerService).register();
     if (s.promptApiService) new PromptApiIpcHandlers(s.promptApiService).register();
+    if (s.webPushService) new WebPushIpcHandlers(s.webPushService).register();
   }
 
   _registerLlmServer() {

@@ -1,3 +1,4 @@
+import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import ShortcutCapture from './ShortcutCapture.js';
 
 export default class DictationShortcutRow {
@@ -20,10 +21,10 @@ export default class DictationShortcutRow {
           <span class="gs-row-help">Press it in any app, speak, and press it again: what you said is typed into the text box you are in. Works in LumaBrowser too.</span>
         </div>
         <div class="gs-row-control">
-          <button type="button" class="gs-action-btn" id="gsDictationKey" aria-label="Dictation shortcut"></button>
-          <button type="button" class="gs-action-btn gs-quiet-btn" id="gsDictationClear">Clear</button>
+          <button type="button" class="gs-action-btn" id="gsDictationKey" aria-label="Dictation shortcut" res="keyLabel" res-attr="{ title: keyTitle }" res-onclick="res.startCapture" res-onkeydown="res.key" res-onblur="res.stopCapture"></button>
+          <button type="button" class="gs-action-btn gs-quiet-btn" id="gsDictationClear" res-display="clearShown" res-onclick="res.clear">Clear</button>
         </div>
-        <div class="gs-row-error" id="gsDictationNote" role="status" aria-live="polite" hidden></div>
+        <div class="gs-row-error" id="gsDictationNote" role="status" aria-live="polite" res="note" res-display="note"></div>
       </div>
     </div>
   `;
@@ -33,7 +34,7 @@ export default class DictationShortcutRow {
     this._mac = mac;
     this._ipc = null;
     this._section = null;
-    this._els = {};
+    this._view = null;
     this._binding = '';
     this._capturing = false;
     this._detach = [];
@@ -45,13 +46,15 @@ export default class DictationShortcutRow {
     if (!ipc || !host || this._section) return;
     this._ipc = ipc;
     this._section = this._mount(doc, host);
-    this._wire(doc);
+    this._listen(doc);
     this.refresh();
   }
 
   deactivate() {
     for (const detach of this._detach) { try { detach(); } catch (_) {} }
     this._detach = [];
+    if (this._view) this._view.unmount();
+    this._view = null;
     if (this._section) this._section.remove();
     this._section = null;
     this._ipc = null;
@@ -63,7 +66,8 @@ export default class DictationShortcutRow {
     const status = await this._status();
     if (!this._section) return;
     const usable = !!(status && status.success !== false && status.supported && status.ready);
-    DictationShortcutRow._show(this._section, usable);
+    this._view.set({ usable });
+    this._view.flush();
     if (!usable) return;
     this._binding = status.binding || '';
     this._paint(status.binding && !status.registered ? `${ShortcutCapture.display(status.binding)} is not active: ${status.conflict || 'it could not be registered'}.` : '');
@@ -77,23 +81,23 @@ export default class DictationShortcutRow {
     const section = doc.createElement('section');
     section.className = 'gs-subsection';
     section.id = DictationShortcutRow.SECTION_ID;
+    section.setAttribute('res-display', 'usable');
     section.innerHTML = DictationShortcutRow.SECTION_HTML;
-    DictationShortcutRow._show(section, false);
     host.appendChild(section);
-    this._els = {
-      key: section.querySelector('#gsDictationKey'),
-      clear: section.querySelector('#gsDictationClear'),
-      note: section.querySelector('#gsDictationNote'),
-    };
+    this._view = new ResonantView({
+      state: { usable: false, keyLabel: '', keyTitle: '', clearShown: false, note: '' },
+      handlers: {
+        startCapture: () => this._startCapture(),
+        key: (item, event) => this._onKey(event),
+        stopCapture: () => this._stopCapture(),
+        clear: () => this._save(''),
+      },
+    }).mount(section);
+    this._view.flush();
     return section;
   }
 
-  _wire(doc) {
-    const { key, clear } = this._els;
-    key.addEventListener('click', () => this._startCapture());
-    key.addEventListener('keydown', (event) => this._onKey(event));
-    key.addEventListener('blur', () => this._stopCapture());
-    clear.addEventListener('click', () => this._save(''));
+  _listen(doc) {
     const onOpen = () => this.refresh();
     doc.addEventListener('settings:open', onOpen);
     this._detach.push(() => doc.removeEventListener('settings:open', onOpen));
@@ -128,7 +132,8 @@ export default class DictationShortcutRow {
     } else if (read.error) {
       this._paint(read.error);
     } else {
-      this._els.key.textContent = read.pending ? `${ShortcutCapture.display(read.pending)} + ...` : DictationShortcutRow.CAPTURE_LABEL;
+      this._view.set({ keyLabel: read.pending ? `${ShortcutCapture.display(read.pending)} + ...` : DictationShortcutRow.CAPTURE_LABEL });
+      this._view.flush();
     }
   }
 
@@ -147,7 +152,7 @@ export default class DictationShortcutRow {
 
   _markSaved() {
     const mark = typeof window === 'undefined' ? null : window.gsMarkSaved;
-    if (typeof mark === 'function') mark(this._els.key, true);
+    if (typeof mark === 'function' && this._section) mark(this._section.querySelector('#gsDictationKey'), true);
   }
 
   async _status() {
@@ -159,17 +164,14 @@ export default class DictationShortcutRow {
   }
 
   _paint(note) {
-    const { key, clear, note: noteEl } = this._els;
-    key.textContent = this._capturing ? DictationShortcutRow.CAPTURE_LABEL : (ShortcutCapture.display(this._binding) || DictationShortcutRow.UNSET_LABEL);
-    key.title = this._capturing ? 'Press Esc to keep the current shortcut' : 'Click, then press a key or a combination';
-    DictationShortcutRow._show(clear, !!this._binding && !this._capturing);
-    noteEl.textContent = note || '';
-    DictationShortcutRow._show(noteEl, !!note);
-  }
-
-  static _show(element, visible) {
-    element.hidden = !visible;
-    element.style.display = visible ? '' : 'none';
+    if (!this._view) return;
+    this._view.set({
+      keyLabel: this._capturing ? DictationShortcutRow.CAPTURE_LABEL : (ShortcutCapture.display(this._binding) || DictationShortcutRow.UNSET_LABEL),
+      keyTitle: this._capturing ? 'Press Esc to keep the current shortcut' : 'Click, then press a key or a combination',
+      clearShown: !!this._binding && !this._capturing,
+      note: note || '',
+    });
+    this._view.flush();
   }
 
   _isMac() {

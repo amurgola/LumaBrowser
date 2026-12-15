@@ -1,5 +1,4 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
-import HtmlEscaper from '../../format/HtmlEscaper.js';
 import CtxLadder from '../models/CtxLadder.js';
 import ModelTree from '../../models/ModelTree.js';
 import ModelTreeOptions from '../../models/ModelTreeOptions.js';
@@ -72,19 +71,18 @@ export default class DefaultsOptions {
     return values.map((n) => ({ id: String(n), label: String(n), title: n === 1 ? 'One request at a time' : `${n} requests at once` }));
   }
 
-  static contextOptionsHtml(current) {
-    return `<option value="" ${!current ? 'selected' : ''}>Runtime default (4096)</option>`
-      + CtxLadder.RUNGS.map((c) => `<option value="${c.tokens}" ${current === c.tokens ? 'selected' : ''}>${c.label} (${c.tokens.toLocaleString()} tokens)</option>`).join('');
+  static contextOptions() {
+    return [{ value: '', label: 'Runtime default (4096)' }]
+      .concat(CtxLadder.RUNGS.map((c) => ({ value: String(c.tokens), label: `${c.label} (${c.tokens.toLocaleString()} tokens)` })));
   }
 
-  static modelOptionsHtml(list, selectedPath, fitSummary) {
-    const esc = HtmlEscaper.escape;
-    if (list.models.length === 0) return '<option value="">No models discovered yet</option>';
+  static modelOptions(list, fitSummary) {
+    if (list.models.length === 0) return [{ value: '', label: 'No models discovered yet' }];
     const option = (m, name) => {
       const fit = fitSummary(m.path);
-      return `<option value="${esc(m.path)}" ${m.path === selectedPath ? 'selected' : ''} title="${esc(ModelTree.label(m))}">${esc(name)} · ${ByteFormatter.bytes(m.totalBytes)} · ${esc(m.relativeDirectory)}${fit ? ' · ' + fit : ''}</option>`;
+      return { value: m.path, label: `${name} · ${ByteFormatter.bytes(m.totalBytes)} · ${m.relativeDirectory}${fit ? ' · ' + fit : ''}`, title: ModelTree.label(m) };
     };
-    return '<option value="">Pick a model</option>'
-      + ModelTreeOptions.html(list.models, option, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 });
+    return [{ value: '', label: 'Pick a model' }]
+      .concat(ModelTreeOptions.entries(list.models, option, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 }));
   }
 }

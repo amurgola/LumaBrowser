@@ -14,3 +14,5 @@
 .am-kb-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .am-kb-meta { flex: 0 0 auto; font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
 .am-kb-actions { margin-top: var(--space-1); }
+
+.am-kb-docs, .am-toolgroups { display: contents; }

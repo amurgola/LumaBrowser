@@ -4,8 +4,8 @@
 
 The AI Chat side panel controller over the modern chat machinery: real
 ChatStore conversations through `chat2`/`chatEvent`. The router owns the
-turn (tool parsing, prompting, persistence); this class owns the panel DOM, its
-history list, the run zoom and the per-chat tool checklist. Turn contention is
+turn (tool parsing, prompting, persistence); this class owns the panel's
+ResonantView, its history list, the run zoom and the per-chat tool checklist. Turn contention is
 supersede-by-design: a turn here aborts an in-flight LLM-tab turn and vice
 versa.
 
@@ -14,7 +14,9 @@ versa.
 - `new LitePanel({ api?, tabAPI?, getActiveTabId? })`: `api` defaults to
   [ChatPanelApi](../ChatPanelApi.md)`.build(window.ipcBridge)` and throws
   "LitePanel: a chat api (window.ipcBridge) is required" without one. Installs
-  [LitePanelStyles](LitePanelStyles.md), binds the panel ids, subscribes to
+  [LitePanelStyles](LitePanelStyles.md), mounts the panel view on `#aiChatPanel` (the
+  markup is already in the page, see below; without it the view has its markup off the
+  page), subscribes to
   `onChatEvent`, `onState`, `onConvJobsEvent` and `conv.onChanged`, and lists
   conversations (`conv.list({ limit: 50 })`). `conv.onChanged` (conversations
   written anywhere: a new one, a rename, a title the host gave, a delete)
@@ -31,6 +33,24 @@ versa.
 - `destroy()`: unsubscribes.
 - Public fields read elsewhere: `api` (Export All), `state`, `thread`,
   `modelRef`, `disabledTools`, `serverState`, `reqId`.
+
+## The view
+
+The panel's markup ([AiChatMarkup](../AiChatMarkup.md) `CHAT_PANEL_HTML`) carries the
+bindings; its templates are [LitePanelTemplates](LitePanelTemplates.md). Variables:
+`open` (the panel's `active`), `configured` (false: the no-model notice at the top of
+the thread, a disabled input whose placeholder says "Set up a model in the LLM tab to
+start chatting", Send disabled), `running` (Send hidden, Stop `.active`, input
+disabled), `draft` (the input), `statusText`, `jobsText`, `modelOptions` /
+`pickedModel` / `modelsListed` ([LiteModelPicker](LiteModelPicker.md)), `toolsOpen` /
+`toolEntries` ([LiteToolsPopover](LiteToolsPopover.md)), `conversations`
+([LiteHistoryList](LiteHistoryList.md)) and `rows` (the thread,
+[LiteThreadView](LiteThreadView.md)). Handlers: `send`, `stop`, `close`,
+`newConversation`, `deleteConversation`, `openSetup`, `pickModel`, `inputKey`,
+`toggleTools`, `toggleTool`, `openConversation`, `openArtifact`, `answerCard`. The
+toolbar button and its dot are the shell's (`#aiChatToggle`): the panel listens for
+its click, toggles its `is-open` class and [LiteServerBadge](LiteServerBadge.md) paints
+it. A click outside `.ai-chat-tools-wrap` closes the tools popover.
 
 ## The turn
 

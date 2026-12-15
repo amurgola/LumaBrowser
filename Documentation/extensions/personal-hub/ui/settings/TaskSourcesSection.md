@@ -53,6 +53,20 @@ map.
   `config.token`. `Discard token` calls `discardHeldTaskToken`. When a later
   load answers no held token (it was used or discarded) the form resets.
 
+## Drawing
+
+A `ResonantView` mounted on `#ext-hub-tsSection`. `#ext-hub-tsList` is a
+keyed list of source rows ([HubSettingsTemplates](HubSettingsTemplates.md);
+actions `sync`, `edit`, `reset`, `remove`). The form (`<details
+id="ext-hub-tsAdd">`, its `open` bound to the view and kept in step on
+toggle) is one bound object (`form`); the held-token callout
+(`#ext-hub-tsHeld`) and the status map (`#ext-hub-tsMapWrap`) show by
+`res-display`. The list tree (`#ext-hub-tsTree`) is nested lists, teams >
+spaces > lists, each list tick keyed by list id (`data-list-id`, scope select
+`data-scope-for`); the map rows keep `data-column` and the typed values
+across a redraw. The Sync picker is mounted into the form's interval slot as
+`#ext-hub-tsInterval`.
+
 ## IPC
 
 `listTaskSources`, `addTaskSource(input)`, `updateTaskSource(id, patch)`,

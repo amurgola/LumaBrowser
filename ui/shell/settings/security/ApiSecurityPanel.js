@@ -1,7 +1,15 @@
-import HtmlEscaper from '../../../../core/llm-server/ui/js/format/HtmlEscaper.js';
+import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SettingsListTemplates from '../SettingsListTemplates.js';
 import ApiKeysList from './ApiKeysList.js';
 
 export default class ApiSecurityPanel {
+  static REMOVE_ADDRESS = 'removeAddress';
+
+  static WHITELIST_ROW = '<div class="gs-item-card gs-item-row">'
+    + '<code class="gs-item-code" res-prop="ip"></code>'
+    + '<span class="gs-item-slot" res-prop="actions" res-use="settingsAction"></span>'
+    + '</div>';
+
   constructor({ feedback }) {
     this._feedback = feedback;
     this.state = { networkMode: 'system', ipWhitelist: [], requireApiKey: false, apiKeys: [] };
@@ -9,11 +17,11 @@ export default class ApiSecurityPanel {
 
   install() {
     this._api = window.electronAPI && window.electronAPI.apiSecurity;
-    this._el = ApiSecurityPanel._elements();
-    if (!this._api || !this._el.modeGroup || !document.getElementById('settingsBtn')) return;
-    this._keys = new ApiKeysList({ api: this._api, feedback: this._feedback, state: this.state });
-    this._whitelistError = this._insertWhitelistError();
-    this._keys.install();
+    const host = document.getElementById('gsSecApiSecurity');
+    if (!this._api || !host || !document.getElementById('settingsBtn')) return;
+    this._keys = new ApiKeysList({ api: this._api, feedback: this._feedback });
+    this._view = this._buildView().mount(host);
+    this._keys.attach(this._view);
     this._wire();
   }
 
@@ -36,138 +44,117 @@ export default class ApiSecurityPanel {
     };
   }
 
-  static _elements() {
-    const $ = (id) => document.getElementById(id);
-    return {
-      modeGroup: $('gsApiSecModeGroup'),
-      whitelistWrap: $('gsApiSecWhitelistWrap'),
-      whitelistList: $('gsApiSecWhitelist'),
-      whitelistInput: $('gsApiSecWhitelistInput'),
-      whitelistAdd: $('gsApiSecWhitelistAdd'),
-      requireKey: $('gsApiSecRequireKey'),
-      keysWrap: $('gsApiSecKeysWrap'),
-      anyWarning: $('gsApiSecAnyWarning'),
-    };
+  _buildView() {
+    return new ResonantView({
+      templates: {
+        ...SettingsListTemplates.TEMPLATES,
+        ...ApiKeysList.TEMPLATES,
+        whitelistRow: ApiSecurityPanel.WHITELIST_ROW,
+        noWhitelist: SettingsListTemplates.empty('No IPs added yet.'),
+      },
+      state: {
+        ...ApiKeysList.STATE,
+        networkMode: 'system',
+        modeChoice: 'system',
+        requireApiKey: false,
+        requireKeyChoice: false,
+        whitelist: [],
+        whitelistDraft: '',
+        whitelistError: '',
+      },
+      handlers: {
+        ...this._keys.handlers(),
+        pickMode: (_, event) => this._onModeChange(event.target),
+        addWhitelist: () => this._addWhitelistEntry(),
+        whitelistKey: (_, event) => this._onWhitelistKey(event),
+        action: (entry) => this._act(entry),
+        requireKey: (_, event) => this._onRequireKeyChange(event.target),
+      },
+    });
   }
 
   _wire() {
-    const el = this._el;
     document.addEventListener('settings:open', () => {
       this._keys.hideReveal();
-      this._showWhitelistError('');
+      this._view.set({ whitelistError: '' });
       this.load();
     });
     document.addEventListener('settings:close', () => this._keys.maskAll());
-    el.modeGroup.addEventListener('change', (e) => this._onModeChange(e));
-    el.whitelistAdd.addEventListener('click', () => this._addWhitelistEntry());
-    el.whitelistInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); el.whitelistAdd.click(); }
-    });
-    el.whitelistList.addEventListener('click', (e) => this._onWhitelistClick(e));
-    el.requireKey.addEventListener('change', () => this._onRequireKeyChange());
-  }
-
-  _insertWhitelistError() {
-    const el = document.createElement('div');
-    el.className = 'gs-inline-error';
-    el.hidden = true;
-    const input = this._el.whitelistInput;
-    if (input && input.parentElement) input.parentElement.insertAdjacentElement('afterend', el);
-    return el;
-  }
-
-  _showWhitelistError(msg) {
-    this._whitelistError.textContent = msg || '';
-    this._whitelistError.hidden = !msg;
   }
 
   _applyAll() {
-    this._checkModeRadio();
-    this._el.requireKey.checked = !!this.state.requireApiKey;
-    this._applyRequireKeyVisibility();
+    this._view.set({
+      networkMode: this.state.networkMode,
+      modeChoice: this.state.networkMode,
+      requireApiKey: this.state.requireApiKey,
+      requireKeyChoice: this.state.requireApiKey,
+    });
     this._renderWhitelist();
-    this._keys.render();
-  }
-
-  _checkModeRadio() {
-    const radio = this._el.modeGroup.querySelector(`input[name="gsApiSecMode"][value="${this.state.networkMode}"]`);
-    if (radio) radio.checked = true;
-  }
-
-  _applyModeVisibility() {
-    this._el.whitelistWrap.style.display = this.state.networkMode === 'whitelist' ? '' : 'none';
-    if (this._el.anyWarning) this._el.anyWarning.style.display = (this.state.networkMode === 'any' && !this.state.requireApiKey) ? '' : 'none';
-  }
-
-  _applyRequireKeyVisibility() {
-    this._el.keysWrap.style.display = this.state.requireApiKey ? '' : 'none';
-    this._applyModeVisibility();
+    this._keys.render(this.state.apiKeys);
   }
 
   _renderWhitelist() {
-    const list = this._el.whitelistList;
-    if (!this.state.ipWhitelist.length) {
-      list.innerHTML = '<div class="gs-list-empty">No IPs added yet.</div>';
-      return;
-    }
-    list.innerHTML = this.state.ipWhitelist.map((ip, i) => `
-      <div class="gs-item-card gs-item-row">
-        <code class="gs-item-code">${HtmlEscaper.escape(ip)}</code>
-        <button class="gs-copy-btn" data-api-sec-wl-del="${i}">Delete</button>
-      </div>`).join('');
+    this._view.set({ whitelist: this.state.ipWhitelist.map((ip, index) => ApiSecurityPanel.whitelistRow(ip, index)) });
   }
 
-  async _onModeChange(e) {
-    if (e.target.name !== 'gsApiSecMode') return;
-    const mode = e.target.value;
+  static whitelistRow(ip, index) {
+    return { key: `${index}|${ip}`, ip, actions: [SettingsListTemplates.action(ApiSecurityPanel.REMOVE_ADDRESS, 'Delete', index)] };
+  }
+
+  _act(entry) {
+    if (entry.id !== ApiSecurityPanel.REMOVE_ADDRESS) { this._keys.act(entry); return; }
+    const next = this.state.ipWhitelist.filter((_, index) => index !== entry.target);
+    this._saveWhitelist(next, 'Could not remove that address');
+  }
+
+  async _onModeChange(radio) {
+    const mode = this._view.state.modeChoice;
+    const group = radio.closest('#gsApiSecModeGroup') || radio;
     const result = await this._api.setNetworkMode(mode);
     if (result && result.success) {
       this.state.networkMode = mode;
-      this._applyModeVisibility();
-      this._feedback.markSaved(this._el.modeGroup, true);
+      this._view.set({ networkMode: mode });
+      this._feedback.markSaved(group, true);
     } else {
-      this._feedback.markSaved(this._el.modeGroup, false, (result && result.error) || 'Could not set the network mode');
-      this._checkModeRadio();
+      this._feedback.markSaved(group, false, (result && result.error) || 'Could not set the network mode');
+      this._view.set({ modeChoice: this.state.networkMode });
     }
   }
 
-  async _addWhitelistEntry() {
-    const entry = (this._el.whitelistInput.value || '').trim();
-    if (!entry) return;
-    const next = [...this.state.ipWhitelist, entry];
-    if (await this._saveWhitelist(next, 'Could not add that address')) this._el.whitelistInput.value = '';
+  _onWhitelistKey(event) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    this._addWhitelistEntry();
   }
 
-  async _onWhitelistClick(e) {
-    const idxStr = e.target.getAttribute && e.target.getAttribute('data-api-sec-wl-del');
-    if (idxStr == null) return;
-    const idx = parseInt(idxStr, 10);
-    if (isNaN(idx)) return;
-    await this._saveWhitelist(this.state.ipWhitelist.filter((_, i) => i !== idx), 'Could not remove that address');
+  async _addWhitelistEntry() {
+    const entry = (this._view.state.whitelistDraft || '').trim();
+    if (!entry) return;
+    const next = [...this.state.ipWhitelist, entry];
+    if (await this._saveWhitelist(next, 'Could not add that address')) this._view.set({ whitelistDraft: '' });
   }
 
   async _saveWhitelist(next, failure) {
     const result = await this._api.setWhitelist(next);
     if (!(result && result.success)) {
-      this._showWhitelistError((result && result.error) || failure);
+      this._view.set({ whitelistError: (result && result.error) || failure });
       return false;
     }
     this.state.ipWhitelist = next;
-    this._showWhitelistError('');
+    this._view.set({ whitelistError: '' });
     this._renderWhitelist();
     return true;
   }
 
-  async _onRequireKeyChange() {
-    const toggle = this._el.requireKey;
-    const enabled = !!toggle.checked;
+  async _onRequireKeyChange(toggle) {
+    const enabled = this._view.state.requireKeyChoice === true;
     const result = await this._api.setRequireApiKey(enabled);
     if (result && result.success) {
       this.state.requireApiKey = enabled;
-      this._applyRequireKeyVisibility();
+      this._view.set({ requireApiKey: enabled });
       this._feedback.markSaved(toggle, true);
     } else {
-      toggle.checked = !enabled;
+      this._view.set({ requireKeyChoice: !enabled });
       this._feedback.markSaved(toggle, false, (result && result.error) || 'Could not change the API key requirement');
     }
   }

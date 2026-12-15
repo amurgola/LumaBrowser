@@ -116,6 +116,10 @@ Accessors:
 - `getEntry(tabId)`, `getWebContents(tabId)`, `getAllTabs({ includeSilent, includeInternal })`
   (strip order; hidden persisted tabs count as silent), `getActiveTabId()`,
   `findTabIdByWebContents(wc)`, `tabForWebContents(wc)` (`{ id, hidden, url }` or null),
+  `tabShowingOrigin(origin)` (the same identity for the first tab showing that origin, persisted tabs first; for
+  permission checks made by a site's service worker),
+  `relayWorkerNotification(session, scope, notification)`
+  ([TabNotificationRelay](tab-view/TabNotificationRelay.md)`.relayFromWorker`),
   `addConsoleLog(tabId, level, message, source, line)`, `getConsoleLogs(tabId, { level })`.
 - `performAccelerator(entry, action)` and `sendToRenderer(channel, payload)` for
   Luma On Demand, which forwards shortcuts typed in its panel.
