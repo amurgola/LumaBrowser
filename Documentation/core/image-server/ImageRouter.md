@@ -86,6 +86,9 @@ again with that need, so it lands on a card that holds it or the chat model is s
 event and failure notification are held ([HeldRunEvents](router/HeldRunEvents.md)) and only go out when no retry
 follows. There is never a third attempt.
 
+2026-12-16: the rescue is also told the slot the render ran on and given `ImageServerService#freeCardSharedWithChat`,
+so a slot launched without a budget is retried after the chat model left the card they share.
+
 ## Changes (2026-11-27, a pinned local model renders locally)
 
 Remote peers ignore local model ids ([RemoteImageRun](router/RemoteImageRun.md) drops `modelRef`), so with a paired

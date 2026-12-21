@@ -16,6 +16,7 @@ class ModelFamilyTable {
       samplerDefaults: { temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.0 },
       penaltyHostile: true,
       flags: ['--jinja', '--reasoning-preserve'],
+      nativeToolCalls: true,
       speculative: {
         specType: 'draft-dflash',
         draftNMax: 15,
@@ -24,7 +25,8 @@ class ModelFamilyTable {
       note:
         'Meta publishes temperature 1.0 / top_p 0.95 / top_k 64 for this model; its tool-call '
         + 'template needs llama.cpp\'s jinja path, and llama-server asks for --reasoning-preserve '
-        + 'so every step of an agent loop re-renders history with its reasoning intact.',
+        + 'so every step of an agent loop re-renders history with its reasoning intact. Tool calls are native: '
+        + 'the model names the tool in its message header, which only a request with registered tools keeps.',
     },
     qwen38: {
       label: 'Qwen3.8',

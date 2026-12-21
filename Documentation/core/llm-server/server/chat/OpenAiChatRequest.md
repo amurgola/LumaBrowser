@@ -8,7 +8,8 @@ Posts one streaming chat completion with axios and pipes the body, through
 
 ## Methods
 
-- `new OpenAiChatRequest({ url, body, headers, signal, stream })`.
+- `new OpenAiChatRequest({ url, body, headers, signal, stream, onRefused })`.
+  `onRefused(error)` is optional: see "A refused request" below.
 - `start()` posts with `responseType: 'stream'` and `timeout: 0` (generation
   is slow; the caller cancels instead). On a normal end it calls
   `stream.end()`; on failure `stream.fail(error)`. Nothing is reported once the
@@ -29,3 +30,9 @@ Posts one streaming chat completion with axios and pipes the body, through
 - **HTTP errors are explained.** The body is still a stream, so it is read with
   [ChatErrorBody](ChatErrorBody.md) and the error becomes
   `Chat request failed: HTTP <status> <statusText> - <detail>`.
+- **A refused request can go out once more.** An HTTP error generated nothing,
+  so `onRefused(explained error)` is asked, once per request: resolving `true`
+  (the caller removed the cause) posts the same body again, anything else or a
+  throw reports the error as before. A second refusal is reported. Added
+  2026-12-16 for a chat engine with no device memory for a picture
+  ([DeviceMemoryRelief](../../chat/router/DeviceMemoryRelief.md)).

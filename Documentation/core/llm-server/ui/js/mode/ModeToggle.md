@@ -31,6 +31,10 @@ Boot: `api.getUiMode()` (fallback setup) without persisting; then a
 Host `showSetup` payload: `page` opens that page, `expand: 'plan'` the explainer, and `model` (a weights file, sent
 after a Hugging Face page install) a ShowModelEvent; having heard it live, the tab also clears main's pending copy.
 
+## Where the slider sits
+
+The slider is `position: fixed` and keeps one place in all three modes, so it does not move under the pointer on a switch: `top: 9px` (`chat.css .mode-slider`), which centers its 34px on a line 26px from the top. Each surface puts its header row on that line: Chat's `.cm-topbar` and Code's explorer header and tab strip (`.ce-tree-head`, `.ce-bar`) are all 52px tall (they also end on one line when the chat is docked beside the editor), and Setup's `.page-head` is lifted onto it by a negative top margin (`setup.css`). `right` changes in one case only: in Chat the slider steps left of an open artifact panel. In Code it stays in the corner, docked chat or not, and whichever header is under it keeps the room free ([CodeEditorLayout](../code/CodeEditorLayout.md)). A new surface, or a header whose height changes, has to keep that line.
+
 ## Collaborators
 
 - `chatMode`: `{ mount(root, api), show(), hide() }` (legacy `window.LumaChatMode`, ported by A1).

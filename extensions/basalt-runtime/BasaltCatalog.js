@@ -30,7 +30,7 @@ class BasaltCatalog {
       caption: 'Gives the VRAM back while no requests come in',
       help: 'After this long without a request the model goes to sleep: its GPU memory moves to system RAM and the '
         + 'VRAM is given back to other apps. The next request wakes it in about a second. The RAM it holds while '
-        + 'asleep cannot be paged out. On Windows only the dense Qwen3.8 27B pack can sleep.',
+        + 'asleep cannot be paged out. On Windows only the Qwen3.8 27B pack can sleep.',
       kind: 'choice',
       choices: [
         { id: BasaltCatalog.IDLE_SLEEP_OFF, label: 'Off' },
@@ -61,9 +61,9 @@ class BasaltCatalog {
       mainCards: [BasaltCatalog.BLACKWELL, BasaltCatalog.ADA, BasaltCatalog.AMPERE],
       description:
         'Cards: an NVIDIA RTX 50, RTX 40 or RTX 30 series card, as the only card, the main card or a second '
-        + 'card (measured on an RTX 5090 and an RTX 3090; the RTX 40 path was not run here). An older card reads '
+        + 'card (0.10.0 was run on an RTX 5090; the RTX 3090 figures are the 0.7.0 build\'s, and the RTX 40 path was not run here). An older card reads '
         + 'prompts much slower than an RTX 50: about 1,050 tokens a second on an RTX 3090 against 14,000 on an '
-        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.7.0 with code '
+        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.10.0 with code '
         + 'for all three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
         + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer. Loads the same .basalt '
         + 'model packs. On Linux arm64 it runs on the integrated Blackwell GPU of an RTX Spark N1X (compute '
@@ -76,22 +76,22 @@ class BasaltCatalog {
       options: [...BasaltCatalog.BASE_OPTIONS, ...BasaltCatalog.SLEEP_OPTIONS],
       python: { minMinor: 12, maxMinor: 14 },
       release: {
-        tag: 'v0.7.0-luma.1',
+        tag: 'v0.10.0-luma.1',
         assets: {
           'win32-x64': {
-            name: 'basalt-v0.7.0-luma.1-windows-x64.zip',
-            bytes: 308652273,
-            sha256: 'ec51db51a7b33e738a85621345d619d5d3399f0baa9d3804388a0675db365acc',
+            name: 'basalt-v0.10.0-luma.1-windows-x64.zip',
+            bytes: 255945891,
+            sha256: '41c6bf76062642514ae2ca94d82924a2566bc6dd7182526c76a2b484875813b0',
           },
           'linux-x64': {
-            name: 'basalt-v0.7.0-luma.1-linux-x64.tar.gz',
-            bytes: 307634637,
-            sha256: '9e858f8451fb10fa37b3bd6872475bcc265b3e27e3a85a961cc46b07738d1b26',
+            name: 'basalt-v0.10.0-luma.1-linux-x64.tar.gz',
+            bytes: 257264244,
+            sha256: '0fc79d1a133884592440efc51822d544e4963f2a91286f10df97436152f16ddd',
           },
           'linux-arm64': {
-            name: 'basalt-v0.7.0-luma.1-linux-arm64.tar.gz',
-            bytes: 117742856,
-            sha256: '213b4c5494e6fb3deaab599f943b4835c869614733025a6711ddf059f56dfb87',
+            name: 'basalt-v0.10.0-luma.1-linux-arm64.tar.gz',
+            bytes: 103446381,
+            sha256: '86de3ffa013365b0ffe77e1805aa1b58312aea44ccc70689a3c80a191aa814ab',
           },
         },
       },
@@ -129,18 +129,35 @@ class BasaltCatalog {
 
   static RELEASE_TAG = /^v?(\d+)\.(\d+)\.(\d+)(-luma\.\d+)?/;
   static LAST_PARALLEL_VERSION = [0, 6, 2];
+  static RENAMED_KV = Object.freeze({ from: 'q4_0', to: 'nvfp4', since: [0, 8, 0] });
 
   static RUNTIME_IDS = BasaltCatalog.BUILDS.map((build) => build.runtimeId);
 
   static RUNTIME_ENTRIES = BasaltCatalog.BUILDS.map((build) => BasaltCatalog.runtimeEntry(build));
 
   static slotsFromPool(tag) {
+    const order = BasaltCatalog._orderAgainst(tag, BasaltCatalog.LAST_PARALLEL_VERSION);
+    if (order === null) return false;
+    return order === 0 ? BasaltCatalog._isLumaBuild(tag) : order > 0;
+  }
+
+  static kvWord(tag, kv) {
+    if (kv !== BasaltCatalog.RENAMED_KV.from) return kv;
+    const order = BasaltCatalog._orderAgainst(tag, BasaltCatalog.RENAMED_KV.since);
+    return order !== null && order >= 0 ? BasaltCatalog.RENAMED_KV.to : kv;
+  }
+
+  static _orderAgainst(tag, version) {
     const match = String(tag || '').match(BasaltCatalog.RELEASE_TAG);
-    if (!match) return false;
-    const version = match.slice(1, 4).map(Number);
-    const last = BasaltCatalog.LAST_PARALLEL_VERSION;
-    const differs = version.findIndex((part, index) => part !== last[index]);
-    return differs === -1 ? !!match[4] : version[differs] > last[differs];
+    if (!match) return null;
+    const parts = match.slice(1, 4).map(Number);
+    const differs = parts.findIndex((part, index) => part !== version[index]);
+    return differs === -1 ? 0 : parts[differs] - version[differs];
+  }
+
+  static _isLumaBuild(tag) {
+    const match = String(tag || '').match(BasaltCatalog.RELEASE_TAG);
+    return !!(match && match[4]);
   }
 
   static buildFor(runtimeId) {

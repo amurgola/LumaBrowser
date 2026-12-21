@@ -41,7 +41,8 @@ strict server.
 
 ## Collaborators
 
-- [OpenAiChatRequest](OpenAiChatRequest.md) posts and retries.
+- [OpenAiChatRequest](OpenAiChatRequest.md) posts and retries; `options.onRefused`
+  is passed through to it.
 - [OpenAiChatStream](OpenAiChatStream.md) handles every SSE frame.
 - [ChatErrorBody](ChatErrorBody.md) and [TimingsUsage](TimingsUsage.md).
 

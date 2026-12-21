@@ -9,7 +9,7 @@ row with its pinned release and the cards it runs on.
 
 | Row id | Name | Release | Cards |
 |---|---|---|---|
-| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.7.0-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
+| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.10.0-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
 | `basalt` | Basalt upstream (RTX 50 only) | `jesdga95/basalt` `v0.5.5` | RTX 50 series only, main card and second card |
 
 Each row carries its card series in its name (a collapsed row in the Setup tab
@@ -60,6 +60,11 @@ host without an RTX 50 card.
   `--parallel`; a LumaByte tag of that version (`v0.6.2-luma.N`, matched by
   `RELEASE_TAG`) is built from upstream's main after the flag was dropped, so
   it counts as later. A tag with no version reads false.
+- `kvWord(tag, kv)`: the `--kv` word that release's engine takes for a pack's KV
+  format. Upstream 0.8.0 removed `--kv q4_0` from Flash Next and Qwen4 35B A3B
+  and takes the same 4-bit cache as `nvfp4` (`RENAMED_KV`), so `q4_0` reads
+  `nvfp4` from 0.8.0 on; every other format, an older tag and a tag with no
+  version keep the name.
 - `sourceUrl(build)`, `releaseUrl(build)`: the repo and the release page.
 - `assetFor(build, platformKey?)`: the host's asset with its
   `releases/download/<tag>/<name>` URL, or null.

@@ -16,17 +16,44 @@ and use no IPC channel of their own; only `dashboardAPI.ext.call` and
 ([ExtensionWidgetHost](js/ExtensionWidgetHost.md)).
 
 `css/dashboard-page.css` styles the strip like the Live/Edit control (a
-neutral track, the selected tab raised), hides the grid, the dock, the
-Live/Edit control and the helper line while a page shows (`#dbRoot.db-on-page`),
-and cuts the root by the body's top padding from `base.css` in that state so
-a page reaches the window's bottom edge. The grid keeps its old height: the
-24 px it runs past the window is a pre-existing quirk left as it was.
+neutral track, the selected tab raised) and hides the grid, the dock and the
+Live/Edit control while a page shows (`#dbRoot.db-on-page`).
+
+## Layout
+
+The page has no body padding (it overrides `base.css`, which pads the body for
+Setup's document page). `#dbRoot` is a two-column grid the window's full
+height: the page (the head over the grid area, or over an extension's page)
+and, in Edit, the dock rail, which runs from the window's top to its bottom
+flush with the right edge, like the LLM tab's side panels. The content keeps a
+gutter inside its own boxes (`--db-gutter`), so the grid area reaches the
+window's edge or the rail and its scrollbar sits there.
+
+The head is the 52px header row the LLM tab's Chat, Code and Setup share
+([ModeToggle](../../llm-server/ui/js/mode/ModeToggle.md), "Where the slider
+sits"): the title and the tabs are centered on the line 26px from the top,
+and the Live/Edit control is `position: fixed` at `top: 11px; right: 18px`,
+which centers its 30px on that line. The control keeps that place in both
+modes, so the pointer is still on it after a switch. In Edit the rail opens
+under it: the rail's head row (`.db-dock-head`) is the same 52px row and holds
+only the "Widgets" title, leaving its right end to the control. Anything added
+to that head row has to stay clear of the control (the rail is 264px, the
+control takes the last 119px). Nothing else changes place on a switch: the
+head has no Edit-only line (the "layout saves automatically" note is in the
+rail's hint), so the cards stay where they are and only get narrower.
+
+Checked live on 2026-12-16 on an isolated copy at 1400 by 827
+(`tmp/dashboard-dock/shots.js` and `states.js`): the control at x 1281, y 11
+in Live and in Edit, the first card at y 69 in both, the rail at x 1136 to the
+window's right edge and 827 tall, no page overflow, a row dragged from the
+rail onto the grid placed a card, and the empty grid's hint centered in the
+grid area beside the rail.
 
 At 640 px wide or less (a phone through the Network Sharing mirror, or a
 narrow window; width only, no user-agent check, and nothing changes above
-that width) the page is Live only and one column: the body loses
-`base.css`'s padding, the head tightens, the Live/Edit control, the dock
-and the helper line are hidden, GridStack's absolute positions are
+that width) the page is Live only and one column: the head tightens and
+wraps (the title over the tabs), the Live/Edit control and the dock are
+hidden, GridStack's absolute positions are
 overridden so the cards stack in reading order
 ([DashboardGrid](js/DashboardGrid.md) `readingOrder`), and resize handles
 are hidden. Each card is as tall as what it shows and is not a scroll area
@@ -70,7 +97,7 @@ resolves every import through the map against the gateway mounts.
 
 The page chrome is ResonantJs: [DashboardChrome](js/DashboardChrome.md) is a
 view over `#dbRoot` (mode classes, the Live/Edit pill, the tab strip, the
-helper line, the empty hint and the page views), the dock is a view over
+empty hint and the page views), the dock is a view over
 `#dbDock` ([WidgetDock](js/WidgetDock.md)), each grid card is its own view
 ([WidgetFrame](js/WidgetFrame.md)) and the schedule modal and its contents are
 views ([DashboardModal](js/tasks/DashboardModal.md)). Elements other code

@@ -5,7 +5,7 @@
 
         .mode-slider {
             position: fixed;
-            top: 14px;
+            top: 9px;
             right: 18px;
             z-index: var(--z-dropdown);
             display: inline-flex;
@@ -36,7 +36,6 @@
             background: var(--bg-elevated);
         }
         .mode-slider { transition: right var(--dur) var(--ease); }
-        body.chat-mode .mode-slider { top: 9px; }
         body.chat-mode.cm-panel-open .mode-slider { right: calc(var(--cm-panel-w, 46%) + 16px); }
         body.chat-mode.cm-panel-open:has(#chatRoot.cm-panel-theater) .mode-slider { display: none; }
         body.chat-mode { overflow: hidden; }

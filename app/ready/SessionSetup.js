@@ -1,6 +1,8 @@
 const ChromeIdentity = require('../../core/browser/ChromeIdentity');
 const DnsResolver = require('../../core/shell/DnsResolver');
 const PermissionManager = require('../../core/browser/PermissionManager');
+const NativeNotificationGate = require('../../core/browser/notifications/NativeNotificationGate');
+const NotificationDaemonProbe = require('../../core/browser/notifications/NotificationDaemonProbe');
 const InternalBearerInjector = require('./InternalBearerInjector');
 const LumaPages = require('../../core/browser/LumaPages');
 
@@ -19,6 +21,7 @@ class SessionSetup {
     ChromeIdentity.applyToSession(session.defaultSession);
     this._applyDnsProvider();
     this._installPermissions(session);
+    this._gateNativeNotifications();
   }
 
   hookSessions() {
@@ -55,6 +58,11 @@ class SessionSetup {
     PermissionManager.install(permissions);
     permissions.attachSession(session.defaultSession);
     permissions.attachSession(session.fromPartition(SessionSetup.MAIN_PARTITION));
+  }
+
+  _gateNativeNotifications() {
+    NativeNotificationGate.install(new NativeNotificationGate({ probe: new NotificationDaemonProbe({ log: this._log }) }))
+      .start(this._ctx.electron);
   }
 
   _onSessionCreated(sess) {

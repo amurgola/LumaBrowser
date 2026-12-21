@@ -7,7 +7,9 @@ Removes tool-call text from prose the user sees.
 ## Methods (all static)
 
 - `stripDebris(text)`: drops ```tool fences, `<tool_call>` and `<function=...>`
-  regions (closed or dangling), a partial fence opener at the very end
+  regions (closed or dangling), a DSML or Muse Glimmer `<atem:` block running
+  to the end or the first characters of one (`INVOKE_MARKUP_TAIL`: `<`, `<｜DS`,
+  `<atem`), a partial fence opener at the very end
   (```` ``` ````, ```` ```t ````, ```` ```to ````, ```` ```too ````) and trailing
   backticks/space, for commentary diverted to the thinking pane. The partial
   opener appears because IterationStream withholds the token that completes

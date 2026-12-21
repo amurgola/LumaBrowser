@@ -26,7 +26,6 @@
                 <nav id="dbTabs" class="db-tabs" role="tablist" aria-label="Dashboard pages" hidden
                      res="tabs" res-use="dbTab" res-container res-attr="{ hidden: !tabsShown }"></nav>
             </div>
-            <p class="db-sub" id="dbSub" hidden res="sub" res-attr="{ hidden: !edit }"></p>
         </header>
         <main class="db-main">
             <section class="db-grid-wrap">
@@ -36,19 +35,21 @@
                     <p id="dbEmptyHint" res="emptyHint"></p>
                 </div>
             </section>
-            <aside id="dbDock" class="db-dock" hidden res-scope res-attr="{ hidden: !edit }">
-                <div class="db-dock-head">
-                    <h2>Widgets</h2>
-                    <button id="dbDockRefresh" class="db-ghost" type="button" title="Refresh list" res-onclick="res.refresh">Refresh</button>
-                </div>
-                <div id="dbDockList" class="db-dock-list" res="entries" res-use="dockEntry" res-use-by="kind" res-container></div>
-                <div class="db-dock-foot">
-                    <button id="dbHiddenToggle" class="db-ghost" type="button" hidden res="hiddenToggleLabel" res-attr="{ hidden: !hiddenCount }" res-onclick="res.toggleHidden"></button>
-                    <p class="db-dock-hint">Modules created in chat and widgets from extensions such as the Hub appear here. Drag one onto the grid; each can be placed once.</p>
-                </div>
-            </aside>
         </main>
         <section id="dbPages" class="db-pages" hidden res="pageViews" res-use="dbPageView" res-container res-attr="{ hidden: !onPage }"></section>
+        <aside id="dbDock" class="db-dock" hidden res-scope res-attr="{ hidden: !edit }">
+            <div class="db-dock-head">
+                <h2>Widgets</h2>
+            </div>
+            <div id="dbDockList" class="db-dock-list" res="entries" res-use="dockEntry" res-use-by="kind" res-container></div>
+            <div class="db-dock-foot">
+                <div class="db-dock-actions">
+                    <button id="dbHiddenToggle" class="db-ghost" type="button" hidden res="hiddenToggleLabel" res-attr="{ hidden: !hiddenCount }" res-onclick="res.toggleHidden"></button>
+                    <button id="dbDockRefresh" class="db-ghost" type="button" title="Refresh list" res-onclick="res.refresh">Refresh</button>
+                </div>
+                <p class="db-dock-hint">Modules created in chat and widgets from extensions such as the Hub appear here. Drag one onto the grid; each can be placed once. The layout saves automatically.</p>
+            </div>
+        </aside>
     </div>
 
     <script src="/llm-ui/resonant.js"></script>

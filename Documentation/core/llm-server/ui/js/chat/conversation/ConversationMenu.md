@@ -5,7 +5,9 @@
 A conversation's menu: Rename (themed prompt), Pin/Unpin, Share (a flyout that
 opens on hover or click: Copy as Markdown, a public Link while the web backend
 runs, Download as PDF or PNG through `api.conv.export`), Copy Logs in dev
-builds, Restart and Delete. Feedback items keep the menu open briefly.
+builds, Restart and Delete. Feedback items keep the menu open briefly. The
+sidebar opens it from a row's dots button or a right-click on the row
+([ConversationList](../sidebar/ConversationList.md)).
 
 The menu is a view whose host `.cm-menu` is the list of its entries, drawn by kind:
 a plain row (icon and words, `danger` for Delete, disabled while a download runs),

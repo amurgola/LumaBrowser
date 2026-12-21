@@ -24,7 +24,11 @@ class ImageRouter {
     this._launcher = new ImageSlotLauncher({ imageServerService });
     this._info = new ImageModelInfo({ imageServerService, models: this._models });
     this._editInfo = new ImageEditPromptInfo({ imageServerService, models: this._models });
-    this._rescue = new ImageCapacityRescue({ getSettingsDb: () => this._svc.settingsDb, log: (message) => console.log(message) });
+    this._rescue = new ImageCapacityRescue({
+      getSettingsDb: () => this._svc.settingsDb,
+      freeSharedCard: (role) => (typeof this._svc.freeCardSharedWithChat === 'function' ? this._svc.freeCardSharedWithChat(role) : null),
+      log: (message) => console.log(message),
+    });
     this._active = null;
     this._abortSequence = 0;
   }
@@ -88,7 +92,7 @@ class ImageRouter {
     const startedAt = Date.now();
     const first = await this._generateLocalOnce(request, held.send, held.notify, sequence);
     if (ImageRouter._delivered(first.result) || first.result.aborted || !first.server) return held.release(first.result);
-    if (!(await this._rescue.prepare(first.server, first.modelId, startedAt))) return held.release(first.result);
+    if (!(await this._rescue.prepare(first.server, first.modelId, startedAt, first.slotRole))) return held.release(first.result);
     held.discard();
     return (await this._generateLocalOnce(request, send, this._notify, sequence)).result;
   }
@@ -106,7 +110,7 @@ class ImageRouter {
     send('status', { phase: ImageRouter.RENDERING_PHASE });
     send('meta', ImageRouter._meta(target.wantId, ready.status, plan));
     const result = await this._run(this._localRun({ send, notify, target, ready, plan, startedAt }));
-    return { result, server: ready.server, modelId: target.wantId };
+    return { result, server: ready.server, modelId: target.wantId, slotRole: target.slotRole };
   }
 
   async _resolveTarget(request) {

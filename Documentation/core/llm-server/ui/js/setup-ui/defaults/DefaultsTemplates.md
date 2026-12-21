@@ -21,6 +21,8 @@ The ResonantJs templates of a settings row in the Chat defaults card and the Fra
 
 Every row with `help` gets a "?" button (`.defaults-help-btn`, `data-help-for`, `aria-expanded`, `aria-controls`) calling `settingHelp`, and the help under the row (`#<id>Help`, trusted HTML) shown while `helpOpen`. A select or segmented row without help keeps the column with a spacer.
 
+Spacing (`setup.css`): a `.defaults-row` has 6px under it and a switch inside `.defaults-opt-grid` takes the grid's gap. A switch listed on its own in a fold body (the helper model and writing help rows of "More settings") gets `--space-3` above and below (`.setup-fold-body > .defaults-opt`), so it sits evenly apart from its neighbours and from the rows it unfolds.
+
 ## Globals
 
 None.

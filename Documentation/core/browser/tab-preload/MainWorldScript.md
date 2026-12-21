@@ -31,7 +31,18 @@ Builds the page script the tab preload runs in the page's MAIN world: the window
   tab set it and no way to clear it. `disableBlinkFeatures: 'Badging'` was
   tried first and does not remove the API in Electron 45. A service worker
   calling `navigator.setAppBadge` itself is not covered.
+- Desktop service down: while the OS notification service does not answer
+  (`window.__lumaNativeNotifications()` returns false, see
+  [NativeNotificationGate](../notifications/NativeNotificationGate.md)), a
+  granted `new Notification()` is reported and the page gets a quiet stand-in
+  instead of a native one. The stand-in is an `EventTarget` with the same
+  fields, `on*` handlers and a no-op `close()`. A granted `showNotification` is
+  reported and resolves without calling the native method. A missing or
+  throwing check counts as available. A native notification would freeze the
+  app's main thread in libnotify.
 - `MainWorldScript.NOTIFY_KEY` = `'__lumaNotificationIntercept'`, the message marker.
+- `MainWorldScript.NATIVE_CHECK` = `'__lumaNativeNotifications'`, the
+  isolated-world function the check calls.
 
 ## Why the main world
 

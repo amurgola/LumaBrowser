@@ -37,10 +37,10 @@ export default class FrameworksTemplates {
     + '<span class="fw-build"><span class="fw-build-name" res-prop="buildName" res-display="buildName && !builds.length"></span>'
     + '<select class="fw-build-select" res-prop="activeBuildId" res-options="builds" res-onchange="res.activeBuild" res-display="builds.length" '
     + 'res-attr="{ id: \'fw-\' + id + \'-build\', \'data-fw-active-build\': id, \'aria-label\': name + \' build\' }"></select></span></div>'
-    + '<details class="setup-fold fw-fold" res-display="optionRows.length" res-attr="{ \'data-fold-key\': optionsKey, open: optionsOpen }">'
+    + '<details class="setup-fold fw-fold" res-display="optionRows.length" res-attr="{ \'data-fold-key\': optionsKey, open: optionsOpen }" res-ontoggle="res.optionsToggled">'
     + '<summary><span class="setup-fold-title">Options</span><span class="setup-fold-meta" res-prop="optionChips" res-use="foldChip"></span></summary>'
     + '<div class="setup-fold-body" res-prop="optionRows" res-use="setting" res-use-by="kind"></div></details>'
-    + '<details class="setup-fold fw-fold" res-attr="{ \'data-fold-key\': buildsKey, open: buildsOpen }">'
+    + '<details class="setup-fold fw-fold" res-attr="{ \'data-fold-key\': buildsKey, open: buildsOpen }" res-ontoggle="res.buildsToggled">'
     + '<summary><span class="setup-fold-title">Builds</span><span class="setup-fold-meta"><span class="fold-chip" data-fw-builds-meta res-prop="buildsMeta"></span></span></summary>'
     + '<div class="setup-fold-body" res-prop="runtimeRows" res-use="runtimeRow"></div></details>'
     + '</section>';

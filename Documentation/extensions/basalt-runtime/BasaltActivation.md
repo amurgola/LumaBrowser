@@ -13,7 +13,7 @@ Registers the two Basalt runtime rows, their hooks and the add-on packs.
   registers nothing. Otherwise it registers every `RUNTIME_ENTRIES` row (the
   LumaByte build, then upstream's) with
   [BasaltRuntimeHooks](BasaltRuntimeHooks.md)`.hooks()`, every row of
-  [BasaltModelEntries](BasaltModelEntries.md)`.forHost` (all six packs, or the
+  [BasaltModelEntries](BasaltModelEntries.md)`.forHost` (all seven packs, or the
   two that were run on Linux arm64) through `registerModel`, and logs
   `registered runtimes basalt-luma, basalt and <n> add-on models`.
 

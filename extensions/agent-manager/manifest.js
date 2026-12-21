@@ -1,7 +1,7 @@
 module.exports = {
   id: 'agent-manager',
   name: 'Agent Manager',
-  version: '1.0.1',
+  version: '1.0.2',
   description:
     'Build named sub-agents (system prompt + tools + model) and let the main '
     + 'chat agent, or any API or MCP client, can delegate to them like micro-LLMs.',

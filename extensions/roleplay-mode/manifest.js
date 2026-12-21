@@ -39,7 +39,7 @@ const RoleplayLabFiles = [
 module.exports = {
   id: 'roleplay-mode',
   name: 'Roleplay Mode',
-  version: '1.2.8',
+  version: '1.2.9',
   description:
     'Adds an interactive scene-and-character roleplay mode to the LLM chat: '
     + 'scenarios, characters with generated/uploaded avatars, navigable scene '

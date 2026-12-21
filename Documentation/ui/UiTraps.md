@@ -68,6 +68,12 @@ Read it before a first view and again when a view misbehaves. The rule itself is
   reason an inline `style="display: contents"` (or `flex`) on that element is lost the first time it is shown:
   give the display through a class.
 
+- **A bound `open` on a `<details>` in a row needs `res-ontoggle`.** The browser opens the fold itself and the
+  row never hears of it, so the next change anywhere in that row (a nested row's progress, a switch) reads
+  `open: foldOpen` again and shuts the fold under the user. Write the row's property in a toggle handler
+  (`buildsToggled` in RuntimesCard, `logToggled` in PlanExplainer). A fold bound to a variable of the view is
+  only written when that variable is set.
+
 ## Expressions
 
 - **Small language only.** Names, member access, calls, literals, `?:`, `&&`, `||`, `??`, comparisons,

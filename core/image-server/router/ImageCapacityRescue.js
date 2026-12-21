@@ -7,23 +7,45 @@ class ImageCapacityRescue {
   static SIGNATURE = /failed during (weight preparation|workspace preparation|workspace allocation|workspace capacity check|allocated capacity check|output cache allocation)|out of memory|cudaMalloc failed/i;
   static BUDGET_ENTRY = /[a-z]+\d+=([\d.]+)/gi;
 
-  constructor({ getSettingsDb, log = () => {} }) {
+  constructor({ getSettingsDb, freeSharedCard = async () => null, log = () => {} }) {
     this._getSettingsDb = getSettingsDb;
+    this._freeSharedCard = freeSharedCard;
     this._log = log;
   }
 
-  async prepare(server, modelId, since = null) {
+  async prepare(server, modelId, since = null, role = null) {
     if (!modelId || !ImageCapacityRescue.ranOutOfRoom(server, since)) return false;
+    const room = await this._makeRoom(server, modelId, role);
+    if (!room || !(await ImageCapacityRescue._stopped(server))) return false;
+    this._log(`[image-server] ${modelId} ran out of room on its card; ${room} and it is placed again.`);
+    return true;
+  }
+
+  async _makeRoom(server, modelId, role) {
     const need = ImageCapacityRescue.neededBytes(server);
-    if (!need) return false;
-    this._record(modelId, need);
+    if (need) {
+      this._record(modelId, need);
+      return `it now asks for ${(need / ImageCapacityRescue.GIB).toFixed(1)} GiB`;
+    }
+    const card = await this._chatLeftCard(role);
+    return card == null ? null : `the chat model left GPU ${card}`;
+  }
+
+  async _chatLeftCard(role) {
+    try {
+      return role ? await this._freeSharedCard(role) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static async _stopped(server) {
     try {
       await server.stop();
+      return true;
     } catch (_) {
       return false;
     }
-    this._log(`[image-server] ${modelId} ran out of room on its card; it now asks for ${(need / ImageCapacityRescue.GIB).toFixed(1)} GiB and is placed again.`);
-    return true;
   }
 
   static ranOutOfRoom(server, since = null) {

@@ -47,6 +47,18 @@ Slots:
   pool member displaced (it was suspended, so it never stopped) takes its card
   back before a render. Resolves the card when it swapped, else null; never
   rejects. Called by [ImageSlotLauncher](router/ImageSlotLauncher.md).
+- `freeCardSharedWithChat(role)` a render ran out of room on a slot launched
+  without a VRAM budget: the card [ChatSwapOut](service/ChatSwapOut.md)
+  `.sharedCard` names goes to `hotswap.swapOut(role, ['llm'], card)`, so the
+  chat model sleeps (or stops) now and takes the card back, stopping the slot,
+  on its next request. Resolves the card, or null when they share none; never
+  rejects. Called by [ImageCapacityRescue](router/ImageCapacityRescue.md).
+- `stopIdleSlotsOnCards(cards = [])` stops every slot that is ready, has no
+  render in flight and whose ledger claim names one of the cards (any card when
+  the list is empty; a claim that names no card may be on any of them).
+  Resolves the roles stopped. Called by
+  [DeviceMemoryRelief](../llm-server/chat/router/DeviceMemoryRelief.md) when
+  the chat engine had no device memory for a request.
 - `getApiKeyForLaunch()` `{ required, key (first key), keyCount }`; no ApiSecurity is `{ false, null, 0 }`.
 - `getAutoUnloadMs()`, `setAutoUnloadMs(ms)` (applied to every slot; 0 disables).
 - `getCivitaiSettings()`, `setCivitaiSettings(patch)`: the CivitAI API key and adult-content choice ([ImageServerSettings](service/ImageServerSettings.md)); a saved key is applied to [CivitaiAuth](../shared/download/CivitaiAuth.md) on save and at construction, so it outranks the environment from the first download on.

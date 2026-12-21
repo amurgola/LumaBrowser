@@ -1,5 +1,4 @@
 export default class DashboardMode {
-  static EDIT_SUB = 'Drag live modules and extension widgets from the dock and arrange them. Layout saves automatically.';
   static EDIT_HINT = 'Drag a live module or an extension widget (such as the Hub\'s board) from the dock onto the grid. Build new modules in the chat with "make me a widget that..."';
   static LIVE_HINT = 'Click Edit to add live modules and extension widgets to your dashboard.';
   static NARROW_HINT = 'Widgets are arranged on a computer. The ones placed there show here, one under another.';
@@ -18,7 +17,7 @@ export default class DashboardMode {
 
   set(edit) {
     this._edit = !!edit && !this._isNarrow();
-    this._chrome.set({ edit: this._edit, sub: this._edit ? DashboardMode.EDIT_SUB : '' });
+    this._chrome.set({ edit: this._edit });
     this._grid.setStatic(!this._edit);
     if (this._edit) this._refreshDock();
     this.syncEmpty();

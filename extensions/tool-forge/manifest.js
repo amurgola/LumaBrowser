@@ -1,7 +1,7 @@
 module.exports = {
   id: 'tool-forge',
   name: 'Tool Forge',
-  version: '1.0.1',
+  version: '1.0.2',
   description:
     'Lets the AI build new chat tools on request: gather a spec, research the '
     + 'API, write sandboxed JavaScript, test it, and publish it as a reusable '

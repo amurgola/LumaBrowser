@@ -32,7 +32,7 @@ class BaseRuntimeServer extends EventEmitter {
     this._idle = new IdleTimer(() => this._onIdleExpired());
     this._descendants = { owner: null, list: [] };
     this._readDescendants = (pid) => ProcessDescendants.list(pid);
-    this._sweepOrphans = (binaryPath) => OrphanedRuntimeProcesses.sweep(binaryPath);
+    this._sweepOrphans = (binaryPath, how) => OrphanedRuntimeProcesses.sweep(binaryPath, how);
   }
 
   _logTag() { throw new Error(`${this.constructor.name} must implement _logTag()`); }
@@ -71,7 +71,7 @@ class BaseRuntimeServer extends EventEmitter {
   async start(launch, { shouldCancel } = {}) {
     this._assertStartable(launch);
     this._resetForLaunch(launch);
-    if (this._killTree) await this._clearOrphans(launch);
+    await this._clearOrphans(launch);
     this._spawnChild(launch);
     this._wireChild();
     await this._awaitHealthyOrCleanUp(shouldCancel);
@@ -251,7 +251,7 @@ class BaseRuntimeServer extends EventEmitter {
 
   async _clearOrphans(launch) {
     try {
-      const ended = await this._sweepOrphans(launch.binaryPath);
+      const ended = await this._sweepOrphans(launch.binaryPath, { wholeFolder: this._killTree });
       if (ended && ended.length) console.log(`${this._logTag()} ended ${ended.length} process(es) left running by an earlier session: ${ended.map((p) => `${p.name} ${p.pid}`).join(', ')}`);
     } catch (_) {}
   }

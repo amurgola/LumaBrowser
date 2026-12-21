@@ -28,7 +28,7 @@ class OpenAICompatAdapter extends ChatAdapter {
     OpenAICompatAdapter._requireMessages(options);
     const controller = new AbortController();
     const stream = new OpenAiChatStream(options, () => controller.abort());
-    this._startRequest(this._buildBody(options), controller, stream);
+    this._startRequest(this._buildBody(options), controller, stream, options.onRefused);
     return { abort: () => stream.abort() };
   }
 
@@ -52,13 +52,14 @@ class OpenAICompatAdapter extends ChatAdapter {
     return RequestProfile.apply(body, this.request);
   }
 
-  _startRequest(body, controller, stream) {
+  _startRequest(body, controller, stream, onRefused) {
     new OpenAiChatRequest({
       url: `${this.baseUrl}/v1/chat/completions`,
       body,
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...this.authHeaders() },
       signal: controller.signal,
       stream,
+      onRefused,
     }).start();
   }
 

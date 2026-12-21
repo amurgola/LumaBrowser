@@ -35,10 +35,41 @@ class BasaltModelEntries {
         family: 'qwen38',
         vision: true,
         sizing: 'card',
+        ownSleep: true,
         unifiedMemory: true,
         cardFixedBytes: 18 * 1024 * BasaltModelEntries.MiB,
         slotStateBytes: 157 * BasaltModelEntries.MiB,
         kv: { default: 'int8', formats: { fp16: 64 * BasaltModelEntries.KiB, int8: 33 * BasaltModelEntries.KiB } },
+      },
+    },
+    {
+      id: 'muse-glimmer-1.5-30b-basalt',
+      kind: 'basalt',
+      label: 'Muse Glimmer 1.5 30B for Basalt (NVFP4)',
+      blurb:
+        'Meta\'s dense Muse Glimmer 1.5 30B (19 GB): the pack keeps Meta\'s NVFP4 release bit for bit, with its '
+        + 'vision encoder and Meta\'s DFlash 2 drafter. All of it sits on the card: 20.9 GiB on an RTX 5090 at 32K, '
+        + 'where it decoded at about 320 to 510 tok/s drafted. Thinking, tool calls, images and video. Needs the '
+        + 'LumaByte build.',
+      requiresRuntime: [BasaltCatalog.LUMA_RUNTIME_ID],
+      dir: 'basalt',
+      file: {
+        url: BasaltModelEntries.hfUrl('jesdga/Muse-Glimmer-1.5-Basalt', 'Muse-Glimmer-1.5-30B-NVFP4.basalt'),
+        filename: 'Muse-Glimmer-1.5-30B-NVFP4.basalt',
+        bytes: 19307681408,
+        sha256: '81e22de281e86879333edc91f5a0b1c9e0bbd98c58f9a6da013921260cab385e',
+      },
+      hfRepo: 'jesdga/Muse-Glimmer-1.5-Basalt',
+      contextLength: 1048576,
+      defaultContextSize: 131072,
+      sidecar: { quant: 'NVFP4 (Meta)', modelId: 'muse-glimmer-1.5-30b' },
+      filePattern: '^Muse-Glimmer-1\\.5-30B',
+      basalt: {
+        family: 'muse-glimmer',
+        vision: true,
+        sizing: 'card',
+        cardFixedBytes: 20864 * BasaltModelEntries.MiB,
+        kv: { default: 'fp16', formats: { fp16: 13312, fp8: 6656, int8: 7072, nvfp4: 3744 } },
       },
     },
     {

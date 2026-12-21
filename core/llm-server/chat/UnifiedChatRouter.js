@@ -28,6 +28,7 @@ const PeerModelRef = require('./router/PeerModelRef');
 const AgentTurnDispatch = require('./router/AgentTurnDispatch');
 const InFlightTurn = require('./router/InFlightTurn');
 const LocalSlotReclaimer = require('./router/LocalSlotReclaimer');
+const DeviceMemoryRelief = require('./router/DeviceMemoryRelief');
 const ModeReaction = require('./router/ModeReaction');
 const ChatModeTurn = require('./router/ChatModeTurn');
 const TurnConversation = require('./router/TurnConversation');
@@ -153,16 +154,18 @@ class UnifiedChatRouter {
 
   _buildDispatch(seams) {
     const service = this.llmServerService;
+    const imageServerService = seams.imageServerService || (() => global.__lumaImageServerService || null);
     const prep = new LocalServerPrep({
       llmServerService: service,
       launcher: seams.launcher || ServerLauncher.shared,
       scanner: seams.scanner || LlmModelsScanner.shared,
-      imageServerService: seams.imageServerService || (() => global.__lumaImageServerService || null),
+      imageServerService,
     });
     const request = new LocalRequest({
       llmServerService: service,
       runtimeCatalog: seams.runtimeCatalog || LlmRuntimeCatalog.shared,
       adapterRegistry: seams.adapterRegistry || ChatAdapterRegistry,
+      memoryRelief: seams.memoryRelief || new DeviceMemoryRelief({ imageServerService }),
     });
     this._dispatcher = seams.dispatcher || new ModelDispatcher({
       db: this.db,

@@ -28,7 +28,8 @@ host, the placement test, Luma On Demand and the extension chat surface.
   (`LlmModelsScanner.shared`), `runtimeCatalog` (`LlmRuntimeCatalog.shared`),
   `adapterRegistry` (ChatAdapterRegistry), `dispatcher` (a ModelDispatcher over
   LocalStream and RemoteStream with the service's `modelSettings`; anything with `dispatch(...)`),
-  `imageServerService` (a getter, default `global.__lumaImageServerService`).
+  `imageServerService` (a getter, default `global.__lumaImageServerService`),
+  `memoryRelief` (default a [DeviceMemoryRelief](router/DeviceMemoryRelief.md) over that getter).
 - Sets `global.__lumaChatRouter = this`.
 - Public fields: `llmServerService`, `db`, `agentBridge`. Getters: `chatStore`
   (the service's), `active` (the in-flight turn's abort handle or null).

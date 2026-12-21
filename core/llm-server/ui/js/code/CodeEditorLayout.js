@@ -3,38 +3,37 @@ import UiParts from '../templates/UiParts.js';
 import CodeIcons from './CodeIcons.js';
 
 export default class CodeEditorLayout {
-  static TITLES = {
-    newFile: 'Create a file in the selected folder',
-    newDir: 'Create a folder',
-    refresh: 'Re-read the folder from disk',
-    diff: 'Compare with the text before the agent last wrote this file',
-    save: 'Save the open file (Ctrl+S)',
-  };
+  static DIFF_TITLE = 'Compare with the text before the agent last wrote this file';
 
-  static HEAD = '<div class="ce-head">'
-    + '<div class="ce-title"><b res="titleLabel"></b><span class="ce-path" res="titlePath" res-display="titlePath"></span></div>'
-    + '<div class="ce-status" res="statusText" res-style="statusKind ? \'ce-status--\' + statusKind : \'\'"></div>'
-    + '<div class="ce-actions">'
-    + CodeEditorLayout._button('New file', 'newFile', `title: '${CodeEditorLayout.TITLES.newFile}'`)
-    + CodeEditorLayout._button('New folder', 'newDir', `title: '${CodeEditorLayout.TITLES.newDir}'`)
-    + CodeEditorLayout._button('Refresh', 'refresh', `title: '${CodeEditorLayout.TITLES.refresh}'`)
-    + CodeEditorLayout._button('Diff', 'diff', `title: '${CodeEditorLayout.TITLES.diff}', disabled: !diffEnabled`, "diffActive ? 'active' : ''")
-    + CodeEditorLayout._button('Chat', 'chat', 'title: chatTitle', "chatActive ? 'active' : ''")
-    + UiParts.button({ label: '', on: 'save', small: true, tone: 'primary', attrs: `title: '${CodeEditorLayout.TITLES.save}', disabled: !saveEnabled` })
-      .replace('<button ', '<button res="saveLabel" ')
+  static TREE_HEAD = '<div class="ce-tree-head"><b class="ce-title" res="titleLabel"></b><div class="ce-actions">'
+    + CodeEditorLayout._icon(CodeIcons.NEW_FILE, 'New file', 'newFile')
+    + CodeEditorLayout._icon(CodeIcons.NEW_FOLDER, 'New folder', 'newDir')
+    + CodeEditorLayout._icon(CodeIcons.REFRESH, 'Refresh', 'refresh')
     + '</div></div>';
 
+  static BAR_ACTIONS = '<div class="ce-actions">'
+    + CodeEditorLayout._icon(CodeIcons.DIFF, 'Diff', 'diff', `title: '${CodeEditorLayout.DIFF_TITLE}', disabled: !diffEnabled`, "diffActive ? 'active' : ''")
+    + CodeEditorLayout._icon(CodeIcons.SAVE, 'Save', 'save', "title: saveLabel + ' (Ctrl+S)', disabled: !saveEnabled")
+    + CodeEditorLayout._icon(CodeIcons.CHAT_PANEL, 'Chat', 'chat', 'title: chatTitle', "chatActive ? 'active' : ''")
+    + '</div>';
+
+  static FOOT = '<div class="ce-foot"><span class="ce-path" res="titlePath" res-display="titlePath"></span>'
+    + '<span class="ce-status" res="statusText" res-style="statusKind ? \'ce-status--\' + statusKind : \'\'"></span></div>';
+
   static BODY = '<div class="ce-body">'
-    + '<div class="ce-tree" res-oncontextmenu="res.treeMenu">'
+    + '<div class="ce-tree">' + CodeEditorLayout.TREE_HEAD
+    + '<div class="ce-tree-list" res-oncontextmenu="res.treeMenu">'
     + '<div class="ce-empty" res="treeMessage" res-display="treeMessage"></div>'
-    + '<div class="ce-tree-rows" res="treeRows" res-use="codeTreeRow" res-container></div></div>'
+    + '<div class="ce-tree-rows" res="treeRows" res-use="codeTreeRow" res-container></div></div></div>'
     + '<div class="ce-main">'
-    + '<div class="ce-tabs" res="tabRows" res-use="codeTab" res-container res-attr="{ hidden: !tabsShown }"></div>'
+    + '<div class="ce-bar"><div class="ce-tabs" res="tabRows" res-use="codeTab" res-container res-attr="{ hidden: !tabsShown }"></div>'
+    + CodeEditorLayout.BAR_ACTIONS + '</div>'
     + '<div class="ce-editor" res-scope res-attr="{ hidden: shownPane !== \'editor\' }"></div>'
     + '<div class="ce-editor ce-diff" res-scope res-attr="{ hidden: shownPane !== \'diff\' }"></div>'
     + '<div class="ce-image" res-attr="{ hidden: shownPane !== \'image\' }"><img res-attr="{ src: imageSrc || null, alt: imagePath }">'
     + '<div class="ce-image-cap" res="imageCaption"></div></div>'
     + '</div></div>'
+    + CodeEditorLayout.FOOT
     + '<div class="ce-menu" res-display="menuOpen" res-attr="{ style: menuPlace }">'
     + '<div class="ce-menu-items" res="menuItems" res-use="codeMenuItem" res-container></div></div>';
 
@@ -59,12 +58,13 @@ export default class CodeEditorLayout {
 
   constructor(root, handlers) {
     this.view = new ResonantView({
-      markup: CodeEditorLayout.HEAD + CodeEditorLayout.BODY,
+      markup: CodeEditorLayout.BODY,
       templates: { codeTreeRow: CodeEditorLayout.TREE_ROW, codeTab: CodeEditorLayout.TAB, codeMenuItem: CodeEditorLayout.MENU_ITEM },
       state: { ...CodeEditorLayout.STATE },
       handlers,
     }).mount(root);
     this.view.flush();
+    this._tabs = root.querySelector('.ce-tabs');
     this.editorHost = root.querySelector('.ce-editor:not(.ce-diff)');
     this.diffHost = root.querySelector('.ce-diff');
     this.menu = root.querySelector('.ce-menu');
@@ -78,8 +78,13 @@ export default class CodeEditorLayout {
     return this.view.state;
   }
 
-  static _button(label, on, attrs, styleExpression) {
-    const button = UiParts.button({ label, on, small: true, attrs });
+  revealActiveTab() {
+    const tab = this._tabs.querySelector('.ce-tab--active');
+    if (tab && tab.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  static _icon(iconHtml, name, on, attrs, styleExpression) {
+    const button = UiParts.iconButton({ iconHtml, name, on, attrs });
     return styleExpression ? button.replace('<button ', `<button res-style="${styleExpression}" `) : button;
   }
 }

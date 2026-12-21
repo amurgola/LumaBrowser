@@ -9,7 +9,8 @@ The paths inside one unpacked Basalt release archive.
 `new BasaltLayout(binaryPath, platform = process.platform)`:
 `binaryPath`, `binDir` (its folder), `archiveDir` (the archive's top folder,
 `bin`'s parent), `venvDir` (`<archiveDir>/.venv`), `requirementsPath`
-(`<archiveDir>/requirements.txt`) and `venvPython` (`.venv/Scripts/python.exe`
+(`<archiveDir>/requirements.txt`, in archives through 0.7), `pyprojectPath`
+(`<archiveDir>/pyproject.toml`, in archives from 0.8) and `venvPython` (`.venv/Scripts/python.exe`
 on Windows, `.venv/bin/python` elsewhere).
 
 ## Why

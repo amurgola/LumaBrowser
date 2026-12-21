@@ -1,5 +1,5 @@
 .db-dock {
-    width: 260px;
+    width: 264px;
     border-left: 1px solid var(--border-soft);
     background: var(--bg-root);
     display: flex;
@@ -8,10 +8,10 @@
 }
 .db-dock[hidden] { display: none; }
 .db-dock-head {
+    flex: 0 0 52px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+    padding: 0 var(--space-4);
 }
 .db-dock-head h2 {
     margin: 0;
@@ -42,9 +42,11 @@
     flex-direction: column;
     gap: 1px;
 }
-.db-dock-foot { border-top: 1px solid var(--border-soft); padding: var(--space-2) var(--space-4) var(--space-3); }
+.db-dock-foot { border-top: 1px solid var(--border-soft); padding: var(--space-2) var(--space-4) var(--space-4); }
+.db-dock-actions { display: flex; align-items: center; }
 .db-dock-foot #dbHiddenToggle { padding-left: 0; }
 .db-dock-foot #dbHiddenToggle:hover { background: none; }
+.db-dock-foot #dbDockRefresh { margin-left: auto; margin-right: calc(-1 * var(--space-2)); }
 .db-dock-hint { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--text-xs); line-height: var(--leading); }
 .db-dock-empty { color: var(--text-secondary); font-size: var(--text-sm); padding: var(--space-2); line-height: var(--leading); }
 .db-dock-section {

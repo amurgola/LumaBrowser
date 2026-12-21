@@ -7,12 +7,26 @@ class ChatSwapOut {
   static CHAT_SERVER_ID = 'llm';
 
   static cardToFree({ placement, role, settingsDb, claims, cards, requiredBytes }) {
+    const chat = ChatSwapOut._liveChat(claims);
+    if (!chat || !ChatSwapOut._wouldUseRam(placement, cards, requiredBytes)) return null;
+    const maySwapOn = ChatSwapOut._swappableCards(settingsDb, role, cards);
+    const usable = Array.isArray(cards) ? cards.filter((card) => card && maySwapOn(card.index)) : cards;
+    const card = ChatSwapOut.freeableCard(chat, usable, requiredBytes) ?? ChatSwapOut._crowdedCard(placement, cards);
+    return card != null && chat.devices.includes(card) && maySwapOn(card) ? card : null;
+  }
+
+  static sharedCard({ role, settingsDb, claims, cards }) {
+    const chat = ChatSwapOut._liveChat(claims);
+    const slot = claims && claims[role];
+    if (!chat || !slot || !Array.isArray(slot.devices)) return null;
+    const maySwapOn = ChatSwapOut._swappableCards(settingsDb, role, cards);
+    const card = slot.devices.find((index) => chat.devices.includes(index) && maySwapOn(index));
+    return card === undefined ? null : card;
+  }
+
+  static _liveChat(claims) {
     const chat = claims && claims[ChatSwapOut.CHAT_SERVER_ID];
-    if (!chat || !Array.isArray(chat.devices) || !chat.devices.length) return null;
-    if (!ChatSwapOut._wouldUseRam(placement, cards, requiredBytes)) return null;
-    const card = ChatSwapOut.freeableCard(chat, cards, requiredBytes) ?? ChatSwapOut._crowdedCard(placement, cards);
-    if (card == null || !chat.devices.includes(card)) return null;
-    return ChatSwapOut._bothAutomatic(settingsDb, role) ? card : null;
+    return chat && Array.isArray(chat.devices) && chat.devices.length ? chat : null;
   }
 
   static _crowdedCard(placement, cards) {
@@ -59,15 +73,29 @@ class ChatSwapOut {
     return need > 0 && CudaDevicePicker.cardRoomBytes(only) < need;
   }
 
-  static _bothAutomatic(settingsDb, role) {
+  static _swappableCards(settingsDb, role, cards) {
     try {
+      const slots = [role, ChatSwapOut.CHAT_SERVER_ID];
+      if (slots.some((serverId) => VramOverride.read(settingsDb, serverId) !== undefined)) return () => false;
       const layout = PlacementStore.load(settingsDb);
-      const automatic = (serverId) => PlacementLayout.effectiveResourceId(layout, PlacementLayout.SERVER_TO_ITEM[serverId]) == null
-        && VramOverride.read(settingsDb, serverId) === undefined;
-      return automatic(role) && automatic(ChatSwapOut.CHAT_SERVER_ID);
+      const named = slots.map((serverId) => ChatSwapOut._cardsNamed(layout, serverId, cards));
+      return (card) => named.every((allowed) => allowed === null || allowed.includes(card));
     } catch (_) {
-      return false;
+      return () => false;
     }
+  }
+
+  static _cardsNamed(layout, serverId, cards) {
+    const resource = PlacementLayout.resourceById(layout, PlacementLayout.effectiveResourceId(layout, PlacementLayout.SERVER_TO_ITEM[serverId]));
+    if (!resource) return null;
+    if (resource.kind === 'ram') return [];
+    const present = ChatSwapOut._presentCards(resource.devices.filter(Number.isInteger), cards);
+    return present.length ? present : null;
+  }
+
+  static _presentCards(named, cards) {
+    const known = Array.isArray(cards) ? cards.filter((card) => card && Number.isInteger(card.index)).map((card) => card.index) : [];
+    return known.length ? named.filter((index) => known.includes(index)) : named;
   }
 }
 

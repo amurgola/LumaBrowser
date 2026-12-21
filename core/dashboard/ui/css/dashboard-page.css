@@ -1,5 +1,6 @@
 html, body {
     margin: 0;
+    padding: 0;
     height: 100%;
     overflow: hidden;
     background: var(--bg-root);
@@ -21,12 +22,27 @@ html, body {
     background-clip: content-box;
 }
 
-#dbRoot { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+#dbRoot {
+    --db-gutter: var(--space-8);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    width: 100%;
+}
+.db-page-head { grid-column: 1; grid-row: 1; }
+.db-main, .db-pages { grid-column: 1; grid-row: 2; }
+.db-dock { grid-column: 2; grid-row: 1 / -1; }
 
 .db-page-head {
-    padding: var(--space-5) var(--space-6) var(--space-1);
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 136px 0 calc(var(--db-gutter) + var(--space-6));
 }
 .db-page-head-row {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: baseline;
     gap: var(--space-3);
@@ -38,18 +54,11 @@ html, body {
     font-weight: var(--weight-semibold);
     line-height: var(--leading-tight);
 }
-.db-sub {
-    margin: var(--space-1) 0 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-    min-height: 17px;
-}
-.db-sub[hidden] { display: none; }
 
 .db-mode-slider {
     position: fixed;
-    top: var(--space-4);
-    right: var(--space-6);
+    top: 11px;
+    right: 18px;
     z-index: var(--z-dropdown);
     display: inline-flex;
     gap: 2px;
@@ -57,7 +66,6 @@ html, body {
     border-radius: var(--radius-md);
     background: var(--bg-surface);
     border: 1px solid var(--border-soft);
-    transition: right var(--dur) var(--ease);
 }
 .db-mode-slider button {
     appearance: none;
@@ -79,10 +87,14 @@ html, body {
     color: var(--text-primary);
     background: var(--bg-elevated);
 }
-#dbRoot.db-edit .db-mode-slider { right: calc(260px + var(--space-6)); }
 
-.db-main { display: flex; flex: 1; min-height: 0; }
-.db-grid-wrap { flex: 1; overflow: auto; padding: var(--space-3) var(--space-4); position: relative; }
+.db-main { display: flex; min-height: 0; }
+.db-grid-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: var(--space-3) calc(var(--db-gutter) + var(--space-4)) var(--space-6);
+    position: relative;
+}
 
 .db-empty[hidden],
 .db-dock[hidden],
@@ -108,7 +120,6 @@ html, body {
 .db-empty p { margin: 0; max-width: 420px; font-size: var(--text-md); line-height: var(--leading); }
 
 @media (prefers-reduced-motion: reduce) {
-    .db-mode-slider,
     .db-mode-slider button { transition: none; }
 }
 
@@ -140,29 +151,25 @@ html, body {
 .db-tabs button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .db-tabs button.active { color: var(--text-primary); background: var(--bg-elevated); }
 
-.db-pages { flex: 1; min-height: 0; display: flex; padding: var(--space-3) var(--space-4) var(--space-4); }
+.db-pages { min-height: 0; display: flex; padding: var(--space-3) calc(var(--db-gutter) + var(--space-4)) var(--space-4); }
 .db-pages[hidden] { display: none; }
 .db-page-view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .db-page-view[hidden] { display: none; }
 .db-page-root { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-#dbRoot.db-on-page { height: calc(100vh - var(--space-6)); }
 #dbRoot.db-on-page .db-main,
 #dbRoot.db-on-page .db-mode-slider,
-#dbRoot.db-on-page .db-sub { display: none; }
+#dbRoot.db-on-page .db-dock { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .db-tabs button { transition: none; }
 }
 
 @media (max-width: 640px) {
-    body { padding: 0; }
-    #dbRoot.db-on-page { height: 100vh; }
-    .db-page-head { padding: var(--space-3) var(--space-3) var(--space-1); }
+    .db-page-head { min-height: 0; padding: var(--space-3) var(--space-3) var(--space-1); }
     .db-page-head-row { flex-wrap: wrap; row-gap: var(--space-2); }
     .db-title { font-size: var(--text-lg); }
     .db-mode-slider,
-    .db-dock,
-    .db-sub { display: none !important; }
+    .db-dock { display: none !important; }
     .db-grid-wrap { padding: var(--space-2); }
     .db-pages { padding: var(--space-2); }
     .db-empty { padding: 0 var(--space-4); }

@@ -65,6 +65,12 @@ shows an Update button only when a newer release exists.
 - A banner warns when a card the model sits on runs short of free video memory.
   It can be turned off under Chat defaults, More settings (Low VRAM warning);
   unload on VRAM pressure keeps working either way.
+- A chat model and an image model that cannot share a card take turns on it:
+  the one being asked for gets the card and the other steps aside (the chat
+  model sleeps or unloads and comes back on the next turn). This holds whether
+  placement is automatic or both are placed on that card. A render or a chat
+  request that still runs out of video memory makes room and is tried once
+  more.
 - Moves MoE experts to the CPU when that is faster. A MoE model too large for
   video memory keeps its experts in RAM and uses spare video memory as an
   expert cache.

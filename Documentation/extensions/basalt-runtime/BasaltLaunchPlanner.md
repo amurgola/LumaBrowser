@@ -27,7 +27,9 @@ the router, chat, Setup UI and context estimator read.
     `plan.mmprojPath` is then the pack itself and `plan.mmprojAvailable` says
     whether a restart with vision can help.
   - Args: `serve <pack> --alias <id> --host 127.0.0.1 --port <p> --gpu <i>
-    --max-context <n>`, the slot setting (below), then `--kv <fmt>` when known,
+    --max-context <n>`, the slot setting (below), then `--kv <fmt>` when known
+    (through [BasaltCatalog](BasaltCatalog.md)`.kvWord`, which names the format
+    as the runtime's release takes it),
     `--spec 0` for `overrides.noSpecDrafter`, `--vision dynamic`,
     `--api-key <key>`, `runtime.extraArgs`, and the user's own flags for the
     model (core `UserArgs.normalize`) last.
@@ -105,9 +107,9 @@ installed build's release tag (`runtime.version`) through
 `overrides.frameworkOptions` carries the build's own options (only LumaByte's build declares them,
 [BasaltCatalog](BasaltCatalog.md)). `_resolveSleep` reads `idleSleep` (seconds as a choice id; `off` or none is no
 sleep) and `keepSleepRam`. With a sleep on, the args gain `--idle-sleep <seconds>` and, when keep is on,
-`--keep-sleep-ram`, after `--vision`. On Windows only a pack whose entry has `sizing: 'card'` (the dense 27B) can
-sleep, so another pack gets no flags and the note "Sleep: off for this launch; on Windows only the dense pack can
-sleep."; on Linux every pack sleeps. A launch that sleeps notes the idle time and the flags. The `platform`
+`--keep-sleep-ram`, after `--vision`. On Windows only a pack whose entry has `ownSleep` (the 27B, whose engine moves
+its own state to RAM) can sleep, so another pack gets no flags and the note "Sleep: off for this launch; on Windows
+only the Qwen3.8 27B pack can sleep."; on Linux every pack sleeps. A launch that sleeps notes the idle time and the flags. The `platform`
 constructor option (default `process.platform`) is a test seam.
 
 Asleep, the engine moves the model's GPU memory to RAM and gives the VRAM back; the next request wakes it in about

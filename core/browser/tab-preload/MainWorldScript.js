@@ -3,6 +3,7 @@ const WebPushPageScript = require('./WebPushPageScript');
 
 class MainWorldScript {
   static NOTIFY_KEY = '__lumaNotificationIntercept';
+  static NATIVE_CHECK = '__lumaNativeNotifications';
 
   static build(chromeShim, passkeyShim) {
     return `(function() {
@@ -28,6 +29,49 @@ class MainWorldScript {
     try { window.postMessage({ ${MainWorldScript.NOTIFY_KEY}: true, payload: payload }, '*'); } catch (_) {}
   }
 
+  function payloadOf(title, options) {
+    var o = options || {};
+    return {
+      title: title,
+      body: o.body || '',
+      icon: o.icon || '',
+      badge: o.badge || '',
+      tag: o.tag || '',
+      requireInteraction: o.requireInteraction || false,
+      silent: o.silent || false,
+      data: o.data || null,
+      source: window.location.hostname,
+      url: window.location.href
+    };
+  }
+
+  // Yes unless the app says the desktop notification service does not answer.
+  function nativeAvailable() {
+    try {
+      var check = window.${MainWorldScript.NATIVE_CHECK};
+      return typeof check !== 'function' || check() !== false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  // What a page gets instead of a native Notification it may not have: the same fields, the same event surface.
+  function quietNotification(title, options) {
+    var o = options || {};
+    var quiet = new EventTarget();
+    quiet.title = String(title);
+    quiet.body = o.body || '';
+    quiet.tag = o.tag || '';
+    quiet.icon = o.icon || '';
+    quiet.badge = o.badge || '';
+    quiet.data = o.data === undefined ? null : o.data;
+    quiet.silent = !!o.silent;
+    quiet.requireInteraction = !!o.requireInteraction;
+    quiet.onclick = null; quiet.onshow = null; quiet.onerror = null; quiet.onclose = null;
+    quiet.close = function() {};
+    return quiet;
+  }
+
   // Electron only knows granted or denied, so a site nobody answered for reads as denied and would never ask.
   // Pages see 'default' instead until a request from this document comes back denied (the user blocked it, or
   // the site was blocked already).
@@ -44,20 +88,13 @@ class MainWorldScript {
     var originalRequest = originalNotification.requestPermission.bind(originalNotification);
     window.Notification = class CustomNotification extends originalNotification {
       constructor(title, options = {}) {
+        if (canNotify() && !nativeAvailable()) {
+          report(payloadOf(title, options));
+          return quietNotification(title, options);
+        }
         super(title, options);
         if (!canNotify()) return;
-        report({
-          title: title,
-          body: options.body || '',
-          icon: options.icon || '',
-          badge: options.badge || '',
-          tag: options.tag || '',
-          requireInteraction: options.requireInteraction || false,
-          silent: options.silent || false,
-          data: options.data || null,
-          source: window.location.hostname,
-          url: window.location.href
-        });
+        report(payloadOf(title, options));
       }
 
       static get permission() {
@@ -104,20 +141,9 @@ class MainWorldScript {
     if (swProto && typeof swProto.showNotification === 'function') {
       var originalShow = swProto.showNotification;
       swProto.showNotification = function(title, options) {
-        var o = options || {};
-        if (canNotify()) report({
-          title: title,
-          body: o.body || '',
-          icon: o.icon || '',
-          badge: o.badge || '',
-          tag: o.tag || '',
-          requireInteraction: o.requireInteraction || false,
-          silent: o.silent || false,
-          data: o.data || null,
-          source: window.location.hostname,
-          url: window.location.href
-        });
-        return originalShow.apply(this, arguments);
+        if (!canNotify()) return originalShow.apply(this, arguments);
+        report(payloadOf(title, options));
+        return nativeAvailable() ? originalShow.apply(this, arguments) : Promise.resolve(undefined);
       };
     }
   } catch (_) {}

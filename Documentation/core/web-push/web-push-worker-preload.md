@@ -20,5 +20,14 @@ arguments. `data` goes through JSON, so only what can cross to the main
 process is sent (null otherwise). A reporter that fails never breaks the
 site's notification.
 
+While the desktop notification service does not answer, the notification is
+reported but not shown. The wrap first asks
+`self.__lumaWorkerNativeNotifications()`, which is
+`ipcRenderer.invoke('notifications:native-available')`, answered by
+[WorkerNotificationCapture](WorkerNotificationCapture.md) from
+[NativeNotificationGate](../browser/notifications/NativeNotificationGate.md).
+On `false` it resolves without calling the original. Without `invoke`, or when
+the ask fails, it shows the notification as before.
+
 It is registered for http and https scopes only, so extension workers do not
 get it.

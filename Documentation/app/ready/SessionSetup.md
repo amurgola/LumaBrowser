@@ -12,7 +12,11 @@ Session-wide browser policy once the app is ready.
   ([DnsResolver](../../core/shell/DnsResolver.md)`.applyProvider`, never for
   `default`); one [PermissionManager](../../core/browser/PermissionManager.md)
   (installed as the shared instance) on the default session and `persist:main`,
-  resolving tabs (and the window each is drawn in, and the tab showing a site) through the TabViewManager.
+  resolving tabs (and the window each is drawn in, and the tab showing a site) through the TabViewManager;
+  and one [NativeNotificationGate](../../core/browser/notifications/NativeNotificationGate.md)
+  (installed as the shared instance, started on the Electron module) with a
+  [NotificationDaemonProbe](../../core/browser/notifications/NotificationDaemonProbe.md),
+  so desktop notifications never wait on an OS notification service that does not answer.
 - `hookSessions()`: every later `session-created` gets the enabled Chrome
   extensions and adblock rules (once those services are `ready`) and the
   [InternalBearerInjector](InternalBearerInjector.md); the default session and

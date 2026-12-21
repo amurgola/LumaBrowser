@@ -2,6 +2,7 @@ const MainWorldScript = require('./MainWorldScript');
 
 class NotificationForwarder {
   static CHANNEL = 'notification-intercepted';
+  static NATIVE_CHANNEL = 'notifications:native-available';
 
   constructor(ipcRenderer, win) {
     this._ipcRenderer = ipcRenderer;
@@ -10,6 +11,21 @@ class NotificationForwarder {
 
   listen() {
     this._window.addEventListener('message', (event) => this._onMessage(event));
+  }
+
+  exposeNativeCheck(contextBridge) {
+    if (!contextBridge || typeof contextBridge.exposeInMainWorld !== 'function') return;
+    try {
+      contextBridge.exposeInMainWorld(MainWorldScript.NATIVE_CHECK, () => this._nativeAvailable());
+    } catch (_) {}
+  }
+
+  _nativeAvailable() {
+    try {
+      return this._ipcRenderer.sendSync(NotificationForwarder.NATIVE_CHANNEL) !== false;
+    } catch (_) {
+      return true;
+    }
   }
 
   _onMessage(event) {

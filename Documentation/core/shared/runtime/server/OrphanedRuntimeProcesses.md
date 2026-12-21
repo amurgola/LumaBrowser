@@ -25,9 +25,18 @@ folder in its command line and a reaper for a parent, and must not be ended.
 
 ## Methods
 
-- `OrphanedRuntimeProcesses.find(binaryPath, { platform, readProcesses })`:
+- `OrphanedRuntimeProcesses.find(binaryPath, { wholeFolder, platform, readProcesses })`:
   `[{ pid, name }]` of the orphaned subtree roots; `[]` on a system without a
-  reader or when the process table cannot be read.
+  reader or when the process table cannot be read. `wholeFolder` (default
+  true) matches anything from the runtime folder (`orphansIn`). With false,
+  only the binary itself matches (`binaryOrphansIn`).
+- `OrphanedRuntimeProcesses.binaryOrphansIn(rows, binaryPath)`: orphans whose
+  `ExecutablePath` or `Program` (`argv[0]`, so a binary started through a
+  symlink still matches) is `binaryPath`. Compared with forward slashes, case
+  ignored. This is the safe match for a server that does not live in a folder of
+  its own: for `/usr/bin/llama-server` the folder rule would give `/usr`, and
+  every desktop process `systemd --user` started from there (plasmashell,
+  pipewire) would read as an orphan.
 - `OrphanedRuntimeProcesses.orphansIn(rows, folder)`: the rule above over the
   rows (both readers give the `Win32_Process` shape; Linux rows add `Program`,
   which selects the stricter folder test). Their own children are reached by the
@@ -35,12 +44,14 @@ folder in its command line and a reaper for a parent, and must not be ended.
 - `OrphanedRuntimeProcesses.runtimeFolder(binaryPath)`: the version folder above
   `bin`, else the binary's own folder. Read with Windows path rules, which split on
   both separators, so it serves both process tables.
-- `OrphanedRuntimeProcesses.sweep(binaryPath, { platform, find, killAll })`: ends
-  what `find` returns with the platform's tree kill (`KILLERS`) and resolves the list.
+- `OrphanedRuntimeProcesses.sweep(binaryPath, { wholeFolder, platform, find, killAll })`: ends
+  what `find` returns (passing `wholeFolder` on) with the platform's tree kill (`KILLERS`) and resolves the list.
 - `READERS`, `KILLERS` (per platform), `REAPER_NAMES`.
 
-[BaseRuntimeServer](../BaseRuntimeServer.md) sweeps before it starts a
-tree-killed launcher.
+[BaseRuntimeServer](../BaseRuntimeServer.md) sweeps before every launch: by
+folder for a tree-killed launcher, by binary for any other server (since
+2026-12-15; before, only tree-killed launchers were swept, and a crashed
+session's router llama-server stayed running).
 
 Checked live on this PC 2026-12-09: the running Basalt (under the live app) was
 not named; a throwaway server and two engines started from a scratch runtime

@@ -13,8 +13,8 @@ computer, and the empty-grid hint says so (`NARROW_HINT`).
   the [DashboardChrome](DashboardChrome.md) it draws through; `isNarrow()`
   answers from the page's width query (default never narrow).
 - `set(edit)`: Edit only when not narrow; `#dbRoot.db-edit`, the dock shown
-  in Edit, the pill's `.active` segment, the subtitle (Edit only),
-  `grid.setStatic(!edit)`, a dock refresh in Edit, then `syncEmpty`.
+  in Edit, the pill's `.active` segment, `grid.setStatic(!edit)`, a dock
+  refresh in Edit, then `syncEmpty`.
 - `syncEmpty()`: `#dbEmpty` hidden when the grid has nodes; the hint text per
   mode (`EDIT_HINT`, `LIVE_HINT`, or `NARROW_HINT` in Live on a narrow
   screen).

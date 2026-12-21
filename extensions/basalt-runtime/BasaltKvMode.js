@@ -2,7 +2,7 @@ class BasaltKvMode {
   static SIXTEEN_BIT = /^(f16|bf16|f32)$/i;
   static EIGHT_BIT = /^q8/i;
   static FOUR_BIT = /^(q4|q5|iq4)/i;
-  static BY_WIDTH = { 16: ['fp16'], 8: ['int8', 'fp8'], 4: ['q4_0', 'int8', 'fp8'] };
+  static BY_WIDTH = { 16: ['fp16'], 8: ['int8', 'fp8'], 4: ['q4_0', 'nvfp4', 'int8', 'fp8'] };
 
   static resolve({ pack, cacheType, slots = 1 }) {
     if (!pack || !pack.kv) return { kv: null, note: null };

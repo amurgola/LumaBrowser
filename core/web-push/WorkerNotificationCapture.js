@@ -1,5 +1,6 @@
 const path = require('path');
 const EventEmitter = require('events');
+const NativeNotificationGate = require('../browser/notifications/NativeNotificationGate');
 
 class WorkerNotificationCapture extends EventEmitter {
   static PRELOAD = path.join(__dirname, 'web-push-worker-preload.js');
@@ -33,6 +34,9 @@ class WorkerNotificationCapture extends EventEmitter {
     if (!WorkerNotificationCapture.WEB_SCOPE.test(String(worker.scope || ''))) return;
     this._wired.add(worker);
     worker.ipc.on(WorkerNotificationCapture.CHANNEL, (_event, notification) => this._onReport(session, worker.scope, notification));
+    if (typeof worker.ipc.handle === 'function') {
+      worker.ipc.handle(NativeNotificationGate.AVAILABLE_CHANNEL, () => NativeNotificationGate.available());
+    }
   }
 
   _onReport(session, scope, notification) {

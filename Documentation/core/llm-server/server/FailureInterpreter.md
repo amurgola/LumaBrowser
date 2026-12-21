@@ -12,7 +12,7 @@ argparser rejected.
   first matching rule, plus `shortfall: { neededMiB, freeMiB }` when the text
   holds Basalt's "need N MiB, M MiB are free" (the last such statement), or
   `null` when nothing matches (callers then show the raw text). Kinds: `oom`
-  (also Basalt's "MiB are free" refusal; the advice points at the GPU process
+  (also Basalt's "MiB are free" refusal and its "no device memory for the image encoder"; the advice points at the GPU process
   list the card shows), `pack-unreadable` (Basalt's "expert layout: layer N blob
   is X B but its formats make Y": the active build is older than the pack, so
   the advice is to make the LumaByte build active or update), `unknown-flag`, `openvino-device` (OpenVINO could not

@@ -132,6 +132,8 @@ export default class RuntimesCard {
         ...this.rows.handlers(),
         ...this._ctx.rows.handlers({ find: (id) => this._findSetting(id), onChange: (row) => this._controls.change(row) }),
         activeBuild: (frame) => this._controls.activeBuild(frame),
+        optionsToggled: (frame, event) => { frame.optionsOpen = event.target.open; },
+        buildsToggled: (frame, event) => { frame.buildsOpen = event.target.open; },
         openLink: (link) => this._ctx.cards.runtimeActions.trigger('open-external', null, link.url),
       },
     }).mount(body);

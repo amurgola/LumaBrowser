@@ -14,7 +14,6 @@ class BasaltLaunchPlanner {
   static DEFAULT_CONTEXT = 131072;
   static MAX_PARALLEL = 8;
   static HOST = '127.0.0.1';
-  static SLEEP_SIZING_ON_WINDOWS = 'card';
   static SLEEP_PATH = '/v1/sleep';
   static UNLOAD_PATH = '/v1/unload';
   static SPLIT_MODE = 'split';
@@ -146,7 +145,7 @@ class BasaltLaunchPlanner {
   }
 
   _canSleepOnPlatform() {
-    return this._platform !== 'win32' || !!(this._pack && this._pack.sizing === BasaltLaunchPlanner.SLEEP_SIZING_ON_WINDOWS);
+    return this._platform !== 'win32' || !!(this._pack && this._pack.ownSleep);
   }
 
   get _sleepOn() {
@@ -182,7 +181,7 @@ class BasaltLaunchPlanner {
       '--max-context', String(this._fit.contextSize),
       ...this._slotArgs(),
     ];
-    if (this._kv.kv) this._serveArgs.push('--kv', this._kv.kv);
+    if (this._kv.kv) this._serveArgs.push('--kv', BasaltCatalog.kvWord(this._runtime.version, this._kv.kv));
     if (this._reservesUnifiedMemory) this._serveArgs.push(BasaltLaunchPlanner.VRAM_RESERVE_FLAG, String(BasaltLaunchPlanner.UNIFIED_VRAM_RESERVE_MIB));
     if (this._capsRamExperts) this._serveArgs.push(BasaltLaunchPlanner.RAM_EXPERTS_FLAG, String(BasaltLaunchPlanner.UNIFIED_RAM_EXPERTS_GIB));
     if (this._specOff) this._serveArgs.push('--spec', '0');
@@ -236,7 +235,7 @@ class BasaltLaunchPlanner {
   _sleepNote() {
     if (this._sleepSeconds === 0) return null;
     if (this._unifiedMemory) return 'Sleep: off for this launch; this GPU shares the system\'s memory, so a sleep would free none.';
-    if (!this._packCanSleep) return 'Sleep: off for this launch; on Windows only the dense pack can sleep.';
+    if (!this._packCanSleep) return 'Sleep: off for this launch; on Windows only the Qwen3.8 27B pack can sleep.';
     const keep = this._keepSleepRam ? ', and the sleep memory stays held while awake (--keep-sleep-ram)' : '';
     return `Sleep: on after ${this._sleepSeconds} s idle (--idle-sleep ${this._sleepSeconds}): the VRAM moves to RAM until the next request${keep}.`;
   }

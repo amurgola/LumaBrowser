@@ -10,7 +10,7 @@ class LookupRequest {
 
   static parse(params) {
     const p = params || {};
-    const url = LookupRequest._text(p.url);
+    const url = LookupRequest._text(typeof p.url === 'number' ? String(p.url) : p.url);
     const query = LookupRequest._text(p.query);
     const resultNumber = LookupRequest._resultNumber(p, url);
     const part = LookupRequest._part(p.part);

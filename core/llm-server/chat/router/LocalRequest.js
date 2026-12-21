@@ -8,10 +8,11 @@ const LocalServerConnection = require('../../server/LocalServerConnection');
 class LocalRequest {
   static SNIPPET_CHARS = 80;
 
-  constructor({ llmServerService, runtimeCatalog, adapterRegistry }) {
+  constructor({ llmServerService, runtimeCatalog, adapterRegistry, memoryRelief = null }) {
     this._service = llmServerService;
     this._catalog = runtimeCatalog;
     this._adapters = adapterRegistry;
+    this._memoryRelief = memoryRelief;
   }
 
   send(messages, temperature, hooks, images, tools, extra, log) {
@@ -87,6 +88,7 @@ class LocalRequest {
       },
       onReasoningDelta: (t) => hooks.onReasoningDelta(t),
       onToolCallDelta: (d) => { if (hooks.onToolCallDelta) hooks.onToolCallDelta(d); },
+      onRefused: (err) => (this._memoryRelief ? this._memoryRelief.relieve(err, hooks, log) : false),
       onDone: (summary) => {
         settle();
         log.line(`done: total ${log.elapsedMs()}ms`);

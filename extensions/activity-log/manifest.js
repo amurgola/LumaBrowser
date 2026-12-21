@@ -1,7 +1,7 @@
 module.exports = {
   id: 'activity-log',
   name: 'Activity Log',
-  version: '1.0.1',
+  version: '1.0.2',
   description: 'Universal log of actions performed by extensions and core services. Disabled by default; toggle per-caller to capture the runs you care about.',
 
   dependencies: {

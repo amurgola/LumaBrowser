@@ -2,7 +2,7 @@ class FailureInterpreter {
   static RULES = [
     {
       kind: 'oom',
-      re: /out of memory|OutOfMemory|ErrorOutOfDeviceMemory|cudaMalloc|failed to allocate|unable to allocate|allocation failed|not enough (?:memory|space)|MiB are free/i,
+      re: /out of memory|OutOfMemory|ErrorOutOfDeviceMemory|cudaMalloc|failed to allocate|unable to allocate|allocation failed|not enough (?:memory|space)|MiB are free|no device memory/i,
       title: 'The GPU ran out of memory while loading',
       advice: 'Another app may be holding VRAM, or the fit estimate was too optimistic for the moment. '
         + 'End or close what holds VRAM (listed below) and start again, or lower the context length in Chat defaults or the KV precision in the options of its framework. '

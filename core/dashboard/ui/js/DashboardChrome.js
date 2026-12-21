@@ -10,7 +10,6 @@ export default class DashboardChrome {
   static STATE = {
     edit: false,
     onPage: false,
-    sub: '',
     emptyShown: false,
     emptyHint: '',
     tabs: [],

@@ -5,12 +5,14 @@ const ChatErrorBody = require('./ChatErrorBody');
 class OpenAiChatRequest {
   static DEAD_SOCKET_CODES = ['ECONNRESET', 'EPIPE'];
 
-  constructor({ url, body, headers, signal, stream }) {
+  constructor({ url, body, headers, signal, stream, onRefused = null }) {
     this._url = url;
     this._body = body;
     this._headers = headers;
     this._signal = signal;
     this._stream = stream;
+    this._onRefused = onRefused;
+    this._askedAfterRefusal = false;
     this._retried = false;
     this._gotResponse = false;
   }
@@ -42,8 +44,20 @@ class OpenAiChatRequest {
       this._retried = true;
       return this.start();
     }
-    this._stream.fail(await OpenAiChatRequest._explain(error));
+    const explained = await OpenAiChatRequest._explain(error);
+    if (await this._causeRemoved(error, explained)) return this.start();
+    this._stream.fail(explained);
     return undefined;
+  }
+
+  async _causeRemoved(error, explained) {
+    if (this._askedAfterRefusal || !error || !error.response || typeof this._onRefused !== 'function') return false;
+    this._askedAfterRefusal = true;
+    try {
+      return (await this._onRefused(explained)) === true && !this._stream.aborted;
+    } catch (_) {
+      return false;
+    }
   }
 
   _isRetryable(error) {

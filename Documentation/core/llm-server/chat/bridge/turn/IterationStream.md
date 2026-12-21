@@ -10,7 +10,7 @@ The content-token handler for one completion.
   buffers; the first time the buffer holds ```` ```tool ````, an XML opener or
   the DSML prefix ([DsmlToolCallParser](../parsing/DsmlToolCallParser.md)`.EARLY`:
   `<｜DS` with the fullwidth bar, three characters into DeepSeek's markup, or the
-  complete `<|DSML|` with an ASCII bar), suppresses the iteration on the
+  complete `<|DSML|` with an ASCII bar, or Muse Glimmer's `<atem:`), suppresses the iteration on the
   [StreamMirror](StreamMirror.md) and starts the [PendingToolCard](PendingToolCard.md)
   at the earliest opener; while suppressed, keeps the card updated (the card is
   "preparing" until the invoke name streams in, then named, then targeted);

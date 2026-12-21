@@ -40,6 +40,25 @@ Dense 29.6B with a 3:1 local:global attention mix, 2048-token sliding window,
   on pinned-cold agent turns.
 - `--jinja`: tool calls route through the model's own jinja template; without
   it they come back as raw text.
+- `nativeToolCalls: true` (2026-12-20). The model writes a reply as messages
+  addressed to recipients (`to=self` reasoning, `to=commentary`, `to=user`),
+  and a call as a message addressed to the tool. Basalt keeps that header
+  only when the request registered tools; on the text fence it passed the
+  body through as reply text and dropped the recipient. Raw completions with
+  the app's own fence prompt showed three shapes for the same step:
+  `to=user` with a proper fence, `to=tool` with the fence JSON and no fence
+  (recovered as bare JSON), and `to=web_search` with only `{"query": ...}`
+  or an `<atem:function_calls>` block as its body. The last arrives with no
+  tool name anywhere, so the reply was shown as the answer and the turn ended
+  (1 of 5 first calls, and twice in one user's web chat). With the app's
+  native request (its system prompt and the registered array), 28 of 28
+  replies over three steps of a research flow were well-formed calls:
+  `activate_tools`, then `call_tool` naming `web_search` with a query, then
+  `call_tool` reading a result by number. Measured on Basalt
+  0.10.0-luma.1 with the NVFP4 pack; the GGUF on llama.cpp was not measured
+  (the card was busy), and a markup block llama-server leaves in the text is
+  recovered by [DsmlToolCallParser](../chat/bridge/parsing/DsmlToolCallParser.md).
+  Not yet run through a whole app turn.
 - `--reasoning-preserve`: llama-server asks for it on load; it keeps reasoning
   for the whole history, which an agent loop needs because every tool step is
   its own request.

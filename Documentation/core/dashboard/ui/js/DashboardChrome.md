@@ -5,8 +5,8 @@
 The Dashboard's page chrome as one ResonantJs view over `#dbRoot` in
 `dashboard.html`: the root's mode classes (`db-edit`, `db-on-page`), the
 Live/Edit pill's `.active` segment, the tab strip `#dbTabs` (hidden without
-pages), the Edit-only subtitle `#dbSub`, the empty-grid hint `#dbEmpty`, the
-dock's visibility and the extension page views in `#dbPages`. The grid and the
+pages), the empty-grid hint `#dbEmpty`, the dock's visibility and the
+extension page views in `#dbPages`. The grid and the
 dock are bare `res-scope` islands: GridStack and
 [WidgetDock](WidgetDock.md) draw them.
 

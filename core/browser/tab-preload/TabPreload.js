@@ -20,7 +20,9 @@ class TabPreload {
 
   install() {
     this._injectMainWorld();
-    new NotificationForwarder(this._ipcRenderer, this._window).listen();
+    const notifications = new NotificationForwarder(this._ipcRenderer, this._window);
+    notifications.listen();
+    notifications.exposeNativeCheck(this._contextBridge);
     new WebPushBridge(this._ipcRenderer, this._window).listen();
     new LoginFormWatcher(this._ipcRenderer, this._window).install();
     new AddressFormWatcher(this._ipcRenderer, this._window).install();

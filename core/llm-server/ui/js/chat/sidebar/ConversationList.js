@@ -180,7 +180,7 @@ export default class ConversationList {
     +     '<span class="cm-recents-head-label" res-prop="_head"></span>'
     +     '<button type="button" class="cm-recents-head-del" res-display="_canDel" res-onclick="res.groupdel" title="Delete group">' + ChatIcons.trash + '</button>'
     +   '</div>'
-    +   '<div class="cm-conv" res-style="active ? \'active\' : \'\'" res-onclick="res.open">'
+    +   '<div class="cm-conv" res-style="active ? \'active\' : \'\'" res-onclick="res.open" res-oncontextmenu="res.menu">'
     +     '<span class="cm-conv-nest" res-display="_child"></span>'
     +     '<span class="cm-conv-title" res-prop="title" res-format="cmConvTitle"></span>'
     +     '<span class="cm-conv-badge" res-display="badge" res-prop="badge"></span>'
@@ -301,6 +301,7 @@ export default class ConversationList {
 
   _menu(item, e) {
     e.stopPropagation();
+    e.preventDefault();
     const { state } = this._ctx;
     if (item._task) {
       const task = state.schedTasks.find((t) => t.id === item.taskId);

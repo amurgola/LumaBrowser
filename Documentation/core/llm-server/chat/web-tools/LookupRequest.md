@@ -9,8 +9,9 @@ Reads the model's `web_search` arguments into one validated request.
 - `parse(params)` returns `{ kind: 'search' | 'read', query, url,
   resultNumber, find, part, timeoutMs }` or `{ problem }`.
   - A `url` (or a result number) makes it a read, even with a `query`.
-  - Result numbers: `url` of `"3"` / `"#3"` (one or two digits), or
-    `link` / `result`. `url` is then `''`.
+  - Result numbers: `url` of `"3"` / `"#3"` (one or two digits) or the bare
+    number 3 (a call recovered from XML markup arrives typed, and a model
+    writes JSON without the quotes), or `link` / `result`. `url` is then `''`.
   - `part`: absent or `''` is 1; a whole number from 1 (numeric strings too);
     anything else is `BAD_PART`.
   - `timeout` (ms, numbers only) is held to `MIN_TIMEOUT_MS` .. `MAX_TIMEOUT_MS`.

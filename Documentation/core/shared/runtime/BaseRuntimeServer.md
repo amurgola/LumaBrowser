@@ -79,5 +79,12 @@ engine running with the model in VRAM after the app quit.
 
 Before a tree-killed launcher starts, the helpers an earlier session left running from the same runtime folder are
 ended ([OrphanedRuntimeProcesses](server/OrphanedRuntimeProcesses.md), through the `_sweepOrphans` seam) and logged as
-"ended N process(es) left running by an earlier session" (on Windows and Linux). Only such a launch waits on the sweep; every other start
-spawns in the same tick as before.
+"ended N process(es) left running by an earlier session" (on Windows and Linux).
+
+Since 2026-12-15 every launch waits on the sweep, not only a tree-killed one. A tree-killed launcher's leftovers are
+matched by runtime folder (`wholeFolder: true`), any other server's by its exact binary (`wholeFolder: false`). A
+session that crashed while frozen in a desktop notification left its router llama-server (`-ngl 0`, about 1.3 GB of
+RAM) running beside the next session's, because a server without `killTree` was never swept. Matching such a server
+by folder would be unsafe: a llama-server in `/usr/bin` gives the folder `/usr`, which would catch plasmashell and
+pipewire. Since start() now awaits before spawning, a test that drives the child right after `start()` must let it
+reach the spawn first.

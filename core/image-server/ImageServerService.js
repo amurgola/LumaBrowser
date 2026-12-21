@@ -14,6 +14,7 @@ const ImageRuntimeDetector = require('./runtimes/ImageRuntimeDetector');
 const ImageModelsScanner = require('./ImageModelsScanner');
 const ImagePinTarget = require('./rampin/ImagePinTarget');
 const ImageSlotRoles = require('./service/ImageSlotRoles');
+const ChatSwapOut = require('./service/ChatSwapOut');
 const ImageServerSettings = require('./service/ImageServerSettings');
 const CivitaiAuth = require('../shared/download/CivitaiAuth');
 const ImageModelDisplayNames = require('./service/ImageModelDisplayNames');
@@ -56,6 +57,25 @@ class ImageServerService {
     return Promise.resolve()
       .then(() => this._deps.hotswap.reclaim(ImageSlotRoles.normalize(role)))
       .catch(() => null);
+  }
+
+  freeCardSharedWithChat(role) {
+    return Promise.resolve()
+      .then(() => this._swapChatOffSharedCard(ImageSlotRoles.normalize(role)))
+      .catch(() => null);
+  }
+
+  async stopIdleSlotsOnCards(cards = []) {
+    const claims = this._deps.vramCoordinator.snapshot();
+    const stopped = [];
+    for (const { role, server } of this.slots()) {
+      if (!ImageServerService._isIdleOnCards(server, claims[role], cards)) continue;
+      try {
+        await server.stop();
+        stopped.push(role);
+      } catch (_) {}
+    }
+    return stopped;
   }
 
   slots() {
@@ -148,6 +168,23 @@ class ImageServerService {
     for (const { role, server } of this.slots()) {
       try { await server.stop(); } catch (err) { console.warn(`[image-server] shutdown stop() failed (${role}):`, err && err.message); }
     }
+  }
+
+  _swapChatOffSharedCard(role) {
+    const card = ChatSwapOut.sharedCard({
+      role,
+      settingsDb: this.settingsDb,
+      claims: this._deps.vramCoordinator.snapshot(),
+      cards: this._deps.vramCoordinator.debitedDevices(null, { excludeServerId: role }),
+    });
+    if (card == null || typeof this._deps.hotswap.swapOut !== 'function') return null;
+    return this._deps.hotswap.swapOut(role, [ChatSwapOut.CHAT_SERVER_ID], card);
+  }
+
+  static _isIdleOnCards(server, claim, cards) {
+    if (server.state !== 'ready' || server.idleHeld) return false;
+    const held = claim && Array.isArray(claim.devices) ? claim.devices : [];
+    return !cards.length || !held.length || held.some((card) => cards.includes(card));
   }
 
   static _resolveDeps(options) {

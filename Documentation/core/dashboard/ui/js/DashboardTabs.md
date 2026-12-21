@@ -15,8 +15,8 @@ alone, as before.
   shown, into `#dbPages > .db-page-view[data-page] > .db-page-root`
   ([DashboardChrome](DashboardChrome.md) `pageHost`), and kept while the user
   switches tabs.
-- While a page shows, `#dbRoot` has `db-on-page`: the grid, its dock, the
-  Live/Edit control and the helper line are hidden.
+- While a page shows, `#dbRoot` has `db-on-page`: the grid, its dock and the
+  Live/Edit control are hidden.
 - The open tab is kept in the page's `sessionStorage` (`dashboard.tab`) and
   restored when the tab reloads; without one, a link may name a tab in the
   hash (`#ext:<extensionId>:<pageId>`). An unknown one leaves the grid. The

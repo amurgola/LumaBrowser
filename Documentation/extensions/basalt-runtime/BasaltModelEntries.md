@@ -2,13 +2,17 @@
 
 `extensions/basalt-runtime/BasaltModelEntries.js`
 
-The six upstream Basalt packs offered as one-click add-on models, with the
+The seven upstream Basalt packs offered as one-click add-on models, with the
 per-pack facts the launch planner needs. Either Basalt build runs them, except
-Qwen4 35B A3B, which needs the LumaByte build.
+Qwen4 35B A3B and Muse Glimmer 1.5 30B, which need the LumaByte build.
 
 ## Statics
 
 - `ENTRIES`: `qwen3.8-27b-basalt` (`Qwen3.8-27B-QUASAR-NVFP4.basalt`, 21.1 GB),
+  `muse-glimmer-1.5-30b-basalt` (`Muse-Glimmer-1.5-30B-NVFP4.basalt`, 19.3 GB,
+  from `jesdga/Muse-Glimmer-1.5-Basalt`, size and sha256 read from the Hugging
+  Face API on 2026-12-19 and equal to the file run here; the LumaByte build
+  alone, as for Qwen4 35B A3B),
   `qwen4-35b-a3b-basalt` (`Qwen4-35B-A3B-NVFP4.basalt`, 46.2 GB, read
   2026-12-05; `requiresRuntime` is the LumaByte build alone, because upstream's
   pinned 0.5.5 predates the model),
@@ -27,14 +31,22 @@ Qwen4 35B A3B, which needs the LumaByte build.
   `contextLength` (262,144 for the Qwen packs, 1,048,576 for the others),
   `defaultContextSize` 131,072, a `sidecar` (`quant`, `modelId`, which becomes
   `--alias`) and a `basalt` block:
-  - `family`: the core chat family (`qwen38`, `qwen38-flash-next`,
-    `deepseek4`, `inkling2`; null for Hy4-flash, which core has no family for);
+  - `family`: the core chat family (`qwen38`, `muse-glimmer`,
+    `qwen38-flash-next`, `deepseek4`, `inkling2`; null for Hy4-flash, which core
+    has no family for);
   - `vision`: the pack carries a projector;
-  - `sizing`: `card` for the dense 27B (priced against the card), `engine` for
-    the mixture-of-experts packs;
-  - 27B only: `cardFixedBytes` (18 GiB) and `slotStateBytes` (157 MiB);
+  - `sizing`: `card` for the two dense packs, the 27B and Muse Glimmer (priced
+    against the card), `engine` for the mixture-of-experts packs;
+  - the dense packs: `cardFixedBytes` (18 GiB for the 27B; 20,864 MiB for Muse
+    Glimmer, which is the engine's own plan on an RTX 5090 with 0.10.0: 18.5 GiB
+    of weights with the drafter, 0.8 GiB of workspace and its 1 GiB reserve), and
+    for the 27B `slotStateBytes` (157 MiB; not measured for Muse Glimmer);
+  - `ownSleep: true` on the 27B alone: the fork's dense stack moves its own
+    state to RAM, so the pack sleeps where the driver cannot suspend a process
+    (Windows). [BasaltLaunchPlanner](BasaltLaunchPlanner.md) reads it;
   - `kv`: `default`, `formats` (format to bytes per position where the docs
-    give it) and, for Flash-Next, `parallel: 'int8'`;
+    give it; Muse Glimmer's four, fp16 13,312, fp8 6,656, int8 7,072 and nvfp4
+    3,744, are the engine's plan) and, for Flash-Next, `parallel: 'int8'`;
   - `unifiedMemory: true` on the packs that were run on the Linux arm64 host
     whose GPU shares the system's memory (the 27B and Qwen4 35B A3B).
 - `runsOnUnifiedMemory(pack)`: that flag.

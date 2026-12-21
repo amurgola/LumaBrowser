@@ -3,7 +3,7 @@
 `extensions/basalt-runtime/manifest.js`, `extensions/basalt-runtime/main.js`
 
 The Basalt runtime add-on: the Basalt engine as an optional LLM runtime, in
-two builds the user chooses between, plus its six `.basalt` model packs as
+two builds the user chooses between, plus its seven `.basalt` model packs as
 one-click add-on models. Basalt is a C++/CUDA engine with its own Python
 server (OpenAI, Anthropic and Responses APIs). Upstream's build needs an
 NVIDIA Blackwell card (compute capability 12.0); the LumaByte build also runs
@@ -14,7 +14,7 @@ x64; no WSL. `distributable`.
 
 | Row | What it is | Cards |
 |---|---|---|
-| Basalt LumaByte (RTX 50, RTX 40, RTX 30), `basalt-luma` | [amurgola/basalt](https://github.com/amurgola/basalt) `v0.7.0-luma.1`: upstream 0.7.0, the Ada port and the fork's commits, built for three card generations | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
+| Basalt LumaByte (RTX 50, RTX 40, RTX 30), `basalt-luma` | [amurgola/basalt](https://github.com/amurgola/basalt) `v0.10.0-luma.1`: upstream 0.10.0, the Ada port and the fork's commits, built for three card generations | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
 | Basalt upstream (RTX 50 only), `basalt` | [jesdga95/basalt](https://github.com/jesdga95/basalt) `v0.5.5`, unmodified | RTX 50 series only |
 
 Both load the same packs. Each row's name carries its card series and its

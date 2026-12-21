@@ -26,7 +26,10 @@ list is constructed.
   `cmEmptyChats`), `transforms()` (`cmConvTitle`: pin dot plus escaped title)
   and `handlers()` (`open`, `menu`, `groupdel`: a task row opens its runs view,
   a trigger row its view, a conversation row the conversation; menus likewise),
-  all merged into the [Sidebar](Sidebar.md) view.
+  all merged into the [Sidebar](Sidebar.md) view. `menu` runs from the row's
+  dots button and from a right-click anywhere on the row (`res-oncontextmenu`
+  on `.cm-conv`), so both open the same menu at the pointer; it cancels the
+  event, which keeps the app's native context menu from opening over it.
 - `render(list)`, `rebuild()` (also re-syncs the mode launcher highlight).
 - `refresh()`: conversations (`api.conv.list({ includeBackground })`, which also
   answers `backgroundCount` into `state.backgroundCount`; a surface that

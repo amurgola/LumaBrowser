@@ -1,7 +1,7 @@
 module.exports = {
   id: 'android',
   name: 'Android',
-  version: '1.0.1',
+  version: '1.0.2',
   description: 'Run an Android device in a tab: use its apps, let an agent drive it, and get its notifications.',
   dependencies: {
     required: {

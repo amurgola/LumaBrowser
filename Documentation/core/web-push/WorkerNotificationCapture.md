@@ -16,7 +16,9 @@ an `EventEmitter`.
   http and https scopes (`WEB_MATCHES`), so extension workers never get it) and, on each
   `running-status-changed`, pairs the worker with its IPC channel
   (`CHANNEL`, `web-push:worker-notification`). A worker is wired once. Only
-  workers with an http or https scope are wired.
+  workers with an http or https scope are wired. Each wired worker also gets a
+  handler for `'notifications:native-available'`, answered by
+  [NativeNotificationGate](../browser/notifications/NativeNotificationGate.md)`.available()`.
 
 ## Events
 

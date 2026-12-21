@@ -7,6 +7,12 @@ per live module and, under a "From extensions" heading (`.db-dock-section`),
 one per extension widget; the empty note, the hidden-list toggle and the
 placed marking. The dock is a bare `res-scope` island in the page chrome.
 
+It is a direct child of `#dbRoot`, the second column of the page's grid, so it
+runs the window's full height ([Dashboard renderer](../DashboardUi.md),
+"Layout"). Its head row holds only the "Widgets" title: the fixed Live/Edit
+control sits over that row's right end. The hidden-list toggle and the Refresh
+button are in the foot, above the hint.
+
 ## Methods
 
 - `new WidgetDock({ doc, catalog, grid, onAdd, onRefresh })`: `onRefresh` is
