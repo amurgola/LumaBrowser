@@ -37,6 +37,10 @@ load that chose the tighter margin does not trip its own warning. A named device
 counts cards the way nvidia-smi does, so the child must enumerate them by PCI bus even
 without a pin (CUDA's own default is fastest first).
 
+## Side prompts (2026-12-23)
+
+The plan carries `sidePromptsKept`: true unless the host prompt cache is off (`promptCache.cacheRamMiB` 0) or the build does not accept `--cache-ram`. With the cache on, llama-server puts a conversation's prompt aside when another prompt comes in and takes it back for the next turn (measured on b13368: after a side request, 2,218 of 2,243 tokens of the conversation were still cached). [ModelCapabilities](../../chat/router/ModelCapabilities.md)`.keepsSidePrompts` reads it.
+
 ## Drafter choice
 
 The speculation part also carries `drafterChoiceKey` (from [ModelFiles](ModelFiles.md);

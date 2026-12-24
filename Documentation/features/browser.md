@@ -6,7 +6,7 @@ logins and files you already have in it.
 ## Everyday browsing
 
 - Tabs, history, bookmarks and downloads that persist across restarts.
-- A downloads page (Ctrl+J, or Downloads in the gear menu): every download by day, with search, open, copy link, show in folder, remove and Clear all.
+- A downloads page (Ctrl+J, or Downloads in the gear menu): every download by day, files from the web and models from Hugging Face or CivitAI alike, with search, open, copy link, pause, resume, cancel, show in folder, remove and Clear all. A model download goes on when the window that started it closes, and one that was paused, failed or cut off by quitting can be resumed here.
 - Private windows (Ctrl+Shift+N) on their own throwaway session, left out of
   history and session restore.
 - Pinned tabs, tabs that drag out into their own window, and tab restore on
@@ -172,12 +172,20 @@ part of the browser. Add-ons register their own offers with `context.siteSetup`;
 Text Editor, in the toolbar's extensions list (a pen button once pinned), opens the Text Editor in a tab: plain text, in
 the app's theme, with the model picked at the top (App default unless you
 choose one). Pause for half a second and the model suggests how to finish the
-sentence, in faint text at the cursor; Tab or Right accepts it, Escape or any
-other key dismisses it, and Ctrl+Z takes an accepted suggestion back. Select
+sentence, in faint text at the cursor; Tab or Right accepts it, Ctrl+Right
+takes just its next word, Escape dismisses it, and Ctrl+Z takes an accepted
+suggestion back. Keep typing the words it shows and it stays, shrinking as you
+go, with no new wait. After a finished sentence and a space it suggests the
+next sentence. Select
 some text and an actions area appears over it: Rewrite this lights the
 working rim while the model writes three versions (keeping your meaning and
 voice, fixing typos and grammar), and clicking one replaces the selection
-(Ctrl+Z restores it). The star at the top right rewrites the whole text
+(Ctrl+Z restores it). With the Text Editor add-on the same area also offers
+Shorten, Expand and Change tone (three options, each named for its tone), and
+in a document the assistant has read, Check against the story (or the rest of a
+CV): it compares the passage with what the document says elsewhere and offers
+the passage corrected, with a note on what it contradicted, or tells you nothing
+does. The star at the top right rewrites the whole text
 the same way, with the rim running round the editor; an editor elsewhere in
 the app can give its star a different job (or none). Every change is kept:
 select a passage and Earlier versions offers its past wordings, or open the
@@ -215,9 +223,14 @@ recommendation). It turns the help on or off for the whole app and picks the
 writing model; with it off, nothing you type is sent to a model. The chat's reply
 box and the Code editor use it: pause and a suggestion appears at the cursor, Tab
 accepts it, Escape drops it, and selecting text in the reply box offers Rewrite
-this. Beside a conversation answered by the same local model, suggestions wait,
-so the conversation's prompt cache is kept; pick another writing model to get
-them there too.
+this. So do the box where you edit a sent message or a reply, the Dashboard's
+task prompt, and the Hub's task message, hand-off message and contact notes
+there. Suggestions also come beside a conversation answered by the same local
+model, as long as that model's engine keeps the conversation's prompt cache
+through them (Basalt does, and so does llama.cpp unless its prompt cache in RAM
+is off, as under a RAM pin); where it does not, they wait so the next reply
+need not read the conversation again, and another writing model gets them
+there too.
 
 ## Extensions
 

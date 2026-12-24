@@ -1,21 +1,44 @@
+import LandingStartStore from './LandingStartStore.js';
+
 export default class LandingStarts {
   static MAX = 6;
   static MAX_TABS = 2;
 
-  static build({ tabs = [], conversations = [], seeds = [], now = Date.now() } = {}) {
+  static REMOVE_TITLES = Object.freeze({ tab: 'Stop suggesting open pages', conversation: 'Stop suggesting my last chat', seed: 'Remove this start' });
+
+  static build({ tabs = [], conversations = [], seeds = [], prefs = null, now = Date.now() } = {}) {
+    const hidden = (prefs && prefs.hidden) || [];
     const cards = [];
-    for (const tab of LandingStarts.webTabs(tabs).slice(0, LandingStarts.MAX_TABS)) {
+    for (const tab of hidden.includes('tab') ? [] : LandingStarts.webTabs(tabs).slice(0, LandingStarts.MAX_TABS)) {
       cards.push({ kind: 'tab', title: tab.title || LandingStarts.host(tab.url), desc: 'Ask about ' + LandingStarts.host(tab.url), favicon: tab.favicon || '', tab });
     }
-    const last = LandingStarts.lastConversation(conversations);
+    const last = hidden.includes('conversation') ? null : LandingStarts.lastConversation(conversations);
     if (last) {
       cards.push({ kind: 'conversation', title: last.title || 'Untitled chat', desc: 'Pick up where you left off, ' + LandingStarts.ago(last.updatedAt, now), id: last.id });
     }
-    for (const [label, , seed, desc] of seeds) {
+    cards.push(...LandingStarts.customSeeds(prefs));
+    for (const card of LandingStarts.builtInSeeds(seeds, prefs)) {
       if (cards.length >= LandingStarts.MAX) break;
-      cards.push({ kind: 'seed', title: label, desc: desc || '', seed });
+      cards.push(card);
     }
-    return cards.slice(0, LandingStarts.MAX);
+    return cards.map((card) => ({ ...card, editable: card.kind === 'seed', removeTitle: LandingStarts.REMOVE_TITLES[card.kind] || '' }));
+  }
+
+  static customSeeds(prefs) {
+    return ((prefs && prefs.custom) || []).map((starter) => LandingStarts._seedCard(LandingStartStore.CUSTOM + starter.id, starter));
+  }
+
+  static builtInSeeds(seeds, prefs) {
+    const removed = (prefs && prefs.removed) || [];
+    const edited = (prefs && prefs.edited) || {};
+    return (seeds || []).map(([label, , seed, desc]) => {
+      const key = LandingStartStore.DEFAULT + label;
+      return removed.includes(key) ? null : LandingStarts._seedCard(key, edited[key] || { title: label, desc, seed });
+    }).filter(Boolean);
+  }
+
+  static _seedCard(seedKey, starter) {
+    return { kind: 'seed', seedKey, title: starter.title, desc: starter.desc || '', seed: starter.seed };
   }
 
   static webTabs(tabs) {

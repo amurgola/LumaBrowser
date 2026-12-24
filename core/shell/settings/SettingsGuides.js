@@ -2,24 +2,21 @@ const fs = require('fs');
 const path = require('path');
 
 class SettingsGuides {
-  static FILES = { api: 'api-howto.md', default: 'extensions-guide.md' };
-  static FOLDER = 'documentation';
-
-  constructor(rootDir) {
-    this._rootDir = rootDir;
-  }
+  static FILES = { extensions: 'extensions-guide.md' };
+  static FOLDER = path.join(__dirname, 'guides');
 
   read(guideType) {
+    const file = SettingsGuides.FILES[guideType];
+    if (!file) return SettingsGuides._missing();
     try {
-      return { success: true, content: fs.readFileSync(this.pathFor(guideType), 'utf8') };
+      return { success: true, content: fs.readFileSync(path.join(SettingsGuides.FOLDER, file), 'utf8') };
     } catch {
-      return { success: false, error: 'Guide file not found' };
+      return SettingsGuides._missing();
     }
   }
 
-  pathFor(guideType) {
-    const file = guideType === 'api' ? SettingsGuides.FILES.api : SettingsGuides.FILES.default;
-    return path.join(this._rootDir, SettingsGuides.FOLDER, file);
+  static _missing() {
+    return { success: false, error: 'Guide file not found' };
   }
 }
 

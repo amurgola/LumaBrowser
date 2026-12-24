@@ -1,5 +1,6 @@
 import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ExtensionConfigHeader from './ExtensionConfigHeader.js';
+import UiParts from '../../../llm-server/ui/js/templates/UiParts.js';
 
 export default class ExtensionConfigView {
   static OPEN_SETUP_CHANNEL = 'core.llmServer.openSetup';
@@ -14,7 +15,7 @@ export default class ExtensionConfigView {
     + '<div class="ext-default-config-note" res-display="!setupLabel">This extension has no settings of its own. You can edit its code or export it from the buttons above.</div>'
     + '<div class="ext-default-config-note luma-callout" res-display="setupLabel">'
     + '<div style="margin-bottom: 8px;">This extension is configured in the LLM tab, under <b>Setup</b> as <b res="setupLabel"></b>.</div>'
-    + '<button class="luma-btn primary" id="extOpenSetupTabBtn" res-onclick="res.openSetup">Open in the LLM tab</button></div>'
+    + UiParts.button({ label: 'Open in the LLM tab', on: 'openSetup', tone: 'primary', id: 'extOpenSetupTabBtn' }) + '</div>'
     + '<div class="ext-default-config-meta" res="metaRows" res-use="extConfigMeta" res-container></div>'
     + '</div></div>';
 

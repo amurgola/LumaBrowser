@@ -1,4 +1,4 @@
-const FreeSpaceGuard = require('../../shared/download/FreeSpaceGuard');
+const ByteLadder = require('../../shared/format/ByteLadder');
 
 class HfInstallProgress {
   static MIN_INTERVAL_MS = 300;
@@ -50,7 +50,7 @@ class HfInstallProgress {
   }
 
   static _size(bytes) {
-    return FreeSpaceGuard.format(bytes);
+    return ByteLadder.format(bytes, { zero: '0 B' });
   }
 }
 

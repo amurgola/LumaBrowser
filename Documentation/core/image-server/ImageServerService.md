@@ -59,6 +59,7 @@ Slots:
   Resolves the roles stopped. Called by
   [DeviceMemoryRelief](../llm-server/chat/router/DeviceMemoryRelief.md) when
   the chat engine had no device memory for a request.
+- `releaseRuntime(runtimeId)` stops the slots started from that runtime before an install replaces its folder; resolves the roles stopped.
 - `getApiKeyForLaunch()` `{ required, key (first key), keyCount }`; no ApiSecurity is `{ false, null, 0 }`.
 - `getAutoUnloadMs()`, `setAutoUnloadMs(ms)` (applied to every slot; 0 disables).
 - `getCivitaiSettings()`, `setCivitaiSettings(patch)`: the CivitAI API key and adult-content choice ([ImageServerSettings](service/ImageServerSettings.md)); a saved key is applied to [CivitaiAuth](../shared/download/CivitaiAuth.md) on save and at construction, so it outranks the environment from the first download on.

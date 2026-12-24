@@ -30,7 +30,7 @@ export default class CalendarSourcesSection extends HubSection {
     + '<div class="luma-field-help">Every calendar here is synced into one agenda. Calendars of a signed-in Google or Microsoft tab are ticked under Connections; add the rest (a Proton share link, a published Outlook feed, an OAuth app) by hand.</div>'
     + '<div class="ext-layout-inline ext-layout-inline--gap-sm ext-mt-8">'
     + '<span class="luma-field-help" style="margin-top:0;">Set up from the calendar\'s site:</span>'
-    + CalendarSourcesSection.SITE_SETUPS.map((s) => HubSettingsTemplates.button(s.label, `siteSetup_${s.value}`).replace('<button ', `<button data-site-setup="${s.value}" `)).join('')
+    + CalendarSourcesSection.SITE_SETUPS.map((s) => HubSettingsTemplates.button(s.label, `siteSetup_${s.value}`, { data: { 'site-setup': s.value } })).join('')
     + '</div>'
     + '<div class="luma-list ext-mt-8" id="ext-hub-calList" res="calendars" res-use="hubSourceRow" res-use-by="kind" res-empty="calEmpty" res-container></div>'
     + '<details class="ext-details ext-mt-12" id="ext-hub-calAdd">'

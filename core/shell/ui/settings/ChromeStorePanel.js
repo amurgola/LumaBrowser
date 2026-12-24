@@ -1,5 +1,6 @@
 import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ExtCard from './ExtCard.js';
+import UiParts from '../../../llm-server/ui/js/templates/UiParts.js';
 
 export default class ChromeStorePanel {
   static PARTIAL = 'partial';
@@ -19,7 +20,10 @@ export default class ChromeStorePanel {
     + '<h5 class="ext-pane-group-label">Install from a link</h5>'
     + '<div class="gs-inline-controls chrome-store-custom">'
     + '<input type="text" class="form-input chrome-store-custom-input" placeholder="Chrome Web Store link or 32-letter extension id" aria-label="Chrome Web Store link or id" res="customLink" res-onkeydown="res.customKey">'
-    + '<button class="luma-btn chrome-store-custom-btn" res="customLabel" res-onclick="res.installCustom" res-attr="{ disabled: customBusy }"></button></div>'
+    + UiParts.button({
+      labelVar: 'customLabel', on: 'installCustom', cls: 'chrome-store-custom-btn',
+      attrs: 'disabled: customBusy',
+    }) + '</div>'
     + '<p class="ext-pane-intro chrome-store-custom-note">Extensions outside the list may load but not work; see Limitations.</p>'
     + '</div>';
 

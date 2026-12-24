@@ -35,7 +35,8 @@ export default class HubTaskDetail {
     + '</div>'
     + '<div class="hub-error" res="sendError" res-display="sendError"></div>'
     + '<div class="hub-compose" res-display="phase === \'ready\'">'
-    + '<textarea placeholder="Write a message (synced to the task). Ctrl+Enter sends." res="draft" res-onkeydown="res.composeKey"></textarea>'
+    + '<textarea data-writing-help="Task message" data-writing-prompt="The text is a message the writer adds to a work task; teammates read it in the task tool." '
+    + 'placeholder="Write a message (synced to the task). Ctrl+Enter sends." res="draft" res-onkeydown="res.composeKey"></textarea>'
     + '<button class="hub-btn hub-primary hub-send" res-attr="{ disabled: sending }" res-onclick="res.send">Send</button>'
     + '</div>';
 

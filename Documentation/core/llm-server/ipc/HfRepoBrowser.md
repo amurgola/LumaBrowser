@@ -45,3 +45,12 @@ The hardware probe spawns nvidia-smi and took seconds on every click of a result
 the budget does not change between two clicks, so one probe per minute (from the
 service's diagnostics snapshot through [ModelWizard](ModelWizard.md)) serves them all.
 Caches are [PromiseTtlCache](../../shared/cache/PromiseTtlCache.md) instances.
+
+## Changes (2026-12-24)
+
+- `search({ ..., days })` passes the window to [HfModelSearch](../models/HfModelSearch.md) (the days are part of the
+  memory key) and trims the answer to the limit.
+- `new HfRepoBrowser({ ..., installed })`: an [InstalledHubModels](InstalledHubModels.md). With one, every `search`
+  answer has `installed` on each row and every `expand` answer `installedPath` on each variant. The marks are added
+  after the memory, to a copy, so a download or a delete shows on the next call. `expandFromSnapshot` (the page
+  offer) is not marked.

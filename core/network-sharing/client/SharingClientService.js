@@ -9,11 +9,13 @@ const PeerPoller = require('./PeerPoller');
 const PeerProviderConfigs = require('./PeerProviderConfigs');
 const PeerImageServers = require('./PeerImageServers');
 const PeerDiscovery = require('./PeerDiscovery');
+const PeerRoute = require('../../shared/net/PeerRoute');
 
 class SharingClientService {
-  constructor({ db, imageServerService, hostService, onResourcesChanged } = {}) {
+  constructor({ db, imageServerService, hostService, onResourcesChanged, resolveAddress = (endpoint) => PeerRoute.resolve(endpoint) } = {}) {
     if (!db) throw new Error('SharingClientService requires a SettingsDatabase');
     this._hostService = hostService || null;
+    this._resolveAddress = resolveAddress;
     this._peers = new PeerStore(db);
     this._providerConfigs = new PeerProviderConfigs(db);
     this._imageServers = new PeerImageServers(imageServerService, this._peers);
@@ -56,6 +58,7 @@ class SharingClientService {
     if (!peer) return { success: false, error: 'Peer not found.' };
     const result = await PeerApi.fetchManifest(peer);
     if (!result.success) return this._recordRefreshFailure(peers, peer, result.error);
+    peer.address = await this._addressOf(peer);
     this._recordRefreshSuccess(peers, peer, result.manifest);
     return { success: true, peer: this._publicPeer(id) };
   }
@@ -156,12 +159,17 @@ class SharingClientService {
 
   async _savePairedPeer(info, base, token, tlsPin) {
     const peer = SharingClientService._newPeer(info, base, token, tlsPin);
+    peer.address = await this._addressOf(peer);
     const result = await PeerApi.fetchManifest(peer);
     if (result.success) peer.manifest = result.manifest;
     else peer.error = result.error;
     this._peers.upsert(peer);
     if (peer.manifest) this._registerResources(peer);
     return { success: true, peer: this._publicPeer(peer.id) };
+  }
+
+  async _addressOf(peer) {
+    try { return (await this._resolveAddress(peer.endpoint)) || peer.address || null; } catch (_) { return peer.address || null; }
   }
 
   static _newPeer(info, base, token, tlsPin) {

@@ -1,6 +1,6 @@
 const path = require('path');
 const MediaLaunchPlanner = require('../../media-shared/MediaLaunchPlanner');
-const ByteLadder = require('./ByteLadder');
+const ByteLadder = require('../../shared/format/ByteLadder');
 
 class MlxLaunchPlanner extends MediaLaunchPlanner {
   static DEFAULT_CONTEXT = 4096;

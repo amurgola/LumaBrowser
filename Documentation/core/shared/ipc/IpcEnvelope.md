@@ -7,7 +7,8 @@ renderer always receives `{ success, ... }` and never a rejected invoke.
 
 ## Methods
 
-- `IpcEnvelope.enveloped(fn)` returns an async handler. `fn` returns the
+- `IpcEnvelope.enveloped(fn, { nullFields })` (error fields the renderer always reads; a failure without one
+  reports it as null) returns an async handler. `fn` returns the
   PAYLOAD, not the envelope: `ipcMain.handle('x', IpcEnvelope.enveloped(() => svc.getView()))`.
   - nullish payload -> `{ success: true }`
   - plain object -> `{ success: true, ...payload }`

@@ -1,5 +1,6 @@
 import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ShellHooks from './ShellHooks.js';
+import UiParts from '../../../llm-server/ui/js/templates/UiParts.js';
 
 export default class TelemetryPanel {
   static STATUS_CHANNEL = 'core.telemetry.getStatus';
@@ -15,7 +16,7 @@ export default class TelemetryPanel {
     + '<button type="button" class="luma-btn ghost" data-gs-goto="privacy">Change in Privacy &amp; permissions</button></div>'
     + '<div class="gs-row"><div class="gs-row-text"><span class="gs-row-label">First-run setup</span>'
     + '<span class="gs-row-help">Walk through the setup wizard again. Settings closes first.</span></div>'
-    + '<button class="luma-btn" id="licRerunSetupBtn" res-onclick="res.rerunSetup">Re-run setup</button></div>'
+    + UiParts.button({ label: 'Re-run setup', on: 'rerunSetup', id: 'licRerunSetupBtn' }) + '</div>'
     + '</div></section>';
 
   constructor(container, hooks) {

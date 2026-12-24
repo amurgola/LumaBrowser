@@ -24,8 +24,14 @@ Builds the window's tab layer and the views stacked over it.
   - `chromeOverlay` ([ChromeOverlay](../../core/browser/ChromeOverlay.md)), re-raised
     on `tabSwitched` and when the tab preview raises; it accepts popup requests from
     every sender except a detached window's chrome, which has its own overlay;
-  - `tabPreviewManager` (published `__lumaTabPreview`);
+  - `tabPreviewManager` (published `__lumaTabPreview`), and `codePreviewManager`, a second
+    [TabPreviewManager](../../core/browser/TabPreviewManager.md) on the `code-preview` channel for the Code
+    surface's live preview (the page at its own size, no frames, always on);
   - `onDemandOverlay` ([OnDemandOverlay](../../core/on-demand/OnDemandOverlay.md),
     published `__lumaOnDemand`) with the chat router, `ChatModeRegistry.shared`,
     the preview and [VoiceReadiness](VoiceReadiness.md) for its mic and speaker;
   - and attaches the LLM server and the dashboard to the tab manager.
+
+## Downloads list (2026-12-23)
+
+`_buildTabs` hands the app's `downloadCenter` to the TabViewManager, which attaches the browser's own downloads to it.

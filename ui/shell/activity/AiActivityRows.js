@@ -1,3 +1,4 @@
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 import DefaultProviderOptions from '../settings/providers/DefaultProviderOptions.js';
 
 export default class AiActivityRows {
@@ -13,13 +14,6 @@ export default class AiActivityRows {
   static modelName(modelId) {
     const [provider, modelName] = modelId.split('::');
     return `${DefaultProviderOptions.TYPE_LABELS[provider] || provider}: ${modelName || '?'}`;
-  }
-
-  static elapsed(ms) {
-    const secs = Math.floor(ms / 1000);
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return m > 0 ? `${m}m ${s}s` : `${s}s`;
   }
 
   static _runsGroup(runs, now) {
@@ -44,6 +38,6 @@ export default class AiActivityRows {
   }
 
   static _task(key, dot, source, status, timestamp, now) {
-    return { key, dot, source: source || '', status, elapsed: timestamp ? AiActivityRows.elapsed(now - timestamp) : '' };
+    return { key, dot, source: source || '', status, elapsed: timestamp ? DurationText.elapsed(now - timestamp) : '' };
   }
 }

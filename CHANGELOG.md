@@ -1,5 +1,62 @@
 # Changelog
 
+## 2.3.12
+
+### New features
+- **One place for all your downloads.** Models from Hugging Face and CivitAI now show up beside your web downloads, on the downloads page (Ctrl+J) and under the toolbar's downloads button.
+  - A model keeps downloading when you close the window you started it from, look at another model, or leave guided setup.
+  - Pause, resume or cancel from the downloads page. A model download that was paused, failed or cut off by closing LumaBrowser can be resumed there.
+  - Downloads of voice, music and drafter models, and of models offered by add-ons, are listed too, but cannot be resumed from the page yet.
+- **Code mode: live preview.** The **Preview** button runs your project in a real browser tab beside the editor.
+  - It opens the page you are editing, or the folder's `index.html`. You can also type the address of your own development server.
+  - The page reloads when you or the agent save a file.
+  - Its messages and errors show in a **Console** list. An error links to the line it came from, is underlined in the editor, and can be handed to the chat with one click.
+- **Code mode: more of the tools you expect from an editor.**
+  - **Go to file** with Ctrl+P (`name:42` opens line 42) and **find in files** with Ctrl+Shift+F, with match case, whole word and regular expressions.
+  - A **Problems** list (Ctrl+Shift+M) of the errors and warnings in your open files.
+  - The bar along the bottom shows the cursor's line and column, the language, and the number of errors and warnings.
+  - While you are typing in the editor, its shortcuts (find, go to line, close file and so on) win over the browser's.
+- **JetBrains and VS Code: code suggestions as you type.** The LumaBrowser plugins now suggest code at the cursor, written by the writing model you picked in Setup. Tab accepts.
+  - On by default. Turn it off in Settings > Tools > LumaBrowser > Editor (JetBrains) or with the `luma.inlineSuggestions` setting (VS Code).
+- **JetBrains and VS Code: change the model from the Luma panel.** Click the model's name in the panel's header to pick another one, or to follow LumaBrowser's default. The panel now shows the model's proper name, and no longer needs an IDE restart to notice that you changed the default model.
+  - The panel's message box also gets writing suggestions and **Rewrite this**.
+- **Text Editor (add-on 0.4.0): more to do with selected text.** Beside **Rewrite this** there is now **Shorten**, **Expand** and **Change tone**, in every text box that has writing help.
+  - In a document the assistant has read, **Check against the story** (or **Check against the rest**) compares the passage with everything else you wrote and offers a corrected version, with a note on what it contradicted.
+- **Setup: delete a model.** Each installed language model has a **Delete** button. It lists every file that will go and how much space you get back before anything is removed.
+- **Setup: tuned versions under their model.** Settings you saved as a profile now show under the model they belong to, with what they change and buttons to edit or delete them. Each model also has its own **Tune** button.
+- **Chat: make the start cards your own.** On a new chat you can remove a card, edit it, or add your own with **Add a start**. **Restore the default starts** brings the original set back.
+- **Chat with agent: edit an agent from the list.** The gear beside an agent opens its settings.
+
+### Changes
+- **Basalt Runtime (add-on 1.6.1): the LumaByte build is now based on Basalt 0.11.0,** and works on RTX 30 cards again. The previous build (0.10.0) did not start on them.
+  - To get it, update the add-on and then reinstall the build in Setup.
+  - Mistral 5 Nano does not run on RTX 30 cards.
+- **Writing suggestions are better and get in the way less.**
+  - Your model now has something to suggest far more often, and finishes half-typed words correctly.
+  - Keep typing the words it shows and the suggestion stays, with no new wait. **Ctrl+Right** (Cmd+Right on a Mac) takes just the next word.
+  - After a finished sentence and a space, it suggests the next sentence.
+  - Suggestions now also appear beside a conversation answered by the same local model, wherever that does not slow down the next reply (Basalt, and llama.cpp with its default settings).
+  - Writing help now also works when you edit a sent message or a reply, in the Dashboard's task prompt, and in the Hub's task messages, hand-off messages and contact notes.
+- **Searching for models: Hugging Face and CivitAI now work the same way.**
+  - Show only recent models, for example from the last 7 or 30 days.
+  - Models you already have are marked **Downloaded**.
+  - **Minimize** a search to the bar at the bottom of the window and come back to it later. You can have several open at once.
+  - The Image models card has a search button in its header, like the language models card.
+  - Model pages from Hugging Face are shown more faithfully: nested lists, tables, callouts, strikethrough and links to the model's own files.
+- **Setup: the list of installed models is shorter and easier to scan.** Each framework has its own tab, add-on models have one too, and the rows are more compact.
+- **Models from a paired computer say where they run.** Instead of "(shared)", the model picker groups them under the computer's name and says whether it is on your network or across the internet, and whether the connection is encrypted.
+- **Chat sidebar:** Scheduled Task, Trigger and Site API are folded together under **Automations**, and **Chat with agent** shows how many agents you have.
+- **The toolbar's downloads button** has a smoother progress ring, and its list no longer flickers while something is downloading.
+
+### Fixes
+- The model picker no longer slides under the sidebar when a model has a long name.
+- Voice: code in a reply is no longer sometimes read aloud, and Luma On Demand now listens and speaks the same way as voice mode in chat.
+- Page Monitors (add-on 1.1.3): **Full history** opens again from its settings page.
+- Creating a new extension, and opening the **Extensions guide** in Settings, now work in the installed app.
+
+### Add-ons
+- Most add-ons have a new version with small interface clean-ups. Update LumaBrowser to 2.3.12 before you update them: the new versions need it.
+
 ## 2.3.11
 
 ### New features

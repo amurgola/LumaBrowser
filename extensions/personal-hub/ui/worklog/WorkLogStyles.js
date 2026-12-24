@@ -1,3 +1,5 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class WorkLogStyles {
   static STYLE_ID = 'hub-worklog-page-styles';
 
@@ -58,10 +60,6 @@ export default class WorkLogStyles {
 `;
 
   static ensure(doc = document) {
-    if (!doc || doc.getElementById(WorkLogStyles.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = WorkLogStyles.STYLE_ID;
-    style.textContent = WorkLogStyles.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(WorkLogStyles.STYLE_ID, WorkLogStyles.CSS, doc);
   }
 }

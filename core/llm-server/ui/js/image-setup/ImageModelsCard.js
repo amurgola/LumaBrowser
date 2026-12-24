@@ -42,8 +42,6 @@ export default class ImageModelsCard {
     + '<span class="setup-fold-meta" data-ml-chrome="catalog-meta" res="catalogChips" res-use="foldChip" res-container></span></summary>'
     + '<div class="setup-fold-body">'
     + '<div data-ml-chrome="cat"><div class="img-section-title"><span></span><span class="img-section-actions">'
-    + UiParts.button({ label: 'Browse CivitAI', on: 'civitaiOpen', small: true, cls: 'img-import-btn', attrs: 'disabled: downloading, \'data-act\': \'civitai-open\'' })
-    + ' '
     + UiParts.button({ label: '+ Import custom model', on: 'importOpen', small: true, cls: 'img-import-btn', attrs: 'disabled: downloading, \'data-act\': \'import-open\'' })
     + '</span></div></div>'
     + '<div class="model-row-list" data-ml-mount="catalog"></div>'
@@ -246,7 +244,6 @@ export default class ImageModelsCard {
         ...this._dirControls.handlers(),
         dismissNotice: () => { this._panel.store.downloadError = null; this.paint(); },
         importOpen: () => this._panel.importModal.open(),
-        civitaiOpen: () => this._panel.civitaiModal.open(),
       },
     }).mount(body);
     this._mountLists(body);

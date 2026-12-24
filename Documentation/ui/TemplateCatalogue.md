@@ -132,7 +132,8 @@ because it is long. They are not shared; look at them when changing that surface
 
 | Class | Surface |
 |---|---|
-| `core/llm-server/ui/js/models/ModelSearchMarkup.js` | Search models |
+| `core/llm-server/ui/js/model-browser/ModelBrowserMarkup.js` | Every model browser window (Search models, Browse CivitAI): the shell, the row, the pane, the picker, the download bar. Shared: a change shows in all of them |
+| `core/llm-server/ui/js/models/ModelSearchMarkup.js` | Search models: its words and its own filters |
 | `core/llm-server/ui/js/models/LibraryScanMarkup.js` | The library scan |
 | `core/llm-server/ui/js/setup-ui/models/DrafterModalMarkup.js` | The Drafter dialog |
 | `core/llm-server/ui/js/image-setup/CivitaiModalMarkup.js`, `ImportModelMarkup.js`, `LoraModalMarkup.js`, `ImageDefaultsMarkup.js` | The image model dialogs and the image defaults card |

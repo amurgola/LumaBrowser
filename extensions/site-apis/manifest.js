@@ -1,7 +1,7 @@
 module.exports = {
   id: 'site-apis',
   name: 'Site APIs',
-  version: '1.0.3',
+  version: '1.0.4',
   description: 'Turn a signed-in persisted tab into named endpoints: record a step script once, replay it with parameters, get JSON back as an MCP tool, a REST route or a chat tool',
   distributable: true,
   dependencies: {

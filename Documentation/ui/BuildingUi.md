@@ -157,7 +157,8 @@ row template.
 
 Use the piece when one exists; do not write the component's markup again.
 
-- **Button:** `UiParts.button({ label | labelProp, on, tone, small, attrs })`. One `primary` per view.
+- **Button:** `UiParts.button({ label | labelProp | labelVar, on, tone, small, attrs })`, with `id`, `title`, `data`,
+  `display` and `style` for its hooks. Never edit the returned markup with `replace`. One `primary` per view.
 - **Icon button:** `UiParts.iconButton({ iconHtml, name, on })`.
 - **Switch / checkbox:** `UiParts.switch(prop, { name, on })`, `UiParts.check(prop, { label, on })`.
 - **Badge / dot / chip:** `UiParts.badge(prop, toneExpr)`, `UiParts.dot(toneExpr, titleExpr)`,

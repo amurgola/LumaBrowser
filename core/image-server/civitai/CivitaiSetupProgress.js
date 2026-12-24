@@ -1,4 +1,4 @@
-const FreeSpaceGuard = require('../../shared/download/FreeSpaceGuard');
+const ByteLadder = require('../../shared/format/ByteLadder');
 
 class CivitaiSetupProgress {
   static DERIVING = 'Deriving the settings from the page and its sample images';
@@ -52,11 +52,11 @@ class CivitaiSetupProgress {
   }
 
   _downloading({ received, total }) {
-    if (!(total > 0)) return `Downloading ${FreeSpaceGuard.format(received)}: ${this._file}`;
+    if (!(total > 0)) return `Downloading ${ByteLadder.format(received, { zero: '0 B' })}: ${this._file}`;
     const percent = Math.floor((received / total) * 100);
     if (percent === this._percent) return null;
     this._percent = percent;
-    return `Downloading ${percent}% of ${FreeSpaceGuard.format(total)}: ${this._file}`;
+    return `Downloading ${percent}% of ${ByteLadder.format(total)}: ${this._file}`;
   }
 
   _recipeStage({ stage }) {

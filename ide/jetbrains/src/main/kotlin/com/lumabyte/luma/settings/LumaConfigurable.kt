@@ -59,6 +59,11 @@ class LumaConfigurable : BoundConfigurable("LumaBrowser") {
                     checkBox("Show approval requests as notifications when the Luma tool window is hidden")
                         .bindSelected({ s.approvalBalloons }, { s.approvalBalloons = it })
                 }
+                row {
+                    checkBox("Suggest code at the cursor while typing (Tab accepts)")
+                        .bindSelected({ s.suggestCode }, { s.suggestCode = it })
+                        .comment("Uses the writing model chosen in LumaBrowser's Setup, while LumaBrowser is running.")
+                }
             }
         }
     }

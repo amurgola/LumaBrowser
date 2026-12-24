@@ -110,6 +110,9 @@ Navigation and page tools ([TabLoader](tab-view/TabLoader.md), [TabHistory](tab-
   `setZoom(tabId, factor)`, `getZoom(tabId)`, `zoomBy(tabId, step)`,
   `findInPage(tabId, text, { forward, findNext, matchCase })`, `stopFindInPage(tabId, action)`,
   `print(tabId)`, `toggleDevTools(tabId)`, `clearCache()` ([TabSessionCache](tab-view/TabSessionCache.md)).
+- `setEditorKeys(webContents, on)`: while on, the browser leaves an editor's key chords to that page
+  ([Accelerators](Accelerators.md)). Honoured only for an internal tab (the LLM tab), so a web page cannot
+  take Ctrl+W or Ctrl+L from the browser.
 
 Accessors:
 
@@ -152,6 +155,11 @@ downloads list),
   and [DataFileDownloadHook](tab-view/DataFileDownloadHook.md).
 - [HiddenTabState](tab-view/HiddenTabState.md) mutes and deprioritizes hidden
   persisted tabs; [TabErrorPage](tab-view/TabErrorPage.md) owns the branded error page.
+
+## Downloads list (2026-12-23)
+
+- Dependency `downloadCenter` (the app's [DownloadCenter](../downloads/DownloadCenter.md)): the manager attaches its own [DownloadManager](DownloadManager.md) to it as the web source, and `allDownloads` is that list (the manager's own alone without one). The chrome relay (`tab-view:download`, `tab-view:downloads-changed`) and the `tab-view:download-*` IPC use `allDownloads`, so the toolbar's downloads button shows model downloads too. `downloads` stays the browser's own (CSV diversion, Clear browsing data).
+- `isInternalSender(webContents)`: whether an IPC sender is one of the app's own pages in a tab (the LLM tab, the Dashboard).
 
 ## Private windows
 

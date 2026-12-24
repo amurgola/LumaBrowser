@@ -1,3 +1,5 @@
+import DurationText from '../../format/DurationText.js';
+
 export default class RunTimeText {
   static when(iso) {
     if (!iso) return '';
@@ -25,8 +27,6 @@ export default class RunTimeText {
 
   static duration(startIso, endIso) {
     if (!startIso || !endIso) return '';
-    const s = Math.max(0, Math.round((new Date(endIso) - new Date(startIso)) / 1000));
-    if (s < 60) return s + 's';
-    return Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
+    return DurationText.elapsed(new Date(endIso) - new Date(startIso));
   }
 }

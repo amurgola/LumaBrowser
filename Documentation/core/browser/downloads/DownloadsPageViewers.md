@@ -22,3 +22,8 @@ through `getTabViewManager()` on each call and the relay is attached on the firs
 - `openTab(windowId)` -> `{ success, tab? }`.
 - `watch(sender)` -> the list.
 - `DownloadsPageViewers.EVENT_CHANNEL`.
+
+## The app's list and its own pages (2026-12-23)
+
+- `downloads()` is the tabs' `allDownloads` (the app's [DownloadCenter](../../downloads/DownloadCenter.md); the browser's own manager alone without one).
+- `mayFollow(sender)`: a downloads page, or one of the app's own pages in a tab (`TabViewManager.isInternalSender`). A page that asked for the list is sent its changes for as long as it may follow it, so the LLM tab's model windows stay current.

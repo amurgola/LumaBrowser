@@ -1,4 +1,4 @@
-const SettingsMapStore = require('./SettingsMapStore');
+const SettingsMapStore = require('../../database/SettingsMapStore');
 
 class LlmDrafterChoices extends SettingsMapStore {
   static STORAGE_KEY = 'core.llmServer.modelDrafters';

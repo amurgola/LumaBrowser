@@ -11,7 +11,7 @@ export default class SchemaCard {
     + '<div class="luma-modal-body"></div>'
     + '<div class="luma-form-err cm-schema-err" res="error"></div>'
     + '<div class="luma-modal-foot">' + UiParts.button({ label: 'Cancel', on: 'cancel' })
-    + '<button type="button" class="luma-btn primary" res="submitLabel" res-onclick="res.submit"></button></div></div>';
+    + UiParts.button({ labelVar: 'submitLabel', on: 'submit', tone: 'primary' }) + '</div></div>';
 
   static MODAL = `<div class="luma-modal-overlay" res-onclick="res.backdrop">${SchemaCard.CARD}</div>`;
 

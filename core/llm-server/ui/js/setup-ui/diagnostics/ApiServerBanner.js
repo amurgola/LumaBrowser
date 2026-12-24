@@ -1,11 +1,14 @@
 import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class ApiServerBanner {
   static SETTINGS_TAB = 'apimcp';
 
   static MARKUP = '<strong>The local API server is not running:</strong> <span res="why"></span>. Extension tabs, the Dashboard '
     + 'and the CLI need it. LumaBrowser keeps retrying the port; to move it, '
-    + '<button type="button" class="luma-btn link" data-open-settings res-onclick="res.openSettings">open Settings &gt; API &amp; MCP</button>.';
+    + UiParts.button({
+      label: 'open Settings > API & MCP', on: 'openSettings', tone: 'link', data: { 'open-settings': '' },
+    }) + '.';
 
   constructor(doc, api, bannerId = 'apiServerBanner') {
     this._doc = doc;

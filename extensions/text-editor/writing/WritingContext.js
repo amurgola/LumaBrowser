@@ -6,6 +6,7 @@ const EntityMerger = require('./EntityMerger');
 const DocumentKinds = require('./DocumentKinds');
 const MentionLocator = require('./MentionLocator');
 const PassageCut = require('./PassageCut');
+const WritingActions = require('./WritingActions');
 
 const MAX_MENTION_ITEMS = 8;
 const MENTION_PASSAGES = 3;
@@ -44,8 +45,23 @@ class WritingContext {
     return { ...context, additionalContexts: [...context.additionalContexts, ...added] };
   }
 
+  selectionActions(context) {
+    if (context.contextType === 'code') return [];
+    return WritingActions.for(context.documentId ? this._readKind(context.documentId) : null);
+  }
+
   lookups(documentId, text) {
     return new WritingLookups(this.snapshot(documentId), text);
+  }
+
+  _readKind(documentId) {
+    try {
+      const snapshot = this.snapshot(documentId);
+      if (!snapshot.digest && !snapshot.entities.length) return null;
+      return this._documents.open(documentId).kind;
+    } catch (_) {
+      return null;
+    }
   }
 
   overview(documentId) {

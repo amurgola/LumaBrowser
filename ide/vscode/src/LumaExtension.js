@@ -10,6 +10,7 @@ const LumaSettings = require('./LumaSettings');
 const LumaStatusBar = require('./LumaStatusBar');
 const LumaCommands = require('./LumaCommands');
 const ApprovalNotifier = require('./ApprovalNotifier');
+const CodeSuggestionProvider = require('./CodeSuggestionProvider');
 
 class LumaExtension {
   static RESUME_KEY = 'luma.conversationId';
@@ -44,6 +45,7 @@ class LumaExtension {
     this._session = new LumaSession(this._sessionOptions());
     this._view = new LumaViewProvider(this._context.extensionUri, this._session, this._fileSync, this._log);
     this._statusBar = new LumaStatusBar(this._session, `${LumaViewProvider.VIEW_ID}.focus`);
+    this._codeSuggestions = new CodeSuggestionProvider({ session: this._session, editorContext: this._editorContext, getSettings: LumaSettings.read });
   }
 
   _sessionOptions() {
@@ -81,6 +83,7 @@ class LumaExtension {
       this._out, this._statusBar.item,
       vscode.window.registerWebviewViewProvider(LumaViewProvider.VIEW_ID, this._view, { webviewOptions: { retainContextWhenHidden: true } }),
       vscode.workspace.registerTextDocumentContentProvider(FileSync.BEFORE_SCHEME, this._fileSync.beforeProvider),
+      this._codeSuggestions.register(),
       vscode.workspace.onDidChangeConfiguration((e) => this._onConfigurationChanged(e)),
       vscode.workspace.onDidGrantWorkspaceTrust(() => { session.connect(); }),
       vscode.workspace.onDidChangeWorkspaceFolders(() => this._onFoldersChanged()),

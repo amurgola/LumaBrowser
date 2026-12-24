@@ -1,9 +1,10 @@
 import UiParts from '../templates/UiParts.js';
 
 export default class ResonantTemplates {
-  static ML_ACTION = '<button type="button" class="luma-btn luma-btn--sm" res-prop="label" res-style="item.tone || \'\'" '
-    + 'res-onclick="res.mlAction" res-attr="{ title: item.title || null, disabled: item.disabled === true, '
-    + '\'data-ml-act\': item.act || null, \'data-id\': item.target ?? null }"></button>';
+  static ML_ACTION = UiParts.button({
+    labelProp: 'label', on: 'mlAction', small: true, style: 'item.tone || \'\'',
+    attrs: 'title: item.title || null, disabled: item.disabled === true, \'data-ml-act\': item.act || null, \'data-id\': item.target ?? null',
+  });
 
   static ML_PART = '<span res-prop="text" res-attr="{ class: item.cls || null, title: item.title || null, '
     + '\'data-chat-template\': item.chatTemplate || null, \'data-speed\': item.speed || null, '
@@ -23,7 +24,7 @@ export default class ResonantTemplates {
 
   static ML_TAG = '<span class="luma-badge" res-prop="label" res-style="item.tone || \'\'" res-attr="{ title: item.title || null, '
     + '\'data-role\': item.role || null, \'data-role-source\': item.role ? (item.roleSource || \'\') : null, '
-    + '\'data-mtp\': item.mtp || null }"></span>';
+    + '\'data-mtp\': item.mtp || null, \'data-tuned\': item.tuned || null }"></span>';
 
   static ML_TAG_QUANT = '<span class="model-quant" title="Quantization" res-prop="label"></span>';
 
@@ -34,8 +35,9 @@ export default class ResonantTemplates {
     + '\'data-drafter-missing\': item.drafterMissing ?? null }">'
     + '<span class="ml-contents" res-prop="parts" res-use="mlPart" res-use-by="kind" res-container></span></div>';
 
-  static ML_META_PATH = '<div class="model-path"><span class="model-path-dir" res-prop="dir"></span> '
-    + '<span class="model-path-file" res-display="item.file" res-prop="file"></span></div>';
+  static ML_META_PATH = '<div class="model-path" res-display="item.dir || item.file">'
+    + '<span class="model-path-dir" res-display="item.dir" res-prop="dir"></span> '
+    + '<span class="model-path-file" res-display="item.file" res-style="item.dir ? \'is-nested\' : \'\'" res-prop="file"></span></div>';
 
   static ML_META_PIN = '<label class="model-frame-pin"><span class="model-frame-pin-label">Framework</span>'
     + '<select data-ml-change="framework" res-prop="value" res-options="options" res-onchange="res.mlChange" '
@@ -58,6 +60,17 @@ export default class ResonantTemplates {
     + '<div class="ctxfit-pills" res-prop="pills" res-use="mlCtxPill" res-container></div></div>';
 
   static ML_CTX_PILL = '<span class="ctx-pill" res-style="item.state" res-attr="{ \'data-source\': item.source, title: item.tip }" res-prop="label"></span>';
+
+  static ML_TUNED = '<div class="model-tuned"><div class="model-tuned-title" res-prop="label"></div>'
+    + '<div class="model-tuned-list" res-prop="versions" res-use="mlTunedVersion" res-container></div></div>';
+
+  static ML_TUNED_VERSION = '<details class="model-tuned-version" res-attr="{ \'data-tuned-version\': item.id }">'
+    + '<summary><span class="model-tuned-name" res-prop="name"></span><span class="model-tuned-count" res-prop="countText"></span></summary>'
+    + '<div class="model-tuned-body">'
+    + '<div class="model-tuned-params" res-prop="params" res-use="mlKv" res-container></div>'
+    + '<div class="model-tuned-note" res-display="item.note" res-prop="note"></div>'
+    + '<div class="model-tuned-actions" res-prop="actions" res-use="mlAction" res-container></div>'
+    + '</div></details>';
 
   static ML_FIT_SLOT = '<div class="model-fittest" res-attr="{ \'data-fit-path\': path }"></div>';
 
@@ -98,20 +111,25 @@ export default class ResonantTemplates {
     + '<input class="model-rename-input" type="text" placeholder="Display name (blank = auto)" res-prop="renameDraft" '
     + 'res-onkeydown="res.mlRenameKey" style="flex:1;min-width:0;font:inherit;padding:3px 8px;border-radius:6px;'
     + 'border:1px solid var(--border, #2a3550);background:var(--bg-input, #0b1220);color:inherit;">'
-    + '<button class="luma-btn primary luma-btn--sm" type="button" data-rename-save res-attr="{ disabled: item.renameBusy === true }" '
-    + 'res-onclick="res.mlRenameSave">Save</button>'
-    + '<button class="luma-btn luma-btn--sm" type="button" data-rename-cancel res-onclick="res.mlRenameCancel">Cancel</button>'
+    + UiParts.button({
+      label: 'Save', on: 'mlRenameSave', tone: 'primary', small: true, data: { 'rename-save': '' },
+      attrs: 'disabled: item.renameBusy === true',
+    })
+    + UiParts.button({ label: 'Cancel', on: 'mlRenameCancel', small: true, data: { 'rename-cancel': '' } })
     + '</span>'
     + '</div>'
     + '<div class="model-details" res-style="expanded ? \'is-open\' : \'is-collapsed\'">'
     + '<div class="ml-block ml-meta" res-prop="meta" res-use="mlMeta" res-use-by="kind" res-container></div>'
     + '<div class="ml-block" res-prop="ctxFit" res-use="mlCtxFit" res-container></div>'
-    + '<div class="ml-block" res-prop="fits" res-use="mlFitSlot" res-container></div>'
     + '<div class="ml-block" res-prop="quant" res-use="mlQuant" res-container></div>'
     + '<div class="ml-block" res-prop="dl" res-use="mlBlock" res-use-by="kind" res-container></div>'
     + '<div class="ml-block" res-prop="blurb" res-use="mlLine" res-container></div>'
     + '<div class="ml-block" res-prop="shards" res-use="mlShards" res-container></div>'
-    + '<div class="model-row-actions ml-block" res-prop="actions" res-use="mlAction" res-container></div>'
+    + '<div class="model-row-actions">'
+    + '<span class="ml-contents" res-prop="fits" res-use="mlFitSlot" res-container></span>'
+    + '<span class="ml-contents" res-prop="actions" res-use="mlAction" res-container></span>'
+    + '</div>'
+    + '<div class="ml-block" res-prop="tuned" res-use="mlTuned" res-container></div>'
     + '</div>'
     + '</div>';
 
@@ -136,6 +154,8 @@ export default class ResonantTemplates {
     mlCtxMode: ResonantTemplates.ML_CTX_MODE,
     mlCtxPill: ResonantTemplates.ML_CTX_PILL,
     mlFitSlot: ResonantTemplates.ML_FIT_SLOT,
+    mlTuned: ResonantTemplates.ML_TUNED,
+    mlTunedVersion: ResonantTemplates.ML_TUNED_VERSION,
     mlQuant: ResonantTemplates.ML_QUANT,
     mlBlock: ResonantTemplates.ML_BLOCK_FIT,
     'mlBlock:progress': ResonantTemplates.ML_BLOCK_PROGRESS,

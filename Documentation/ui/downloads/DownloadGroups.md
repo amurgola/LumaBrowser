@@ -19,3 +19,7 @@ started.
 ## Globals
 
 None.
+
+## Search (2026-12-23)
+
+`matches` also looks in `DownloadText.source` (the label and origin of a model download).

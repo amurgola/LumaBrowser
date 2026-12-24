@@ -10,6 +10,7 @@ import WizardState from './WizardState.js';
 import WizardTemplates from './WizardTemplates.js';
 import SpeedPreviews from './SpeedPreviews.js';
 import WizardTimers from './WizardTimers.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class EasySetupWizard {
   static STEP_TITLES = ['Welcome', 'How will you use it?', 'Speed tolerance', 'Context length', 'Your recommendation', 'Image generation'];
@@ -24,10 +25,14 @@ export default class EasySetupWizard {
     + '<span class="wz-step-name" res="stepName"></span></div>'
     + '<div class="wz-body" res="pane" res-use="pane" res-use-by="kind" res-container></div>'
     + '<div class="wz-foot" res-display="backShown || nextShown">'
-    + '<button class="luma-btn wz-back" type="button" res-onclick="res.back" '
-    + 'res-attr="{ style: \'visibility:\' + (backShown ? \'visible\' : \'hidden\'), disabled: backLocked }">Back</button>'
-    + '<button class="luma-btn primary wz-next" type="button" res="nextLabel" res-onclick="res.next" '
-    + 'res-attr="{ hidden: !nextShown, disabled: !nextEnabled }"></button>'
+    + UiParts.button({
+      label: 'Back', on: 'back', cls: 'wz-back',
+      attrs: 'style: \'visibility:\' + (backShown ? \'visible\' : \'hidden\'), disabled: backLocked',
+    })
+    + UiParts.button({
+      labelVar: 'nextLabel', on: 'next', tone: 'primary', cls: 'wz-next',
+      attrs: 'hidden: !nextShown, disabled: !nextEnabled',
+    })
     + '</div></div></div>';
 
   static DOT = '<span class="wz-dot" res-style="state"></span>';

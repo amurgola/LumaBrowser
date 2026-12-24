@@ -1,10 +1,14 @@
+import UiParts from '../templates/UiParts.js';
+
 export default class ModelsDirControls {
   static MARKUP = '<div class="models-controls" res-display="hasDirConfig">'
     + '<input type="text" class="models-path-input" id="imgModelsPathInput" res="dirPath" '
     + 'res-style="dirIsDefault ? \'is-default\' : \'\'" res-attr="{ placeholder: dirDefault, title: dirTitle }" '
     + 'res-onchange="res.dirChanged" res-onkeydown="res.dirKey"> '
-    + '<button class="luma-btn luma-btn--sm" data-act="dir-browse" res-onclick="res.dirBrowse">Browse…</button> '
-    + '<button class="luma-btn luma-btn--sm" data-act="dir-reset" res-display="!dirIsDefault" res-onclick="res.dirReset">Use default</button> '
+    + UiParts.button({ label: 'Browse…', on: 'dirBrowse', small: true, data: { act: 'dir-browse' } }) + ' '
+    + UiParts.button({
+      label: 'Use default', on: 'dirReset', small: true, data: { act: 'dir-reset' }, display: '!dirIsDefault',
+    }) + ' '
     + '<span class="path-hint-status" data-img-dir-status res="dirStatus" res-style="dirStatusTone"></span>'
     + '</div>';
 

@@ -36,3 +36,8 @@ reads them per run). `agent: true` makes the UI start these chats with Tools
 on. Pinning the setup turn to its own tools stops a local model wandering off
 into artifacts or browsing before setup is done; the runs get the full
 configured toolset, never these setup tools.
+
+## Changes (2026-12-24)
+
+The descriptor names `group: 'automations'`: in the chat sidebar the mode folds under the "Automations" row with
+Trigger and Site API ([SidebarModes](../ui/js/chat/sidebar/SidebarModes.md)).

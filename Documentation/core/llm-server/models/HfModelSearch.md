@@ -33,3 +33,21 @@ old quants and non-chat GGUFs (speech, embedding, diffusion); the summary
 fields let [HfModelFilter](HfModelFilter.md) hide those and badge the rest
 without opening each repo. With `expand[]` the Hub answers only the fields
 asked for, which is why every needed field is listed.
+
+## Recent repos only (2026-12-24)
+
+`search({ ..., days, now })` keeps the answer to repos first published in the last `days` days.
+
+- The Hub's listing has no date filter (a `createdAfter` parameter is ignored) and no download count for a chosen
+  period: `downloads` is the last 30 days, `trendingScore` is the Hub's own recent-activity score. Checked against
+  the live API on 2026-12-24.
+- So a windowed search reads one long page of the chosen sort (`WINDOW_LIMIT`, 1,000 rows, about half a second and
+  10 MB) and keeps the rows whose `createdAt` is inside the window (`publishedWithin`). `limit` does not bound that
+  page; the caller trims the answer.
+- For a repo published in the last 30 days its download count is all from inside the window, so "most downloaded,
+  last 7 days" is exact for new releases. A repo older than the window never shows, however many downloads it had
+  this week.
+- A new repo below the top 1,000 of its sort is missed. On 2026-12-24 the top 1,000 by downloads held 40 repos from
+  the last 7 days, by trending 311.
+- `createdAt` joined `GGUF_FIELDS` and every row carries it. `windowDays(days)` reads the argument: a whole positive
+  number, else 0 (any age).

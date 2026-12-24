@@ -34,6 +34,11 @@ highest stored one), so the list survives a restart. A download still running at
 
 Action methods return `{ success: true }` or `{ success: false, error }`.
 
+## Pause, resume and the app's list (2026-12-23)
+
+- `pause(id)`, `resume(id)`: on a download still in flight (`{ success: false, error }` otherwise); the list hears of it at once (`paused` on the record).
+- The manager is now one source of the app's downloads list ([WebDownloadSource](../downloads/WebDownloadSource.md) in the [DownloadCenter](../downloads/DownloadCenter.md)); the chrome and the downloads page read that list, where a paused download has `state: 'paused'`.
+
 ## Why
 
 - History is capped at 50 by dropping the oldest finished record; an in-flight

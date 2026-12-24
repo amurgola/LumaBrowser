@@ -49,3 +49,8 @@ trigger's live config: its model pill and gear-panel tools are what every run
 uses (the runner reads them per run), and the same tool list is spelled out in
 the prompt so the model writes run prompts that name real tools. The setup tools
 are session-scoped and never available to the runs.
+
+## Changes (2026-12-24)
+
+The descriptor names `group: 'automations'`: in the chat sidebar the mode folds under the "Automations" row with
+Scheduled Task and Site API ([SidebarModes](../ui/js/chat/sidebar/SidebarModes.md)).

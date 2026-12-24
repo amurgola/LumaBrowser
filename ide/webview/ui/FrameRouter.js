@@ -32,6 +32,9 @@ export default class FrameRouter {
       error: (p) => this._onError(p),
       suggest: (p) => this._onSuggest(p),
       'open-in-app-result': (p) => { if (!p.ok) page.composer.flashHint('Could not reach the LumaBrowser chat window.'); },
+      models: (p) => page.models.show(p),
+      model: (p) => { if (p.refused) page.transcript.note('LumaBrowser: ' + p.refused, 'warn'); },
+      'editor-response': (p) => page.editorCalls.settle(p),
     };
   }
 

@@ -11,6 +11,7 @@ import PeopleSection from './settings/PeopleSection.js';
 import AssistantSettingsGroup from './settings/AssistantSettingsGroup.js';
 import RulingsSection from './settings/RulingsSection.js';
 import SignalSourcesSection from './settings/SignalSourcesSection.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 
 export default class HubSettingsTab {
   static EXTENSION_ID = 'personal-hub';
@@ -21,6 +22,7 @@ export default class HubSettingsTab {
 
   constructor() {
     this._ipc = null;
+    this.invoke = null;
     this._container = null;
     this._detach = null;
     this._noticeTimer = null;
@@ -30,6 +32,7 @@ export default class HubSettingsTab {
 
   async activate(context) {
     this._ipc = context.ipcBridge;
+    this.invoke = ExtensionIpc.invoker(context.ipcBridge, HubSettingsTab.EXTENSION_ID);
     this._container = this._registerTab(context.slotManager);
     if (this._container) {
       this._notice = this._mountNotice();
@@ -48,10 +51,6 @@ export default class HubSettingsTab {
     for (const section of this._all()) section.unbind();
     this._container = null;
     this._notice = null;
-  }
-
-  invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${HubSettingsTab.EXTENSION_ID}.${channel}`, ...args);
   }
 
   async reloadAll() {

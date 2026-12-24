@@ -9,7 +9,7 @@ class CollectedCompletion {
     return err;
   }
 
-  run({ modelRef, messages, temperature, images = [], extra = null, timeoutMs, timeoutMessage, signal = null }) {
+  run({ modelRef, messages, temperature, images = [], extra = null, timeoutMs, timeoutMessage, signal = null, stopWhen = null }) {
     return new Promise((resolve, reject) => {
       const state = { text: '', done: false, handle: null };
       const settle = (fn, value) => {
@@ -24,7 +24,8 @@ class CollectedCompletion {
         if (signal.aborted) { settle(reject, CollectedCompletion.abortError()); return; }
         signal.addEventListener('abort', () => { if (!state.done) { settle(reject, CollectedCompletion.abortError()); stop(); } }, { once: true });
       }
-      const hooks = CollectedCompletion._hooks(state, (text) => settle(resolve, text), (err) => settle(reject, err));
+      const enough = () => { if (!state.done && CollectedCompletion._isEnough(stopWhen, state.text)) { settle(resolve, state.text); stop(); } };
+      const hooks = CollectedCompletion._hooks(state, (text) => settle(resolve, text), (err) => settle(reject, err), enough);
       this._start(modelRef, messages, temperature, hooks, images, extra).then(
         (handle) => { state.handle = handle; if (state.done) stop(); },
         (err) => settle(reject, err),
@@ -40,9 +41,14 @@ class CollectedCompletion {
     }
   }
 
-  static _hooks(state, onText, onError) {
+  static _isEnough(stopWhen, text) {
+    if (typeof stopWhen !== 'function') return false;
+    try { return !!stopWhen(text); } catch (_) { return false; }
+  }
+
+  static _hooks(state, onText, onError, onMore = () => {}) {
     return {
-      onDelta: (t) => { if (t) state.text += t; },
+      onDelta: (t) => { if (t) { state.text += t; onMore(); } },
       onReasoningDelta: () => {},
       onUsage: () => {},
       onStatus: () => {},

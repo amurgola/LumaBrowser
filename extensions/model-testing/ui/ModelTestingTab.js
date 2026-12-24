@@ -1,4 +1,6 @@
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SetupInvoke from '../../../core/llm-server/ui/js/setup-ui/extensions/SetupInvoke.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import TestReportCard from './TestReportCard.js';
 
@@ -59,7 +61,7 @@ export default class ModelTestingTab {
 
   constructor(el, api) {
     this._el = el;
-    this._api = api;
+    this._inv = SetupInvoke.unwrapping(api);
     this._state = null;
     this._live = null;
     this._checked = null;
@@ -82,7 +84,7 @@ export default class ModelTestingTab {
   }
 
   mount() {
-    ModelTestingTab._injectCss();
+    Stylesheet.link(ModelTestingTab.CSS_ID, ModelTestingTab.CSS_HREF);
     this._el.classList.add('luma-setup');
     this._view.mount(this._el);
     return this.refresh();
@@ -238,12 +240,6 @@ export default class ModelTestingTab {
     this._schedulePoll();
   }
 
-  async _inv(action, payload) {
-    const r = await this._api.invoke(action, payload);
-    if (!r || !r.success) throw new Error((r && r.error) || (action + ' failed'));
-    return r.result;
-  }
-
   static _modelName(model) {
     return model.label === model.stem ? model.label : model.label + ' · ' + model.stem;
   }
@@ -262,14 +258,5 @@ export default class ModelTestingTab {
   static _rawFileName(raw) {
     const stamp = String(raw.ranAt || '').replace(/[:.]/g, '-') || 'run';
     return raw.suiteId + '-' + stamp + '.json';
-  }
-
-  static _injectCss() {
-    if (document.getElementById(ModelTestingTab.CSS_ID)) return;
-    const link = document.createElement('link');
-    link.id = ModelTestingTab.CSS_ID;
-    link.rel = 'stylesheet';
-    link.href = ModelTestingTab.CSS_HREF;
-    document.head.appendChild(link);
   }
 }

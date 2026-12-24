@@ -29,7 +29,7 @@ class SettingsIpcHandlers {
     this._preferences = new AppPreferences(db);
     this._startup = new StartupSettings({ db, app });
     this._harness = new AgentHarnessSettings({ db, mcpEntry: () => this._mcpEntry(), acpEntry: () => AcpAgentEntry.build({ cliShim }) });
-    this._guides = new SettingsGuides(rootDir);
+    this._guides = new SettingsGuides();
     this._endpoints = new EndpointSettings({ db, restGateway, mcpAggregator });
     this._setup = new SetupCompletion({ db, onSetupFinalized });
     this._webhook = new WebhookTester();

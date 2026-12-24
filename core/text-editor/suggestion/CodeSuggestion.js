@@ -12,11 +12,13 @@ const SYSTEM_PROMPT = [
 ].join(' ');
 
 const CURSOR_MARK = '<cursor>';
+const ONLY_CLOSERS = /^[\s)\]}'"`;,]*$/;
 const BEFORE_CHARACTERS = 6000;
 const AFTER_CHARACTERS = 2000;
 
 class CodeSuggestion {
   static TEMPERATURE = 0.2;
+  static MAX_TOKENS = 400;
 
   static messages(context, before, after) {
     return [
@@ -25,8 +27,17 @@ class CodeSuggestion {
     ];
   }
 
+  static asksAt(before, after) {
+    const rest = String(after || '');
+    return !!(String(before || '') + rest).trim() && ONLY_CLOSERS.test(rest.split('\n', 1)[0]);
+  }
+
   static clean(reply, before, after) {
     return CodeSuggestionText.clean(reply, before, after);
+  }
+
+  static isFinished(reply, before, after) {
+    return CodeSuggestionText.isFinished(reply, before, after);
   }
 
   static _file(context) {

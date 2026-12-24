@@ -7,6 +7,7 @@ const ImportedEntryBuilder = require('../ipc/ImportedEntryBuilder');
 const CivitaiModelResolver = require('./CivitaiModelResolver');
 const CivitaiSetupPlan = require('./CivitaiSetupPlan');
 const CivitaiSetupProgress = require('./CivitaiSetupProgress');
+const ImageModelDownloads = require('../ipc/ImageModelDownloads');
 
 class CivitaiSiteSetup {
   static ID = 'image-server.civitai';
@@ -20,7 +21,9 @@ class CivitaiSiteSetup {
   constructor({
     browser, importer, loraInstaller, slot, loras, imageServerService, focus, forward = () => {},
     scanner = new ImageModelsScanner(), freeSpace = (dir) => VolumeFreeSpace.read(dir), hasToken = () => CivitaiAuth.hasToken(),
+    listed = () => ImageModelDownloads.registered(),
   }) {
+    this._listed = listed;
     this._browser = browser;
     this._importer = importer;
     this._loraInstaller = loraInstaller;
@@ -73,7 +76,7 @@ class CivitaiSiteSetup {
 
   async _runCheckpoint(preview, progress, signal) {
     const tracker = this._tracker(preview, progress, signal, CivitaiSetupProgress.FINISHING);
-    const result = await this._importer.fromCivitai(CivitaiSiteSetup._installArgs(preview), tracker.send);
+    const result = await this._start('importModelFromCivitai', (args, send) => this._importer.fromCivitai(args, send), preview, tracker);
     CivitaiSiteSetup._assertInstalled(result, signal);
     this._focus.open({ modelId: result.id, dialog: 'tune' });
     return { message: `${preview.label} is installed. Image setup is open at it with the settings taken from this page.` };
@@ -81,7 +84,7 @@ class CivitaiSiteSetup {
 
   async _runLora(preview, progress, signal) {
     const tracker = this._tracker(preview, progress, signal, 'Filing it in the LoRA library');
-    const result = await this._loraInstaller.install(CivitaiSiteSetup._installArgs(preview), tracker.send);
+    const result = await this._start('importLoraFromCivitai', (args, send) => this._loraInstaller.install(args, send), preview, tracker);
     CivitaiSiteSetup._assertInstalled(result, signal);
     const fits = CivitaiSetupPlan.fittingModels(preview, await this._installedRows());
     this._focus.open(fits.length ? { modelId: fits[0].id, dialog: 'loras' } : {});
@@ -99,6 +102,12 @@ class CivitaiSiteSetup {
       finishing,
       onEvent: () => { if (signal && signal.aborted) cancel(); },
     });
+  }
+
+  _start(operation, direct, preview, tracker) {
+    const args = CivitaiSiteSetup._installArgs(preview);
+    const listed = this._listed();
+    return listed ? listed.run(operation, args, { also: tracker.send }) : direct(args, tracker.send);
   }
 
   static _installArgs(preview) {

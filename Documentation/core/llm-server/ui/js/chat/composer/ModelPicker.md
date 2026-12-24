@@ -64,3 +64,15 @@ Rows with `role: 'helper'` (the resident helper model) are left out of the provi
 ## Changes (2026-11-14, `onModelPicked`)
 
 `selectLocal`, `selectProfile` and `selectRemote` end by telling the active chat mode which model was picked: `modeCtx.callHook('onModelPicked', state.modelRef, modeCtx.forHooks())` (`_picked`). A mode that pins its turns to a model of its own has to hear of the pick: a roleplay runs every turn on the model its story records (`data.llmModel`), so a model picked in the gear changed the pill and nothing else, and the next reply still came from the model chosen at setup. Restoring a conversation's model on open sets `state.modelRef` directly and announces nothing.
+
+## Changes (2026-12-24)
+
+- The popover's width is capped to the room it has (`PopoverFit.fitWidth`: leftward from the gear panel's model row,
+  rightward from the landing line), so it no longer runs under the sidebar; rows cut long names short and the row's
+  tooltip has the full name. Opened from the gear panel it lies flush on the panel's edge (chat.css), where the two
+  borders used to show side by side.
+- A paired computer's models (`m.peer`) are a group of their own in the picker: the heading is the computer's name
+  with the route chip ([PeerRouteText](PeerRouteText.md)), and the rows show the models' own names (`m.modelName`).
+  The suffix "(shared)" is gone from the picker, the pill and the landing line.
+- The landing's status line reads "<model> runs on <computer>, on your network. The connection is encrypted." for a
+  paired computer's model (`_peerLine`), next to the existing local and provider forms.

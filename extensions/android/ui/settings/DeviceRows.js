@@ -1,3 +1,5 @@
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class DeviceRows {
   static STATES = { running: 'Running', starting: 'Starting', stopped: 'Stopped' };
 
@@ -8,7 +10,7 @@ export default class DeviceRows {
     + '<div class="luma-form-actions" res-prop="actions" res-use="androidDeviceAction"></div>'
     + '</div></div>';
 
-  static ACTION = '<button type="button" class="luma-btn luma-btn--sm" res-prop="label" res-attr="{ disabled: disabled }" res-onclick="res.deviceAction"></button>';
+  static ACTION = UiParts.button({ labelProp: 'label', on: 'deviceAction', small: true, attrs: 'disabled: disabled' });
 
   static TEMPLATES = { androidDevice: DeviceRows.DEVICE, androidDeviceAction: DeviceRows.ACTION };
 

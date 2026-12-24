@@ -17,3 +17,8 @@ All static.
 ## Globals
 
 None.
+
+## Changes (2026-12-24)
+
+`row` also has `tuned` (the tuned-versions block, [TunedVersions](../setup-ui/models/TunedVersions.md)); `badge` takes a
+`tuned` extra (`data-tuned`).

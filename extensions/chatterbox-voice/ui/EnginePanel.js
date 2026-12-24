@@ -1,3 +1,6 @@
+import ByteFormatter from '../../../core/llm-server/ui/js/format/ByteFormatter.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class EnginePanel {
   static CPU_NOTE = 'CPU build in use: a sentence takes several times longer than it lasts to synthesize. '
     + 'A GPU build (CUDA, Vulkan or Metal) answers in well under a second.';
@@ -11,12 +14,18 @@ export default class EnginePanel {
     + ' <span class="luma-chip" res-display="installed">installed</span>'
     + ' <span class="luma-chip cv-chip-active" res-display="inUse">in use</span></div>'
     + '<div class="cv-row-desc" res-prop="detail"></div></div>'
-    + '<button type="button" class="luma-btn" res-display="installed && !inUse" res-onclick="res.runtimeUse">Use</button>'
-    + '<button type="button" class="luma-btn" title="Download the latest audio.cpp release again" res-display="installed"'
-    + ' res-attr="{ disabled: busy }" res-onclick="res.runtimeInstall">Reinstall</button>'
-    + '<button type="button" class="luma-btn danger" res-display="installed" res-attr="{ disabled: busy }" res-onclick="res.runtimeRemove">Remove</button>'
-    + '<button type="button" class="luma-btn" res-display="!installed" res-style="recommended ? \'primary\' : \'\'"'
-    + ' res-attr="{ disabled: busy }" res-onclick="res.runtimeInstall">Install</button>'
+    + UiParts.button({ label: 'Use', on: 'runtimeUse', display: 'installed && !inUse' })
+    + UiParts.button({
+      label: 'Reinstall', on: 'runtimeInstall', title: 'Download the latest audio.cpp release again',
+      display: 'installed', attrs: 'disabled: busy',
+    })
+    + UiParts.button({
+      label: 'Remove', on: 'runtimeRemove', tone: 'danger', display: 'installed', attrs: 'disabled: busy',
+    })
+    + UiParts.button({
+      label: 'Install', on: 'runtimeInstall', display: '!installed', style: 'recommended ? \'primary\' : \'\'',
+      attrs: 'disabled: busy',
+    })
     + '</div>' + EnginePanel.JOB_LINES + '</div>';
 
   static MODEL = '<div class="cv-engine-item"><div class="cv-row"><div class="cv-row-main">'
@@ -24,10 +33,12 @@ export default class EnginePanel {
     + '<div class="cv-row-desc" res-prop="detail"></div>'
     + '<div class="cv-row-desc cv-license-note" res-prop="licenseNote" res-display="licenseNote"></div>'
     + '<div class="luma-form-err" res-prop="runtimeNote" res-display="runtimeNote"></div></div>'
-    + '<button type="button" class="luma-btn danger" res-display="installed" res-attr="{ disabled: busy }" res-onclick="res.modelDelete">Delete</button>'
-    + '<button type="button" class="luma-btn" res-display="downloading" res-onclick="res.modelCancel">Cancel</button>'
-    + '<button type="button" class="luma-btn" res-display="!installed && !downloading" res-style="primary ? \'primary\' : \'\'"'
-    + ' res-attr="{ disabled: busy }" res-onclick="res.modelDownload">Download</button>'
+    + UiParts.button({ label: 'Delete', on: 'modelDelete', tone: 'danger', display: 'installed', attrs: 'disabled: busy' })
+    + UiParts.button({ label: 'Cancel', on: 'modelCancel', display: 'downloading' })
+    + UiParts.button({
+      label: 'Download', on: 'modelDownload', display: '!installed && !downloading',
+      style: 'primary ? \'primary\' : \'\'', attrs: 'disabled: busy',
+    })
     + '</div>' + EnginePanel.JOB_LINES + '</div>';
 
   static NO_RUNTIME = '<div class="luma-empty">No prebuilt audio.cpp package for this platform yet.</div>';
@@ -61,10 +72,6 @@ export default class EnginePanel {
     };
   }
 
-  static size(bytes) {
-    return bytes >= 1024 * 1024 * 1024 ? (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB' : Math.round(bytes / (1024 * 1024)) + ' MB';
-  }
-
   static _badge(active, server) {
     if (!active) return 'engine not installed';
     return active.id.replace('audiocpp-', 'audio.cpp ') + (server.state === 'ready' ? ' · running' : '');
@@ -93,7 +100,7 @@ export default class EnginePanel {
       installed: !!model.installed,
       primary: model.id === 'chatterbox',
       downloading: !model.installed && lines.showProgress,
-      detail: model.description + ' · ' + EnginePanel.size(model.sizeBytes) + ' · ' + model.license,
+      detail: model.description + ' · ' + ByteFormatter.bytes(model.sizeBytes) + ' · ' + model.license,
       licenseNote: model.licenseNote || '',
       runtimeNote: model.runtimeSupported === false ? (model.runtimeNote || 'Needs a newer audio.cpp engine.') : '',
       ...lines,
@@ -115,7 +122,7 @@ export default class EnginePanel {
 
   static _progressLabel(job, verb, percent) {
     const phase = job.phase === 'extract' ? ', unpacking' : job.phase === 'verify' ? ', verifying' : '';
-    return verb + phase + (percent != null ? ': ' + percent + '% of ' + EnginePanel.size(job.total) : '…')
-      + (job.bytesPerSec ? ' · ' + EnginePanel.size(job.bytesPerSec) + '/s' : '');
+    return verb + phase + (percent != null ? ': ' + percent + '% of ' + ByteFormatter.bytes(job.total) : '…')
+      + (job.bytesPerSec ? ' · ' + ByteFormatter.bytes(job.bytesPerSec) + '/s' : '');
   }
 }

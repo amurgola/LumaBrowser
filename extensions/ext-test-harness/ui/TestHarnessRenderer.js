@@ -5,6 +5,7 @@ import RunListView from './RunListView.js';
 import RunMarkdown from './RunMarkdown.js';
 import RunnerModelPicker from './RunnerModelPicker.js';
 import TestListView from './TestListView.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 
 export default class TestHarnessRenderer {
   static EXTENSION_ID = 'ext-test-harness';
@@ -20,7 +21,7 @@ export default class TestHarnessRenderer {
   static CLEAR_PROMPT = 'Delete all test run history?';
 
   constructor() {
-    this._ipc = null;
+    this._invoke = null;
     this._barView = null;
     this._settingsView = null;
     this._picker = null;
@@ -30,7 +31,7 @@ export default class TestHarnessRenderer {
 
   async activate(context) {
     if (this._pollTimer) this.deactivate();
-    this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, TestHarnessRenderer.EXTENSION_ID);
     this._mountBottomBar(context.containers.panelContainer);
     this._mountSettings(context.containers.settingsContainer);
     context.slotManager.setCallback('settings-tab', TestHarnessRenderer.EXTENSION_ID, 'onActivate', () => this._picker.populate());
@@ -50,10 +51,6 @@ export default class TestHarnessRenderer {
     this._tests = [];
     this._runs = [];
     this._openRun = null;
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${TestHarnessRenderer.EXTENSION_ID}.${channel}`, ...args);
   }
 
   _startPolling() {

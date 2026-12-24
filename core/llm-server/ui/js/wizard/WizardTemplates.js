@@ -1,8 +1,7 @@
 import UiParts from '../templates/UiParts.js';
 
 export default class WizardTemplates {
-  static ACTION = '<button type="button" class="luma-btn" res-prop="label" res-style="cls" res-onclick="res.act" '
-    + 'res-attr="{ disabled: disabled === true }"></button>';
+  static ACTION = UiParts.button({ labelProp: 'label', on: 'act', style: 'cls', attrs: 'disabled: disabled === true' });
 
   static CHOICE = UiParts.choice({
     on: 'act',
@@ -51,7 +50,7 @@ export default class WizardTemplates {
   static STORAGE = '<div class="wz-storage"><span class="wz-dim" res-display="checking">Checking storage…</span>'
     + '<span class="wz-storage-path" res-display="!checking" res-prop="path" res-attr="{ title: path }"></span>'
     + '<span class="wz-storage-free" res-display="freeText" res-prop="freeText" res-style="tight ? \'tight\' : \'\'"></span>'
-    + '<button class="luma-btn link wz-storage-change" type="button" res-display="!checking" res-onclick="res.act">Change</button>'
+    + UiParts.button({ label: 'Change', on: 'act', tone: 'link', cls: 'wz-storage-change', display: '!checking' })
     + '<div class="luma-callout warn wz-storage-warn" res-display="tight">This drive may not have room for the download. '
     + 'Pick another location, or free up space first.</div></div>';
 
@@ -63,7 +62,7 @@ export default class WizardTemplates {
 
   static SEARCH = '<div class="wz-search"><div class="wz-srch-bar">'
     + '<input class="wz-srch-in" type="text" placeholder="Search models (e.g. qwen coder, llama 8b)…" res-prop="query" res-onkeydown="res.key">'
-    + '<button class="luma-btn luma-btn--sm wz-srch-go" type="button" res-onclick="res.act" res-attr="{ disabled: busy }">Search</button>'
+    + UiParts.button({ label: 'Search', on: 'act', small: true, cls: 'wz-srch-go', attrs: 'disabled: busy' })
     + '<label class="wz-srch-mlx" title="Search Apple MLX models (Apple Silicon GPU) instead of GGUF" res-display="mlxOffered">'
     + '<input type="checkbox" class="wz-srch-mlx-cb" res-prop="mlx" res-onchange="res.toggle"> MLX</label></div>'
     + '<div class="wz-srch-status"><span res-prop="status" res-style="statusBad ? \'wz-bad\' : \'\'"></span></div>'
@@ -87,7 +86,7 @@ export default class WizardTemplates {
   static SEARCH_PICK = '<div class="wz-srch-chosen"><span class="wz-badge" res-style="badge"></span>'
     + '<b res-prop="label"></b> <span class="wz-rec-q" res-prop="quant" res-attr="{ title: quantTitle }"></span> '
     + '<span class="wz-dim" res-prop="size"></span>'
-    + '<button class="luma-btn luma-btn--sm wz-srch-clear" type="button" res-onclick="res.act">Clear</button></div>';
+    + UiParts.button({ label: 'Clear', on: 'act', small: true, cls: 'wz-srch-clear' }) + '</div>';
 
   static PANE_QUESTIONS = '<div class="wz-pane">'
     + '<div class="wz-hero" res-display="title"><h2 res-prop="title"></h2><p res-prop="lead" res-style="leadDim ? \'wz-dim\' : \'\'"></p></div>'
@@ -134,7 +133,7 @@ export default class WizardTemplates {
   static PANE_ERROR = '<div class="wz-pane wz-error"><div class="luma-callout" res-prop="message" res-style="tone"></div>'
     + '<p class="wz-hint" res-display="hint" res-prop="hint"></p>'
     + '<div class="preflight-cmd" res-display="aptLine"><code res-prop="aptLine"></code>'
-    + '<button class="luma-btn luma-btn--sm" type="button" res-prop="copyLabel" res-onclick="res.copy"></button></div>'
+    + UiParts.button({ labelProp: 'copyLabel', on: 'copy', small: true }) + '</div>'
     + '<div class="wz-dim" res-display="unmapped" res-prop="unmapped"></div>'
     + '<div class="wz-img-actions" res-display="actions.length" res-prop="actions" res-use="wizardAction"></div></div>';
 

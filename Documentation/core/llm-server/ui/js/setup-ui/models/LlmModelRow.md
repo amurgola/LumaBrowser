@@ -34,3 +34,18 @@ None.
 ## Changes (2026-12-14, structured rows)
 
 Every `*Html` builder became a data builder (`facts`, `notes`, `unpaired`, `pairing`, `drafterOffer`, `drafterMissing`, `actions`, `roleBadges`, `mtpBadges`, `shards`). The fit-test slot is a `fits` entry `{ key, path }` drawn as `.model-fittest[data-fit-path]`, where FitTestView mounts; the slot no longer carries an `id`.
+
+## Changes (2026-12-24, list clean-up)
+
+- The path line of a model in the models folder itself no longer prints the scanner's `.`: `_path` gives no folder for
+  it, the template hides an empty folder or file, and a path with neither draws nothing.
+- Head tags end with the tuned badge and the row has a `tuned` block ([TunedVersions](TunedVersions.md)).
+- Actions, in bar order: `tune` (for a model with `m.tuneRef`; carries `tuneRef` and `modelLabel`, and saving its values
+  as a profile there is how a tuned version is made), `drafter`, `hf-page`, then `delete-model`
+  ([ModelDelete](ModelDelete.md)).
+
+## Changes (2026-12-24, tabs)
+
+`frames(models, frameworks)` -> `[{ frame, rows }]`: the same rows frame by frame, without the frame headings, which is
+what the Models card shows one frame at a time ([ModelTabs](ModelTabs.md)). `views()` is those rows in one list with
+each frame's heading on its first row, as before.

@@ -2,6 +2,7 @@ import Dom from '../dom/Dom.js';
 import ResonantView from '../resonant/ResonantView.js';
 import CardHead from '../setup-ui/CardHead.js';
 import MusicAiAssist from './MusicAiAssist.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class MusicTryCard {
   static MARKUP = `
@@ -14,8 +15,11 @@ export default class MusicTryCard {
             <input id="musicStyleInp" res="style" placeholder="Warm acoustic pop, female vocals, 95 BPM, gentle guitar and strings"></div>
           </fieldset>
           <div class="plan-action-row">
-            <button class="luma-btn primary luma-btn--sm" id="musicGenBtn" res-attr="{ disabled: genLocked }" res-onclick="res.generate">Generate</button>
-            <button class="luma-btn luma-btn--sm" id="musicAbortBtn" res-display="busy" res-onclick="res.abort">Cancel</button>
+            ${UiParts.button({
+              label: 'Generate', on: 'generate', tone: 'primary', small: true, id: 'musicGenBtn',
+              attrs: 'disabled: genLocked',
+            })}
+            ${UiParts.button({ label: 'Cancel', on: 'abort', small: true, id: 'musicAbortBtn', display: 'busy' })}
             <span class="luma-muted" id="musicGenStatus" res="status"></span>
           </div>
           <audio id="musicAudioEl" controls style="width:100%;margin-top:8px" res-display="audioUrl" res-attr="{ src: audioUrl || null }"></audio>

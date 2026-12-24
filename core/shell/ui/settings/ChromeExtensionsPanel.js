@@ -2,6 +2,7 @@ import Dialogs from '../../../llm-server/ui/js/dialogs/Dialogs.js';
 import ResonantView from '../../../llm-server/ui/js/resonant/ResonantView.js';
 import ChromeStorePanel from './ChromeStorePanel.js';
 import ExtCard from './ExtCard.js';
+import UiParts from '../../../llm-server/ui/js/templates/UiParts.js';
 
 export default class ChromeExtensionsPanel {
   static MODIFIED_EVENT = 'chrome-extensions:modified';
@@ -42,12 +43,12 @@ export default class ChromeExtensionsPanel {
 
   static MARKUP = '<section class="ext-pane-section">'
     + '<div class="ext-pane-head"><h4 class="gs-subsection-title">Installed <span class="gs-subsection-count" id="chromeExtCount" res="countText"></span></h4>'
-    + '<button class="luma-btn luma-btn--sm" id="chromeExtInstallBtn" res-onclick="res.installUnpacked">Install unpacked folder</button></div>'
+    + UiParts.button({ label: 'Install unpacked folder', on: 'installUnpacked', small: true, id: 'chromeExtInstallBtn' }) + '</div>'
     + '<div id="chromeExtErrorMsg" class="luma-callout bad gs-row-notice" res-display="errorText" res="errorText"></div>'
     + '<div id="chromeExtInfoMsg" class="luma-callout ok gs-row-notice" res-display="infoText" res="infoText"></div>'
     + '<div id="chromeExtReloadNotice" class="luma-callout ok gs-row-notice chrome-ext-reload-notice" res-attr="{ style: reloadText ? \'display: flex\' : \'display: none\' }">'
     + '<span class="chrome-ext-reload-text" res="reloadText"></span>'
-    + '<button class="luma-btn luma-btn--sm" id="chromeExtReloadTabsBtn" res-onclick="res.reloadTabs">Reload open tabs</button></div>'
+    + UiParts.button({ label: 'Reload open tabs', on: 'reloadTabs', small: true, id: 'chromeExtReloadTabsBtn' }) + '</div>'
     + '<div id="chromeExtList" class="gs-ext-list">'
     + '<div class="luma-callout bad" res-display="listError" res="listError"></div>'
     + '<div class="luma-empty" res-display="!listError && cards.length === 0">No Chrome extensions installed yet. Pick one from the store below, or install an unpacked folder.</div>'

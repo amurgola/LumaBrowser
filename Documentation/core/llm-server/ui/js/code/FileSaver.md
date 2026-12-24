@@ -6,4 +6,6 @@ Saves through the workspace IPC: the active file, or every unsaved file once mor
 
 ## Methods
 
+- `new FileSaver(workspace, onSaved?)`: `onSaved(path)` is heard after each file that was written (an open
+  preview reloads on it).
 - `saveActive()`, `saveAll()` ("Saved N files." or "N saved, M failed.").

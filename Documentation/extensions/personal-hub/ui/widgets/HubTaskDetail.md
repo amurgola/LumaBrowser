@@ -70,3 +70,7 @@ and calls `onChange`; a failure shows the error line above the composer
 `Correlator.split`, `Correlator.merge`, `DelegationService.*`).
 
 The same detail opens from the digest widget ([HubDigestWidget](HubDigestWidget.md)) and the focus page's digest ([HubFocusPage](../pages/HubFocusPage.md)) for a line about a task.
+
+## Writing help (2026-12-23)
+
+The message box is marked `data-writing-help="Task message"` (with a `data-writing-prompt`), so on the Dashboard it gets the app's text editor when focused. No import: the page's WritingHelp finds the attribute. Ctrl+Enter still sends.

@@ -11,7 +11,7 @@ const CdpSessionRegistry = require('./CdpSessionRegistry');
 const CdpTargetRegistry = require('./CdpTargetRegistry');
 const CdpTargetTracker = require('./CdpTargetTracker');
 const DebuggerProxy = require('./DebuggerProxy');
-const FallbackConfig = require('./FallbackConfig');
+const FallbackConfig = require('../../core/browser/llm-fallback/FallbackConfig');
 const ExposedServerKeyGuard = require('../../core/shared/net/ExposedServerKeyGuard');
 const LoopbackRequestGuard = require('../../core/shared/net/LoopbackRequestGuard');
 

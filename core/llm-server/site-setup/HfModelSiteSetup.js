@@ -11,6 +11,7 @@ const HfModelInput = require('../ipc/HfModelInput');
 const HubAuth = require('../../shared/download/HubAuth');
 const VolumeFreeSpace = require('../../shared/download/VolumeFreeSpace');
 const PromiseTtlCache = require('../../shared/cache/PromiseTtlCache');
+const LlmModelDownloads = require('../ipc/LlmModelDownloads');
 
 class HfModelSiteSetup {
   static ID = 'llm-server.huggingface';
@@ -25,9 +26,11 @@ class HfModelSiteSetup {
   constructor({
     browser, downloader, llmServerService, companions = new ModelCompanions(),
     freeSpace = (dir) => VolumeFreeSpace.read(dir), hasToken = () => HubAuth.hasToken(), now = Date.now,
+    listed = () => LlmModelDownloads.registered(),
   }) {
     this._browser = browser;
     this._downloader = downloader;
+    this._listed = listed;
     this._svc = llmServerService;
     this._companions = companions;
     this._freeSpace = freeSpace;
@@ -82,7 +85,9 @@ class HfModelSiteSetup {
       lines.on(type, payload);
       if (type === 'done') this._svc.sendModelEvent(type, payload);
     };
-    return this._downloader.download(HfModelSiteSetup.request(variant), send, { signal });
+    const request = HfModelSiteSetup.request(variant);
+    const listed = this._listed();
+    return listed ? listed.run(LlmModelDownloads.MODEL, request, { also: send, signal }) : this._downloader.download(request, send, { signal });
   }
 
   _factsFor(tab) {

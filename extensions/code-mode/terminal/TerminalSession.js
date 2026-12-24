@@ -1,6 +1,9 @@
 const path = require('path');
 const CoreRequire = require('../CoreRequire');
 const TerminalAgents = require('./TerminalAgents');
+const TerminalModels = require('./TerminalModels');
+const SessionModel = require('./SessionModel');
+const SessionEditorCalls = require('./SessionEditorCalls');
 const TerminalConversations = require('./TerminalConversations');
 const FollowupSuggester = require('./FollowupSuggester');
 const CommitMessageDrafter = require('./CommitMessageDrafter');
@@ -12,7 +15,7 @@ class TerminalSession {
   static MAX_CLIENT_CHARS = 80;
   static BUSY_MESSAGE = 'LumaBrowser is busy with another chat turn. Try again in a moment.';
 
-  constructor(ws, { getRouter, getAgentManager, getLlmServer, fso, runGit, getTerminal, dockedTabs }) {
+  constructor(ws, { getRouter, getAgentManager, getLlmServer, fso, runGit, getTerminal, dockedTabs, getTextEditor }) {
     this.ws = ws;
     this.getRouter = getRouter;
     this.getAgentManager = getAgentManager;
@@ -24,7 +27,6 @@ class TerminalSession {
     this.conversationId = null;
     this.cwd = null;
     this.origin = 'terminal';
-    this.modelRef = null;
     this.approval = 'ask';
     this.turnActive = false;
     this.followups = [];
@@ -34,8 +36,14 @@ class TerminalSession {
     this._created = null;
     this._suggester = new FollowupSuggester(this);
     this._commits = new CommitMessageDrafter(this, runGit);
+    this._model = new SessionModel({ getRouter, getAgentManager });
+    this._editorCalls = new SessionEditorCalls(this, getTextEditor);
     ws.on('message', (data) => this.onMessage(data));
     ws.on('error', () => {});
+  }
+
+  get modelRef() {
+    return this._model.ref;
   }
 
   send(type, payload) {
@@ -51,6 +59,7 @@ class TerminalSession {
     this.closed = true;
     this._suggester.stop();
     this._commits.stop();
+    this._editorCalls.stop();
     if (!this.turnActive) this._dropIfEmpty();
     if (this.turnActive) {
       this._abortRouter();
@@ -82,14 +91,16 @@ class TerminalSession {
     this._applyHello(p, cwd);
     const agent = p.agent ? TerminalAgents.resolve(this.getAgentManager(), String(p.agent)) : null;
     if (p.agent && !agent) return this.fail(`no agent named "${p.agent}"`, 'no-agent');
-    this.modelRef = this._modelFor(router, agent);
-    if (!this.modelRef) return this.fail('no model is configured in LumaBrowser yet', 'no-model');
+    if (!this._model.open(agent, TerminalConversations.modelChoice(router.chatStore, p.conversationId))) {
+      return this.fail('no model is configured in LumaBrowser yet', 'no-model');
+    }
     const opened = this._openConversation(router.chatStore, p, agent);
     if (opened.error) return this.fail(opened.error[1], opened.error[0]);
+    TerminalConversations.rememberModelChoice(router.chatStore, this.conversationId, this._model.choice);
     return this.send('ready', {
       conversationId: this.conversationId,
       agent: agent ? { id: agent.id, name: agent.name } : null,
-      model: this.modelRef,
+      ...this._model.state(),
       root: cwd,
       resumedMessages: opened.resumed,
       approval: this.approval,
@@ -106,6 +117,7 @@ class TerminalSession {
     if (!router) return this.fail('the chat router is not ready yet', 'not-ready');
     if (this.turnActive) return this._queue(text);
     if (router.active) return this.send('busy', { message: TerminalSession.BUSY_MESSAGE });
+    this._followModel();
     return this._runTurn(router, text, images, p.context);
   }
 
@@ -148,6 +160,27 @@ class TerminalSession {
     return this._commits.draft(p);
   }
 
+  listModels() {
+    this._followModel();
+    this.send('models', this._model.listing());
+  }
+
+  setModel(p) {
+    if (!this.conversationId) return this.fail('send hello first', 'no-session');
+    const refused = this._model.choose(p.model ? String(p.model) : null);
+    if (refused) return this.send('model', { ...this._model.state(), refused: refused[1], code: refused[0] });
+    const router = this.getRouter();
+    if (router && router.chatStore) TerminalConversations.rememberModelChoice(router.chatStore, this.conversationId, this._model.choice);
+    return this.send('model', this._model.state());
+  }
+
+  holdsPromptCacheOn(modelRef) {
+    const router = this.getRouter();
+    if (!modelRef || modelRef !== this.modelRef || !router || !router.chatStore) return false;
+    const row = TerminalModels.find(router, modelRef);
+    return (!row || row.isLocal) && this._history(router.chatStore).length > 0;
+  }
+
   onTurnEnd() {
     if (!this.turnActive) return;
     this.turnActive = false;
@@ -171,6 +204,10 @@ class TerminalSession {
       case 'history': return this.history();
       case 'open-in-app': return this.openInApp();
       case 'commit-message': return this.commitMessage(p);
+      case 'list-models': return this.listModels();
+      case 'set-model': return this.setModel(p);
+      case 'editor-request': return this._editorCalls.request(p);
+      case 'editor-cancel': return this._editorCalls.cancel(p);
       default: return this.fail(`unknown frame type: ${type}`);
     }
   }
@@ -182,9 +219,8 @@ class TerminalSession {
     return stat && stat.isDirectory() ? cwd : null;
   }
 
-  _modelFor(router, agent) {
-    const turn = agent ? TerminalAgents.turnOf(this.getAgentManager(), agent.id) : null;
-    return (turn && turn.modelRef) || TerminalAgents.defaultModel(router);
+  _followModel() {
+    if (this._model.follow()) this.send('model', this._model.state());
   }
 
   _applyHello(p, cwd) {

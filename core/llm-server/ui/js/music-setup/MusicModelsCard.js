@@ -3,6 +3,7 @@ import Dom from '../dom/Dom.js';
 import Dialogs from '../dialogs/Dialogs.js';
 import ResonantView from '../resonant/ResonantView.js';
 import CardHead from '../setup-ui/CardHead.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class MusicModelsCard {
   static MARKUP = '<div class="music-gate-note" res-display="serverMissing">Install the SGLang-Omni server above first. Music models can only run through it.</div>'
@@ -15,12 +16,14 @@ export default class MusicModelsCard {
       + '<span res-display="item.error"><br><span class="plan-error-advice" res-prop="error"></span></span></span>'
       + '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap" res-prop="actions" res-use="musicModelAction" res-use-by="kind" res-container></span>'
       + '</div>',
-    musicModelAction: '<button class="luma-btn primary luma-btn--sm" res-prop="label" res-attr="{ \'data-download\': item.id, disabled: item.disabled }" '
-      + 'res-onclick="res.download"></button>',
+    musicModelAction: UiParts.button({
+      labelProp: 'label', on: 'download', tone: 'primary', small: true,
+      attrs: '\'data-download\': item.id, disabled: item.disabled',
+    }),
     'musicModelAction:progress': '<span style="display:contents"><span class="luma-muted" id="musicDlProgress" res-prop="text"></span>'
-      + '<button class="luma-btn luma-btn--sm" res-attr="{ \'data-cancel\': item.id }" res-onclick="res.cancel">Cancel</button></span>',
+      + UiParts.button({ label: 'Cancel', on: 'cancel', small: true, attrs: '\'data-cancel\': item.id' }) + '</span>',
     'musicModelAction:installed': '<span style="display:contents"><span class="luma-badge ok">Installed</span>'
-      + '<button class="luma-btn luma-btn--sm danger" res-attr="{ \'data-delete\': item.id }" res-onclick="res.remove">Delete</button></span>',
+      + UiParts.button({ label: 'Delete', on: 'remove', tone: 'danger', small: true, attrs: '\'data-delete\': item.id' }) + '</span>',
     musicNoModels: '<span class="luma-muted">No music models in the catalog.</span>',
   };
 

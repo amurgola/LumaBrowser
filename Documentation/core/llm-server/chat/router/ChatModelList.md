@@ -33,3 +33,10 @@ Every installed local model is listed, not only the configured one, and the rows
 ## Changes (2026-11-14)
 
 A paired host's rows carry `peer: true` (`_remoteRow`, from the config's `peerManaged`), so the chat page can tell a model that runs under the host's settings ([ThinkPill](../../ui/js/chat/composer/ThinkPill.md)).
+
+## Changes (2026-12-24)
+
+A paired computer's row (`config.peerManaged`) carries `peerName`, `modelName` (the model's name without the
+computer's) and `route` (`{ place, encrypted }`, [PeerRoute](../../../shared/net/PeerRoute.md)), and its label is
+"<computer>: <model>" without the "(shared)" suffix. A config stored before routes were recorded has the suffix
+stripped from its name and the route read off its endpoint.

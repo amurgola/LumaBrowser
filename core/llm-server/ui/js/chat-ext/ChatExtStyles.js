@@ -1,3 +1,5 @@
+import Stylesheet from '../dom/Stylesheet.js';
+
 export default class ChatExtStyles {
   static ID = 'cm-ext-styles';
 
@@ -136,10 +138,6 @@ export default class ChatExtStyles {
     `;
 
   static ensure(doc = document) {
-    if (doc.getElementById(ChatExtStyles.ID)) return;
-    const style = doc.createElement('style');
-    style.id = ChatExtStyles.ID;
-    style.textContent = ChatExtStyles.CSS;
-    doc.head.appendChild(style);
+    Stylesheet.css(ChatExtStyles.ID, ChatExtStyles.CSS, doc);
   }
 }

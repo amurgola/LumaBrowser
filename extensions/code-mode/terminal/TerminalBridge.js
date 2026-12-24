@@ -10,9 +10,9 @@ class TerminalBridge {
   static MAX_FRAME_BYTES = 32 * 1024 * 1024;
   static UNAUTHORIZED = 'HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n';
 
-  constructor({ getRouter, getAgentManager, getHandshake, getLlmServer, fsOps, WebSocketServer, runGit, dockedTabs } = {}) {
+  constructor({ getRouter, getAgentManager, getHandshake, getLlmServer, fsOps, WebSocketServer, runGit, dockedTabs, getTextEditor } = {}) {
     this._deps = {
-      getRouter, getAgentManager, getLlmServer, dockedTabs: dockedTabs || null,
+      getRouter, getAgentManager, getLlmServer, getTextEditor, dockedTabs: dockedTabs || null,
       fso: fsOps || ContainerFs.routed(fs),
       runGit: runGit || GitLog.run,
     };

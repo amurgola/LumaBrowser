@@ -1,5 +1,7 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SetupInvoke from '../../../core/llm-server/ui/js/setup-ui/extensions/SetupInvoke.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import McpServerCard from './McpServerCard.js';
 import McpServerForm from './McpServerForm.js';
@@ -26,7 +28,7 @@ export default class McpServersTab {
 
   constructor(el, api) {
     this._el = el;
-    this._api = api;
+    this._inv = SetupInvoke.unwrapping(api);
     this._view = new ResonantView({
       markup: McpServersTab.MARKUP,
       templates: { ...McpServerCard.TEMPLATES, noServers: McpServersTab.EMPTY_HTML },
@@ -44,7 +46,7 @@ export default class McpServersTab {
   }
 
   mount() {
-    McpServersTab._injectCss();
+    Stylesheet.link(McpServersTab.CSS_ID, McpServersTab.CSS_HREF);
     this._el.classList.add('luma-setup');
     this._view.mount(this._el);
     return this.refresh();
@@ -114,18 +116,4 @@ export default class McpServersTab {
     }
   }
 
-  async _inv(action, payload) {
-    const r = await this._api.invoke(action, payload);
-    if (!r || !r.success) throw new Error((r && r.error) || (action + ' failed'));
-    return r.result;
-  }
-
-  static _injectCss() {
-    if (document.getElementById(McpServersTab.CSS_ID)) return;
-    const link = document.createElement('link');
-    link.id = McpServersTab.CSS_ID;
-    link.rel = 'stylesheet';
-    link.href = McpServersTab.CSS_HREF;
-    document.head.appendChild(link);
-  }
 }

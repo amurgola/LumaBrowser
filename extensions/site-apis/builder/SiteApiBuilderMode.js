@@ -37,6 +37,7 @@ class SiteApiBuilderMode {
       description: 'Record a signed-in site as named endpoints: demonstrate once, get a siteapi_* tool and REST route back.',
       requirements: ['llm'],
       launcher: 'sidebar',
+      group: 'automations',
       agent: true,
       keepsTitle: true,
       buildTurn: (args) => this.buildTurn(args),

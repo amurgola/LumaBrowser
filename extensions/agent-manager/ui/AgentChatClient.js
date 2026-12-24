@@ -15,7 +15,7 @@ export default class AgentChatClient {
   static async openSetup(api) {
     const agents = await AgentDirectory.list(api);
     if (!agents.length) return null;
-    const a = await AgentPicker.pick(agents);
+    const a = await AgentPicker.pick(agents, { editable: !!(api && api.setup && typeof api.setup.invoke === 'function') });
     return a ? { agentId: a.id, agentName: a.name } : null;
   }
 

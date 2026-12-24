@@ -13,3 +13,7 @@ The page's markup (in `index.html`) is one [ResonantView](../../../../core/llm-s
 - Each document gets a fresh editor surface, and its save callbacks check the document id, so a late save can never write one document's text into another.
 - The open document's id is kept in `luma.textEditor.document`. A draft from the earlier single-draft page (`luma.textEditor.draft`, `.history`, `.mentions`) becomes the first document, and those keys are cleared.
 - `stop()` flushes and stops polling.
+
+## Kind change (2026-12-23)
+
+After the writer picks another kind the page calls `editor.updateContext({})`, so the editor asks for its selection actions again: the check is worded for the kind.

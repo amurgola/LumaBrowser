@@ -1,4 +1,4 @@
-const ModelTextOverrides = require('./ModelTextOverrides');
+const ModelTextOverrides = require('../../database/ModelTextOverrides');
 const ModelName = require('../models/ModelName');
 
 class ModelFrameworkPins extends ModelTextOverrides {

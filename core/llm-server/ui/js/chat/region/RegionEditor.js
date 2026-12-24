@@ -7,6 +7,7 @@ import ChatIcons from '../ChatIcons.js';
 import TurnView from '../turns/TurnView.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class RegionEditor {
   static PREVIEW_WIDTH = 320;
@@ -43,8 +44,10 @@ export default class RegionEditor {
 
   static HOST = '<div class="cm-region-overlay" res-onclick="res.backdrop"></div>';
 
-  static TOOL = '<button class="luma-btn luma-btn--sm" type="button" res-style="item.active ? \'is-active\' : \'\'" '
-    + 'res-attr="{ \'data-region-tool\': item.tool, title: item.title }" res-prop="label" res-onclick="res.pickTool"></button>';
+  static TOOL = UiParts.button({
+    labelProp: 'label', on: 'pickTool', small: true, style: 'item.active ? \'is-active\' : \'\'',
+    attrs: '\'data-region-tool\': item.tool, title: item.title',
+  });
 
   static MARKUP = ''
     + '<div class="cm-region-dialog" role="dialog" aria-modal="true" aria-label="Mark an area to edit">'
@@ -64,11 +67,19 @@ export default class RegionEditor {
     + '    <label class="cm-region-size" res-style="sizeIdle ? \'is-idle\' : \'\'">Size <input type="range" min="' + RegionPainter.MIN_SIZE
     + '" max="' + RegionPainter.MAX_SIZE + '" data-region-size res="brushSize" res-oninput="res.sizeInput">'
     + '      <span class="cm-region-size-label" data-region-size-label res="sizeLabel"></span></label>'
-    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-undo title="Undo (Ctrl+Z)" res-attr="{ disabled: !canUndo }" res-onclick="res.undo">Undo</button>'
-    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-invert title="Swap the marked and unmarked parts (I)" res-onclick="res.invert">Invert</button>'
-    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-clear res-onclick="res.clear">Clear</button>'
-    + '    <button class="luma-btn luma-btn--sm" type="button" data-region-fit title="Show the whole image (0)" res="fitLabel" '
-    + 'res-attr="{ hidden: !fitShown }" res-onclick="res.fit"></button>'
+    + '    ' + UiParts.button({
+      label: 'Undo', on: 'undo', small: true, data: { 'region-undo': '' }, title: 'Undo (Ctrl+Z)',
+      attrs: 'disabled: !canUndo',
+    })
+    + '    ' + UiParts.button({
+      label: 'Invert', on: 'invert', small: true, data: { 'region-invert': '' },
+      title: 'Swap the marked and unmarked parts (I)',
+    })
+    + '    ' + UiParts.button({ label: 'Clear', on: 'clear', small: true, data: { 'region-clear': '' } })
+    + '    ' + UiParts.button({
+      labelVar: 'fitLabel', on: 'fit', small: true, data: { 'region-fit': '' },
+      title: 'Show the whole image (0)', attrs: 'hidden: !fitShown',
+    })
     + '    <span class="cm-region-coverage" data-region-coverage res="coverageText"></span>'
     + '  </div>'
     + '  <div class="cm-region-context" data-region-context res="contextText"></div>'
@@ -76,11 +87,13 @@ export default class RegionEditor {
     + HtmlEscaper.escape(RegionEditor.NOTE_PLACEHOLDER) + '" data-region-note res="note" res-oninput="res.noteInput" res-onkeydown="res.noteKey">'
     + '  <div class="cm-region-hint">' + RegionEditor.HINT + '</div>'
     + '  <div class="cm-region-foot">'
-    + '    <button class="luma-btn" type="button" data-region-cancel res-onclick="res.cancel">Cancel</button>'
+    + '    ' + UiParts.button({ label: 'Cancel', on: 'cancel', data: { 'region-cancel': '' } })
     + '    <button class="luma-btn" type="button" data-region-use title="Stage the area in the composer and keep writing" '
     + 'res="useLabel" res-attr="{ disabled: !useEnabled }" res-onclick="res.use">Add to message</button>'
-    + '    <button class="luma-btn luma-btn--primary" type="button" data-region-send title="Send the area and its note now (Enter)" '
-    + 'res-attr="{ disabled: !sendEnabled }" res-onclick="res.send">Edit now</button>'
+    + '    ' + UiParts.button({
+      label: 'Edit now', on: 'send', cls: 'luma-btn--primary', data: { 'region-send': '' },
+      title: 'Send the area and its note now (Enter)', attrs: 'disabled: !sendEnabled',
+    })
     + '  </div>'
     + '</div>';
 

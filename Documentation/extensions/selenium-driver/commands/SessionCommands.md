@@ -10,7 +10,7 @@ A [WebDriverCommandGroup](WebDriverCommandGroup.md). Every command takes
 ## Commands
 
 - `newSession`: merges capabilities ([SessionCapabilities](../SessionCapabilities.md)),
-  takes the fallback config from `lumabyte:llmFallback` ([FallbackConfig](../FallbackConfig.md)),
+  takes the fallback config from `lumabyte:llmFallback` ([FallbackConfig](../../../core/browser/llm-fallback/FallbackConfig.md)),
   binds the first listed tab (creating `about:blank` when there is none; failures are
   `session not created`) -> `{ sessionId, capabilities }`.
 - `deleteSession` -> null.

@@ -8,6 +8,8 @@ class DownloadsPageBridge {
       show: (id) => ipcRenderer.invoke('core.downloads.show', id),
       copyLink: (id) => ipcRenderer.invoke('core.downloads.copyLink', id),
       cancel: (id) => ipcRenderer.invoke('core.downloads.cancel', id),
+      pause: (id) => ipcRenderer.invoke('core.downloads.pause', id),
+      resume: (id) => ipcRenderer.invoke('core.downloads.resume', id),
       remove: (id) => ipcRenderer.invoke('core.downloads.remove', id),
       clear: () => ipcRenderer.invoke('core.downloads.clear'),
       onEvent: (listener) => { ipcRenderer.on('core.downloads.event', (_event, payload) => listener(payload)); },

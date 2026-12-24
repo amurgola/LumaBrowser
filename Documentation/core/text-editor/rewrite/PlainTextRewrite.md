@@ -13,3 +13,9 @@ The editor contexts follow the tool's prompt through [ContextPrompt](../ContextP
 - `responseFormat()` -> a `json_schema` `{ options: [string] }` with exactly three items.
 - `options(reply, selected, before, after)` -> the usable options, at most three. Reads the last `{...}` that parses ([ReplyJson](../ReplyJson.md), after [SuggestionText](../suggestion/SuggestionText.md)`.stripWrapping`, so reasoning or a fence around it does no harm); cuts any start of `after` the option ends with and any end of `before` it starts with ([EchoCut](../EchoCut.md), on word boundaries, at least 4 characters; the 2026-12-09 live probe on Qwen4 carried the next sentence into every option, which would have doubled it on replace); drops blanks, non-strings, stray selection tags, surrounding quotes, duplicates and options equal to the selection itself; gives each option the selection's own leading and trailing whitespace so it drops in without joining words.
 - `TEMPERATURE` (0.8), `OPTION_COUNT` (3).
+
+## Shared with selection actions (2026-12-23)
+
+- `read(reply, selected, before, after)` -> `[{ text, note }]`: the usable options with the note the model gave each (at most 160 characters). An option in the reply is a string, or `{ text, note }` where a selection action asked for notes. `options` is its texts.
+- `document(selected, before, after)`: the passage in its text, marked; public so [PlainTextActionRewrite](PlainTextActionRewrite.md) sends the same user message.
+- `SELECTION_START`, `SELECTION_END`: the marks.

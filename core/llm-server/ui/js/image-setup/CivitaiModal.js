@@ -1,10 +1,14 @@
+import ModelBrowserDownload from '../model-browser/ModelBrowserDownload.js';
+import ModelBrowserWindow from '../model-browser/ModelBrowserWindow.js';
 import ReadmeRenderer from '../models/ReadmeRenderer.js';
-import ImageModal from './ImageModal.js';
+import CivitaiDownloadSource from './CivitaiDownloadSource.js';
 import CivitaiModalMarkup from './CivitaiModalMarkup.js';
 import CivitaiResultRow from './CivitaiResultRow.js';
 
-export default class CivitaiModal extends ImageModal {
+export default class CivitaiModal extends ModelBrowserWindow {
   static DEBOUNCE_MS = 250;
+
+  static TITLE = 'Browse CivitAI';
 
   static CIVITAI_URL = /^https?:\/\/(?:www\.)?civitai\.com\//i;
 
@@ -16,88 +20,147 @@ export default class CivitaiModal extends ImageModal {
 
   static FAMILY_BASE = { id: 'family', label: 'Fits this model' };
 
-  constructor(panel) {
-    super();
+  constructor(panel, { onClosed } = {}) {
+    super({ onClosed });
     this._panel = panel;
+    this._download = new ModelBrowserDownload(this, new CivitaiDownloadSource(this, panel));
     this._items = [];
     this._cursor = null;
     this._filters = null;
     this._settings = { hasToken: false, tokenSource: null, nsfw: false };
     this._selected = null;
+    this._pick = null;
     this._details = new Map();
-    this._searchTimer = null;
     this._searchSeq = 0;
     this._detailSeq = 0;
     this._family = null;
     this._onClose = null;
     this._libraryVersions = new Set();
+    this._installedHere = new Map();
     this._addedLoras = [];
-    this._installing = false;
+  }
+
+  rootApi() {
+    return typeof this._panel.root === 'function' ? this._panel.root() : null;
+  }
+
+  get title() {
+    return CivitaiModal.TITLE;
   }
 
   open(opts = {}) {
     if (this.isOpen()) return;
+    const options = opts || {};
     this._items = [];
     this._cursor = null;
     this._selected = null;
+    this._pick = null;
     this._filters = null;
     this._details.clear();
-    this._family = opts.family || null;
-    this._onClose = opts.onClose || null;
+    this._family = options.family || null;
+    this._onClose = options.onClose || null;
     this._libraryVersions = new Set();
+    this._installedHere = new Map();
     this._addedLoras = [];
-    this.show({
-      markup: CivitaiModalMarkup.MARKUP,
-      templates: CivitaiModalMarkup.TEMPLATES,
-      state: {
-        subtitle: '', query: '', sort: '', sortOptions: [], type: '', typeOptions: [], base: '', baseOptions: [],
-        nsfw: false, status: '', rows: [], moreShown: false, keyState: '', token: '', pane: [{ key: 'empty' }],
-      },
-      handlers: this._handlers(),
-    });
-    this._paintFilters(opts.type);
-    setTimeout(() => { if (this.wrap) this.wrap.querySelector('#civQuery').focus(); }, 30);
+    this._show();
+    this._paintFilters(options.type);
     Promise.all([this._loadSettings(), this._loadLibrary()]).then(() => this.search());
   }
 
   close() {
-    if (this._searchTimer) { clearTimeout(this._searchTimer); this._searchTimer = null; }
     const wasOpen = this.isOpen();
-    super.close();
     const onClose = this._onClose;
     this._onClose = null;
-    if (wasOpen && onClose) onClose(this._addedLoras.slice());
+    const added = this._addedLoras.slice();
+    super.close();
+    if (wasOpen && onClose) onClose(added);
   }
 
-  _handlers() {
+  pick() {
+    return this.isOpen() ? this._pick : null;
+  }
+
+  _openName() {
+    return this._pick ? this._pick.name : '';
+  }
+
+  _spec() {
     return {
-      queryTyped: () => this._debounceSearch(),
-      queryKey: (_item, event) => { if (event.key === 'Enter') { event.preventDefault(); this.search(); } },
-      refilter: () => this.search(),
-      typePicked: () => { this._paintSubtitle(); this.search(); },
-      nsfwChanged: () => this._saveSettings({ nsfw: !!this.view.state.nsfw }).then(() => this.search()),
-      saveKey: () => this._saveSettings({ token: this.view.state.token }),
-      clearKey: () => { this.view.state.token = ''; this._saveSettings({ token: '' }); },
-      more: () => this.search({ more: true }),
-      pickRow: (row) => this.select(row.modelId, null),
-      hoverRow: (row) => this._loadDetail({ modelId: row.modelId, versionId: null }),
-      pickVersion: (pane, event) => this.select(pane.modelId, Number(event.target.value)),
-      openLink: (_pane, event) => this._panel.openInTab(event.currentTarget.dataset.href),
-      pageClick: (_pane, event) => this._onPageClick(event),
-      install: (bar) => this._onInstall(bar),
+      markup: CivitaiModalMarkup.MARKUP,
+      templates: CivitaiModalMarkup.TEMPLATES,
+      state: {
+        subtitle: '', query: '', sort: '', sortOptions: [], period: CivitaiModalMarkup.ANY_TIME, periodOptions: CivitaiModalMarkup.PERIOD_OPTIONS.slice(),
+        type: '', typeOptions: [], base: '', baseOptions: [], nsfw: false, statusText: '', hiddenText: '', hiddenTitle: null,
+        rows: [], moreShown: false, keyState: '', token: '', pane: [{ key: 'empty', kind: 'empty' }],
+      },
+      handlers: {
+        typePicked: () => { this._paintSubtitle(); this.search(); },
+        nsfwChanged: () => this._saveSettings({ nsfw: !!this.view.state.nsfw }).then(() => this.search()),
+        saveKey: () => this._saveSettings({ token: this.view.state.token }),
+        clearKey: () => { this.view.state.token = ''; this._saveSettings({ token: '' }); },
+        more: () => this.search({ more: true }),
+      },
     };
   }
 
-  _onPageClick(event) {
-    const link = event.target.closest && event.target.closest('[data-href]');
-    if (!link) return;
-    event.preventDefault();
-    this._panel.openInTab(link.dataset.href);
+  prefetch(modelId) {
+    this._loadDetail({ modelId, versionId: null });
   }
 
-  _onInstall(bar) {
-    const args = { modelId: Number(bar.modelId), versionId: Number(bar.versionId), fileId: bar.fileId ? Number(bar.fileId) : undefined };
-    if (bar.kind === 'lora') this.installLora(args, bar); else this.install(args, bar);
+  pickVariant(value) {
+    if (this._selected) this.select(this._selected.modelId, Number(value));
+  }
+
+  openLink(url) {
+    this._panel.openInTab(url);
+  }
+
+  holds(versionId) {
+    return this._heldVersions().has(Number(versionId));
+  }
+
+  noteAnswer(pick, result) {
+    if (!result || !result.success) return;
+    if (pick.lora) {
+      this._libraryVersions.add(Number(pick.versionId));
+      if (result.lora && result.lora.name) this._addedLoras.push(result.lora.name);
+      if (result.baseNote) this.setError(result.baseNote);
+    } else if (result.id) this._installedHere.set(Number(pick.versionId), result.id);
+    this.markDownloaded(pick);
+  }
+
+  markDownloaded(pick) {
+    if (!this._view) return;
+    if (pick.lora) this._libraryVersions.add(Number(pick.versionId));
+    else if (!this._installedHere.has(Number(pick.versionId))) this._installedHere.set(Number(pick.versionId), null);
+    this._paintRows();
+  }
+
+  async modelIdOf(pick) {
+    const known = this._installedHere.get(Number(pick.versionId));
+    if (known) return known;
+    if (typeof this._panel.refreshModels === 'function') await this._panel.refreshModels();
+    const model = this._installedModels().find((candidate) => CivitaiModal._versionOf(candidate) === Number(pick.versionId));
+    return model ? model.id : null;
+  }
+
+  _heldVersions() {
+    const held = new Set([...this._libraryVersions, ...this._installedHere.keys()]);
+    for (const model of this._installedModels()) {
+      const versionId = CivitaiModal._versionOf(model);
+      if (versionId) held.add(versionId);
+    }
+    return held;
+  }
+
+  _installedModels() {
+    const store = this._panel.store;
+    return store && typeof store.installedModels === 'function' ? store.installedModels() : [];
+  }
+
+  static _versionOf(model) {
+    const origin = model && model.manifest && model.manifest.civitai;
+    return origin && origin.versionId ? Number(origin.versionId) : null;
   }
 
   _paintFilters(type) {
@@ -160,54 +223,51 @@ export default class CivitaiModal extends ImageModal {
     if (this.view) this.view.set({ nsfw: this._settings.nsfw, keyState });
   }
 
-  _debounceSearch() {
-    if (this._searchTimer) clearTimeout(this._searchTimer);
-    this._searchTimer = setTimeout(() => this.search(), CivitaiModal.DEBOUNCE_MS);
-  }
-
   async search({ more = false } = {}) {
     if (!this.isOpen()) return;
-    if (this._searchTimer) { clearTimeout(this._searchTimer); this._searchTimer = null; }
+    this._cancelSearchTimer();
     const state = this.view.state;
     const query = String(state.query || '').trim();
     if (CivitaiModal.CIVITAI_URL.test(query)) { this.openUrl(query); return; }
     this.setError('');
     const seq = ++this._searchSeq;
     if (!more) { this._items = []; this._cursor = null; this._paintRows(); }
-    this.view.set({ status: 'Searching…', moreShown: false });
+    this.view.set({ statusText: 'Searching…', moreShown: false });
     let r;
     try {
       r = await this._panel.api().civitaiSearch({
         query: query || undefined, types: [state.type], base: state.base, sort: state.sort, cursor: more ? this._cursor : undefined,
+        ...(state.period && state.period !== CivitaiModalMarkup.ANY_TIME ? { period: state.period } : {}),
         ...(this._family ? { family: this._family } : {}),
       });
     } catch (err) { r = { success: false, error: err.message || 'CivitAI search failed.' }; }
     if (!this.isOpen() || seq !== this._searchSeq) return;
-    if (!r || !r.success) { this.view.state.status = ''; this.setError((r && r.error) || 'CivitAI search failed.'); return; }
+    if (!r || !r.success) { this.view.state.statusText = ''; this.setError((r && r.error) || 'CivitAI search failed.'); return; }
     if (r.filters) { this._filters = r.filters; this._paintFilters(); }
     const fresh = r.items || [];
     this._items = more ? this._items.concat(fresh) : fresh;
     this._cursor = r.nextCursor || null;
     this._paintRows();
-    this.view.set({ status: CivitaiResultRow.statusText(this._items.length, query), moreShown: !!this._cursor });
+    this.view.set({ statusText: CivitaiResultRow.statusText(this._items.length, query), moreShown: !!this._cursor });
   }
 
   _paintRows() {
     const selectedId = this._selected ? this._selected.modelId : null;
-    this.view.state.rows = this._items.map((item, index) => CivitaiResultRow.row(item, index, selectedId));
+    const held = this._heldVersions();
+    this.view.state.rows = this._items.map((item, index) => CivitaiResultRow.row(item, index, selectedId, held));
   }
 
   async openUrl(url) {
     this.setError('');
     this._searchSeq += 1;
-    this.view.set({ status: 'Reading the model page…', moreShown: false });
+    this.view.set({ statusText: 'Reading the model page…', moreShown: false });
     const r = await this._loadDetail({ url });
     if (!this.isOpen()) return;
-    if (!r || !r.success || !r.preview) { this.view.state.status = ''; this.setError((r && r.error) || 'Could not read that model.'); return; }
+    if (!r || !r.success || !r.preview) { this.view.state.statusText = ''; this.setError((r && r.error) || 'Could not read that model.'); return; }
     this._items = [r.preview];
     this._cursor = null;
     this._paintRows();
-    this.view.state.status = 'Model page';
+    this.view.state.statusText = 'Model page';
     for (const key of [this._key(r.preview.modelId, null), this._key(r.preview.modelId, r.preview.versionId)]) this._details.set(key, Promise.resolve(r));
     this.select(r.preview.modelId, r.preview.versionId);
   }
@@ -215,7 +275,8 @@ export default class CivitaiModal extends ImageModal {
   async select(modelId, versionId = null) {
     if (!this.isOpen()) return;
     this._selected = { modelId, versionId };
-    for (const row of this.view.state.rows) row.selected = row.modelId === modelId;
+    this._pick = null;
+    for (const row of this.view.state.rows) row.selected = row.itemId === modelId;
     const seq = ++this._detailSeq;
     this.view.state.pane = [{ key: 'loading', kind: 'loading' }];
     const r = await this._loadDetail({ modelId, versionId });
@@ -225,20 +286,17 @@ export default class CivitaiModal extends ImageModal {
       return;
     }
     const d = r.preview;
-    this.view.state.pane = [CivitaiResultRow.pane(d, {
-      busy: !!this._panel.store.activeDl, lora: this._loraState(d), pageHtml: ReadmeRenderer.render(d.description),
-    })];
+    const lora = this._loraState(d);
+    this._pick = CivitaiResultRow.pick(d, { lora });
+    this.view.set({ pane: [CivitaiResultRow.pane(d, { lora, held: this._heldVersions(), pageHtml: ReadmeRenderer.render(d.description) })] });
+    this._showPaneFromTheTop();
+    this.syncDownload();
   }
 
   _loraState(d) {
     const base = d.version && d.version.loraBase;
     if (!base) return null;
-    const store = this._panel.store;
-    const installed = store.installedModels ? store.installedModels() : [];
-    return {
-      inLibrary: this._libraryVersions.has(d.versionId),
-      fits: installed.filter((m) => base.families.includes(m.family)).map((m) => m.displayName || m.label || m.id),
-    };
+    return { fits: this._installedModels().filter((m) => base.families.includes(m.family)).map((m) => m.displayName || m.label || m.id) };
   }
 
   _loadDetail(args) {
@@ -254,61 +312,5 @@ export default class CivitaiModal extends ImageModal {
 
   _key(modelId, versionId) {
     return `${modelId}:${versionId || ''}`;
-  }
-
-  async install(args, bar) {
-    this.setError('');
-    if (this._panel.store.activeDl) { this.setError('Another download is still running.'); return; }
-    CivitaiModal._barBusy(bar, 'Starting…');
-    this._panel.store.downloadError = null;
-    this._installing = true;
-    let r;
-    try {
-      r = await this._panel.api().importModelFromCivitai(args);
-    } catch (err) {
-      r = { success: false, error: err.message || 'Install request failed.' };
-    }
-    this._installing = false;
-    if (r && r.success && r.id) {
-      this.close();
-      await this._panel.focusModel(r.id, 'tune');
-      return;
-    }
-    if (r && r.canceled) { this.close(); return; }
-    this.setError((r && r.error) || 'Install failed.');
-    CivitaiModal._barIdle(bar, 'Install');
-  }
-
-  static _barBusy(bar, label) {
-    if (bar) { bar.disabled = true; bar.label = label; }
-  }
-
-  static _barIdle(bar, label) {
-    if (bar) { bar.disabled = false; bar.label = label; }
-  }
-
-  onModelEvent(evt) {
-    if (this._installing && evt && evt.type === 'start' && this.isOpen()) this.close();
-  }
-
-  async installLora(args, bar) {
-    this.setError('');
-    if (this._panel.store.activeDl) { this.setError('Another download is still running.'); return; }
-    CivitaiModal._barBusy(bar, 'Downloading…');
-    this._panel.store.downloadError = null;
-    let r;
-    try {
-      r = await this._panel.api().importLoraFromCivitai(args);
-    } catch (err) { r = { success: false, error: err.message || 'Download request failed.' }; }
-    if (!this.isOpen()) return;
-    if (!r || !r.success) {
-      if (!r || !r.canceled) this.setError((r && r.error) || 'Download failed.');
-      CivitaiModal._barIdle(bar, 'Add to library');
-      return;
-    }
-    this._libraryVersions.add(args.versionId);
-    if (r.lora && r.lora.name) this._addedLoras.push(r.lora.name);
-    if (this._selected) await this.select(this._selected.modelId, this._selected.versionId);
-    if (r.baseNote) this.setError(r.baseNote);
   }
 }

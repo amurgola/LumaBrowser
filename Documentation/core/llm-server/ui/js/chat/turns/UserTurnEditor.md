@@ -19,3 +19,7 @@ resends.
 ## Globals
 
 None.
+
+## Text editor (2026-12-23)
+
+`edit` attaches the chat's text editor to the box (`ctx.composerEditor.attach`) under the label `EDITOR_LABEL` ("Edited chat message"), with the composer's prompt: the text is continued like a new message.

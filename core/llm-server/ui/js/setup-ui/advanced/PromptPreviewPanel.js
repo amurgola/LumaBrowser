@@ -6,7 +6,7 @@ import PlacementText from './PlacementText.js';
 export default class PromptPreviewPanel {
   static MARKUP = '<div class="card-head"><h3 class="card-title">System prompt preview</h3>'
     + '<div class="adv-head-row"><label class="luma-check"><input type="checkbox" id="advPromptImg" res="withImages" res-onchange="res.imagesChanged"> Image attached</label>'
-    + UiParts.button({ label: 'Show prompt', on: 'show', small: true }).replace('<button ', '<button id="advPromptBtn" ')
+    + UiParts.button({ label: 'Show prompt', on: 'show', small: true, id: 'advPromptBtn' })
     + '</div></div>'
     + '<div class="adv-lane-meta">The exact system prompt the LLM receives for a Tools-on chat turn, from your current settings.</div>'
     + '<div class="adv-status" id="advPromptStatus" res="status"></div>'

@@ -1,6 +1,6 @@
 package com.lumabyte.luma.ui
 
-import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -33,7 +33,7 @@ import javax.swing.JComponent
 
 class LumaWebView(private val project: Project, private val session: LumaSession) : Disposable, LumaSession.Listener {
     private val log = Logger.getInstance(LumaWebView::class.java)
-    private val gson = Gson()
+    private val gson = GsonBuilder().serializeNulls().create()
     private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setOffScreenRendering(false).build()
     private val query = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val queue = ConcurrentLinkedQueue<String>()
@@ -148,7 +148,7 @@ class LumaWebView(private val project: Project, private val session: LumaSession
                 pushTheme()
                 pushState()
                 flush()
-                if (session.status == LumaSession.Status.OFFLINE) session.connect()
+                if (session.status == LumaSession.Status.OFFLINE || session.status == LumaSession.Status.ERROR) session.connect()
             }
             "prompt" -> {
                 val text = p.get("text")?.asString ?: return
@@ -159,7 +159,7 @@ class LumaWebView(private val project: Project, private val session: LumaSession
             "followup" -> p.get("text")?.asString?.let { session.followup(it) }
             "approve" -> session.approve(p.get("decision")?.asString ?: "reject")
             "abort" -> session.abort()
-            "bridge" -> {}
+            "bridge" -> relayToApp(p)
             "removeContext" -> p.get("id")?.asString?.let { session.removeContext(it) }
             "openFile" -> p.get("path")?.asString?.let { session.fileSync.openFile(session.root, it, p.get("line")?.takeIf { l -> l.isJsonPrimitive }?.asInt) }
             "showDiff" -> p.get("path")?.asString?.let { session.fileSync.showDiff(session.root, it) }
@@ -174,11 +174,19 @@ class LumaWebView(private val project: Project, private val session: LumaSession
         }
     }
 
+    private fun relayToApp(frame: JsonObject) {
+        val type = frame.get("type")?.takeIf { it.isJsonPrimitive }?.asString ?: return
+        if (type !in PAGE_FRAMES) return
+        session.relayFromPage(type, frame.get("payload")?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject())
+    }
+
     override fun dispose() {
         session.removeListener(this)
     }
 
     companion object {
+        private val PAGE_FRAMES = setOf("list-models", "set-model", "editor-request", "editor-cancel")
+
         private fun awtCursor(cefType: Int): Cursor = Cursor.getPredefinedCursor(
             when (cefType) {
                 1 -> Cursor.CROSSHAIR_CURSOR

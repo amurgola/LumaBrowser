@@ -13,8 +13,11 @@ hover label for [OverlayTips](OverlayTips.md).
   templates: `OverlayMenuTemplates`, `OverlayPanelTemplates`, `OverlayPromptTemplates`, `OverlaySetupTemplates`;
   handlers: `input.handlers()`, the tips' handlers and `iconFailed`) and listens to `onContent` and `onSetActive`.
   `win` also supplies `setTimeout`, `clearTimeout`, `innerWidth` and `innerHeight` for the label.
-- `render({ surface })`: closes the hover label, draws the surface (none: the layer empties), carrying `draft` over
-  from the surface on show when the key is the same; measures after two animation frames.
+- `render({ surface, redrawn })`: closes the hover label, draws the surface (none: the layer empties), carrying
+  `draft` over from the surface on show when the key is the same; measures after two animation frames. With
+  `redrawn` (main says the popup on show was drawn again in place) the label stays, shown or still waiting, as long
+  as its element is still there (`OverlayTips.hideIfOrphaned`), so a download's path can be read while its row
+  keeps updating.
 - `current()`: the surface on show, or `null`.
 - `measure()`: body height (or `#root` scrollHeight) to `api.measure`.
 - `setActive({ activeIndex })`: sets `active` on the row of `surface.rows` with that `index`.

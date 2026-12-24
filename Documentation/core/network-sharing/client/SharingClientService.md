@@ -49,3 +49,10 @@ them. Every public method name and reply shape is unchanged, because RpcPeers
 reads the instance through `global.__lumaSharingClientService`
 (`getAttachedGpuPeers`, `getGpuPeerDevices`, `rpcAcquire`, `rpcHeartbeat`,
 `rpcRelease`) and the sharing IPC handlers call the rest.
+
+## Changes (2026-12-24)
+
+A peer record gains `address`: the IP its endpoint is reached at, resolved on pairing and on every successful refresh
+(`resolveAddress`, a constructor seam; [PeerRoute](../../shared/net/PeerRoute.md)`.resolve` by default). The last known
+address stands when the name does not resolve. It lets the chat tell a home domain that points at a machine on the
+network from one out on the internet.

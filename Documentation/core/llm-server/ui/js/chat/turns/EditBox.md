@@ -19,3 +19,7 @@ bubble, the action row, the reply chips).
 - `EditBox.text(turn)`: the text as the user sees it in the field.
 - `EditBox.close(turn, hint, saveLabel)`.
 - `EditBox.grow(textarea, { min, max })`.
+
+## Text editor (2026-12-23)
+
+- `EditBox.field(turn)`: the box's textarea. The turn editors hand it to the chat's [ComposerEditor](../composer/ComposerEditor.md) when the box opens, so an edited message or reply gets suggestions and selection actions like the composer. The box's own keys (Escape, Enter) come first.

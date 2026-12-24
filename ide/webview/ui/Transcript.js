@@ -24,6 +24,7 @@ export default class Transcript {
     this._scrollQueued = false;
     this._lastKey = 0;
     this.status = null;
+    this.messages = [];
   }
 
   push(row) {
@@ -61,12 +62,18 @@ export default class Transcript {
   }
 
   clear() {
+    this.messages = [];
     this._view.set({ blocks: [], liveStatus: [] });
   }
 
   user(text, context) {
     const contextText = context && context.length ? context.map((item) => ContextChips.label(item)).join('  ') : '';
+    this.messages.push({ role: 'user', content: text });
     return this.push({ kind: 'user', text, contextText });
+  }
+
+  answered(text) {
+    this.messages.push({ role: 'assistant', content: text });
   }
 
   error(message) {

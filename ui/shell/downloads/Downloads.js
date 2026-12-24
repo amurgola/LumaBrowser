@@ -68,7 +68,7 @@ export default class Downloads {
   _repaint() {
     this.refreshButton();
     if (!this.menuOpen) return;
-    if (this._items.size) this.showMenu(); else this._host.hide();
+    if (this._items.size) this._host.redraw(DownloadsMenuSurface.build([...this._items.values()])); else this._host.hide();
   }
 
   refreshButton() {
@@ -81,9 +81,16 @@ export default class Downloads {
     return {
       shown: list.some((d) => !d.restored),
       active: active.length > 0,
+      ringState: Downloads._ringState(list, active),
       ring: `--dl-pct: ${pct}`,
       title: active.length ? `Downloads (${active.length} in progress${pct ? `, ${pct}%` : ''})` : 'Downloads (Ctrl+J)',
     };
+  }
+
+  static _ringState(list, active) {
+    if (active.length) return active.some((d) => DownloadText.measured(d)) ? 'is-active' : 'is-active is-unsized';
+    const ended = list.filter((d) => !d.restored && d.finishedAt).sort((a, b) => b.finishedAt - a.finishedAt)[0];
+    return ended && ended.state === 'done' ? 'is-done' : '';
   }
 
   toggleMenu() {

@@ -7,7 +7,7 @@ export default class TestRenderPanel {
   static PER_PROCESS_NOTE = 'Per-model VRAM unavailable on this GPU/driver (WDDM hides per-process memory): per-GPU peaks below.';
 
   static MARKUP = '<div class="card-head"><h3 class="card-title">Test render</h3>'
-    + UiParts.button({ label: 'Run test', on: 'run', small: true, attrs: 'disabled: running' }).replace('<button ', '<button id="advTest" ')
+    + UiParts.button({ label: 'Run test', on: 'run', small: true, id: 'advTest', attrs: 'disabled: running' })
     + '</div>'
     + '<div class="adv-lane-meta">Ask the LLM for a cat, then to add a funny hat: measures real time and records each model’s peak VRAM/RAM (required before allocation).</div>'
     + '<div class="adv-status" id="advTestStatus" res="status"></div>'

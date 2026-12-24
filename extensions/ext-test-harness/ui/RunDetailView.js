@@ -1,4 +1,5 @@
 import HarnessText from './HarnessText.js';
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 
 export default class RunDetailView {
   static MARKUP = '<div res-display="assertions.length"><strong>Assertions:</strong></div>'
@@ -70,7 +71,7 @@ export default class RunDetailView {
       iteration: `${call.iteration}.`,
       tool: call.tool == null ? '' : String(call.tool),
       params: String(JSON.stringify(call.params)).substring(0, 80),
-      duration: HarnessText.formatDuration(call.durationMs),
+      duration: DurationText.precise(call.durationMs),
       outcome: call.result?.success !== false ? 'ok' : 'err',
     };
   }

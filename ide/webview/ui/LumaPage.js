@@ -14,13 +14,17 @@ import ApprovalBar from './ApprovalBar.js';
 import HeroCard from './HeroCard.js';
 import PageChrome from './PageChrome.js';
 import FrameRouter from './FrameRouter.js';
+import ModelMenu from './ModelMenu.js';
+import HostEditorCalls from './HostEditorCalls.js';
+import PageChatContext from './PageChatContext.js';
+import ComposerEditor from '../../../core/llm-server/ui/js/chat/composer/ComposerEditor.js';
 
 export default class LumaPage {
-  static ELEMENT_IDS = ['app', 'scroller', 'approval', 'input'];
+  static ELEMENT_IDS = ['app', 'bar', 'models', 'scroller', 'approval', 'input'];
 
-  static PARTS = [Transcript, HeroCard, ContextChips, Composer, ApprovalBar, PageChrome];
+  static PARTS = [Transcript, HeroCard, ContextChips, Composer, ApprovalBar, PageChrome, ModelMenu];
 
-  static TEMPLATES = Object.assign({}, TranscriptTemplates.TEMPLATES, HeroCard.TEMPLATES, ContextChips.TEMPLATES, Composer.TEMPLATES);
+  static TEMPLATES = Object.assign({}, TranscriptTemplates.TEMPLATES, HeroCard.TEMPLATES, ContextChips.TEMPLATES, Composer.TEMPLATES, ModelMenu.TEMPLATES);
 
   constructor(grammar, win = window) {
     this.grammar = grammar;
@@ -38,6 +42,7 @@ export default class LumaPage {
     this.chips.paint(this.state.context);
     this._win.__luma = { dispatch: (msg) => this.dispatch(msg) };
     this._win.addEventListener('keydown', (e) => this._onWindowKeydown(e));
+    this._win.addEventListener('focus', () => this.models.refresh());
     this.host.send('ready', {});
   }
 
@@ -130,7 +135,10 @@ export default class LumaPage {
     this.composer = new Composer(this.view, this.el, this);
     this.approval = new ApprovalBar(this.view, this.el.approval, this);
     this.hero = new HeroCard(this.view, this);
+    this.models = new ModelMenu(this.view, this.el, this);
     this.chrome = new PageChrome(this.view, this);
+    this.editorCalls = new HostEditorCalls(this.host, this._win);
+    this.writing = new ComposerEditor(new PageChatContext(this), { client: this.editorCalls.client() });
     this.router = new FrameRouter(this);
   }
 
@@ -147,9 +155,16 @@ export default class LumaPage {
     const wasReady = this.state.status === 'ready';
     Object.assign(this.state, patch || {});
     if (patch && Array.isArray(patch.context)) this.chips.paint(this.state.context);
-    if (this.state.status === 'ready' && !wasReady) this.composer.focus();
+    if (this.state.status === 'ready' && !wasReady) { this.composer.focus(); this._offerWritingHelp(); }
+    if (this.state.status !== 'ready' && wasReady) this.editorCalls.failAll('LumaBrowser is not connected.');
     if (patch && patch.streaming === false && this.state.streaming === false && this.transcript.status) this.transcript.setStatus(null);
     this.chrome.paint();
+  }
+
+  async _offerWritingHelp() {
+    if (!this.state.canAsk()) return;
+    const editor = await this.writing.attach(this.el.input, { onStatus: () => this.composer.editorChanged() });
+    if (editor) editor.refreshCapabilities();
   }
 
   _reset() {

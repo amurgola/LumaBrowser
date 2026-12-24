@@ -16,6 +16,8 @@ const CivitaiLoraInstaller = require('./ipc/CivitaiLoraInstaller');
 const ExistingModelAdopter = require('./ipc/ExistingModelAdopter');
 const ImageDefaultsUpdater = require('./ipc/ImageDefaultsUpdater');
 const ImageDownloadSlot = require('./ipc/ImageDownloadSlot');
+const ImageModelDownloads = require('./ipc/ImageModelDownloads');
+const DownloadCenter = require('../downloads/DownloadCenter');
 const ImageGenerationRequests = require('./ipc/ImageGenerationRequests');
 const ImageLoraLibrary = require('./ipc/ImageLoraLibrary');
 const ImageModelImporter = require('./ipc/ImageModelImporter');
@@ -53,7 +55,7 @@ class ImageIpcHandlers {
     return { router };
   }
 
-  static _services(service, router, slot, llmService = null, civitaiClient = null, llmServerService = null) {
+  static _services(service, router, slot, llmService = null, civitaiClient = null, llmServerService = null, downloads = DownloadCenter.shared().models) {
     const loras = new ImageLoraLibrary({ imageServerService: service, slot });
     const attacher = new ModelLoraAttacher({ imageServerService: service });
     const client = civitaiClient || new CivitaiClient();
@@ -72,14 +74,16 @@ class ImageIpcHandlers {
     const loraInstaller = new CivitaiLoraInstaller({ library: loras, slot, resolver: new CivitaiLoraResolver({ reader: civitaiModels }) });
     const civitai = new CivitaiBrowser({ client, imageServerService: service });
     const focus = new ImageSetupFocus({ llmServerService });
+    const installer = new CatalogModelInstaller({ imageServerService: service, slot, loras, attacher });
     return {
+      listed: ImageModelDownloads.register({ list: downloads, slot, installer, importer, loras, loraInstaller }),
       models: new ImageModelsView({ imageServerService: service, int8Weights: int8Builder }),
       tune: new ImageModelTuneView({ imageServerService: service }),
       runtimes: new ImageRuntimeSetup({ imageServerService: service }),
       defaults: new ImageDefaultsUpdater(service),
       configs: new ImageServerConfigs(service),
       slots: new ImageSlots(service),
-      installer: new CatalogModelInstaller({ imageServerService: service, slot, loras, attacher }),
+      installer,
       loras,
       loraInstaller,
       attacher,
@@ -144,11 +148,11 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('stopServer', IpcEnvelope.enveloped(async () => ({ status: await slots.stopAll() })));
   }
 
-  static _registerModels(slot, { models, installer, remover, updater, int8Builder, int8Remover }) {
+  static _registerModels(slot, { models, listed, remover, updater, int8Builder, int8Remover }) {
     const events = (event) => SenderStream.create(event, ImageIpcHandlers.MODEL_EVENT_CHANNEL);
     ImageIpcHandlers._handle('modelCatalog', IpcEnvelope.enveloped(() => models.catalogView()));
     ImageIpcHandlers._handle('cancelModelDownload', IpcEnvelope.enveloped(() => { slot.cancel(); }));
-    ImageIpcHandlers._handle('downloadModel', IpcEnvelope.enveloped((event, args) => installer.install(args, events(event))));
+    ImageIpcHandlers._handle('downloadModel', IpcEnvelope.enveloped((event, args) => listed.run('downloadModel', args, { event })));
     ImageIpcHandlers._handle('removeInstalledModel', IpcEnvelope.enveloped((_e, id) => remover.remove(id)));
     ImageIpcHandlers._handle('updateModelFile', IpcEnvelope.enveloped((event, args) => updater.update(args, events(event))));
     ImageIpcHandlers._handle('buildInt8Weights', IpcEnvelope.enveloped((event, args) => int8Builder.build(args, events(event))));
@@ -156,24 +160,24 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('removeInt8Weights', IpcEnvelope.enveloped((_e, id) => int8Remover.remove(id)));
   }
 
-  static _registerLoras({ loras, loraInstaller, attacher }) {
+  static _registerLoras({ loras, listed, attacher }) {
     const events = (event) => SenderStream.create(event, ImageIpcHandlers.MODEL_EVENT_CHANNEL);
     ImageIpcHandlers._handle('listLoras', IpcEnvelope.enveloped(() => loras.list()));
     ImageIpcHandlers._handle('importLora', IpcEnvelope.enveloped((event, args) => loras.import(event, args)));
     ImageIpcHandlers._handle('loraCatalog', IpcEnvelope.enveloped(() => loras.catalogView()));
-    ImageIpcHandlers._handle('downloadLora', IpcEnvelope.enveloped((event, args) => loras.download(args, events(event))));
-    ImageIpcHandlers._handle('importLoraFromCivitai', IpcEnvelope.enveloped((event, args) => loraInstaller.install(args, events(event))));
+    ImageIpcHandlers._handle('downloadLora', IpcEnvelope.enveloped((event, args) => listed.run('downloadLora', args, { event })));
+    ImageIpcHandlers._handle('importLoraFromCivitai', IpcEnvelope.enveloped((event, args) => listed.run('importLoraFromCivitai', args, { event })));
     ImageIpcHandlers._handle('setModelLoras', IpcEnvelope.enveloped((_e, args) => attacher.attach(args)));
   }
 
-  static _registerImports({ importer, adopter, civitai }) {
+  static _registerImports({ importer, listed, adopter, civitai }) {
     const events = (event) => SenderStream.create(event, ImageIpcHandlers.MODEL_EVENT_CHANNEL);
     ImageIpcHandlers._handle('getPromptProfiles', IpcEnvelope.enveloped(() => ImageModelImporter.promptProfiles()));
     ImageIpcHandlers._handle('pickImportFile', IpcEnvelope.enveloped((event) => importer.pickFile(event)));
-    ImageIpcHandlers._handle('importModelFromUrl', IpcEnvelope.enveloped((event, args) => importer.fromUrl(args, events(event))));
-    ImageIpcHandlers._handle('importModelFromRepo', IpcEnvelope.enveloped((event, args) => importer.fromRepo(args, events(event))));
+    ImageIpcHandlers._handle('importModelFromUrl', IpcEnvelope.enveloped((event, args) => listed.run('importModelFromUrl', args, { event })));
+    ImageIpcHandlers._handle('importModelFromRepo', IpcEnvelope.enveloped((event, args) => listed.run('importModelFromRepo', args, { event })));
     ImageIpcHandlers._handle('importModelFromFile', IpcEnvelope.enveloped((event, args) => importer.fromFile(args, events(event))));
-    ImageIpcHandlers._handle('importModelFromCivitai', IpcEnvelope.enveloped((event, args) => importer.fromCivitai(args, events(event))));
+    ImageIpcHandlers._handle('importModelFromCivitai', IpcEnvelope.enveloped((event, args) => listed.run('importModelFromCivitai', args, { event })));
     ImageIpcHandlers._handle('civitaiSearch', IpcEnvelope.enveloped((_e, args) => civitai.search(args)));
     ImageIpcHandlers._handle('civitaiPreview', IpcEnvelope.enveloped((_e, args) => civitai.preview(args)));
     ImageIpcHandlers._handle('getCivitaiSettings', IpcEnvelope.enveloped(() => civitai.getSettings()));

@@ -4,6 +4,7 @@ import LocalModelRows from './LocalModelRows.js';
 import ModelPickerTemplates from './ModelPickerTemplates.js';
 import ModelTunePanel from './ModelTunePanel.js';
 import ChatIcons from '../ChatIcons.js';
+import PeerRouteText from './PeerRouteText.js';
 import PopoverFit from '../common/PopoverFit.js';
 import ModelTree from '../../models/ModelTree.js';
 import ResonantView from '../../resonant/ResonantView.js';
@@ -13,12 +14,13 @@ export default class ModelPicker {
 
   static LIST = '<div style="display:contents" res="rows" res-use="pickerRow" res-use-by="kind" res-container></div>';
 
-  static LANDING_LINE = '<span res-display="known && !local">Chatting with </span>'
+  static LANDING_LINE = '<span res-display="known && !local && !peer">Chatting with </span>'
     + '<button class="cm-landing-model" type="button" title="Change the model or its context length" res-display="known" '
     + 'res-attr="{ \'data-kind\': local ? \'local\' : \'remote\' }" res-onclick="res.openLandingPicker">'
     + `<b res="name"></b><span class="cm-caret">${ChatIcons.chevron}</span></button>`
     + '<span res-display="known && local"> runs on this machine. Nothing you type leaves it.</span>'
-    + '<span res-display="known && !local">.</span>';
+    + '<span res-display="known && peer" res="peerSentence"></span>'
+    + '<span res-display="known && !local && !peer">.</span>';
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -62,17 +64,25 @@ export default class ModelPicker {
   _renderLandingContext(label) {
     const { state, root } = this._ctx;
     const lm = this._selectedLocal();
-    const values = { known: !!(lm || state.modelRef), local: !!lm, name: lm ? ModelTree.label(lm) : label };
+    const values = { known: !!(lm || state.modelRef), local: !!lm, name: lm ? ModelTree.label(lm) : label, ...this._peerLine(lm) };
     root.querySelectorAll('[data-cm-landing-context]').forEach((line) => {
       if (!this._landingViews.has(line)) this._landingViews.set(line, this._mountLandingLine(line));
       this._landingViews.get(line).set(values).flush();
     });
   }
 
+  _peerLine(localModel) {
+    const { state } = this._ctx;
+    const row = localModel ? null : state.models.find((m) => m.ref === state.modelRef);
+    if (!(row && row.peer)) return { peer: false, peerSentence: '' };
+    const name = (row.modelName || row.label) + (row.isProfile ? ' · ' + row.profileName : '');
+    return { peer: true, name, peerSentence: PeerRouteText.sentence(row.route, row.peerName) };
+  }
+
   _mountLandingLine(line) {
     return new ResonantView({
       markup: ModelPicker.LANDING_LINE,
-      state: { known: false, local: false, name: '' },
+      state: { known: false, local: false, peer: false, peerSentence: '', name: '' },
       handlers: {
         openLandingPicker: (_, event) => {
           event.stopPropagation();
@@ -167,6 +177,7 @@ export default class ModelPicker {
     const rows = this._rows();
     if (!rows.some((row) => row.kind === 'local' || row.kind === 'remote')) return;
     const pop = this._mountPicker(anchor, rows, opts.down);
+    PopoverFit.fitWidth(pop, this._ctx.root, { grows: opts.down ? 'right' : 'left', minWidth: ModelPicker.MIN_POP });
     if (!opts.down) PopoverFit.fitScrolling(pop, this._ctx.root, ModelPicker.MIN_POP);
     const sel = pop.querySelector('.cm-local-row.sel, .cm-profile-opt.sel');
     if (sel && pop.scrollHeight > pop.clientHeight) pop.scrollTop = Math.max(0, sel.offsetTop - pop.clientHeight / 3);
@@ -259,29 +270,37 @@ export default class ModelPicker {
 
   _remoteRows() {
     const { state } = this._ctx;
-    const groups = {};
+    const groups = new Map();
+    const into = (key, head, m, first = false) => {
+      if (!groups.has(key)) groups.set(key, { head, models: [] });
+      if (first) groups.get(key).models.unshift(m); else groups.get(key).models.push(m);
+    };
     for (const m of state.models) {
       if (m.isLocal || m.isProfile || m.role === 'helper') continue;
-      const g = m.providerType === 'anthropic' ? 'Anthropic' : 'Providers';
-      (groups[g] = groups[g] || []).push(m);
+      if (m.peer) into('peer:' + m.providerId, ModelPicker._peerHead(m), m);
+      else into(m.providerType === 'anthropic' ? 'Anthropic' : 'Providers', null, m);
     }
     if (!state.localModels.length) {
       for (const m of state.models) {
-        if (m.isLocal) (groups.Local = groups.Local || []).unshift(m);
+        if (m.isLocal) into('Local', null, m, true);
       }
     }
     const rows = [];
-    for (const g of Object.keys(groups)) {
-      rows.push({ key: 'group:' + g, kind: 'group', label: g });
-      for (const m of groups[g]) rows.push(this._remoteRow(m));
+    for (const [key, group] of groups) {
+      rows.push({ key: 'group:' + key, kind: 'group', label: key, route: '', routeTone: '', routeTip: '', ...(group.head || {}) });
+      for (const m of group.models) rows.push(this._remoteRow(m));
     }
     return rows;
+  }
+
+  static _peerHead(m) {
+    return { label: m.peerName, route: PeerRouteText.chip(m.route), routeTone: PeerRouteText.tone(m.route), routeTip: PeerRouteText.tip(m.route, m.peerName) };
   }
 
   _remoteRow(m) {
     const profiles = m.isLocal ? [] : this.profileRows(this.profilesOf(m.ref));
     return {
-      key: 'remote:' + m.ref, kind: 'remote', ref: m.ref, label: m.label, ready: !!m.ready, sel: m.ref === this._ctx.state.modelRef,
+      key: 'remote:' + m.ref, kind: 'remote', ref: m.ref, label: m.peer ? (m.modelName || m.label) : m.label, ready: !!m.ready, sel: m.ref === this._ctx.state.modelRef,
       hasProfiles: profiles.length > 0, profiles,
       ...(m.isLocal ? { canTune: false, tuneTitle: '', tuneRef: m.ref, tuneLabel: m.label } : this.tuneFields(m.ref, m.label)),
     };

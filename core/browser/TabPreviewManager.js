@@ -4,6 +4,7 @@ const TabPreviewGeometry = require('./TabPreviewGeometry');
 
 class TabPreviewManager extends EventEmitter {
   static MODE_KEY = 'core.chat.tabPreview';
+  static CHANNEL = 'tab-preview';
   static FRAME_INTERVAL_MS = 1500;
   static HIDDEN_BOUNDS = { x: 0, y: 0, width: 0, height: 0 };
   static CAPTURE_SIZE = { width: 1024, height: 640 };
@@ -11,8 +12,15 @@ class TabPreviewManager extends EventEmitter {
   static CAPTURE_POLL_MS = 50;
   static DOC_HEIGHT_SCRIPT = 'Math.max(document.documentElement.scrollHeight||0, document.body ? document.body.scrollHeight||0 : 0)';
 
-  constructor(mainWindow, tabViewManager, { db, captureWaitMs = TabPreviewManager.CAPTURE_WAIT_MS, capturePollMs = TabPreviewManager.CAPTURE_POLL_MS } = {}) {
+  constructor(mainWindow, tabViewManager, {
+    db, channel = TabPreviewManager.CHANNEL, fitToRect = true, frames = true, modeKey = TabPreviewManager.MODE_KEY,
+    captureWaitMs = TabPreviewManager.CAPTURE_WAIT_MS, capturePollMs = TabPreviewManager.CAPTURE_POLL_MS,
+  } = {}) {
     super();
+    this._channel = channel;
+    this._fitToRect = fitToRect;
+    this._frames = frames;
+    this._modeKey = modeKey;
     this._captureWaitMs = captureWaitMs;
     this._capturePollMs = capturePollMs;
     this.mainWindow = mainWindow;
@@ -27,8 +35,8 @@ class TabPreviewManager extends EventEmitter {
   }
 
   mode() {
-    if (!this._db) return 'live';
-    return this._db.get(TabPreviewManager.MODE_KEY, 'live') === 'off' ? 'off' : 'live';
+    if (!this._db || !this._modeKey) return 'live';
+    return this._db.get(this._modeKey, 'live') === 'off' ? 'off' : 'live';
   }
 
   isEnabled() {
@@ -146,16 +154,17 @@ class TabPreviewManager extends EventEmitter {
   destroy() {
     this.detach();
     this._stopFrames();
-    ipcMain.removeAllListeners('tab-preview:rect');
-    ipcMain.removeAllListeners('tab-preview:detach');
-    ipcMain.removeAllListeners('tab-preview:focus');
-    try { ipcMain.removeHandler('tab-preview:get-enabled'); } catch (_) {}
-    try { ipcMain.removeHandler('tab-preview:set-enabled'); } catch (_) {}
+    ipcMain.removeAllListeners(`${this._channel}:rect`);
+    ipcMain.removeAllListeners(`${this._channel}:detach`);
+    ipcMain.removeAllListeners(`${this._channel}:focus`);
+    if (!this._modeKey) return;
+    try { ipcMain.removeHandler(`${this._channel}:get-enabled`); } catch (_) {}
+    try { ipcMain.removeHandler(`${this._channel}:set-enabled`); } catch (_) {}
   }
 
   _persistMode(enabled) {
-    if (!this._db) return;
-    try { this._db.set(TabPreviewManager.MODE_KEY, enabled ? 'live' : 'off'); } catch (_) {}
+    if (!this._db || !this._modeKey) return;
+    try { this._db.set(this._modeKey, enabled ? 'live' : 'off'); } catch (_) {}
   }
 
   _attachRefusal(entry, tabId, hostTabId) {
@@ -263,7 +272,7 @@ class TabPreviewManager extends EventEmitter {
 
   async _fitZoom(bounds) {
     const p = this.preview;
-    if (!this._claimFit(p, bounds)) return;
+    if (!this._fitToRect || !this._claimFit(p, bounds)) return;
     const tabId = p.tabId;
     try {
       const entry = this.tabViewManager.getEntry(tabId);
@@ -326,6 +335,7 @@ class TabPreviewManager extends EventEmitter {
 
   _startFrames() {
     this._stopFrames();
+    if (!this._frames) return;
     this._frameTimer = setInterval(() => { this._tickFrame(); }, TabPreviewManager.FRAME_INTERVAL_MS);
     if (this._frameTimer && typeof this._frameTimer.unref === 'function') this._frameTimer.unref();
   }
@@ -350,7 +360,7 @@ class TabPreviewManager extends EventEmitter {
   _sendFrame(p, frame) {
     const host = this.tabViewManager.getEntry(p.hostTabId);
     if (host && !host.webContents.isDestroyed()) {
-      host.webContents.send('tab-preview:frame', { tabId: p.tabId, ...frame });
+      host.webContents.send(`${this._channel}:frame`, { tabId: p.tabId, ...frame });
     }
   }
 
@@ -366,11 +376,12 @@ class TabPreviewManager extends EventEmitter {
   }
 
   _registerIpc() {
-    ipcMain.on('tab-preview:rect', (e, rect) => { if (this._isFromHost(e)) this.setRect(rect || {}); });
-    ipcMain.on('tab-preview:detach', (e) => { if (this._isFromHost(e)) this.detach(); });
-    ipcMain.on('tab-preview:focus', (e) => { if (this._isFromHost(e)) this.focus(); });
-    ipcMain.handle('tab-preview:get-enabled', () => ({ success: true, enabled: this.isEnabled() }));
-    ipcMain.handle('tab-preview:set-enabled', (_e, enabled) => this.setEnabled(!!enabled));
+    ipcMain.on(`${this._channel}:rect`, (e, rect) => { if (this._isFromHost(e)) this.setRect(rect || {}); });
+    ipcMain.on(`${this._channel}:detach`, (e) => { if (this._isFromHost(e)) this.detach(); });
+    ipcMain.on(`${this._channel}:focus`, (e) => { if (this._isFromHost(e)) this.focus(); });
+    if (!this._modeKey) return;
+    ipcMain.handle(`${this._channel}:get-enabled`, () => ({ success: true, enabled: this.isEnabled() }));
+    ipcMain.handle(`${this._channel}:set-enabled`, (_e, enabled) => this.setEnabled(!!enabled));
   }
 
   static _numericRect(rect) {

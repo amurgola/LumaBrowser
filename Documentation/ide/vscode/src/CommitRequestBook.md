@@ -1,5 +1,7 @@
 # CommitRequestBook
 
+A [PendingRequests](PendingRequests.md) (its `open`, `take` and `failAll`) with the commit draft's `settle`.
+
 `ide/vscode/src/CommitRequestBook.js`
 
 Pending commit-message drafts, matched by requestId.

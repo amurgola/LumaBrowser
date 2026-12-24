@@ -3,7 +3,7 @@ const TabKinds = require('./TabKinds');
 const TabHosts = require('./TabHosts');
 
 class TabEntry {
-  constructor({ id, view, partition, url, title, kind, silent, pinned, userPinned, keepAlive, hidden, openerTabId, hostId }) {
+  constructor({ id, view, partition, url, title, kind, silent, pinned, userPinned, keepAlive, hidden, openerTabId, hostId, transient }) {
     this.id = id;
     this.view = view;
     this.webContents = view.webContents;
@@ -14,6 +14,7 @@ class TabEntry {
     this.userPinned = !!userPinned;
     this.keepAlive = !!keepAlive;
     this.hidden = !!hidden;
+    this.transient = !!transient;
     this.hostId = Number.isInteger(hostId) ? hostId : TabHosts.MAIN_ID;
     this.viewSize = null;
     this.url = url;
@@ -27,6 +28,7 @@ class TabEntry {
     this.lastNavigatedAt = null;
     this.lastActivatedAt = null;
     this.chromeHoldsKeyboard = false;
+    this.editorKeys = false;
     this.lastHttpStatus = null;
     this.favicon = null;
     this.history = [];

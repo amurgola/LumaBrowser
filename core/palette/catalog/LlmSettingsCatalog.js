@@ -535,7 +535,7 @@ const ENTRIES = [
     keywords: ['civitai', 'civit', 'community models', 'download checkpoint', 'browse models'],
     path: ['Image', 'Image models'],
     kind: 'button',
-    target: setup('image', '[data-act="civitai-open"]'),
+    target: setup('image', '[data-open-image-search]'),
   },
   {
     id: 'image.import',

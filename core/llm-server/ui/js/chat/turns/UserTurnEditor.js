@@ -8,6 +8,7 @@ export default class UserTurnEditor {
   static HINT = 'Sending starts a new branch. The original stays in the pager.';
 
   static SEND = 'Send';
+  static EDITOR_LABEL = 'Edited chat message';
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -21,6 +22,7 @@ export default class UserTurnEditor {
     const turn = TurnView.of(turnEl);
     if (this._ctx.state.busy() || !turn || turn.state.editing) return;
     EditBox.open(turn, AttachmentParser.parse(m.content).text, UserTurnEditor.SIZES);
+    this._ctx.composerEditor.attach(EditBox.field(turn), { label: UserTurnEditor.EDITOR_LABEL });
   }
 
   handlers(m, turn) {

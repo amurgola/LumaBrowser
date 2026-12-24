@@ -29,6 +29,19 @@ class TerminalConversations {
     return conv.id;
   }
 
+  static modelChoice(store, id) {
+    if (!id || TerminalConversations.resumeProblem(store, String(id))) return null;
+    const data = store.getMeta(String(id)).data || {};
+    return typeof data.modelChoice === 'string' && data.modelChoice ? data.modelChoice : null;
+  }
+
+  static rememberModelChoice(store, id, ref) {
+    const meta = store.getMeta(id);
+    const data = (meta && meta.data) || {};
+    if ((data.modelChoice || null) === (ref || null)) return;
+    store.setMeta(id, { mode: TerminalConversations.MODE_ID, data: { ...data, modelChoice: ref || null } });
+  }
+
   static dropIfEmpty(store, id) {
     if (!id || !store) return;
     try {

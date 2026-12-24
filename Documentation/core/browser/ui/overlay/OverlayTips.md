@@ -21,6 +21,8 @@ style is [ToolbarTips](../../../../ui/shell/nav/ToolbarTips.md)`.RULES`, wrapped
     "See what this does").
   - `tipEnd`: the pointer left the element.
 - `hide()`: closes the label at once ([OverlayView](OverlayView.md) calls it for every new surface).
+- `hideIfOrphaned()`: closes the label only when its element is no longer on the page; called after a popup was
+  redrawn in place, where the label otherwise stays.
 
 ## Timing and placement
 

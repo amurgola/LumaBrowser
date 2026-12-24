@@ -1,3 +1,5 @@
+import Stylesheet from '../dom/Stylesheet.js';
+
 export default class VoiceStyles {
   static ID = 'cm-voice-styles';
 
@@ -127,10 +129,6 @@ export default class VoiceStyles {
     `;
 
   static ensure(doc = document) {
-    if (doc.getElementById(VoiceStyles.ID)) return;
-    const style = doc.createElement('style');
-    style.id = VoiceStyles.ID;
-    style.textContent = VoiceStyles.CSS;
-    doc.head.appendChild(style);
+    Stylesheet.css(VoiceStyles.ID, VoiceStyles.CSS, doc);
   }
 }

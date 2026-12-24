@@ -17,7 +17,7 @@ export default class TaskForm {
 
   static MARKUP = '<h3>New scheduled update</h3>'
     + '<input class="f-title" type="text" placeholder="Name (e.g. BTC price refresh)" res="form.title">'
-    + '<textarea class="f-prompt" rows="3" placeholder="What should each run do? Name the data keys the widget reads and where to get the values." res="form.prompt"></textarea>'
+    + '<textarea class="f-prompt" rows="3" data-writing-help="Dashboard task prompt" data-writing-prompt="The text is an instruction the writer gives an AI assistant for a task it runs on a schedule to fill a dashboard widget." placeholder="What should each run do? Name the data keys the widget reads and where to get the values." res="form.prompt"></textarea>'
     + '<div class="db-task-form-row">'
     + '<select class="f-interval" res="form.interval" res-options="intervals"></select>'
     + '<input class="f-custom-min" type="number" min="5" step="5" title="Interval in minutes (min 5)" res="form.customMinutes" '

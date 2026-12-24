@@ -1,7 +1,7 @@
-const KeyedSettings = require('./KeyedSettings');
+const ModelServerSettings = require('../../database/ModelServerSettings');
 const GpuHeadroom = require('../../shared/runtime/GpuHeadroom');
 
-class LlmServerSettings extends KeyedSettings {
+class LlmServerSettings extends ModelServerSettings {
   static KEYS = {
     enabled: 'core.llmServer.enabled',
     openTabOnLoad: 'core.llmServer.openTabOnLoad',
@@ -13,18 +13,9 @@ class LlmServerSettings extends KeyedSettings {
 
   static DEFAULT_AUTO_UNLOAD_MS = 15 * 60 * 1000;
 
-  constructor(settingsDb, { defaultModelsDir }) {
-    super(settingsDb);
-    this._defaultModelsDir = defaultModelsDir;
+  constructor(settingsDb, options) {
+    super(settingsDb, options);
     GpuHeadroom.load(settingsDb);
-  }
-
-  isEnabled() {
-    return !!this._db.get(LlmServerSettings.KEYS.enabled, false);
-  }
-
-  setEnabled(enabled) {
-    this._db.set(LlmServerSettings.KEYS.enabled, !!enabled);
   }
 
   getOpenTabOnLoad() {
@@ -34,22 +25,6 @@ class LlmServerSettings extends KeyedSettings {
   setOpenTabOnLoad(value) {
     this._db.set(LlmServerSettings.KEYS.openTabOnLoad, !!value);
     return this.getOpenTabOnLoad();
-  }
-
-  getModelsDirConfig() {
-    const configured = this._db.get(LlmServerSettings.KEYS.modelsDir, '') || '';
-    const defaultPath = this._defaultModelsDir();
-    return {
-      configured: configured || null,
-      effectivePath: configured || defaultPath,
-      defaultPath,
-      isUsingDefault: !configured,
-    };
-  }
-
-  setModelsDir(dir) {
-    this._setOrDelete(LlmServerSettings.KEYS.modelsDir, dir ? String(dir) : null);
-    return this.getModelsDirConfig();
   }
 
   getAutoUnloadMs() {

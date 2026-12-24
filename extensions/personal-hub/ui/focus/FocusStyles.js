@@ -1,3 +1,5 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class FocusStyles {
   static STYLE_ID = 'hub-focus-styles';
 
@@ -76,10 +78,6 @@ export default class FocusStyles {
 `;
 
   static ensure(doc = document) {
-    if (!doc || doc.getElementById(FocusStyles.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = FocusStyles.STYLE_ID;
-    style.textContent = FocusStyles.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(FocusStyles.STYLE_ID, FocusStyles.CSS, doc);
   }
 }

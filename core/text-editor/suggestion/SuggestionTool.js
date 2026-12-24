@@ -13,6 +13,7 @@ class SuggestionTool {
 
   async run({ context, before, after, signal }) {
     const kind = SuggestionTool.kindFor(context.contextType);
+    if (typeof kind.asksAt === 'function' && !kind.asksAt(before, after)) return { suggestion: '' };
     const reply = await this._chat.complete({
       messages: kind.messages(context, before, after),
       modelRef: context.model || undefined,
@@ -20,6 +21,8 @@ class SuggestionTool {
       timeoutMs: TIMEOUT_MS,
       noThink: true,
       signal,
+      stopWhen: (text) => kind.isFinished(text, before, after),
+      maxTokens: kind.MAX_TOKENS,
       trace: { conversationId: null, callType: 'editor-suggestion' },
     });
     if (reply.error) return { error: reply.error, aborted: !!reply.aborted };

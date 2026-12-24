@@ -1,5 +1,5 @@
+import MarkdownRenderer from '../../../../core/llm-server/ui/js/markdown/MarkdownRenderer.js';
 import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
-import GuideMarkdown from './GuideMarkdown.js';
 
 export default class GuideViewer {
   static MARKUP = '<div class="gs-guide-content">'
@@ -17,7 +17,7 @@ export default class GuideViewer {
     const overlay = GuideViewer._overlay();
     const view = new ResonantView({
       markup: GuideViewer.MARKUP,
-      state: { guideHtml: GuideMarkdown.render(result.content) },
+      state: { guideHtml: MarkdownRenderer.render(result.content) },
       handlers: {
         close: () => GuideViewer._close(view, overlay),
         backdrop: (_item, event) => { if (event.target === overlay) GuideViewer._close(view, overlay); },

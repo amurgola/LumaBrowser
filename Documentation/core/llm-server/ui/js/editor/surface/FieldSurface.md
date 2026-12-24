@@ -16,3 +16,10 @@ The [TextSurface](TextSurface.md) over a plain field: a textarea, or a one-line 
 - `pointAt(index)` ([FieldGeometry](FieldGeometry.md)); over a page's field the point is already in the editor element's frame.
 - `showGhost`, `hideGhost`, `isGhostShown`, `ghostAt`: through the ghost layer.
 - `setMarks(marks)`: through the mark layer. `showPreview(segments)`: fills the `.pe-preview` layer (a `mark` element for a segment with a class) and toggles `pe-previewing` on the editor element.
+
+## Content height (2026-12-24)
+
+`contentHeight()` -> the height the field needs to show all of its text and the suggestion at the cursor. A page that
+sizes a field it owns to its text reads it, since a suggestion that wraps below the field's last line is otherwise out
+of sight. With a suggestion shown it draws the editor's pending changes first, so it can be read the moment the
+suggestion appears.

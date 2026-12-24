@@ -25,7 +25,8 @@ class LumaStatusBar {
   static tooltip(session) {
     if (session.statusMessage) return session.statusMessage;
     if (session.status !== SessionStatus.READY) return 'LumaBrowser is not connected. Click to open Luma.';
-    return `LumaBrowser${session.agent ? ` · ${session.agent.name}` : ''}${session.model ? ` · ${session.model}` : ''}`;
+    const model = session.modelLabel || session.model;
+    return `LumaBrowser${session.agent ? ` · ${session.agent.name}` : ''}${model ? ` · ${model}` : ''}`;
   }
 
   paint() {
@@ -35,7 +36,8 @@ class LumaStatusBar {
   }
 
   static _model(session) {
-    return session.model ? String(session.model).split('::').pop().slice(0, LumaStatusBar.MODEL_CHARS) : 'ready';
+    const name = session.modelLabel || (session.model ? String(session.model).split('::').pop() : '');
+    return name ? name.slice(0, LumaStatusBar.MODEL_CHARS) : 'ready';
   }
 }
 

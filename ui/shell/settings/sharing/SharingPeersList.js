@@ -10,9 +10,10 @@ export default class SharingPeersList {
   static ROW = '<div class="gs-item-card">'
     + '<div class="gs-item-row">'
     + '<span class="gs-item-main gs-item-title" res-prop="name"></span>'
-    + UiParts.check('gpusAttached', { label: 'Attach GPUs', on: 'attachGpus' })
-      .replace('<label class="luma-check">', `<label class="luma-check gs-item-meta" title="${SharingPeersList.GPUS_TITLE.replace(/'/g, '&#39;')}" res-display="hasGpus">`)
-    + UiParts.switch('enabled', { on: 'enable' }).replace('<label class="luma-switch">', '<label class="luma-switch" title="Use this peer\'s resources">')
+    + UiParts.check('gpusAttached', {
+      label: 'Attach GPUs', on: 'attachGpus', cls: 'gs-item-meta', title: SharingPeersList.GPUS_TITLE, display: 'hasGpus',
+    })
+    + UiParts.switch('enabled', { title: 'Use this peer\'s resources', on: 'enable' })
     + '<span class="gs-item-slot" res-prop="actions" res-use="settingsAction"></span>'
     + '</div>'
     + '<div class="gs-item-details">'

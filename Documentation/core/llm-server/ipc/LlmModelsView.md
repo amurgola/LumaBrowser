@@ -6,8 +6,9 @@ The LLM Setup models view.
 
 ## Methods
 
-- `new LlmModelsView({ llmServerService, scanner?, freeSpace? })` (defaults
-  `LlmModelsScanner.shared`, `ModelsDirStorage.freeSpace`).
+- `new LlmModelsView({ llmServerService, scanner?, freeSpace?, remover? })` (defaults
+  `LlmModelsScanner.shared`, `ModelsDirStorage.freeSpace`, an
+  [InstalledLlmModelRemover](InstalledLlmModelRemover.md) over the service).
 - `view()` resolves `{ config, scan, descriptors }` for the configured folder. Every model of the scan also
   carries `servedBy`, the framework and build that would run it ([ModelServing](../runtimes/ModelServing.md)),
   worked out from the runtimes view, the diagnostics and the stored choices.
@@ -18,7 +19,14 @@ The LLM Setup models view.
   no drafter is published for the model) on every model, and `grouping`
   ([ModelGrouping.attach](../models/ModelGrouping.md), stored renames from
   `getModelDisplayNames` as variants), and `hubRepo` (the Hugging Face repo it was downloaded from,
-  [ModelHubRepos](../service/ModelHubRepos.md), or null); an unavailable scan is returned as is.
+  [ModelHubRepos](../service/ModelHubRepos.md), or null); an unavailable scan is returned as is. Also `tuneRef`
+  (the `local::<stem>` ref the Tune dialog opens the model by; null for a role outside `TUNABLE_ROLES`, such as a
+  drafter, and for a lone companion file), `profiles` (the tuned versions saved on it, `[{ id, name, ref, overrides }]`,
+  from `modelSettings.listProfiles()`) and `deletes` (what deleting it removes, `[{ name, sizeBytes, part }]`, from
+  `InstalledLlmModelRemover.targets`).
+- `deleteModel(key)`: deletes the model `key` names in a fresh scan (its `nameKey`) through the remover and resolves
+  `{ removed, freedBytes, profiles, config, scan, descriptors }` with the fresh view. Throws for a key the scan does
+  not have, so a renderer can only delete what the models folder lists and never names a path.
 - `setDrafter({ key, choice })`: saves one model's drafter choice (`'auto'`, `'off'`,
   `'mtp'` (refused on a model without an MTP head) or `{ path }`) and resolves `{ success: true, config, scan, descriptors }`. Refused
   (`{ success: false, error }`) unless the key names a plain GGUF model of a fresh scan

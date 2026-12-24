@@ -1,5 +1,6 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import ShareText from './ShareText.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class ShareDialog {
   static DONE_GUARD_MS = 400;
@@ -29,7 +30,7 @@ export default class ShareDialog {
     + '<div class="ext-ts-link" id="ext-ts-dlg-link" res-attr="{ hidden: !shared }">'
     + '<div class="ext-ts-linkrow">'
     + '<input class="lm-input" id="ext-ts-dlg-url" readonly spellcheck="false" aria-label="Share link" res-attr="{ value: url }">'
-    + '<button type="button" class="luma-btn" id="ext-ts-dlg-copy" res="copyLabel" res-onclick="res.copyLink"></button>'
+    + UiParts.button({ labelVar: 'copyLabel', on: 'copyLink', id: 'ext-ts-dlg-copy' })
     + '</div>'
     + '<div class="ext-ts-meta"><span class="luma-dot" id="ext-ts-dlg-dot" res-style="dot"></span><span id="ext-ts-dlg-viewers" res="viewersText"></span></div>'
     + '</div>'
@@ -38,7 +39,7 @@ export default class ShareDialog {
     + '</div>'
     + '</div>';
 
-  static ACTION = '<button type="button" class="luma-btn" res-style="tone" res-prop="label" res-attr="{ disabled: disabled }" res-onclick="res.dialogAction"></button>';
+  static ACTION = UiParts.button({ labelProp: 'label', on: 'dialogAction', style: 'tone', attrs: 'disabled: disabled' });
 
   constructor(owner, tabId, tab) {
     this._owner = owner;

@@ -60,7 +60,7 @@ export default class GroundingCardModel {
 
   static _recommendedKind(rec, s) {
     if (s.dl && s.dl.id === rec.id) return 'downloading';
-    if (s.view.modelPath && s.view.modelPath.endsWith(rec.file)) return 'inUse';
+    if (s.view.configured && s.view.modelPath && s.view.modelPath.endsWith(rec.file)) return 'inUse';
     return rec.installed ? 'use' : 'download';
   }
 

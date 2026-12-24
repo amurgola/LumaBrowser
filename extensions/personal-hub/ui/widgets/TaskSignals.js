@@ -1,3 +1,4 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import WidgetDom from './WidgetDom.js';
 
@@ -64,11 +65,7 @@ export default class TaskSignals {
   }
 
   static ensureStyles(doc = document) {
-    if (!doc || doc.getElementById(TaskSignals.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = TaskSignals.STYLE_ID;
-    style.textContent = TaskSignals.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(TaskSignals.STYLE_ID, TaskSignals.CSS, doc);
   }
 
   async render(taskId) {

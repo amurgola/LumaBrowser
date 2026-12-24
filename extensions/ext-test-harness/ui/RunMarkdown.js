@@ -1,4 +1,5 @@
 import HarnessText from './HarnessText.js';
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 
 export default class RunMarkdown {
   static PARAM_PREVIEW_MAX = 80;
@@ -27,7 +28,7 @@ export default class RunMarkdown {
       `| Status | **${run.status}** |`,
       `| Started | ${run.started_at} |`,
       `| Completed | ${run.completed_at || 'N/A'} |`,
-      `| Duration | ${HarnessText.formatDuration(run.duration_ms)} |`,
+      `| Duration | ${DurationText.precise(run.duration_ms)} |`,
       `| Total iterations | ${parts.fullLog.iterations || 'N/A'} |`,
       `| Total tool calls | ${parts.toolCalls.length} |`,
       '',
@@ -59,7 +60,7 @@ export default class RunMarkdown {
     const max = RunMarkdown.PARAM_PREVIEW_MAX;
     const preview = params.length > max ? params.substring(0, max - 3) + '...' : params;
     const status = tc.result?.success !== false ? 'ok' : '**err**';
-    return `| ${tc.iteration} | ${tick}${tc.tool}${tick} | ${tick}${preview}${tick} | ${HarnessText.formatDuration(tc.durationMs)} | ${status} |`;
+    return `| ${tc.iteration} | ${tick}${tc.tool}${tick} | ${tick}${preview}${tick} | ${DurationText.precise(tc.durationMs)} | ${status} |`;
   }
 
   static _notes(notes) {

@@ -157,7 +157,7 @@ class ChooseAgentAction : DumbAwareAction() {
         val rows = listOf<LumaSession.AgentRow?>(null) + session.agents
         val step = object : BaseListPopupStep<LumaSession.AgentRow?>("Answer As", rows) {
             override fun getTextFor(value: LumaSession.AgentRow?): String =
-                value?.let { "${it.name}${it.model?.let { m -> "  ·  $m" } ?: ""}" } ?: "Code (no agent)"
+                value?.let { "${it.name}${(it.modelLabel ?: it.model)?.let { m -> "  ·  $m" } ?: ""}" } ?: "Code (no agent)"
 
             override fun onChosen(selectedValue: LumaSession.AgentRow?, finalChoice: Boolean): PopupStep<*>? {
                 session.switchAgent(selectedValue?.name)

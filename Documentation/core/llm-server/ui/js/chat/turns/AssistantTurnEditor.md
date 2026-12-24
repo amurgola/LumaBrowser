@@ -14,3 +14,7 @@ saves, Escape cancels.
 - `edit(message, turnEl)`: opens the box on the turn drawn on `turnEl` (not while busy or already open).
 - `handlers(message, turn)`: `editInput`, `editKey`, `editCancel`, `editSave` for the box's markup.
 - `AssistantTurnEditor.closed()`: the box's closed variables (hint, Save label), the turn's first state.
+
+## Text editor (2026-12-23)
+
+`edit` attaches the chat's text editor to the box (`ctx.composerEditor.attach`) under `EDITOR_LABEL` ("Edited assistant reply") with `EDITOR_PROMPT`: the text is a reply an AI assistant gave, to be continued in the reply's own voice, never answered.

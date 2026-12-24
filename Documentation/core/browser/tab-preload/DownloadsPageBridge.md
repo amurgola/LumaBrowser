@@ -12,3 +12,7 @@ listener gets `{ type: 'download', download }` or `{ type: 'changed' }`).
 ## Methods
 
 - `DownloadsPageBridge.install(contextBridge, ipcRenderer, window)` -> whether it exposed the bridge.
+
+## Pause and resume (2026-12-23)
+
+`window.lumaDownloads` also has `pause(id)` and `resume(id)` (`core.downloads.pause`, `core.downloads.resume`).

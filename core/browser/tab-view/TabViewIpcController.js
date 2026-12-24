@@ -3,8 +3,9 @@ const { ipcMain } = require('electron');
 class TabViewIpcController {
   static register(manager, notificationRelay) {
     TabViewIpcController._registerTabs(manager);
-    TabViewIpcController._registerDownloads(manager.downloads);
+    TabViewIpcController._registerDownloads(manager.allDownloads || manager.downloads);
     ipcMain.on('tab-view:set-bounds', (event, bounds) => manager.setBounds(bounds, TabViewIpcController._windowOf(manager, event)));
+    ipcMain.on('tab-view:editor-keys', (event, on) => manager.setEditorKeys(event.sender, !!on));
     ipcMain.on('notification-intercepted', (event, data) => notificationRelay.relay(event.sender, data));
   }
 

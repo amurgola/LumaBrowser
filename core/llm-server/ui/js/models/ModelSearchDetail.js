@@ -22,24 +22,34 @@ export default class ModelSearchDetail {
     const pane = {
       key: 'ready:' + info.repoId,
       kind: 'ready',
-      repoId: info.repoId,
-      hfUrl: 'https://huggingface.co/' + info.repoId,
+      name: info.repoId,
+      pageUrl: 'https://huggingface.co/' + info.repoId,
+      pageTitle: 'Open its Hugging Face page in a tab',
       facts: ModelSearchDetail._facts(info),
-      quantsTitle: info.extension ? 'Pack' : 'Quantization',
-      quantPickers: variants.length ? [{ key: 'quant', value: String(index), options: ModelSearchDetail._options(variants), fitBadge: '', fitLabel: '' }] : [],
+      sampleStrips: [],
+      pickTitle: variants.length > 1 ? (info.extension ? 'Pack' : 'Quantization') : '',
+      pickers: ModelSearchDetail._pickers(variants, index),
       notes: variants.length ? [] : [{ key: 'none', text: ModelSearchDetail.NO_VARIANTS[format] || ModelSearchDetail.NO_PACKS }],
       bars: [],
-      cardHtml: ReadmeRenderer.render(readme),
+      lines: [],
+      cardTitle: 'Model card',
+      cardHtml: ReadmeRenderer.render(readme, { repoId: info.repoId }),
     };
     this._apply(pane, index);
     return pane;
   }
 
+  static _pickers(variants, index) {
+    if (variants.length > 1) return [{ key: 'quant', kind: 'choice', value: String(index), options: ModelSearchDetail._options(variants), fitBadge: '', fitLabel: '' }];
+    return variants.length && variants[0].fit ? [{ key: 'quant', kind: 'single', fitBadge: '', fitLabel: '' }] : [];
+  }
+
   pickQuant(index) {
     const pane = this._search.livePane();
     const state = this._search.state;
-    if (!pane || !state || state.downloading) return;
+    if (!pane || !state) return;
     this._apply(pane, index);
+    this._search.syncDownload();
   }
 
   static _defaultIndex(info, variants, file = null) {
@@ -53,7 +63,7 @@ export default class ModelSearchDetail {
   static selection(info, v) {
     return {
       repoId: info.repoId, url: v.url, file: v.file, quant: v.quant,
-      approxBytes: v.approxBytes, mlx: !!v.mlx,
+      approxBytes: v.approxBytes, mlx: !!v.mlx, installedPath: v.installedPath || null,
       parts: (v.sharded && Array.isArray(v.partUrls) && v.partUrls.length > 1) ? v.partUrls.map((u) => ({ url: u })) : null,
     };
   }
@@ -61,9 +71,9 @@ export default class ModelSearchDetail {
   static bar(sel) {
     return {
       key: 'bar:' + sel.file,
-      quant: sel.quant,
+      name: sel.quant,
       sizeText: ' · ' + ByteFormatter.gb(sel.approxBytes) + (sel.parts ? ' · ' + sel.parts.length + ' parts' : ''),
-      file: sel.file,
+      detail: sel.file,
       goLabel: 'Download',
       goDisabled: false,
       running: false,
@@ -73,6 +83,7 @@ export default class ModelSearchDetail {
       cancelLabel: 'Cancel',
       cancelDisabled: false,
       messages: [],
+      note: '',
     };
   }
 
@@ -81,7 +92,7 @@ export default class ModelSearchDetail {
     const variant = ((this._info && this._info.variants) || [])[index];
     const sel = variant ? ModelSearchDetail.selection(this._info, variant) : null;
     if (state) state.sel = sel;
-    const picker = pane.quantPickers[0];
+    const picker = pane.pickers[0];
     if (picker && variant) {
       const fit = variant.fit || null;
       Object.assign(picker, { value: String(index), fitBadge: fit ? (fit.badge || 'green') : '', fitLabel: fit ? SearchText.fitLabel(fit) : '' });
@@ -90,7 +101,7 @@ export default class ModelSearchDetail {
   }
 
   static _options(variants) {
-    return variants.map((v, i) => ({ value: String(i), label: `${v.quant} · ${ByteFormatter.gb(v.approxBytes)}${ModelSearchDetail._variantNote(v)}` }));
+    return variants.map((v, i) => ({ value: String(i), label: `${v.quant} · ${ByteFormatter.gb(v.approxBytes)}${v.installedPath ? ' · downloaded' : ''}${ModelSearchDetail._variantNote(v)}` }));
   }
 
   static _variantNote(v) {

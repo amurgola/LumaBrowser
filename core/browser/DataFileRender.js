@@ -1,4 +1,5 @@
 const DocumentKind = require('../shared/content/DocumentKind');
+const ByteLadder = require('../shared/format/ByteLadder');
 
 class DataFileRender {
   static DEFAULT_FILENAME = 'data.csv';
@@ -23,7 +24,7 @@ class DataFileRender {
     const bytes = Number.isFinite(byteLength) ? byteLength : Buffer.byteLength(text, 'utf8');
     return [
       `${rows.toLocaleString()} row${rows === 1 ? '' : 's'}`,
-      DataFileRender._formatBytes(bytes),
+      ByteLadder.format(bytes, { zero: '0 B' }),
     ].filter(Boolean).join(' · ');
   }
 
@@ -35,13 +36,6 @@ class DataFileRender {
     }
     if (text.charCodeAt(text.length - 1) !== 10) rows++;
     return rows;
-  }
-
-  static _formatBytes(n) {
-    if (!Number.isFinite(n) || n < 0) return '';
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   static _escapeHtml(str) {

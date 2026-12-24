@@ -1,6 +1,7 @@
 import ResonantView from '../../resonant/ResonantView.js';
 import GpuProcessPanel from './GpuProcessPanel.js';
 import PlanExplainerState from './PlanExplainerState.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class PlanExplainer {
   static LOG_MAX_LINES = 400;
@@ -21,8 +22,14 @@ export default class PlanExplainer {
     + '<details class="plan-log-details" res-attr="{ open: logOpen }" res-ontoggle="res.logToggled"><summary>Server log</summary>'
     + '<pre class="plan-log" id="planLogPre" res="logLines" res-use="planLogLine" res-container></pre></details>'
     + '<div class="plan-action-row">'
-    + '<button class="luma-btn luma-btn--sm danger" id="planStopBtn" res-display="running" res-attr="{ disabled: stopBusy }" res-onclick="res.stop">Stop server</button>'
-    + '<button class="luma-btn primary luma-btn--sm" id="planStartBtn" res-display="startShown" res-attr="{ disabled: startBusyState || startBusy }" res-onclick="res.start" res="startLabel"></button>'
+    + UiParts.button({
+      label: 'Stop server', on: 'stop', tone: 'danger', small: true, id: 'planStopBtn', display: 'running',
+      attrs: 'disabled: stopBusy',
+    })
+    + UiParts.button({
+      labelVar: 'startLabel', on: 'start', tone: 'primary', small: true, id: 'planStartBtn',
+      display: 'startShown', attrs: 'disabled: startBusyState || startBusy',
+    })
     + '<span class="plan-note-muted" res-display="stopped">The server is stopped; these notes describe its last start.</span>'
     + '</div></div>';
 

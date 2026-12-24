@@ -1,3 +1,5 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class HubWidgetStyles {
   static STYLE_ID = 'hub-widget-styles';
 
@@ -360,10 +362,6 @@ button.hub-link { border: 0; background: transparent; padding: 0; font: inherit;
 `;
 
   static ensure(doc = document) {
-    if (!doc || doc.getElementById(HubWidgetStyles.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = HubWidgetStyles.STYLE_ID;
-    style.textContent = HubWidgetStyles.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(HubWidgetStyles.STYLE_ID, HubWidgetStyles.CSS, doc);
   }
 }

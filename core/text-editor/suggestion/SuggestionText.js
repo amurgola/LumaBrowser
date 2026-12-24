@@ -1,4 +1,6 @@
 const MAX_CHARACTERS = 240;
+const ECHO_CHARACTERS = 600;
+const OPEN_REASONING = /<think>(?![\s\S]*<\/think>)/i;
 const ANCHOR_CHARACTERS = 40;
 const SENTENCE_END = /[.!?](?=["')\]]*(\s|$))["')\]]*/g;
 const ABBREVIATION_BEFORE = /(?:^|[^\p{L}\p{N}.])(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|approx|e\.g|i\.e)$/iu;
@@ -8,6 +10,9 @@ const ENDS_WITH_PUNCTUATION = /[.,;:!?]$/;
 const STARTS_WITH_WORD = /^[\p{L}\p{N}]/u;
 const ENDS_WITH_WORD = /[\p{L}\p{N}]$/u;
 const ENDS_WITH_SPACE = /\s$/;
+const LAST_WORD = /\p{L}+$/u;
+const FIRST_WORD = /^\p{L}+/u;
+const MIN_WORD_OVERLAP = 3;
 const WRAPPING_QUOTES = /^(["'`])([\s\S]*)\1$/;
 const TALKS_ABOUT_TASK = /\b(reply|respond|answer)(ing)? with (nothing|no text|an empty)|\bsentence is (already )?(complete|finished)|\bnothing (to add|to complete|to suggest)|\bno (completion|continuation|suggestion) (is )?needed/i;
 const SENTENCE_START = /(?:^|[.!?]["')\]]*\s+|\n)([^.!?\n]*)$/;
@@ -27,6 +32,22 @@ class SuggestionText {
     suggestion = SuggestionText.toSentenceEnd(suggestion);
     suggestion = SuggestionText.spaceBetween(suggestion, before, echoed);
     return suggestion.trim() ? suggestion.slice(0, MAX_CHARACTERS) : '';
+  }
+
+  static isFinished(reply, textBeforeCursor) {
+    const before = String(textBeforeCursor || '');
+    if (OPEN_REASONING.test(String(reply || ''))) return false;
+    const stripped = SuggestionText.stripWrapping(reply);
+    if (stripped.includes(SuggestionText.NO_SUGGESTION)) return true;
+    if (SuggestionText.mayStillEcho(stripped, before)) return false;
+    const suggestion = SuggestionText.dropEcho(stripped, before);
+    if (suggestion.includes('\n')) return true;
+    return suggestion.length > MAX_CHARACTERS || suggestion.slice(SuggestionText.toSentenceEnd(suggestion).length).trim() !== '';
+  }
+
+  static mayStillEcho(reply, before) {
+    const written = reply.trim().toLowerCase();
+    return written !== '' && before.slice(-ECHO_CHARACTERS).toLowerCase().includes(written);
   }
 
   static saysNothing(reply) {
@@ -56,14 +77,24 @@ class SuggestionText {
     const anchorAt = anchor.trim().length >= ANCHOR_CHARACTERS / 2 ? suggestion.toLowerCase().indexOf(anchor) : -1;
     if (anchorAt >= 0) return suggestion.slice(anchorAt + anchor.length);
     const tail = before.slice(-MAX_CHARACTERS);
-    const lowerSuggestion = suggestion.toLowerCase();
-    for (let length = Math.min(tail.length, suggestion.length); length > 0; length--) {
+    const lead = suggestion.length - suggestion.trimStart().length;
+    const lowerSuggestion = suggestion.slice(lead).toLowerCase();
+    for (let length = Math.min(tail.length, lowerSuggestion.length); length > 0; length--) {
       const start = tail.length - length;
       const onWordBoundary = start === 0 || /\s/.test(tail[start - 1]);
       const overlap = tail.slice(start);
       if (onWordBoundary && overlap.trim() && lowerSuggestion.startsWith(overlap.toLowerCase())) {
-        return suggestion.slice(length);
+        return suggestion.slice(lead + length);
       }
+    }
+    return SuggestionText._dropWordOverlap(suggestion, before, lead);
+  }
+
+  static _dropWordOverlap(suggestion, before, lead) {
+    const typed = (before.match(LAST_WORD) || [''])[0].toLowerCase();
+    const word = (suggestion.slice(lead).match(FIRST_WORD) || [''])[0].toLowerCase();
+    for (let length = Math.min(typed.length, word.length) - 1; length >= MIN_WORD_OVERLAP; length -= 1) {
+      if (typed.endsWith(word.slice(0, length))) return suggestion.slice(lead + length);
     }
     return suggestion;
   }

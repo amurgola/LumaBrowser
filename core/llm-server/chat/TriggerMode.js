@@ -33,6 +33,7 @@ class TriggerMode {
       description: 'React to inbound events: a webhook the AI answers with a prompt or an agent run, tested before it goes live.',
       requirements: ['llm'],
       launcher: 'sidebar',
+      group: 'automations',
       agent: true,
       buildTurn: (args) => this.buildTurn(args),
     };

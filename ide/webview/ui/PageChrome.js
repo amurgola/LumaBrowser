@@ -22,6 +22,7 @@ export default class PageChrome {
     });
     this._page.composer.setPlaceholder(PageChrome.placeholder(state));
     this._page.composer.paintHint();
+    this._page.models.paint();
     this._page.hero.paint();
   }
 
@@ -39,7 +40,7 @@ export default class PageChrome {
 
   static metaText(state) {
     const bits = [];
-    if (state.status === 'ready') { if (state.model) bits.push(state.model); bits.push(HeroCard.baseName(state.root)); }
+    if (state.status === 'ready') bits.push(HeroCard.baseName(state.root));
     else if (state.status === 'starting') bits.push('starting LumaBrowser…');
     else if (state.status === 'connecting') bits.push('connecting…');
     else if (state.status === 'error') bits.push(state.statusMessage || 'error');

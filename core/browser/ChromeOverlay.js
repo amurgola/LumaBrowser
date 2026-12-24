@@ -19,10 +19,11 @@ class ChromeOverlay {
 
   show({ id = 'popup', surface, x, y, bottom, width, maxHeight, estHeight, focusable = false }) {
     const layer = this._layer(id);
+    const redrawn = layer.visible && !estHeight;
     this._setFocusable(layer, focusable);
     this._revealLayer(layer, { x, y, bottom, width, maxHeight });
-    this._placeLayer(layer, ChromeOverlay._estimatedHeight(maxHeight, estHeight));
-    this._sendContent(layer, { surface, maxHeight });
+    this._placeLayer(layer, redrawn ? layer.height : ChromeOverlay._estimatedHeight(maxHeight, estHeight));
+    this._sendContent(layer, { surface, maxHeight, redrawn });
   }
 
   setActive({ id = 'popup', activeIndex } = {}) {
@@ -84,7 +85,7 @@ class ChromeOverlay {
 
   _createLayer(id) {
     const view = this._createView();
-    const layer = { id, view, visible: false, pending: null, ready: false, pendingContent: null, focusable: false };
+    const layer = { id, view, visible: false, height: 0, pending: null, ready: false, pendingContent: null, focusable: false };
     this._wireLayerLoad(layer);
     view.webContents.loadFile(path.join(__dirname, 'overlay', 'overlay.html'));
     this.layers.set(id, layer);
@@ -136,6 +137,7 @@ class ChromeOverlay {
   _placeLayer(layer, height) {
     const { x, y, bottom, width } = layer.pending;
     const top = bottom != null ? Math.max(0, bottom - height) : (y || 0);
+    layer.height = height;
     layer.view.setBounds({ x: Math.round(x), y: Math.round(top), width: Math.round(width), height: Math.max(0, height) });
   }
 

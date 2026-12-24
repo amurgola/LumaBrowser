@@ -25,6 +25,7 @@ export default class EditorPane {
     ws.renderTree();
     ws.updateButtons();
     ws.setTitle(path);
+    ws.fileShown();
   }
 
   close(path, force) {
@@ -96,10 +97,15 @@ export default class EditorPane {
     const ws = this._ws;
     if (o.background && ws.files.activePath && ws.files.activePath !== path) { ws.renderTabs(); return; }
     this.activate(path);
-    if (Number.isInteger(o.line) && o.line > 0 && ws.editor && !ws.files.get(path).image) {
-      ws.editor.revealLineInCenter(o.line);
-      ws.editor.setPosition({ lineNumber: o.line, column: 1 });
-    }
+    if (Number.isInteger(o.line) && o.line > 0 && ws.editor && !ws.files.get(path).image) this._goTo(o.line, o.column, o.length);
+  }
+
+  _goTo(line, column, length) {
+    const editor = this._ws.editor;
+    const startColumn = Number.isInteger(column) && column > 0 ? column : 1;
+    editor.revealLineInCenter(line);
+    editor.setPosition({ lineNumber: line, column: startColumn });
+    if (length > 0) editor.setSelection({ startLineNumber: line, startColumn, endLineNumber: line, endColumn: startColumn + length });
   }
 
   _parkActive(nextPath) {

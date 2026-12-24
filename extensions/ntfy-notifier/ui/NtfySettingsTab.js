@@ -1,3 +1,5 @@
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
+
 export default class NtfySettingsTab {
   static EXTENSION_ID = 'ntfy-notifier';
 
@@ -36,14 +38,14 @@ export default class NtfySettingsTab {
   `;
 
   constructor() {
-    this._ipc = null;
+    this._invoke = null;
     this._container = null;
     this._statusTimer = null;
     this._els = {};
   }
 
   async activate(context) {
-    this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, NtfySettingsTab.EXTENSION_ID);
     this._container = this._registerTab(context.slotManager);
     if (!this._container) return;
     this._findElements();
@@ -77,10 +79,6 @@ export default class NtfySettingsTab {
     const { server, topic, username, password, testBtn } = this._els;
     for (const el of [server, topic, username, password]) el.addEventListener('change', () => this._save());
     testBtn.addEventListener('click', () => this._sendTest());
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${NtfySettingsTab.EXTENSION_ID}.${channel}`, ...args);
   }
 
   async _load() {

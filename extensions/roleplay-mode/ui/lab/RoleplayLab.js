@@ -5,6 +5,7 @@ import LabSettings from './LabSettings.js';
 import LabSteps from './LabSteps.js';
 import LabStepsView from './LabStepsView.js';
 import LabTextView from './LabTextView.js';
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 
 export default class RoleplayLab {
@@ -66,7 +67,7 @@ export default class RoleplayLab {
   mount(pane) {
     if (this._pane === pane) return this._opening;
     this._pane = pane;
-    this._addStylesheet();
+    Stylesheet.link(RoleplayLab.STYLESHEET_ID, RoleplayLab.STYLESHEET_URL, this._doc);
     this._mountFrame(pane);
     if (!this._api) {
       this._view.set({ bodyClass: 'error', bodyText: 'Roleplay Lab API unavailable.' });
@@ -76,15 +77,6 @@ export default class RoleplayLab {
       this._opening = this._open();
     }
     return this._opening;
-  }
-
-  _addStylesheet() {
-    if (this._doc.getElementById(RoleplayLab.STYLESHEET_ID)) return;
-    const link = this._doc.createElement('link');
-    link.id = RoleplayLab.STYLESHEET_ID;
-    link.rel = 'stylesheet';
-    link.href = RoleplayLab.STYLESHEET_URL;
-    this._doc.head.appendChild(link);
   }
 
   _mountFrame(pane) {

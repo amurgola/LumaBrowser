@@ -64,6 +64,43 @@ body.browser-fullscreen .notif-dock { display: none; }
     .notif-dock-btn { transition: none; }
 }
 
+.modal-dock { display: flex; flex: 1 1 auto; min-width: 0; }
+.modal-dock-chips { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding-left: var(--space-2); overflow: hidden; }
+.modal-dock-chip {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    height: 20px;
+    color: var(--text-secondary);
+    background: var(--bg-surface-2);
+    border-radius: var(--radius-md);
+}
+.modal-dock-open,
+.modal-dock-x {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    font: inherit;
+    font-size: var(--text-xs);
+    line-height: 1;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.modal-dock-open { min-width: 0; max-width: 220px; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.modal-dock-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.modal-dock-x { flex: 0 0 auto; justify-content: center; width: 18px; padding: 0; color: var(--text-muted); border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.modal-dock-open:hover,
+.modal-dock-x:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.modal-dock-open:focus-visible,
+.modal-dock-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (prefers-reduced-motion: reduce) {
+    .modal-dock-open, .modal-dock-x { transition: none; }
+}
+
 .notif-dock-live {
     position: absolute;
     width: 1px;

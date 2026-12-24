@@ -1,3 +1,5 @@
+import UiParts from '../../templates/UiParts.js';
+
 export default class PathHintBanner {
   static TEMPLATE = '<div class="path-hint" data-path-hint>'
     + '<div class="path-hint-title">Found nvidia-smi at <code res-prop="foundAt"></code></div>'
@@ -8,10 +10,14 @@ export default class PathHintBanner {
     + '<div style="margin-top:8px;font-size:11px;color:var(--text-muted);" res-display="command">Paste this single line into PowerShell (no admin needed):</div>'
     + '<pre res-prop="command" res-display="command"></pre>'
     + '<div class="path-hint-actions">'
-    + '<button type="button" class="luma-btn primary luma-btn--sm" data-fix-path res-display="canFix" res-onclick="res.fixPath" '
-    + 'res-attr="{ disabled: busy, \'data-dir\': directory }">Fix it for me</button>'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-copy-cmd res-display="command" res-onclick="res.copyCommand" res-prop="copyLabel"></button>'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-dismiss-hint res-onclick="res.dismissHint">Don\'t show again</button>'
+    + UiParts.button({
+      label: 'Fix it for me', on: 'fixPath', tone: 'primary', small: true, data: { 'fix-path': '' },
+      display: 'canFix', attrs: 'disabled: busy, \'data-dir\': directory',
+    })
+    + UiParts.button({
+      labelProp: 'copyLabel', on: 'copyCommand', small: true, data: { 'copy-cmd': '' }, display: 'command',
+    })
+    + UiParts.button({ label: 'Don\'t show again', on: 'dismissHint', small: true, data: { 'dismiss-hint': '' } })
     + '<span class="path-hint-status" data-fix-status res-prop="statusText" res-style="statusLineTone"></span>'
     + '</div>'
     + '<div style="margin-top:8px;color:var(--text-muted);font-size:11px;"> After it runs, click <strong>Refresh</strong> to re-probe. </div>'

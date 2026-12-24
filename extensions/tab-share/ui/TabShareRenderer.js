@@ -3,6 +3,7 @@ import ShareText from './ShareText.js';
 import TabShareFlags from './TabShareFlags.js';
 import TabShareSettingsPage from './TabShareSettingsPage.js';
 import TabShareStyles from './TabShareStyles.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 
 export default class TabShareRenderer {
   static EXTENSION_ID = 'tab-share';
@@ -10,6 +11,7 @@ export default class TabShareRenderer {
   constructor() {
     this._active = false;
     this.ipc = null;
+    this.invoke = null;
     this.status = { available: false, reason: null, shares: [] };
     this._unsubs = [];
     this._unregisterMenu = null;
@@ -21,6 +23,7 @@ export default class TabShareRenderer {
     if (this._active) this.deactivate();
     this._active = true;
     this.ipc = context.ipcBridge;
+    this.invoke = ExtensionIpc.invoker(context.ipcBridge, TabShareRenderer.EXTENSION_ID);
     TabShareStyles.ensure();
     this._listen();
     this._registerMenu();
@@ -41,10 +44,6 @@ export default class TabShareRenderer {
   async refresh() {
     try { this.status = await this.invoke('status'); } catch (_) {}
     this._render();
-  }
-
-  invoke(name, ...args) {
-    return this.ipc.invoke(`ext.${TabShareRenderer.EXTENSION_ID}.${name}`, ...args);
   }
 
   shareForTab(tabId) {

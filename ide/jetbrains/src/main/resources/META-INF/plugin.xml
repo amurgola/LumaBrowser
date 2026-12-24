@@ -18,6 +18,8 @@
                                  displayName="LumaBrowser"/>
         <statusBarWidgetFactory id="LumaStatus" implementation="com.lumabyte.luma.ide.LumaStatusBarWidgetFactory"
                                 order="before positionWidget"/>
+        <inline.completion.provider id="LumaCodeSuggestion"
+                                    implementation="com.lumabyte.luma.completion.LumaInlineCompletionProvider"/>
         <postStartupActivity implementation="com.lumabyte.luma.ui.LumaDevStartup"/>
     </extensions>
 

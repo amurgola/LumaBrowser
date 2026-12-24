@@ -45,3 +45,7 @@ extension contributes).
 
 Reads `win.dashboardAPI`, `win.GridStack`, `win.location`; listens on
 `document` (visibilitychange) and `win` (pagehide).
+
+## Writing help (2026-12-23)
+
+`start` calls `_wireWritingHelp`, which watches the document with [WritingHelp](../../../llm-server/ui/js/editor/WritingHelp.md): the page's own text boxes and the widgets' that are marked `data-writing-help` get the app's text editor when written in. `dashboard.html` loads `/llm-ui/css/text-editor.css` for its layers.

@@ -39,6 +39,8 @@ class ChatModesApi extends PreloadSection {
       create: (args) => ipcRenderer.invoke('core.llmServer.chat.workspace.create', args || {}),
       rename: (args) => ipcRenderer.invoke('core.llmServer.chat.workspace.rename', args || {}),
       remove: (args) => ipcRenderer.invoke('core.llmServer.chat.workspace.remove', args || {}),
+      files: (args) => ipcRenderer.invoke('core.llmServer.chat.workspace.files', args || {}),
+      search: (args) => ipcRenderer.invoke('core.llmServer.chat.workspace.search', args || {}),
     };
   }
 }

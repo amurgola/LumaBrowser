@@ -1,23 +1,44 @@
 import PersonaSeeds from './PersonaSeeds.js';
 import LandingStarts from './LandingStarts.js';
+import LandingStartStore from './LandingStartStore.js';
 import ChatIcons from '../ChatIcons.js';
+import ChatModals from '../common/ChatModals.js';
 import ComposerView from '../composer/ComposerView.js';
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 import ResonantView from '../../resonant/ResonantView.js';
 
 export default class LandingView {
   static SEEDS = '<div class="cm-starters" res="seeds" res-use="landingSeed" res-container></div>';
-  static STARTS = '<div class="cm-starts" data-cm-starts res="starts" res-use="landingStart" res-use-by="kind" res-container></div>';
+  static STARTS = '<div data-cm-starts><div class="cm-starts" res="starts" res-use="landingStart" res-use-by="kind" res-container></div>'
+    + '<div class="cm-starts-foot" res-display="customised"><button type="button" class="cm-starts-reset" data-starts-reset '
+    + 'title="Show the built-in start cards again and remove the ones you added" res-onclick="res.resetStarts">Restore the default starts</button></div></div>';
+
+  static TOOLS = '<span class="cm-start-tools">'
+    + '<button type="button" class="cm-start-tool" data-start-edit title="Edit this start" aria-label="Edit this start" res-display="item.editable" res-onclick="res.editStart">' + ChatIcons.edit + '</button>'
+    + '<button type="button" class="cm-start-tool" data-start-remove res-attr="{ title: item.removeTitle, \'aria-label\': item.removeTitle }" res-onclick="res.removeStart">' + ChatIcons.x + '</button>'
+    + '</span>';
 
   static _startCard(icon) {
-    return '<button type="button" class="cm-start" res-style="\'cm-start--\' + item.kind + (item.on ? \' cm-start--on\' : \'\')" '
+    return '<div class="cm-start-cell"><button type="button" class="cm-start" res-style="\'cm-start--\' + item.kind + (item.on ? \' cm-start--on\' : \'\')" '
       + 'res-attr="{ \'data-start\': item.index }" res-onclick="res.start"><span class="cm-start-title">' + icon
-      + '<span class="cm-start-name" res-prop="title"></span></span><span class="cm-start-desc" res-prop="desc"></span></button>';
+      + '<span class="cm-start-name" res-prop="title"></span></span><span class="cm-start-desc" res-prop="desc"></span></button>'
+      + LandingView.TOOLS + '</div>';
   }
+
+  static ADD = '<div class="cm-start-cell"><button type="button" class="cm-start cm-start--add" data-start-add res-onclick="res.addStart">'
+    + '<span class="cm-start-title"><span class="cm-start-icon">' + ChatIcons.plus + '</span><span class="cm-start-name">Add a start</span></span>'
+    + '<span class="cm-start-desc">A prompt of your own, one click away.</span></button></div>';
+
+  static EDITOR_FIELDS = [
+    { id: 'title', label: 'Title', placeholder: 'Summarise a document', required: true },
+    { id: 'desc', label: 'Description (optional)', placeholder: 'A short line under the title' },
+    { id: 'seed', label: 'What it puts in the message box', placeholder: 'Summarise the attached document in five bullet points.', multiline: true, required: true },
+  ];
 
   static TEMPLATES = {
     landingSeed: '<button class="cm-chip" res-attr="{ \'data-seed\': item.seed }" res-prop="text" res-format="seedFace" res-onclick="res.fillSeed"></button>',
     landingStart: LandingView._startCard(''),
+    'landingStart:add': LandingView.ADD,
     'landingStart:tab': LandingView._startCard('<span class="cm-start-icon">' + ChatIcons.globe
       + '<img alt="" res-attr="{ src: item.favicon || null }" res-display="item.favicon && !item.faviconFailed" res-onerror="res.dropFavicon"></span>'),
     'landingStart:conversation': LandingView._startCard('<span class="cm-start-icon">' + ChatIcons.clock + '</span>'),
@@ -27,9 +48,10 @@ export default class LandingView {
     seedFace: (text, item) => ((item && item.icon) || '') + HtmlEscaper.escape(text == null ? '' : String(text)),
   };
 
-  constructor(ctx) {
+  constructor(ctx, store = new LandingStartStore()) {
     this._ctx = ctx;
     this._starts = null;
+    this._store = store;
   }
 
   render() {
@@ -65,13 +87,31 @@ export default class LandingView {
     const element = wrap.querySelector('[data-cm-starts]');
     const view = new ResonantView({
       templates: LandingView.TEMPLATES,
-      state: { starts: [] },
+      state: { starts: [], customised: false },
       handlers: {
         start: (card) => this._start(card),
         dropFavicon: (card) => { card.faviconFailed = true; view.flush(); },
+        editStart: (card) => this._editStart(wrap, card),
+        removeStart: (card) => this._removeStart(wrap, card),
+        addStart: () => this._editStart(wrap, null),
+        resetStarts: () => { this._store.reset(); return this._fillStarts(wrap); },
       },
     }).mount(element);
     return { view, element };
+  }
+
+  async _editStart(wrap, card) {
+    const fields = LandingView.EDITOR_FIELDS.map((field) => ({ ...field, value: card ? card[field.id] : '' }));
+    const values = await ChatModals.form(this._ctx.root, card ? 'Edit this start' : 'Add a start', fields);
+    if (!values) return;
+    this._store.saveSeed(card ? card.seedKey : null, values);
+    await this._fillStarts(wrap);
+  }
+
+  _removeStart(wrap, card) {
+    if (card.kind === 'seed') this._store.removeSeed(card.seedKey);
+    else this._store.hideKind(card.kind);
+    return this._fillStarts(wrap);
   }
 
   async _fillStarts(wrap) {
@@ -82,8 +122,9 @@ export default class LandingView {
     ]);
     const starts = this._starts;
     if (!starts || !wrap.isConnected || !wrap.contains(starts.element)) return;
-    const cards = LandingStarts.build({ tabs, conversations: ctx.state.conversations, seeds: PersonaSeeds.forPersona(persona) });
-    starts.view.set({ starts: cards.map((card, index) => ({ ...card, key: index + ':' + card.kind + ':' + card.title, index, on: false, faviconFailed: false })) });
+    const cards = LandingStarts.build({ tabs, conversations: ctx.state.conversations, seeds: PersonaSeeds.forPersona(persona), prefs: this._store.read() });
+    const drawn = cards.map((card, index) => ({ ...card, key: index + ':' + card.kind + ':' + card.title, index, on: false, faviconFailed: false }));
+    starts.view.set({ starts: drawn.concat({ key: 'add', kind: 'add' }), customised: this._store.isCustomised() });
     starts.view.flush();
   }
 

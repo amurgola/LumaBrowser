@@ -18,3 +18,17 @@ The row shape is shared with the CivitAI browser's rows ([CivitaiResultRow](../i
 ## Changes (2026-12-14, view)
 
 `html` and `statusHtml` (HTML strings) became `row` and `status` (data).
+
+## Changes (2026-12-24)
+
+- `row(model, selected)` also gives `installed` and `installedMarks` (one entry when the repo is already in the
+  models folder), through `installedLook(installed)`, which [ModelSearch](ModelSearch.md)`.markDownloaded` writes
+  onto a live row.
+- `status(count, query, hidden, days = 0)`: an empty answer of a search kept to recent repos reads "No matches
+  published in the last N days.".
+
+## Changes (2026-12-24, shared model browser)
+
+`row` returns the shared row shape: `{ key, itemId, selected, installed, thumbed: false, thumbUrl: '', name, gated,
+marks, facts, dotShown, dotTone, dotTitle, downloads, likes }`. `installedLook(gated, installed)` gives `installed`
+and the `marks` (gated, Downloaded).

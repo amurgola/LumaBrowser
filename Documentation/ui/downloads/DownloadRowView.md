@@ -34,3 +34,7 @@ download whose shape changes (it finished, failed, lost its file) is drawn again
 ## Globals
 
 None. The icons are `<use>` references into the sprite in [downloads.html](downloads.md).
+
+## Any kind of download (2026-12-23)
+
+The row is drawn from the list's common record ([DownloadSource](../../core/downloads/DownloadSource.md)). Its buttons are exactly the record's `actions` (`BUTTONS`: copy link, Pause, Resume, Cancel, show in folder, remove; a failed download's Resume reads "Try again"), so a file and a model get the same row and nothing here knows which is which. A paused download keeps its bar where it stopped. A model has the `#dl-kind-model` icon and its name does not open it.

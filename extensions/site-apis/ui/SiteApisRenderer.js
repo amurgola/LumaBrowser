@@ -1,5 +1,7 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import SettingsPage from './SettingsPage.js';
+import ShellHooks from '../../../core/shell/ui/settings/ShellHooks.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 
 export default class SiteApisRenderer {
   static EXTENSION_ID = 'site-apis';
@@ -16,6 +18,7 @@ export default class SiteApisRenderer {
     if (this._active) this.deactivate();
     this._active = true;
     this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, SiteApisRenderer.EXTENSION_ID);
     const root = context.containers ? context.containers.settingsContainer : null;
     this._page = new SettingsPage(root, {
       invoke: (channel, ...args) => this._invoke(channel, ...args),
@@ -57,7 +60,7 @@ export default class SiteApisRenderer {
       await Dialogs.alert(`Could not open the Site API builder: ${(result && result.error) || 'unknown error'}`);
       return result;
     }
-    if (result.opened) SiteApisRenderer._closeSettings();
+    if (result.opened) ShellHooks.hideSettingsModal();
     else await Dialogs.alert('The builder conversation is ready in the AI chat tab; open the chat to continue.');
     return result;
   }
@@ -68,10 +71,6 @@ export default class SiteApisRenderer {
     this._reloadTimer = null;
     this._unsubs = [];
     this._unregisterMenu = null;
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${SiteApisRenderer.EXTENSION_ID}.${channel}`, ...args);
   }
 
   _registerSettingsCallback(slotManager) {
@@ -100,10 +99,5 @@ export default class SiteApisRenderer {
   contributeMenu({ tab, tabId, add }) {
     if (!tab || !tab.keepAlive) return;
     add(SiteApisRenderer.MENU_ACTION, SiteApisRenderer.MENU_LABEL, () => this.openBuilder({ tabId }));
-  }
-
-  static _closeSettings() {
-    const modal = document.getElementById('settingsModal');
-    if (modal) modal.classList.remove('active');
   }
 }

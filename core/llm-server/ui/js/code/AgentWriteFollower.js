@@ -12,15 +12,16 @@ export default class AgentWriteFollower {
 
   async onTool(detail) {
     const d = detail || {};
-    if (!this._isActiveFor(d.conversationId) || !AgentWriteFollower.WRITE_TOOLS.includes(d.tool)) return;
+    if (!this._isActiveFor(d.conversationId) || !AgentWriteFollower.WRITE_TOOLS.includes(d.tool)) return false;
     const path = WorkspacePath.relativeTo(this._ws.folderRoot, d.params && d.params.path);
-    if (!path) return;
-    if (await this._ws.snapshots.record(path, d.phase, () => this._currentText(path))) return;
-    if (!d.success) return;
+    if (!path) return false;
+    if (await this._ws.snapshots.record(path, d.phase, () => this._currentText(path))) return false;
+    if (!d.success) return false;
     await this._sync.refresh(false);
-    if (!this._ws.isShowing()) return;
+    if (!this._ws.isShowing()) return true;
     await this._pane.open(path, { background: this._userIsEditingAnother(path) });
     this._ws.updateButtons();
+    return true;
   }
 
   async _currentText(path) {

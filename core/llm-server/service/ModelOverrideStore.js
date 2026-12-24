@@ -1,4 +1,4 @@
-const SettingsMapStore = require('./SettingsMapStore');
+const SettingsMapStore = require('../../database/SettingsMapStore');
 const ModelOverrides = require('../../shared/llm/ModelOverrides');
 const ChatModelRef = require('../chat/router/ChatModelRef');
 

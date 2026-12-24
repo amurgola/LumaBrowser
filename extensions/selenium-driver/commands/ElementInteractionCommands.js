@@ -1,6 +1,6 @@
 const WebDriverCommandGroup = require('./WebDriverCommandGroup');
 const WebDriverError = require('../WebDriverError');
-const LlmSelectorFallback = require('../LlmSelectorFallback');
+const LlmSelectorFallback = require('../../../core/browser/llm-fallback/LlmSelectorFallback');
 
 class ElementInteractionCommands extends WebDriverCommandGroup {
   static CLICK_BODY = `

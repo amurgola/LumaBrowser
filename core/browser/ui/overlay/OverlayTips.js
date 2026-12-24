@@ -48,6 +48,10 @@ export default class OverlayTips {
     this._layer.draw({ tipText: '', tipStyle: '' });
   }
 
+  hideIfOrphaned() {
+    if (this._element && !this._element.isConnected) this.hide();
+  }
+
   _enter(text, element) {
     this.hide();
     if (!text) return;

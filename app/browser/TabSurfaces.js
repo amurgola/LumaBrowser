@@ -38,6 +38,7 @@ class TabSurfaces {
       adblockerService: s.adblockerService,
       db: s.db,
       faviconCache: s.faviconCache,
+      downloadCenter: s.downloadCenter,
     });
     this._ctx.tabManager = new TabManager(this._ctx.tabViewManager);
     if (s.vaultService) s.vaultService.attachTabs(this._ctx.tabViewManager);
@@ -64,6 +65,9 @@ class TabSurfaces {
     preview.on('raised', () => overlay.raiseVisible());
     this._ctx.chromeOverlay = overlay;
     this._ctx.tabPreviewManager = AppGlobals.publish('__lumaTabPreview', preview);
+    const codePreview = new TabPreviewManager(win, tvm, { channel: 'code-preview', fitToRect: false, frames: false, modeKey: null });
+    codePreview.on('raised', () => overlay.raiseVisible());
+    this._ctx.codePreviewManager = codePreview;
   }
 
   _buildOnDemand(win) {

@@ -1,4 +1,5 @@
 import ModelTreeOptions from '../models/ModelTreeOptions.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class ImageDefaultsMarkup {
   static switchInput(id, prop, handler) {
@@ -39,10 +40,14 @@ export default class ImageDefaultsMarkup {
     + '</span></label></div>'
     + '</div></div></details>'
     + '<div class="img-action-row">'
-    + '<button class="luma-btn luma-btn--sm danger" id="imgStopBtn" res="stopLabel" res-display="running" res-onclick="res.stop" '
-    + 'res-attr="{ disabled: stopping }"></button>'
-    + '<button class="luma-btn primary luma-btn--sm" id="imgStartBtn" res="startLabel" res-display="!running" res-onclick="res.start" '
-    + 'res-attr="{ disabled: !canStart || starting }"></button> '
+    + UiParts.button({
+      labelVar: 'stopLabel', on: 'stop', tone: 'danger', small: true, id: 'imgStopBtn', display: 'running',
+      attrs: 'disabled: stopping',
+    })
+    + UiParts.button({
+      labelVar: 'startLabel', on: 'start', tone: 'primary', small: true, id: 'imgStartBtn', display: '!running',
+      attrs: 'disabled: !canStart || starting',
+    }) + ' '
     + '<span class="fit-note bad" res="errorText" res-display="errorText"></span> '
     + '<span class="fit-note" res="hintText" res-display="hintText"></span>'
     + '</div>';

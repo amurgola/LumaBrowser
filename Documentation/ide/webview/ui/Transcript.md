@@ -22,3 +22,9 @@ hides it).
 ## Globals
 
 Reads `requestAnimationFrame`.
+
+## What was said (2026-12-24)
+
+`messages`: `[{ role: 'user' | 'assistant', content }]`, oldest first, added by `user()` and `answered(text)`
+([AssistantBlock](AssistantBlock.md) on seal) and emptied by `clear()`. The prompt box's editor reads it as context
+([PageChatContext](PageChatContext.md)).

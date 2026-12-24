@@ -1,7 +1,7 @@
 module.exports = {
   id: 'mcp-connector',
   name: 'MCP Connector',
-  version: '1.0.2',
+  version: '1.0.3',
   description:
     'Connect to outside MCP servers (stdio / streamable-HTTP / SSE). Their tools '
     + 'are discovered live and merged into LumaBrowser’s own MCP surface and '

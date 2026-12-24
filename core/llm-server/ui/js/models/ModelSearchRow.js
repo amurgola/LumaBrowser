@@ -1,20 +1,35 @@
+import ModelBrowserMarkup from '../model-browser/ModelBrowserMarkup.js';
 import SearchText from './SearchText.js';
 
 export default class ModelSearchRow {
   static row(model, selected) {
     const fit = model.fit || null;
     const facts = ModelSearchRow.facts(model);
+    const dotShown = !!(facts && fit);
     return {
       key: model.repoId,
-      repoId: model.repoId,
+      itemId: model.repoId,
       selected: !!selected,
-      gatedMarks: model.gated ? [{ key: 'gated' }] : [],
+      thumbed: false,
+      thumbUrl: '',
+      name: model.repoId,
+      gated: !!model.gated,
+      ...ModelSearchRow.installedLook(!!model.gated, !!model.installed),
       facts,
-      fitBadge: facts && fit ? (fit.badge || 'green') : '',
-      fitTitle: facts && fit ? SearchText.fitLabel(fit) : null,
+      dotShown,
+      dotTone: dotShown ? (fit.badge || 'green') : '',
+      dotTitle: dotShown ? SearchText.fitLabel(fit) : null,
       downloads: '↓ ' + SearchText.count(model.downloads),
       likes: '♥ ' + SearchText.count(model.likes),
     };
+  }
+
+  static installedLook(gated, installed) {
+    const marks = [
+      gated ? ModelBrowserMarkup.mark('gated', 'gated', 'ms-gated') : null,
+      installed ? ModelBrowserMarkup.installedMark() : null,
+    ].filter(Boolean);
+    return { installed, marks };
   }
 
   static facts(model) {
@@ -31,8 +46,8 @@ export default class ModelSearchRow {
     return n.toFixed(1).replace(/\.0$/, '') + 'B';
   }
 
-  static status(count, query, hidden) {
-    if (!count) return { statusText: 'No matches.', hiddenText: '', hiddenTitle: null };
+  static status(count, query, hidden, days = 0) {
+    if (!count) return { statusText: days ? `No matches published in the last ${days} days.` : 'No matches.', hiddenText: '', hiddenTitle: null };
     const h = hidden || {};
     const reasons = [
       h.notChat ? h.notChat + ' not chat models' : null,

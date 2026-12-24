@@ -9,7 +9,7 @@ row with its pinned release and the cards it runs on.
 
 | Row id | Name | Release | Cards |
 |---|---|---|---|
-| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.10.0-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
+| `basalt-luma` | Basalt LumaByte (RTX 50, RTX 40, RTX 30) | `amurgola/basalt` `v0.11.0-luma.1` | An RTX 50, RTX 40 or RTX 30 series card as the only card, the main card or a second card |
 | `basalt` | Basalt upstream (RTX 50 only) | `jesdga95/basalt` `v0.5.5` | RTX 50 series only, main card and second card |
 
 Each row carries its card series in its name (a collapsed row in the Setup tab
@@ -134,3 +134,29 @@ Both carry `ramNote: 'sleep'`, so core adds the RAM a sleep would hold against t
 ([SleepRamNote](../../core/llm-server/service/SleepRamNote.md)). The upstream build has no sleep that gives the
 VRAM back on Windows, so it declares neither. `_runtimeEntry` copies `options` so a row never shares the build's
 arrays.
+
+## RTX 30 cards and 0.10.0
+
+`v0.10.0-luma.1` does not run on an RTX 30 card (2026-12-21, two RTX 3090s): its startup check refuses the card, and
+behind it the expert kernels crash at the first token. `v0.7.0-luma.1` crashes the same way with Qwen4 35B A3B.
+`v0.10.0-luma.2` fixes both, and a start on a Windows PC with 16 GB of RAM that ended at `RAM ran out loading`; the
+published build writes commit notes through LumaBrowser on an RTX 3090.
+
+## 0.11.0 (2026-12-24)
+
+`v0.11.0-luma.1` is upstream 0.11.0 (358 commits past its tag) under the fork's older-card code. Upstream removed
+no flag between 0.10.0 and 0.11.0, so [BasaltLaunchPlanner](BasaltLaunchPlanner.md) passes what it passed before.
+What a user of the row meets:
+
+- On an RTX 3090 (Windows, the card passed to a guest) Qwen4 35B A3B, Qwen3.8 27B and Muse Glimmer 1.5 answer and
+  call tools; Qwen4 35B A3B at the speed of `v0.10.0-luma.2` (prompts about 910 tokens a second, replies 73 to
+  100). Qwen3.8 27B's Windows sleep frees the card in 4.0 s and wakes in 3.5 s.
+- On an RTX 5090 (Linux) the same three answer, sleep and wake; Qwen4 35B A3B reads prompts at about 33,500 tokens a
+  second there.
+- Mistral 5 Nano does not run on an RTX 30 card (a prompt kernel of its MXFP4 experts gives a value that is not
+  finite). The add-on offers no Mistral pack; a pack the user adds by hand meets this.
+- `--gpu-mode tensor` (two cards, each with half of every layer; Qwen4 35B A3B and Mistral 5 Nano) needs two RTX 50
+  cards: the engine refuses an older card there at the start.
+- Qwen3.6 35B A3B is deprecated upstream and is not in the archives; Qwen4 35B A3B replaces it. The add-on never
+  offered its pack.
+- Not run: an RTX 40 card, two cards, the Arm64 archive, and a chat through LumaBrowser on an RTX 30 card.

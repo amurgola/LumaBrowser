@@ -1,5 +1,6 @@
 import ChatIcons from '../chat/ChatIcons.js';
 import ImageModal from './ImageModal.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class ImportModelMarkup {
   static BASES = [
@@ -66,15 +67,18 @@ export default class ImportModelMarkup {
             <div class="defaults-row">
               <label>Local file</label>
               <span class="img-file-display"><span class="img-file-name" res="fileName" res-attr="{ title: filePath }"></span></span>
-              <button class="luma-btn luma-btn--sm" data-act="pick-file" res-onclick="res.pickFile">Pick file…</button>
+              ${UiParts.button({ label: 'Pick file…', on: 'pickFile', small: true, data: { act: 'pick-file' } })}
             </div>
             <details class="fit-note"><summary>More info</summary>The file will be copied into the models directory so the original location can be safely deleted.</details>
           </div>
         </div>
         <div class="img-modal-footer">
           ${ImageModal.errorLine('fit-note')}
-          <button class="luma-btn luma-btn--sm" data-act="close" res-onclick="res.close">Cancel</button>
-          <button class="luma-btn primary luma-btn--sm" data-act="submit" res="submitLabel" res-attr="{ disabled: busy }" res-onclick="res.submit"></button>
+          ${UiParts.button({ label: 'Cancel', on: 'close', small: true, data: { act: 'close' } })}
+          ${UiParts.button({
+            labelVar: 'submitLabel', on: 'submit', tone: 'primary', small: true, data: { act: 'submit' },
+            attrs: 'disabled: busy',
+          })}
         </div>
       </div>
     `;

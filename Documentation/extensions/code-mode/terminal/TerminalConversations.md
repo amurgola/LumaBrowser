@@ -20,3 +20,10 @@ The chat-store side of a terminal session's Code-mode conversation.
   title in the main process, with `agentName` in front when there is an agent
   ([ConversationAutoTitle](../../../core/llm-server/chat/router/ConversationAutoTitle.md)).
 - `dropIfEmpty(store, id)` deletes a conversation with no messages (best effort).
+
+## The picked model (2026-12-24)
+
+- `modelChoice(store, id)` -> the model picked for a conversation that can be resumed (its meta data's `modelChoice`),
+  or null.
+- `rememberModelChoice(store, id, ref)`: keeps the pick (a ref, or null for the app's default) on the conversation, so
+  resuming it brings the pick back.

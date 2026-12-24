@@ -13,7 +13,7 @@ export default class ComposerEditorFeature extends EditorFeature {
   }
 
   holdsCursor() {
-    return this._ctx.commands.isOpen() || this._ctx.state.busy() || this.sharesChatModel();
+    return this._ctx.commands.isOpen() || this._ctx.state.busy() || this.costsPromptCache();
   }
 
   contexts() {
@@ -23,9 +23,8 @@ export default class ComposerEditorFeature extends EditorFeature {
       .map((message) => ({ label: ComposerEditorFeature.LABELS[message.role], text: ComposerEditorFeature._opening(message.content) }));
   }
 
-  sharesChatModel() {
-    const allowed = this.editor.capabilities();
-    return !!allowed && ConversationPromptCache.livesOn(this._ctx.state, allowed.model);
+  costsPromptCache() {
+    return ConversationPromptCache.lostTo(this.editor, (modelRef) => ConversationPromptCache.livesOn(this._ctx.state, modelRef));
   }
 
   static _opening(text) {

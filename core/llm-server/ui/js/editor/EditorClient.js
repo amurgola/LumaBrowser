@@ -45,6 +45,10 @@ export default class EditorClient {
     return this._call('POST', `tools/${encodeURIComponent(name)}`, { context, args }, signal);
   }
 
+  selectionActions(context) {
+    return this._call('POST', 'actions', { context });
+  }
+
   searchMentions(query, context) {
     return this._call('POST', 'mentions', { query, context });
   }

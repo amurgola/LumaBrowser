@@ -2,7 +2,7 @@
 
 `core/llm-server/service/LlmDefaults.js`
 
-The persisted LLM launch defaults. Extends [KeyedSettings](KeyedSettings.md).
+The persisted LLM launch defaults. Extends [KeyedSettings](../../database/KeyedSettings.md).
 
 ## Methods
 

@@ -175,6 +175,8 @@ button.dl-name { cursor: pointer; }
 button.dl-name:hover { text-decoration: underline; }
 span.dl-name { color: var(--text-secondary); }
 .dl-row.is-progress span.dl-name { color: var(--text-primary); }
+.dl-row.is-paused span.dl-name { color: var(--text-primary); }
+.dl-row.is-paused .dl-fill { background: var(--text-secondary); }
 
 .dl-meta { display: flex; gap: var(--space-3); max-width: 100%; font-size: var(--text-sm); color: var(--text-secondary); }
 .dl-status { flex: none; }

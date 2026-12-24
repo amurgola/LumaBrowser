@@ -21,6 +21,10 @@ export default class EditBox {
     turn.find('.cm-edit-box').scrollIntoView({ block: 'nearest' });
   }
 
+  static field(turn) {
+    return turn.find('.cm-edit-ta');
+  }
+
   static text(turn) {
     const textarea = turn.find('.cm-edit-ta');
     return textarea ? textarea.value : String(turn.state.editText || '');

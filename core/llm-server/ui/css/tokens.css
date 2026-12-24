@@ -37,10 +37,10 @@
     --accent-dim: rgba(245, 144, 52, 0.14);
     --on-accent: #1a1206;
 
-    --success: #4ade80;
+    --success: #6ec49c;
     --warning: #fbbf24;
     --danger: #f87171;
-    --success-dim: rgba(74, 222, 128, 0.12);
+    --success-dim: rgba(110, 196, 156, 0.12);
     --warning-dim: rgba(251, 191, 36, 0.12);
     --danger-dim: rgba(248, 113, 113, 0.12);
 

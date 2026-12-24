@@ -10,10 +10,14 @@ import AddonModels from './AddonModels.js';
 import DrafterDownloads from './DrafterDownloads.js';
 import DrafterModal from './DrafterModal.js';
 import LlmModelRow from './LlmModelRow.js';
+import ModelDelete from './ModelDelete.js';
 import ModelFrameHead from './ModelFrameHead.js';
 import ModelFrameworkPin from './ModelFrameworkPin.js';
 import ModelRename from './ModelRename.js';
 import ModelSearch from '../../models/ModelSearch.js';
+import ModelTabs from './ModelTabs.js';
+import TuneOpener from '../TuneOpener.js';
+import TunedVersions from './TunedVersions.js';
 
 export default class ModelsCard {
   static LLM_NAMESPACE = 'mlLlmRows';
@@ -46,8 +50,14 @@ export default class ModelsCard {
     + '<li>Nothing leaves your machine: these are plain HTTPS GETs to'
     + ' <button class="src-link" res-onclick="res.openHub">huggingface.co ↗</button>.</li></ul></details>';
 
-  static ADDON_NOTE = '<div class="models-default-note">Contributed by extensions and bound to their own runtime. '
-    + '<strong>Download &amp; set up</strong> installs that runtime if needed, fetches the file, verifies it, and registers it in the list above.</div>';
+  static ADDON_NOTE = '<div class="models-default-note"><span res="addonMeta"></span>. Contributed by extensions and bound to their own runtime. '
+    + '<strong>Download &amp; set up</strong> installs that runtime if needed, fetches the file, verifies it, and registers it among the installed models.</div>';
+
+  static TABS = '<div class="model-tabs" res-display="hasTabs"><div class="luma-tabs" role="tablist" res="tabs" res-use="modelTab" res-container></div></div>';
+
+  static TAB = '<button type="button" role="tab" res-style="item.active ? \'active\' : \'\'" res-onclick="res.pickTab" '
+    + 'res-attr="{ \'data-model-tab\': item.key, title: item.title || null, \'aria-selected\': item.active ? \'true\' : \'false\' }">'
+    + '<span res-prop="label"></span><span class="model-tab-count" res-prop="countText"></span></button>';
 
   static MARKUP = SetupTemplates.CARD_LOADING + '<div class="luma-error" res-display="error" res="error"></div>'
     + '<div class="ml-contents" res-display="!error && !loading">'
@@ -58,17 +68,17 @@ export default class ModelsCard {
     + '<span class="fold-chip is-current" title="The default model, set in the Defaults card" res-display="currentText" res="currentText"></span>'
     + '</span></summary>'
     + '<div class="setup-fold-body">'
+    + ModelsCard.TABS
+    + '<div data-ml-panel="installed" res-display="!addonTab">'
     + '<div class="model-row-list" data-ml-mount="llm"></div>'
+    + '</div>'
+    + '<div data-ml-panel="addons" res-display="addonTab">'
+    + '<div data-ml-chrome="addon-top">' + ModelsCard.ADDON_NOTE + '</div>'
+    + '<div class="model-row-list" data-ml-mount="llm-addon"></div>'
+    + '</div>'
     + '<div data-ml-chrome="bottom">'
     + '<div class="models-default-note" style="margin-top:8px;" res-display="truncated">Scan truncated at the walk cap: point at a tighter directory to see everything.</div>'
     + ModelsCard.SOURCE_CALLOUT + '</div>'
-    + '</div></details>'
-    + '<details class="setup-fold" data-fold-key="llm.addonModels" data-ml-fold="addon" res-attr="{ open: addonOpen, hidden: !addonsShown }">'
-    + '<summary><span class="setup-fold-title">Add-on models</span><span class="setup-fold-meta" data-ml-chrome="addon-meta">'
-    + '<span class="fold-chip" res-display="addonMeta" res="addonMeta"></span></span></summary>'
-    + '<div class="setup-fold-body">'
-    + '<div data-ml-chrome="addon-top">' + ModelsCard.ADDON_NOTE + '</div>'
-    + '<div class="model-row-list" data-ml-mount="llm-addon"></div>'
     + '</div></details>'
     + '</div>';
 
@@ -79,11 +89,18 @@ export default class ModelsCard {
     this._head = null;
     this._llmCtl = null;
     this._fitPathByKey = new Map();
+    this._groups = [];
+    this._tab = null;
+    this._addons = { shown: false, count: 0 };
+    this._open = new Set();
     this.addons = new AddonModels(ctx);
     this.drafters = new DrafterDownloads(ctx);
     this.drafterModal = new DrafterModal(ctx, this.drafters);
     this.pins = new ModelFrameworkPin(ctx);
     this.rename = new ModelRename(ctx);
+    this.tune = new TuneOpener(ctx);
+    this.tuned = new TunedVersions(ctx, this.tune);
+    this.deletes = new ModelDelete(ctx);
     this._rows = new LlmModelRow({ ctxFit: ctx.ctxFit });
   }
 
@@ -109,6 +126,7 @@ export default class ModelsCard {
 
   updateInstalledSummary() {
     if (!this._view) return;
+    this._drawTabs();
     const curPath = this._ctx.lastDefaults && this._ctx.lastDefaults.modelPath;
     const current = this._ctx.library.find(curPath);
     this._view.set({
@@ -121,6 +139,7 @@ export default class ModelsCard {
     await this.render();
     const key = this._keyOfPath(path);
     if (key == null || !this._llmCtl) return null;
+    this.showTab(ModelTabs.keyOfModel(this._groups, key));
     this._llmCtl.patchRow(key, { expanded: true });
     this._llmCtl.flush();
     const row = this._llmCtl.rowElement(key);
@@ -135,6 +154,10 @@ export default class ModelsCard {
     const res = await this._ctx.api.setModelsDir(newDir);
     if (!res || !res.success) { this._status('bad', (res && res.error) || 'Save failed.'); return; }
     this._status('ok', newDir ? 'Saved' : 'Reverted to default');
+    await this.showView(res);
+  }
+
+  async showView(res) {
     this._ctx.library.scan = res.scan;
     await this._ctx.ctxFit.load();
     this.renderView(res.config, res.scan);
@@ -142,6 +165,12 @@ export default class ModelsCard {
   }
 
   refreshFitSections() {}
+
+  showTab(key) {
+    if (!this._view) return;
+    this._tab = key;
+    this._drawTabs();
+  }
 
   settled() {
     return this._view ? this._view.settled() : Promise.resolve();
@@ -192,9 +221,10 @@ export default class ModelsCard {
       markup: ModelsCard.MARKUP,
       state: {
         loading: false, error: '', ...ModelsCard.directoryState(null), statusText: '', statusTone: '', ...ModelsCard.noteState({ available: true, models: [{}] }),
-        installedCount: '0', currentText: '', addonsShown: false, addonMeta: '',
-        installedOpen: FoldMemory.isOpen('llm.installedModels'), addonOpen: FoldMemory.isOpen('llm.addonModels'),
+        installedCount: '0', currentText: '', addonMeta: '', tabs: [], hasTabs: false, addonTab: false,
+        installedOpen: FoldMemory.isOpen('llm.installedModels'),
       },
+      templates: { modelTab: ModelsCard.TAB },
       handlers: this._handlers(),
     }).mount(body);
     if (this._modelList && typeof this._modelList.mount === 'function') this._mountLists(body);
@@ -208,6 +238,7 @@ export default class ModelsCard {
       pickDir: () => this._pickDir(),
       resetDir: () => { this._view.state.path = ''; this.applyDirChange(null); },
       openHub: () => this._ctx.cards.runtimeActions.trigger('open-external', null, ModelsCard.HF_URL),
+      pickTab: (tab) => this.showTab(tab.key),
     };
   }
 
@@ -220,7 +251,11 @@ export default class ModelsCard {
     const addonCtl = this._modelList.mount(body.querySelector('[data-ml-mount="llm-addon"]'), ModelsCard.ADDON_NAMESPACE, {
       onAction: (row, act, event, entry) => this.addons.onAction(row, act, event, entry),
     });
-    this.addons.attach(addonCtl, ({ shown, metaText }) => this._view.set({ addonsShown: shown, addonMeta: shown ? metaText : '' }));
+    this.addons.attach(addonCtl, ({ shown, metaText, count }) => {
+      this._addons = { shown, count };
+      this._view.set({ addonMeta: shown ? metaText : '' });
+      this._drawTabs();
+    });
   }
 
   _onRowAction(row, act, entry) {
@@ -230,6 +265,9 @@ export default class ModelsCard {
     if (act === ModelFrameHead.INSTALL_ACT) return this._ctx.cards.runtimeActions.trigger('install', entry.runtimeId);
     if (act === LlmModelRow.ACTS.hubPage) return ModelSearch.openLink(this._ctx.api, `${ModelsCard.HF_URL}/${entry.repo}`, true);
     if (act === LlmModelRow.ACTS.drafter) return this.drafterModal.open(row ? row.key : entry.target);
+    if (act === LlmModelRow.ACTS.tune) return this.tune.open(entry.tuneRef, entry.modelLabel);
+    if (act === ModelDelete.ACT) return this.deletes.run(entry.target);
+    if (TunedVersions.owns(act)) return this.tuned.onAction(act, entry);
     return this.drafters.onAction(row, act, entry);
   }
 
@@ -252,7 +290,31 @@ export default class ModelsCard {
       const path = LlmModelRow.weightsPath(m);
       if (path) this._fitPathByKey.set(LlmModelRow.nameKey(m), path);
     }
-    if (this._llmCtl) this._llmCtl.set(this._rows.views(models, this._ctx.frameworks || null));
+    this._groups = this._rows.frames(models, this._ctx.frameworks || null);
+    this._drawTabs();
+  }
+
+  _drawTabs() {
+    if (!this._view || !this._llmCtl) return;
+    this._rememberOpen();
+    const frameworks = this._ctx.frameworks || null;
+    const tabs = ModelTabs.tabs(this._groups, frameworks, this._addons);
+    const active = ModelTabs.pick(tabs, this._tab, this._defaultTab());
+    this._view.set({ tabs: tabs.map((tab) => ({ ...tab, active: tab.key === active })), hasTabs: tabs.length > 0, addonTab: active === ModelTabs.ADDONS });
+    const group = this._groups.find(({ frame }) => frame.key === active) || null;
+    this._llmCtl.set(ModelTabs.rows(group, frameworks, this._open));
+  }
+
+  _defaultTab() {
+    const key = this._keyOfPath(this._ctx.lastDefaults && this._ctx.lastDefaults.modelPath);
+    return key == null ? null : ModelTabs.keyOfModel(this._groups, key);
+  }
+
+  _rememberOpen() {
+    this._llmCtl.patchAll((row) => {
+      if (row.expanded) this._open.add(row.key); else this._open.delete(row.key);
+      return null;
+    });
   }
 
   _loadFrameworks() {

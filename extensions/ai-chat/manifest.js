@@ -1,7 +1,7 @@
 module.exports = {
   id: 'ai-chat',
   name: 'AI Chat',
-  version: '1.0.2',
+  version: '1.0.3',
   description: 'LLM-driven browser automation with agentic tool execution loop',
 
   dependencies: {

@@ -1,7 +1,7 @@
 const WebDriverCommandGroup = require('./WebDriverCommandGroup');
 const WebDriverError = require('../WebDriverError');
 const ElementScripts = require('../ElementScripts');
-const LlmSelectorFallback = require('../LlmSelectorFallback');
+const LlmSelectorFallback = require('../../../core/browser/llm-fallback/LlmSelectorFallback');
 
 class LumabyteCommands extends WebDriverCommandGroup {
   static CDP_PROTOCOL_VERSION = '1.3';

@@ -2,7 +2,7 @@
 
 The LumaBrowser Code agent inside VS Code, and the editors built on it (VS Code Insiders, VSCodium, Cursor, Windsurf).
 
-Open the **Luma** view in the activity bar and the agent works on the folder you have open, with the local models, tools and agents you set up in LumaBrowser. Ask about the selection, add files to the chat, let it read, search, edit and run commands with your approval, and review each edit in the diff editor. In Source Control, **Generate Commit Message with Luma** drafts a concise message from the staged changes. Every session is a Code conversation in LumaBrowser too, so you can pick it up in the app or from the `luma` terminal command.
+Open the **Luma** view in the activity bar and the agent works on the folder you have open, with the local models, tools and agents you set up in LumaBrowser. Ask about the selection, add files to the chat, let it read, search, edit and run commands with your approval, and review each edit in the diff editor. In Source Control, **Generate Commit Message with Luma** drafts a concise message from the staged changes. While you type in a file, the writing model you chose in LumaBrowser suggests code at the cursor (Tab accepts; setting `luma.inlineSuggestions`). The model the agent answers with is named in the view's header, and clicking it changes it without leaving the editor. Every session is a Code conversation in LumaBrowser too, so you can pick it up in the app or from the `luma` terminal command.
 
 Requires LumaBrowser on the same machine (the extension starts it when it is not running).
 
@@ -15,7 +15,8 @@ VS Code ──WebSocket──▶  LumaBrowser  /api/ext/code-mode/terminal   (ex
  │ hello { cwd: <folder>, origin: 'ide', client: 'vscode/Visual Studio Code 1.93.0' }
  │ prompt { text, context: [{ path, startLine, endLine, text }] }
  │ commit-message { requestId, diff, files, hint }
- ◀ delta / reasoning-delta / status / tool / command:output / done / error / suggest / commit-message-result …
+ │ list-models / set-model { model } / editor-request / editor-cancel   (the page's model menu and prompt box; code at the cursor)
+ ◀ delta / reasoning-delta / status / tool / command:output / done / error / suggest / commit-message-result / models / model / editor-response …
 ```
 
 Three things are shared rather than re-implemented, so the terminal, JetBrains and VS Code cannot drift apart:
@@ -38,6 +39,7 @@ Three things are shared rather than re-implemented, so the terminal, JetBrains a
 | `src/LumaViewProvider.js`, `src/WebviewHtml.js` | the webview host, and how `index.html`'s placeholders become CSP-safe tags |
 | `src/FileSync.js`, `src/EditorContext.js` | pre-write snapshots, the diff editor, open / insert; context chips |
 | `src/CommitMessageCommand.js`, `src/GitChangeSet.js` | Generate Commit Message (VS Code's git API) |
+| `src/CodeSuggestionProvider.js`, `src/CodeSuggestionCall.js`, `src/EditorRequestBook.js` | inline code suggestions from the app's editor service |
 | `src/AppExecutableLocator.js` | where LumaBrowser is installed |
 | `src/CliConnectLib.js` | the CLI's discovery and socket (from `lib/`) in the session's shape |
 | `resources/` | `host.js` (the page's host contract over the webview channel), `vscode.css` (theme tokens), the icon |

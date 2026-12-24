@@ -1,6 +1,7 @@
 import TextDiff from './TextDiff.js';
 import HistoryLabels from './HistoryLabels.js';
 import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
 
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"'
   + ' stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>';
@@ -14,8 +15,8 @@ export default class HistoryPanel {
     + '<span class="pe-history-hint">Pick a point to see the text as it was</span></div>'
     + '<div class="pe-history-list" res="rows" res-use="historyRow" res-container></div>'
     + '<div class="pe-history-foot" hidden res-attr="{ hidden: !picking }">'
-    + '<button type="button" class="luma-btn primary pe-history-restore" res-onclick="res.restore">Restore this version</button>'
-    + '<button type="button" class="luma-btn pe-history-now" res-onclick="res.backToNow">Back to now</button></div>'
+    + UiParts.button({ label: 'Restore this version', on: 'restore', tone: 'primary', cls: 'pe-history-restore' })
+    + UiParts.button({ label: 'Back to now', on: 'backToNow', cls: 'pe-history-now' }) + '</div>'
     + '</div>';
   static ROW = '<button type="button" class="pe-history-row" res-style="picked ? \'is-picked\' : \'\'" res-onclick="res.pickVersion">'
     + '<span class="pe-history-row-top"><span class="pe-history-row-title" res-prop="title"></span>'

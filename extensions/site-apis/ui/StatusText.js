@@ -1,3 +1,4 @@
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 import TimeText from '../../ui-kit/ui/TimeText.js';
 
 export default class StatusText {
@@ -25,7 +26,7 @@ export default class StatusText {
   static lastRun(lastRun) {
     if (!lastRun || !lastRun.at) return 'never run';
     const when = TimeText.formatRelative(lastRun.at);
-    const duration = lastRun.durationMs != null ? ` (${StatusText.duration(lastRun.durationMs)})` : '';
+    const duration = lastRun.durationMs != null ? ` (${DurationText.precise(lastRun.durationMs)})` : '';
     if (lastRun.ok) return `ok ${when}${duration}`;
     const code = lastRun.fault && lastRun.fault.code ? ` ${lastRun.fault.code}` : '';
     return `fault${code} ${when}${duration}`;
@@ -39,14 +40,6 @@ export default class StatusText {
       else if (p.default !== undefined) bits.push(`default ${p.default}`);
       return `${p.name} (${bits.join(', ')})`;
     }).join(', ');
-  }
-
-  static duration(ms) {
-    const n = Number(ms);
-    if (!Number.isFinite(n)) return '';
-    if (n < 1000) return `${Math.round(n)}ms`;
-    if (n < 60000) return `${(n / 1000).toFixed(1)}s`;
-    return `${(n / 60000).toFixed(1)}m`;
   }
 
   static fault(fault, advice) {

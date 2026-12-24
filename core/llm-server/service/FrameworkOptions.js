@@ -1,4 +1,4 @@
-const KeyedSettings = require('./KeyedSettings');
+const KeyedSettings = require('../../database/KeyedSettings');
 const FrameworkSelection = require('./FrameworkSelection');
 const FrameworkOptionValue = require('./FrameworkOptionValue');
 const SleepRamNote = require('./SleepRamNote');

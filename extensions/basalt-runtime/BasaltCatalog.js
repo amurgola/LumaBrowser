@@ -61,11 +61,13 @@ class BasaltCatalog {
       mainCards: [BasaltCatalog.BLACKWELL, BasaltCatalog.ADA, BasaltCatalog.AMPERE],
       description:
         'Cards: an NVIDIA RTX 50, RTX 40 or RTX 30 series card, as the only card, the main card or a second '
-        + 'card (0.10.0 was run on an RTX 5090; the RTX 3090 figures are the 0.7.0 build\'s, and the RTX 40 path was not run here). An older card reads '
+        + 'card (0.11.0 was run on an RTX 5090, and with Qwen4 35B A3B, Qwen3.8 27B and Muse Glimmer 1.5 on an RTX 3090; '
+        + 'the RTX 40 path was not run here, and Mistral 5 Nano does not run on an RTX 30 card). An older card reads '
         + 'prompts much slower than an RTX 50: about 1,050 tokens a second on an RTX 3090 against 14,000 on an '
-        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.10.0 with code '
+        + 'RTX 5090 with Qwen3.8 27B. LumaByte\'s build of its Basalt fork: upstream 0.11.0 with code '
         + 'for all three card generations and a sleep that gives the VRAM back on Windows. A second card is used only '
-        + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer. Loads the same .basalt '
+        + 'when the model\'s extra flags name it, such as --gpu 0,1 --gpu-mode peer; --gpu-mode tensor needs two '
+        + 'RTX 50 cards. Loads the same .basalt '
         + 'model packs. On Linux arm64 it runs on the integrated Blackwell GPU of an RTX Spark N1X (compute '
         + 'capability 12.1), the Qwen3.8 27B and Qwen4 35B A3B packs and without the sleep. Measured on one N1X '
         + 'laptop: Qwen3.8 27B reads prompts at about 3,000 tokens a second and decodes at 46 to 72; Qwen4 35B '
@@ -76,22 +78,22 @@ class BasaltCatalog {
       options: [...BasaltCatalog.BASE_OPTIONS, ...BasaltCatalog.SLEEP_OPTIONS],
       python: { minMinor: 12, maxMinor: 14 },
       release: {
-        tag: 'v0.10.0-luma.1',
+        tag: 'v0.11.0-luma.1',
         assets: {
           'win32-x64': {
-            name: 'basalt-v0.10.0-luma.1-windows-x64.zip',
-            bytes: 255945891,
-            sha256: '41c6bf76062642514ae2ca94d82924a2566bc6dd7182526c76a2b484875813b0',
+            name: 'basalt-v0.11.0-luma.1-windows-x64.zip',
+            bytes: 293074027,
+            sha256: '6cca702d59720c7c53255d88c13da50d90dc6fbd17fd798a85b4dabfe91340e1',
           },
           'linux-x64': {
-            name: 'basalt-v0.10.0-luma.1-linux-x64.tar.gz',
-            bytes: 257264244,
-            sha256: '0fc79d1a133884592440efc51822d544e4963f2a91286f10df97436152f16ddd',
+            name: 'basalt-v0.11.0-luma.1-linux-x64.tar.gz',
+            bytes: 294588029,
+            sha256: '5bec15eb5c61c0a43d914beb967f89a8a6915de08790069cbb007ab2f64ebaa8',
           },
           'linux-arm64': {
-            name: 'basalt-v0.10.0-luma.1-linux-arm64.tar.gz',
-            bytes: 103446381,
-            sha256: '86de3ffa013365b0ffe77e1805aa1b58312aea44ccc70689a3c80a191aa814ab',
+            name: 'basalt-v0.11.0-luma.1-linux-arm64.tar.gz',
+            bytes: 120114093,
+            sha256: 'c5d706d98f3cb281d11fef8e0d0e8cf5b63aab424b72bc2f1ac6d07188d50ccf',
           },
         },
       },

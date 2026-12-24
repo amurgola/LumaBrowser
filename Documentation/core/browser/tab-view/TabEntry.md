@@ -12,7 +12,9 @@ callers (TabManager, TabPreviewManager, On Demand, the dashboard) read its field
 `createdAt`, `openerTabId` (the tab whose page opened this one, else null),
 `lastNavigatedAt`, `lastActivatedAt` (set when the tab is brought to the front;
 the AI chat offers the page the user was just on), `chromeHoldsKeyboard` (the chrome asked for the keyboard
-before the tab's first page arrived, [TabActivation](TabActivation.md)), `lastHttpStatus`, `favicon`,
+before the tab's first page arrived, [TabActivation](TabActivation.md)), `editorKeys` (a code editor on this app page has the keyboard, so
+the page keeps an editor's key chords, [Accelerators](../Accelerators.md)), `transient` (what the tab shows only lives while the app
+runs, such as a project preview on a local port: never restored with the session, never offered by reopen closed tab), `lastHttpStatus`, `favicon`,
 `history` (last 50 visits),
 `consoleLogs`, `dialogHandler` (set by TabManager's dialog handling), `signInReports` (a Map of reporter ->
 `{ reason }` while a detector reports this persisted tab signed out, kept by [SignInFlags](SignInFlags.md)).
@@ -23,7 +25,7 @@ generations), `_errorPageFor` (the failed URL while the error page shows),
 
 ## Methods
 
-- `new TabEntry({ id, view, partition, url, title, kind, silent, pinned, keepAlive, hidden, openerTabId, hostId })`.
+- `new TabEntry({ id, view, partition, url, title, kind, silent, pinned, keepAlive, hidden, openerTabId, hostId, transient })`.
 - `applyNavEvent(kind, payload)` runs [NavigationGenerations](NavigationGenerations.md)`.decide`
   against `_nav`, stores the next state and returns the decision.
 - `hasShownPage()`: false until the tab's first page, or the error page standing in for it, has committed.

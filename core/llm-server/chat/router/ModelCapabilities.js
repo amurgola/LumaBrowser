@@ -34,6 +34,14 @@ class ModelCapabilities {
     return plan.mmprojAvailable ? 'available' : 'none';
   }
 
+  keepsSidePrompts(rawRef) {
+    const modelRef = this._base(rawRef);
+    if (typeof modelRef !== 'string') return false;
+    if (!ChatModelRef.isLocal(modelRef)) return true;
+    const plan = this._livePlan();
+    return !!plan && ModelCapabilities._planIsFor(plan, this._modelStem(modelRef)) && plan.sidePromptsKept === true;
+  }
+
   nativeToolsActive(rawRef) {
     const modelRef = this._base(rawRef);
     if (typeof modelRef !== 'string') return false;

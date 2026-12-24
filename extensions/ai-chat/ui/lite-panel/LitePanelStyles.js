@@ -1,3 +1,5 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class LitePanelStyles {
   static STYLE_ID = 'ai-lite-panel-style';
 
@@ -33,10 +35,6 @@ export default class LitePanelStyles {
   ];
 
   static install(doc = document) {
-    if (!doc || doc.getElementById(LitePanelStyles.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = LitePanelStyles.STYLE_ID;
-    style.textContent = LitePanelStyles.RULES.join('\n');
-    doc.head.appendChild(style);
+    Stylesheet.css(LitePanelStyles.STYLE_ID, LitePanelStyles.RULES.join('\n'), doc);
   }
 }

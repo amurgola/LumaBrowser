@@ -14,3 +14,7 @@ The "New scheduled update" form as a ResonantJs view (the fields bound to
   `{ rootId, title (default "Scheduled update"), prompt, intervalMs }`.
 - `TaskForm.minutesFrom(selectValue, customValue)`: custom minutes default to
   45 and never go below 5.
+
+## Writing help (2026-12-23)
+
+The prompt box is marked `data-writing-help="Dashboard task prompt"` with a `data-writing-prompt` that says the text is an instruction for a scheduled task ([WritingHelp](../../../../llm-server/ui/js/editor/WritingHelp.md)).

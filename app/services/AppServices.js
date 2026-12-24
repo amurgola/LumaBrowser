@@ -9,6 +9,7 @@ const ExtensionHost = require('./ExtensionHost');
 const SharingServices = require('./SharingServices');
 const AuxiliaryServices = require('./AuxiliaryServices');
 const ModelStatusNotifier = require('../events/ModelStatusNotifier');
+const DownloadCenter = require('../../core/downloads/DownloadCenter');
 
 class AppServices {
   constructor(ctx, { log = console } = {}) {
@@ -19,12 +20,19 @@ class AppServices {
   build() {
     const settings = new SettingsBoot({ dataDir: this._ctx.dataDir, log: this._log });
     this._ctx.services.db = settings.open();
+    this._buildDownloads();
     this._buildCore();
     new ExtensionHost(this._ctx).build();
     settings.markMigrated(this._ctx.services.db);
     new SharingServices(this._ctx).build();
     new AuxiliaryServices(this._ctx).build();
     return this._ctx.services;
+  }
+
+  _buildDownloads() {
+    const downloads = DownloadCenter.shared();
+    downloads.models.keepIn(this._ctx.services.db).start();
+    this._ctx.services.downloadCenter = downloads;
   }
 
   _buildCore() {

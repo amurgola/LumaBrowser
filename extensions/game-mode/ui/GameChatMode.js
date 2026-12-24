@@ -6,6 +6,7 @@ import GameSetupSchema from './GameSetupSchema.js';
 import GameStrip from './GameStrip.js';
 import GameStripActions from './GameStripActions.js';
 import GameStripTemplates from './GameStripTemplates.js';
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
 
 export default class GameChatMode {
   static MODE_ID = 'game';
@@ -34,7 +35,7 @@ export default class GameChatMode {
 
   register(registry, win) {
     this._registry = registry;
-    GameChatMode._linkStylesheet();
+    Stylesheet.link(GameChatMode.STYLESHEET_ID, GameChatMode.STYLESHEET_URL);
     this._overlay.listen(win);
     registry.registerMode(this.hooks());
   }
@@ -161,14 +162,5 @@ export default class GameChatMode {
 
   static _gameOf(meta) {
     return (meta && meta.data && meta.data.game) || null;
-  }
-
-  static _linkStylesheet() {
-    if (document.getElementById(GameChatMode.STYLESHEET_ID)) return;
-    const link = document.createElement('link');
-    link.id = GameChatMode.STYLESHEET_ID;
-    link.rel = 'stylesheet';
-    link.href = GameChatMode.STYLESHEET_URL;
-    document.head.appendChild(link);
   }
 }

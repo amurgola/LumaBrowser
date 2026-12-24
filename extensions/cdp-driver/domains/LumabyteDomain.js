@@ -2,8 +2,8 @@ const CdpDomain = require('./CdpDomain');
 const CdpError = require('../CdpError');
 const DomQuery = require('./DomQuery');
 const TabForeground = require('./TabForeground');
-const FallbackConfig = require('../FallbackConfig');
-const LlmSelectorFallback = require('../LlmSelectorFallback');
+const FallbackConfig = require('../../../core/browser/llm-fallback/FallbackConfig');
+const LlmSelectorFallback = require('../../../core/browser/llm-fallback/LlmSelectorFallback');
 
 class LumabyteDomain extends CdpDomain {
   handlers() {

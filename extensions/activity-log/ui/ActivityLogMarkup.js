@@ -1,3 +1,5 @@
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class ActivityLogMarkup {
   static SETTINGS_HTML = `
     <div class="al-root">
@@ -28,8 +30,8 @@ export default class ActivityLogMarkup {
         </div>
 
         <div class="luma-form-actions ext-form-buttons--start ext-mt-12 al-actions">
-          <button class="luma-btn" id="al-refresh-callers-btn" res-onclick="res.refreshCallers">Refresh callers</button>
-          <button class="luma-btn danger al-push-right" id="al-clear-btn" res-onclick="res.clearAll">Clear all logs</button>
+          ${UiParts.button({ label: 'Refresh callers', on: 'refreshCallers', id: 'al-refresh-callers-btn' })}
+          ${UiParts.button({ label: 'Clear all logs', on: 'clearAll', tone: 'danger', cls: 'al-push-right', id: 'al-clear-btn' })}
         </div>
         <div id="al-save-status" class="al-save-status" res="statusText"></div>
       </section>
@@ -59,7 +61,7 @@ export default class ActivityLogMarkup {
               <option value="in_progress">in_progress</option>
             </select>
             <input type="text" id="al-filter-search" class="luma-field-input al-filter al-filter--search" placeholder="Search summary or details" res="filterSearch" res-oninput="res.searchSoon">
-            <button class="luma-btn luma-btn--sm" id="al-refresh-entries-btn" res-onclick="res.loadEntries">Refresh</button>
+            ${UiParts.button({ label: 'Refresh', on: 'loadEntries', small: true, id: 'al-refresh-entries-btn' })}
           </div>
         </div>
 

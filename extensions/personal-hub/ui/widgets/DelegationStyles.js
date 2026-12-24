@@ -1,3 +1,5 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class DelegationStyles {
   static STYLE_ID = 'hub-delegation-styles';
 
@@ -31,10 +33,6 @@ export default class DelegationStyles {
 `;
 
   static ensure(doc = document) {
-    if (!doc || doc.getElementById(DelegationStyles.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = DelegationStyles.STYLE_ID;
-    style.textContent = DelegationStyles.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(DelegationStyles.STYLE_ID, DelegationStyles.CSS, doc);
   }
 }

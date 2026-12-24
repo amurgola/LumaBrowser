@@ -67,6 +67,7 @@ class UnifiedChatRouter {
   modelNativeToolsActive(modelRef) { return this._caps.nativeToolsActive(modelRef); }
   modelNativeToolExclude(modelRef) { return this._caps.nativeToolExclude(modelRef); }
   modelCarriesReasoning(modelRef) { return this._caps.carriesReasoning(modelRef); }
+  modelKeepsSidePrompts(modelRef) { return this._caps.keepsSidePrompts(modelRef); }
 
 
   previewSystemPrompt(opts = {}) { return this._preview.build(opts); }

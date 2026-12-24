@@ -1,3 +1,5 @@
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class VoiceForm {
   static RECORD_HINT = 'Read a few natural sentences at a normal pace in a quiet room, close to the microphone. '
     + 'Recording here is raw (no noise suppression or auto-gain, which thin a voice and push it up in pitch). '
@@ -18,7 +20,7 @@ export default class VoiceForm {
     + '<div class="luma-field"><span>Reference clip <small res-prop="clipHint"></small></span>'
     + '<div class="cv-rec luma-scrollbox">'
     + '<div class="cv-rec-actions">'
-    + '<button type="button" class="luma-btn" data-rec res-prop="recordLabel" res-onclick="res.record"></button>'
+    + UiParts.button({ labelProp: 'recordLabel', on: 'record', data: { rec: '' } })
     + '<span class="cv-rec-timer" res-prop="timerText" res-style="form.recording ? \'live\' : \'\'"></span>'
     + '<label class="luma-btn cv-file-btn">Choose audio file…'
     + '<input type="file" class="cv-file-input" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" data-file res-onchange="res.chooseFile"></label>'
@@ -26,8 +28,10 @@ export default class VoiceForm {
     + '<div class="cv-rec-level"><div res-attr="{ style: form.levelStyle }"></div></div>'
     + '<div class="cv-rec-hint">' + VoiceForm.RECORD_HINT + '</div>'
     + '<div class="cv-rec-transport"><div class="cv-rec-actions">'
-    + '<button type="button" class="luma-btn" data-tp-play res-prop="playLabel" res-attr="{ disabled: !form.clipReady }" res-onclick="res.clipPlay"></button>'
-    + '<button type="button" class="luma-btn" data-tp-stop res-attr="{ disabled: !form.clipReady }" res-onclick="res.clipStop">Stop</button>'
+    + UiParts.button({
+      labelProp: 'playLabel', on: 'clipPlay', data: { 'tp-play': '' }, attrs: 'disabled: !form.clipReady',
+    })
+    + UiParts.button({ label: 'Stop', on: 'clipStop', data: { 'tp-stop': '' }, attrs: 'disabled: !form.clipReady' })
     + '<span class="cv-rec-timer" data-tp-time res-prop="clipTime"></span>'
     + '<span class="cv-rec-hint" data-tp-label res-prop="clipLabel"></span></div></div>'
     + '<div class="cv-rec-preview"><div class="cv-rec-hint" res-prop="measureText" res-display="form.measureText"></div></div>'
@@ -38,15 +42,17 @@ export default class VoiceForm {
     + '<div class="luma-field"><span>What the clip says <small>(optional for Chatterbox, where it helps pronunciation; required by KittenTTS 2)</small></span>'
     + '<textarea name="referenceText" rows="2" placeholder="Transcript of the reference clip" res-prop="referenceText"></textarea>'
     + '<div class="cv-rec-actions cv-transcribe">'
-    + '<button type="button" class="luma-btn" data-transcribe res-attr="{ disabled: !form.sttReady || form.transcribing }"'
-    + ' res-onclick="res.transcribe">Transcribe automatically</button>'
+    + UiParts.button({
+      label: 'Transcribe automatically', on: 'transcribe', data: { transcribe: '' },
+      attrs: 'disabled: !form.sttReady || form.transcribing',
+    })
     + '<span class="cv-rec-hint" data-transcribe-note res-prop="transcribeNote"></span>'
     + '</div></div>'
     + '<label class="luma-field cv-make-default" res-display="!form.editing">'
     + '<input type="checkbox" name="makeDefault" res-prop="makeDefault" /> <span>Use this voice in chat right away</span></label>'
     + '<div class="luma-form-err" res-prop="error"></div>'
     + '<div class="luma-form-actions">'
-    + '<button type="button" class="luma-btn" data-cancel res-onclick="res.cancel">Cancel</button>'
+    + UiParts.button({ label: 'Cancel', on: 'cancel', data: { cancel: '' } })
     + '<button type="submit" class="luma-btn primary" res-prop="submitLabel" res-attr="{ disabled: form.saving }"></button>'
     + '</div></form>';
 

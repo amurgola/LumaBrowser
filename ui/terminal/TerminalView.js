@@ -1,8 +1,8 @@
 export default class TerminalView {
   static PALETTE = {
     background: '#0b1220', foreground: '#e6e9f2', cursor: '#f59034', cursorAccent: '#0b1220', selectionBackground: '#2a3142',
-    black: '#172038', red: '#f87171', green: '#4ade80', yellow: '#fbbf24', blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#67d4e0', white: '#c5cbdb',
-    brightBlack: '#76819b', brightRed: '#fca5a5', brightGreen: '#86efac', brightYellow: '#ffb06b', brightBlue: '#a5c0ff', brightMagenta: '#d4bfff', brightCyan: '#a5e8f0', brightWhite: '#f4f6fb',
+    black: '#172038', red: '#f87171', green: '#6ec49c', yellow: '#fbbf24', blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#67d4e0', white: '#c5cbdb',
+    brightBlack: '#76819b', brightRed: '#fca5a5', brightGreen: '#9bd9ba', brightYellow: '#ffb06b', brightBlue: '#a5c0ff', brightMagenta: '#d4bfff', brightCyan: '#a5e8f0', brightWhite: '#f4f6fb',
   };
 
   static EXITED = (code) => `\r\n\x1b[2m[Process exited${code == null ? '' : ` with code ${code}`}. Press Enter to start it again.]\x1b[0m\r\n`;

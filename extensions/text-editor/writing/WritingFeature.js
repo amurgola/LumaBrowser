@@ -12,6 +12,7 @@ class WritingFeature {
       label: 'Writing assistant',
       enrichContext: (context, args) => this._writing.enrich(context, args),
       lookups: (context, text) => (context.documentId ? this._writing.lookups(context.documentId, text) : null),
+      selectionActions: (context) => this._writing.selectionActions(context),
       mentions: {
         search: (query, context) => (context.documentId ? this._writing.mentionItems(context.documentId, query) : []),
         context: (item, context) => this._mentionContext(item, context),

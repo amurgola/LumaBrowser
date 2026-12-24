@@ -8,7 +8,6 @@ import WebhookStep from './steps/WebhookStep.js';
 import WorkflowStep from './steps/WorkflowStep.js';
 import ModalGuard from './ModalGuard.js';
 import WizardAddons from './WizardAddons.js';
-import WizardApis from './WizardApis.js';
 import WizardFinisher from './WizardFinisher.js';
 import WizardFrame from './WizardFrame.js';
 import WizardPersonas from './WizardPersonas.js';
@@ -203,9 +202,6 @@ export default class SetupWizard {
   teardown() {
     this.clearSpeedTimers();
     this._guard.detach();
-    const auto = this.state.auto || {};
-    if ((this.state.llm.local && this.state.llm.local.busy) || auto.busy) WizardApis.cancelDownload('llmServer');
-    if ((this.state.image && this.state.image.busy) || auto.busy) WizardApis.cancelDownload('imageServer');
     this.modalEl.classList.remove('active');
     try { this.onComplete(); } catch (err) { console.error('SetupWizard onComplete threw:', err); }
   }

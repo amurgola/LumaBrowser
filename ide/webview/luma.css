@@ -31,8 +31,36 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
+
+  --text: var(--ide-fg);
+  --text-primary: var(--ide-fg);
+  --text-secondary: var(--ide-muted);
+  --text-muted: var(--ide-muted);
+  --border: var(--card-border);
+  --border-strong: var(--ide-border);
+  --bg-surface: var(--ide-input-bg);
+  --bg-elevated: var(--ide-input-bg);
+  --surface-input: var(--ide-input-bg);
+  --surface-pop: var(--ide-input-bg);
+  --surface-active: var(--ide-hover);
+  --danger: var(--bad);
+  --font-sans: var(--ide-font);
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --weight-semibold: 600;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --focus-ring: 0 0 0 2px var(--accent-soft);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
 }
 html[data-light] {
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.06);
   --accent: #d8731a;
   --accent-deep: #b85f10;
   --accent-soft: rgba(216, 115, 26, 0.14);
@@ -66,7 +94,7 @@ body {
 a { color: var(--ide-link); }
 button { font: inherit; color: inherit; }
 
-#app { display: flex; flex-direction: column; height: 100%; }
+#app { position: relative; display: flex; flex-direction: column; height: 100%; }
 
 #bar {
   display: flex; align-items: center; gap: 8px;
@@ -78,7 +106,37 @@ button { font: inherit; color: inherit; }
 #brand svg { width: 18px; height: 18px; }
 #who { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
 #whoAgent { font-weight: 600; white-space: nowrap; }
-#whoMeta { font-size: 11.5px; color: var(--ide-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#whoMeta { font-size: 11.5px; color: var(--ide-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 8 auto; }
+#whoModel {
+  position: relative; display: block; min-width: 0; flex: 0 1 auto; max-width: 100%;
+  border: 0; background: transparent; cursor: pointer; padding: 1px 17px 1px 6px; margin: 0 -2px; border-radius: var(--radius-sm);
+  font-size: 11.5px; color: var(--ide-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#whoModel::after {
+  content: ''; position: absolute; right: 6px; top: 50%; width: 5px; height: 5px; margin-top: -5px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg);
+}
+#whoModel:hover, #whoModel:focus-visible { background: var(--ide-hover); color: var(--ide-fg); outline: 0; }
+#whoModel:disabled { cursor: default; background: transparent; color: var(--ide-muted); padding-right: 6px; }
+#whoModel:disabled::after { display: none; }
+
+#models {
+  display: none; position: absolute; z-index: 5; top: 36px; left: 8px; right: 8px; max-height: min(60%, 420px); overflow-y: auto;
+  padding: 4px; background: var(--ide-input-bg); border: 1px solid var(--ide-border); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+#models.show { display: block; }
+.model-row {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; cursor: pointer;
+  border: 0; background: transparent; border-radius: var(--radius-sm); padding: 5px 8px; font-size: 12.5px;
+}
+.model-row:hover, .model-row:focus-visible { background: var(--ide-hover); outline: 0; }
+.model-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-row .h { flex: 1; min-width: 0; font-size: 11.5px; color: var(--ide-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-row .g { flex: 0 0 12px; width: 12px; height: 12px; align-self: center; display: inline-flex; color: var(--accent); }
+.model-row .g svg { width: 12px; height: 12px; }
+.model-row.on .n { font-weight: 600; }
+.model-note { padding: 8px 10px; font-size: 12.5px; color: var(--ide-muted); }
 #conn { width: 8px; height: 8px; border-radius: 50%; background: var(--ide-muted); flex: 0 0 8px; }
 #conn.ready { background: var(--good); }
 #conn.busy { background: var(--ide-fg); }

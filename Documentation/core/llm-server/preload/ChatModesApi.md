@@ -27,5 +27,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `chat.workspace.create(args)` | invoke `core.llmServer.chat.workspace.create` |
 | `chat.workspace.rename(args)` | invoke `core.llmServer.chat.workspace.rename` |
 | `chat.workspace.remove(args)` | invoke `core.llmServer.chat.workspace.remove` |
+| `chat.workspace.files(args)` | invoke `core.llmServer.chat.workspace.files` |
+| `chat.workspace.search(args)` | invoke `core.llmServer.chat.workspace.search` |
 | `setup.listTabs()` | invoke `core.llmServer.setup.listTabs` |
 | `setup.invoke(extId, action, payload)` | invoke `core.llmServer.setup.invoke` |

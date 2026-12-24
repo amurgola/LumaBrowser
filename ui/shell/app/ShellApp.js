@@ -49,6 +49,7 @@ import PopupMenu from '../overlay/PopupMenu.js';
 import OverlayActionRouter from '../overlay/OverlayActionRouter.js';
 import FaviconCache from '../favicons/FaviconCache.js';
 import NotificationDock from '../notifications/NotificationDock.js';
+import ModalDockRail from '../modal-dock/ModalDockRail.js';
 import StartupModelAlert from '../notifications/StartupModelAlert.js';
 import WebhookNotifier from '../notifications/WebhookNotifier.js';
 import PermissionPrompts from '../permissions/PermissionPrompts.js';
@@ -114,6 +115,8 @@ export default class ShellApp {
     this.store = new TabStore();
     this.log = new NotificationDock();
     this.log.install();
+    this.modalDock = new ModalDockRail();
+    this.modalDock.install();
     this.bounds = new ViewBoundsReporter(document.querySelector('.webview-container'));
     this.host = new ChromeOverlayHost();
     this.popupMenu = new PopupMenu({ host: this.host });

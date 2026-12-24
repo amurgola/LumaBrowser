@@ -79,8 +79,9 @@ export default class DefaultsOptions {
   static modelOptions(list, fitSummary) {
     if (list.models.length === 0) return [{ value: '', label: 'No models discovered yet' }];
     const option = (m, name) => {
-      const fit = fitSummary(m.path);
-      return { value: m.path, label: `${name} · ${ByteFormatter.bytes(m.totalBytes)} · ${m.relativeDirectory}${fit ? ' · ' + fit : ''}`, title: ModelTree.label(m) };
+      const folder = m.relativeDirectory && m.relativeDirectory !== '.' ? m.relativeDirectory : '';
+      const label = [name, ByteFormatter.bytes(m.totalBytes), folder, fitSummary(m.path)].filter(Boolean).join(' · ');
+      return { value: m.path, label, title: ModelTree.label(m) };
     };
     return [{ value: '', label: 'Pick a model' }]
       .concat(ModelTreeOptions.entries(list.models, option, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 }));

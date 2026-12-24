@@ -17,7 +17,7 @@ The renderer's byte ladder and gigabyte card label.
 
 ## One ladder across processes
 
-The main process prints sizes with [ByteLadder](../../../server/ByteLadder.md).
+The main process prints sizes with [ByteLadder](../../../../shared/format/ByteLadder.md).
 
 ## Globals
 

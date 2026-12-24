@@ -1,5 +1,6 @@
 import CodeBuildPanel from './CodeBuildPanel.js';
 import CodeKickoff from './CodeKickoff.js';
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
 
 export default class CodeChatMode {
   static MODE_ID = 'code';
@@ -15,7 +16,7 @@ export default class CodeChatMode {
   }
 
   register(registry) {
-    CodeChatMode._linkStylesheet();
+    Stylesheet.link(CodeChatMode.STYLESHEET_ID, CodeChatMode.STYLESHEET_URL);
     registry.registerMode(this.hooks());
   }
 
@@ -68,14 +69,5 @@ export default class CodeChatMode {
 
   static _buildOf(meta) {
     return (meta && meta.data && meta.data.build) || null;
-  }
-
-  static _linkStylesheet() {
-    if (document.getElementById(CodeChatMode.STYLESHEET_ID)) return;
-    const link = document.createElement('link');
-    link.id = CodeChatMode.STYLESHEET_ID;
-    link.rel = 'stylesheet';
-    link.href = CodeChatMode.STYLESHEET_URL;
-    document.head.appendChild(link);
   }
 }

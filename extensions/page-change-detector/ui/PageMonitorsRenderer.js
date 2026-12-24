@@ -1,4 +1,6 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
+import ExtensionPanel from '../../ui-kit/ui/ExtensionPanel.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import MonitorForm from './MonitorForm.js';
 import MonitorHistoryPage from './MonitorHistoryPage.js';
@@ -15,6 +17,7 @@ export default class PageMonitorsRenderer {
   constructor() {
     this._active = false;
     this._ipc = null;
+    this._invoke = null;
     this._panel = null;
     this._monitors = [];
     this._form = null;
@@ -31,6 +34,7 @@ export default class PageMonitorsRenderer {
     if (this._active) this.deactivate();
     this._active = true;
     this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, PageMonitorsRenderer.EXTENSION_ID);
     this._panel = context.containers.panelContainer;
     context.slotManager.setCallback('settings-tab', PageMonitorsRenderer.EXTENSION_ID, 'onActivate', () => this._refreshSettings());
     this._buildPanel(this._panel);
@@ -63,10 +67,6 @@ export default class PageMonitorsRenderer {
     } catch (err) {
       console.error('page-change-detector: load failed:', err);
     }
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${PageMonitorsRenderer.EXTENSION_ID}.${channel}`, ...args);
   }
 
   _buildPanel(root) {
@@ -150,21 +150,14 @@ export default class PageMonitorsRenderer {
   }
 
   _openHistoryInSettings(monitorId) {
-    const slot = window.uiSlotManager;
-    const modal = document.getElementById('settingsModal');
-    if (modal) modal.classList.add('active');
-    if (slot && typeof slot.switchSettingsTab === 'function') slot.switchSettingsTab('extensions');
-    if (slot && typeof slot._showExtensionConfig === 'function') slot._showExtensionConfig(PageMonitorsRenderer.EXTENSION_ID);
+    window.openSettings('extensions');
+    window.uiSlotManager.showExtensionSettings(PageMonitorsRenderer.EXTENSION_ID);
     if (this._historyPage) this._historyPage.show(monitorId);
     else this._historyView = MonitorHistoryPage.freshView(monitorId);
   }
 
   _openPanel() {
-    const modal = document.getElementById('settingsModal');
-    if (modal) modal.classList.remove('active');
-    const toolbarBtn = document.querySelector(`.toolbar-btn[data-extension-id="${PageMonitorsRenderer.EXTENSION_ID}"]`);
-    const alreadyOpen = this._panel && !this._panel.classList.contains('ext-hidden');
-    if (toolbarBtn && !alreadyOpen) toolbarBtn.click();
+    ExtensionPanel.open(PageMonitorsRenderer.EXTENSION_ID, this._panel);
   }
 
   static _openUrl(url) {

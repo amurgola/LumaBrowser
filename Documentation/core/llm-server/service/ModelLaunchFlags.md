@@ -3,7 +3,7 @@
 `core/llm-server/service/ModelLaunchFlags.js`
 
 The user's extra llama-server flags per local model, keyed by model file stem
-and stored as typed. Extends [ModelTextOverrides](ModelTextOverrides.md).
+and stored as typed. Extends [ModelTextOverrides](../../database/ModelTextOverrides.md).
 
 ## Methods
 

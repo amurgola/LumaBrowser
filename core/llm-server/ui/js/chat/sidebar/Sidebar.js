@@ -179,8 +179,7 @@ export default class Sidebar {
       : ib(ChatIcons.sliders, 'setup', 'Advanced / Setup');
     return settings
       + ib(ChatIcons.doc, 'allArts', 'All artifacts', { attrs: 'res-style="allArtsOpen ? \'active\' : \'\'"' })
-      + (api && api.openDashboard ? ib(ChatIcons.grid, 'dashboard', 'Dashboard') : '')
-      + '<div class="cm-brand"><span class="cm-star">' + ChatIcons.logo + '</span></div>';
+      + (api && api.openDashboard ? ib(ChatIcons.grid, 'dashboard', 'Dashboard') : '');
   }
 
   _searchHandlers() {

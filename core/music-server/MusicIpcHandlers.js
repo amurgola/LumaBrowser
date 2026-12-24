@@ -27,11 +27,11 @@ class MusicIpcHandlers {
     ipcMain.handle('core.musicServer.getWslStatus', IpcEnvelope.enveloped(async () => (
       process.platform === 'win32' ? { applicable: true, wsl: await Wsl.detect() } : { applicable: false })));
 
-    ipcMain.handle('core.musicServer.installRuntime', MusicIpcHandlers._withNullFields(['code', 'detail'], (event, id) => {
+    ipcMain.handle('core.musicServer.installRuntime', IpcEnvelope.enveloped((event, id) => {
       const emit = MusicIpcHandlers._installStream(service, event, id);
       emit('start', {});
       return MusicIpcHandlers._reportingErrors(emit, async () => ({ result: await service.installRuntime(id, { onEvent: emit }) }));
-    }));
+    }, { nullFields: ['code', 'detail'] }));
 
     ipcMain.handle('core.musicServer.cancelInstall', () => {
       service.cancelInstall();
@@ -121,16 +121,6 @@ class MusicIpcHandlers {
     } catch (err) {
       return { state: 'idle', error: err.message };
     }
-  }
-
-  static _withNullFields(fields, fn) {
-    const handler = IpcEnvelope.enveloped(fn);
-    return async (...args) => {
-      const reply = await handler(...args);
-      if (reply.success) return reply;
-      for (const field of fields) if (reply[field] === undefined) reply[field] = null;
-      return reply;
-    };
   }
 }
 

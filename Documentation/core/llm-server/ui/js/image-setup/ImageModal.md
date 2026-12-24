@@ -21,3 +21,10 @@ Bug M28 (kept fixed): Escape closes both modals and the listener does not outliv
 ## Changes (2026-12-14, structured rows)
 
 The older HTML-string path of `show` and `resetButton` are gone; [DrafterModal](../setup-ui/models/DrafterModal.md) is a view now.
+
+## Changes (2026-12-24)
+
+Browse CivitAI is no longer built on this class (it is a
+[ModelBrowserWindow](../model-browser/ModelBrowserWindow.md)). `_isTopmost()` asks
+[ModalStack](../modal/ModalStack.md), which counts both kinds of overlay, so Escape still closes one at a time when
+the LoRA dialog has a CivitAI window over it.

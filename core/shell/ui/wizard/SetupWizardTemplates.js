@@ -26,8 +26,7 @@ export default class SetupWizardTemplates {
     + '<div res-prop="sections" res-use="setupSection" res-use-by="kind"></div>'
     + '<div res-prop="pane" res-use="pane" res-use-by="kind"></div></div>';
 
-  static STATUS = '<div class="setup-wizard__status" res-prop="statusText" '
-    + 'res-style="statusTone ? \'setup-wizard__status--\' + statusTone : \'\'"></div>';
+  static STATUS = SetupWizardTemplates._status();
 
   static FEATURES = '<div><div class="setup-wizard__callout" res-display="!rows.length">No extensions discovered.</div>'
     + '<div class="setup-wizard__ext-list" res-prop="rows" res-use="setupExtRow"></div></div>';
@@ -73,7 +72,7 @@ export default class SetupWizardTemplates {
     + 'server. You can still check manually from Settings → About.</span></span></label>'
     + '<div class="setup-wizard__callout">All of this can be changed later under <strong>Settings</strong>, and you can '
     + 're-run this wizard from <strong>Settings &gt; About</strong>.</div>'
-    + `${SetupWizardTemplates.STATUS.replace('<div ', '<div id="setupDoneStatus" ')}</div>`;
+    + `${SetupWizardTemplates._status('id="setupDoneStatus" ')}</div>`;
 
   static SUMMARY_ROW = '<div class="setup-wizard__summary-row"><span class="setup-wizard__summary-label" res-prop="label"></span>'
     + '<span class="setup-wizard__summary-value" res-prop="value"></span></div>';
@@ -95,4 +94,9 @@ export default class SetupWizardTemplates {
     ...WizardTemplates.HANDLERS,
     press: (entry, event) => { if (entry && entry.onPress) entry.onPress(entry, event); },
   };
+
+  static _status(attributes = '') {
+    return `<div ${attributes}class="setup-wizard__status" res-prop="statusText" `
+      + 'res-style="statusTone ? \'setup-wizard__status--\' + statusTone : \'\'"></div>';
+  }
 }

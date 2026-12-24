@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const TrainerRequirements = require('./TrainerRequirements');
 const TrainerRuntimeSpec = require('./TrainerRuntimeSpec');
+const ByteLadder = require('../../core/shared/format/ByteLadder');
 
 class TrainerRuntimeInstall {
   static VENV_TIMEOUT_MS = 15 * 60 * 1000;
@@ -141,8 +142,8 @@ class TrainerRuntimeInstall {
   }
 
   static _bytes(label, received, total) {
-    const megabytes = (n) => `${Math.round((Number(n) || 0) / (1024 * 1024))} MB`;
-    return total ? `${label}: ${megabytes(received)} of ${megabytes(total)}` : `${label}: ${megabytes(received)}`;
+    const size = (bytes) => ByteLadder.format(bytes, { zero: '0 B' });
+    return total ? `${label}: ${size(received)} of ${size(total)}` : `${label}: ${size(received)}`;
   }
 
   static _canceled() {

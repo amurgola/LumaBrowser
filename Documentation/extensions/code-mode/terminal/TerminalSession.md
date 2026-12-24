@@ -36,3 +36,25 @@ adapter), `suggest`, `approve-result`, `abort-result`,
   when hello asked for one).
 - `dispose()`: stops side completions, drops a conversation this session created
   and nobody wrote to, and aborts its own in-flight turn.
+
+## Model and editor frames (2026-12-24)
+
+Client -> host: `list-models`, `set-model { model }` (a listed ref, or null for the app's default),
+`editor-request { requestId, method, path, body? }`, `editor-cancel { requestId }`.
+
+Host -> client: `models { models, defaultRef, model, modelLabel, modelChosen, modelPinnedBy }`,
+`model { model, modelLabel, modelChosen, modelPinnedBy }`, `editor-response { requestId, status, body }`. `ready`
+carries the same four model fields. A refused `set-model` is answered with a `model` frame too, naming the unchanged
+model and why (`refused`, `code`: `model-pinned` or `no-such-model`): the clients end a running turn on a
+`bridge-error`, and a refused pick is no error of the turn. New `bridge-error` code: `bad-request`.
+
+- The session's model is a [SessionModel](SessionModel.md) (`modelRef` reads it). `hello` opens it with the pick kept
+  on the resumed conversation; before each turn, and on `list-models`, it is worked out again and a `model` frame
+  goes out when it changed, so a session that follows the default answers with the model the app is set to now.
+- `setModel(p)` applies from the next turn, is kept on the conversation
+  ([TerminalConversations](TerminalConversations.md)) and is answered with a `model` frame.
+- `holdsPromptCacheOn(modelRef)`: that model answers this session, is local, and the conversation has turns.
+- Editor calls: [SessionEditorCalls](SessionEditorCalls.md).
+
+A client tells an app that speaks these frames by `ready.modelLabel`; an older app sends none and answers the new
+frame types with `unknown frame type`.

@@ -2,7 +2,7 @@
 
 `core/llm-server/service/ModelOverrideStore.js`
 
-The user's per-model setting overrides, keyed by chat model ref (`local::<stem>` or `<providerId>::<modelId>`) and stored sparse: only the fields the user changed. Extends [SettingsMapStore](SettingsMapStore.md).
+The user's per-model setting overrides, keyed by chat model ref (`local::<stem>` or `<providerId>::<modelId>`) and stored sparse: only the fields the user changed. Extends [SettingsMapStore](../../database/SettingsMapStore.md).
 
 ## Methods
 

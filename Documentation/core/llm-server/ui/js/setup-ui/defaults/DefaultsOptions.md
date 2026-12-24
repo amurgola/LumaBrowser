@@ -19,3 +19,8 @@ None.
 ## Changes (2026-12-13, ResonantJs view)
 
 `contextOptionsHtml` and `modelOptionsHtml` became `contextOptions()` and `modelOptions()`, returning res-options entries. ResonantJs does not draw an option's `title` yet (reported in the fan-out gaps), so the full-name tooltip on each model option is missing until it does; the entries already carry it.
+
+## Changes (2026-12-24)
+
+`modelOptions`: an option names the model's folder only when it has one. A model in the models directory itself
+printed the scanner's `.` ("... · 19.7 GB · . · GPU ≤ 256k").

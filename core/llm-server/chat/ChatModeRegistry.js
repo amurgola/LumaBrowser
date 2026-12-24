@@ -50,6 +50,8 @@ class ChatModeRegistry extends ContributionRegistry {
       agent: mode.agent === true,
       choices: mode.choices !== false,
       launcher: mode.launcher === 'sidebar' ? 'sidebar' : 'landing',
+      badge: mode.badge == null ? '' : String(mode.badge),
+      group: typeof mode.group === 'string' ? mode.group : '',
       hidden: mode.hidden === true,
       chatUiUrl: mode.chatUiUrl || null,
       chatUiModule: mode.chatUiModule === true,

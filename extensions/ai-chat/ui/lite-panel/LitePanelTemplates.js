@@ -36,8 +36,7 @@ export default class LitePanelTemplates {
   static CARD = '<div class="ai-lite-card"><b res-prop="title"></b><span class="ai-lite-card-det" res-prop="detail"></span>'
     + '<div class="ai-lite-card-actions" res-prop="buttons" res-use="aiCardButton"></div></div>';
 
-  static CARD_BUTTON = UiParts.button({ labelProp: 'label', on: 'answerCard', attrs: 'disabled: disabled' })
-    .replace('<button ', '<button res-style="tone" ');
+  static CARD_BUTTON = UiParts.button({ labelProp: 'label', on: 'answerCard', style: 'tone', attrs: 'disabled: disabled' });
 
   static HISTORY_ITEM = '<button type="button" class="ai-history-item" res-style="active ? \'active\' : \'\'" res-attr="{ title: title }" '
     + 'res-onclick="res.openConversation"><span class="ai-history-title" res-prop="title"></span><span class="ai-history-meta" res-prop="time"></span></button>';

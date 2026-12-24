@@ -42,3 +42,7 @@ sharing: `sharingNotices`, `sharingHostService`, `sharingWebServer`,
 `sharingTlsServer`, `rpcLendingService`, `sharingClientService`, `sharingPorts`;
 `localApiServer`, `placementService`. The names match legacy `main.js`'s
 variables.
+
+## Downloads (2026-12-23)
+
+`build` calls `_buildDownloads` right after the settings open: the app's [DownloadCenter](../../core/downloads/DownloadCenter.md) is made, its model source is given the settings db and starts following the model servers' progress, and it is put on the services as `downloadCenter` ([TabSurfaces](../browser/TabSurfaces.md) hands it to the tab manager).

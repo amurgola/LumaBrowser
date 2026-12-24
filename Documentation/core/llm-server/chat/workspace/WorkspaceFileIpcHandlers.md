@@ -3,11 +3,12 @@
 `core/llm-server/chat/workspace/WorkspaceFileIpcHandlers.js`
 
 IPC controller for the Code view. Routes only; the logic is in
-[WorkspaceFiles](../WorkspaceFiles.md).
+[WorkspaceFiles](../WorkspaceFiles.md) (the files) and
+[WorkspaceSearch](WorkspaceSearch.md) (the project-wide lookups).
 
 ## Methods
 
-- `WorkspaceFileIpcHandlers.register(ipcMain, workspaceFiles)` registers
+- `WorkspaceFileIpcHandlers.register(ipcMain, workspaceFiles, workspaceSearch)` registers
   `core.llmServer.chat.workspace.<name>` for:
 
 | name | args | calls |
@@ -19,6 +20,8 @@ IPC controller for the Code view. Routes only; the logic is in
 | `create` | `{ conversationId, path, kind }` | `createEntry(id, path, kind)` |
 | `rename` | `{ conversationId, path, to }` | `renameEntry(id, path, to)` |
 | `remove` | `{ conversationId, path }` | `removeEntry(id, path)` |
+| `files` | `{ conversationId }` | `workspaceSearch.files(id)` |
+| `search` | `{ conversationId, query }` | `workspaceSearch.grep(id, query)` |
 
 Every handler is wrapped in `IpcEnvelope.enveloped`: a missing
 `conversationId` or any thrown fs or containment error comes back as

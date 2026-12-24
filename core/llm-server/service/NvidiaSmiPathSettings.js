@@ -1,4 +1,4 @@
-const KeyedSettings = require('./KeyedSettings');
+const KeyedSettings = require('../../database/KeyedSettings');
 
 class NvidiaSmiPathSettings extends KeyedSettings {
   static PATH_KEY = 'core.llmServer.nvidiaSmiPath';

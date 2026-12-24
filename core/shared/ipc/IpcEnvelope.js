@@ -1,12 +1,12 @@
 class IpcEnvelope {
   static CLONEABLE_PRIMITIVES = ['string', 'number', 'boolean', 'undefined', 'bigint'];
 
-  static enveloped(fn) {
+  static enveloped(fn, { nullFields = [] } = {}) {
     return async function envelopedHandler(...args) {
       try {
-        return IpcEnvelope._wrapPayload(await fn.apply(this, args));
+        return IpcEnvelope._withNullFields(IpcEnvelope._wrapPayload(await fn.apply(this, args)), nullFields);
       } catch (err) {
-        return IpcEnvelope._wrapError(err);
+        return IpcEnvelope._withNullFields(IpcEnvelope._wrapError(err), nullFields);
       }
     };
   }
@@ -39,6 +39,12 @@ class IpcEnvelope {
     if (!IpcEnvelope._isPlainObject(payload)) return { success: true, data: payload };
     if (Object.prototype.hasOwnProperty.call(payload, 'success')) return payload;
     return { success: true, ...payload };
+  }
+
+  static _withNullFields(reply, nullFields) {
+    if (reply.success) return reply;
+    for (const field of nullFields) if (reply[field] === undefined) reply[field] = null;
+    return reply;
   }
 
   static _wrapError(err) {

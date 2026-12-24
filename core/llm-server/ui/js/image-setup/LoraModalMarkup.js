@@ -1,6 +1,7 @@
 import ByteFormatter from '../format/ByteFormatter.js';
 import ChatIcons from '../chat/ChatIcons.js';
 import ImageModal from './ImageModal.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class LoraModalMarkup {
   static MARKUP = `
@@ -19,8 +20,8 @@ export default class LoraModalMarkup {
             <select id="loraAdd" res="addValue" res-options="addOptions" res-onchange="res.addPicked"></select>
           </div>
           <div class="lora-add-actions">
-            <button class="luma-btn luma-btn--sm" data-act="import-lora" res-onclick="res.importLora">Import a file…</button>
-            <button class="luma-btn luma-btn--sm" data-act="browse-civitai" res-onclick="res.browseCivitai">Browse CivitAI</button>
+            ${UiParts.button({ label: 'Import a file…', on: 'importLora', small: true, data: { act: 'import-lora' } })}
+            ${UiParts.button({ label: 'Browse CivitAI', on: 'browseCivitai', small: true, data: { act: 'browse-civitai' } })}
           </div>
           <label class="luma-check defaults-toggle">
             <input type="checkbox" id="loraPreset" res="preset"/>
@@ -38,8 +39,11 @@ export default class LoraModalMarkup {
         </div>
         <div class="img-modal-footer">
           ${ImageModal.errorLine('fit-note')}
-          <button class="luma-btn luma-btn--sm" data-act="close" res-onclick="res.close">Cancel</button>
-          <button class="luma-btn primary luma-btn--sm" data-act="save" res="saveLabel" res-attr="{ disabled: busy }" res-onclick="res.save"></button>
+          ${UiParts.button({ label: 'Cancel', on: 'close', small: true, data: { act: 'close' } })}
+          ${UiParts.button({
+            labelVar: 'saveLabel', on: 'save', tone: 'primary', small: true, data: { act: 'save' },
+            attrs: 'disabled: busy',
+          })}
         </div>
       </div>`;
 
@@ -47,7 +51,7 @@ export default class LoraModalMarkup {
     + '<label res-attr="{ title: item.title }"><span res-prop="title"></span><span res-prop="chips" res-use="loraChip" res-container></span></label>'
     + '<input type="number" class="lora-weight" min="0" max="2" step="0.05" style="max-width:7rem" title="Weight" '
     + 'res-attr="{ value: item.weightText, \'aria-label\': item.weightLabel }" res-onchange="res.weightChanged"/>'
-    + '<button class="luma-btn luma-btn--sm" data-act="remove-lora" res-onclick="res.removeLora">Remove</button>'
+    + UiParts.button({ label: 'Remove', on: 'removeLora', small: true, data: { act: 'remove-lora' } })
     + '</div><div res-prop="notes" res-use="loraNote" res-container></div></div>';
 
   static TEMPLATES = {
@@ -56,8 +60,10 @@ export default class LoraModalMarkup {
     loraNote: '<div class="img-row-sub lora-base-note" res-prop="text" res-style="item.warn ? \'bad\' : \'\'"></div>',
     loraNone: '<div class="img-row-sub lora-none">No LoRA attached. Add one below.</div>',
     loraCurated: '<div class="defaults-row" res-attr="{ title: item.blurb }"><label res-prop="text"></label>'
-      + '<button class="luma-btn luma-btn--sm" data-act="dl-curated" res-prop="buttonLabel" '
-      + 'res-attr="{ \'data-lora-id\': item.key, disabled: item.disabled }" res-onclick="res.curatedClick"></button></div>',
+      + UiParts.button({
+        labelProp: 'buttonLabel', on: 'curatedClick', small: true, data: { act: 'dl-curated' },
+        attrs: '\'data-lora-id\': item.key, disabled: item.disabled',
+      }) + '</div>',
   };
 
   static addOptions(groups) {

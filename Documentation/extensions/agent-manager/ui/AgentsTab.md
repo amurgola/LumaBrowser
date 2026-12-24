@@ -24,3 +24,10 @@ The "Agents" tab: sub-agents with import/export and a create/edit form, drawn as
 
 A knowledge-base change rewrites the edited agent's card chips without a refetch. The empty sentence shows while
 there is no agent and the form is closed.
+
+## Changes (2026-12-24)
+
+`openRequested()`: opens the form of the agent the chat page asked to edit ([AgentEditRequest](AgentEditRequest.md)),
+on a fresh list, and scrolls the form into view; nothing when no request waits or the agent is gone. It runs once the
+list has loaded on `mount()` and whenever the request's window event arrives. A tab whose pane has left the page
+stops listening, so it cannot take a request meant for the tab on show.

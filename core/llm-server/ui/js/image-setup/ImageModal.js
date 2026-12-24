@@ -1,4 +1,5 @@
 import ResonantView from '../resonant/ResonantView.js';
+import ModalStack from '../modal/ModalStack.js';
 
 export default class ImageModal {
   static OVERLAY = 'img-modal-wrap';
@@ -11,8 +12,7 @@ export default class ImageModal {
   }
 
   _isTopmost() {
-    const overlays = document.querySelectorAll(`.${ImageModal.OVERLAY}`);
-    return overlays[overlays.length - 1] === this.wrap;
+    return ModalStack.isTopmost(this.wrap);
   }
 
   isOpen() {

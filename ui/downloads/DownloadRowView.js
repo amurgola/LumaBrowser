@@ -20,14 +20,26 @@ export default class DownloadRowView {
     + 'res-attr="{ title: label, \'aria-label\': label, \'data-action\': id }">'
     + '<svg class="dl-act-icon" aria-hidden="true"><use res-attr="{ href: icon }"></use></svg></button>';
 
-  static CANCEL_ACTION = '<button type="button" class="dl-button" data-action="cancel" res-onclick="res.act">Cancel</button>';
+  static TEXT_ACTION = '<button type="button" class="dl-button" res-onclick="res.act" res-attr="{ \'data-action\': id }">'
+    + '<span res-prop="label"></span></button>';
+
+  static BUTTONS = {
+    copy: { id: 'copy', kind: 'icon', label: 'Copy download link', icon: '#dl-act-link' },
+    pause: { id: 'pause', kind: 'text', label: 'Pause' },
+    resume: { id: 'resume', kind: 'text', label: 'Resume' },
+    cancel: { id: 'cancel', kind: 'text', label: 'Cancel' },
+    show: { id: 'folder', kind: 'icon', label: 'Show in folder', icon: '#dl-act-folder' },
+    remove: { id: 'remove', kind: 'icon', label: 'Remove from list', icon: '#dl-act-remove' },
+  };
+
+  static RETRY = 'Try again';
 
   static TEMPLATES = {
     downloadRow: DownloadRowView._rowTemplate(DownloadRowView.PLAIN_NAME, ''),
     'downloadRow:openable': DownloadRowView._rowTemplate(DownloadRowView.OPEN_NAME, ''),
     'downloadRow:progress': DownloadRowView._rowTemplate(DownloadRowView.PLAIN_NAME, DownloadRowView.BAR),
     downloadAction: DownloadRowView.ICON_ACTION,
-    'downloadAction:cancel': DownloadRowView.CANCEL_ACTION,
+    'downloadAction:text': DownloadRowView.TEXT_ACTION,
   };
 
   static row(d) {
@@ -37,13 +49,13 @@ export default class DownloadRowView {
       id,
       shape: DownloadRowView._shape(d),
       stateClass: `is-${d.state}${d.missing ? ' is-missing' : ''}`,
-      kindIcon: `#dl-kind-${FileKind.of(DownloadText.name(d))}`,
+      kindIcon: `#dl-kind-${d.kind === 'model' ? 'model' : FileKind.of(DownloadText.name(d))}`,
       name: DownloadText.name(d),
       path: d.savePath || d.url || '',
       status: DownloadText.pageStatus(d),
       source: DownloadText.source(d),
-      sized: !!d.total,
-      fillStyle: d.total ? `width: ${DownloadText.percent(d)}%;` : null,
+      sized: d.state === 'paused' || DownloadText.measured(d),
+      fillStyle: d.state === 'paused' || DownloadText.measured(d) ? `width: ${DownloadText.percent(d)}%;` : null,
       actions: DownloadRowView._actions(d, id),
     };
   }
@@ -57,17 +69,16 @@ export default class DownloadRowView {
   }
 
   static _shape(d) {
-    if (d.state === 'progress') return 'progress';
-    return d.state === 'done' && !d.missing ? 'openable' : 'plain';
+    if (d.state === 'progress' || d.state === 'paused') return 'progress';
+    return (d.actions || []).includes('open') ? 'openable' : 'plain';
   }
 
   static _actions(d, downloadId) {
-    const action = (id, kind, label, icon) => ({ key: id, id, kind, label, icon, downloadId });
-    const actions = [];
-    if (d.url) actions.push(action('copy', 'icon', 'Copy download link', '#dl-act-link'));
-    if (d.state === 'progress') return actions.concat(action('cancel', 'cancel', 'Cancel', ''));
-    if (d.state === 'done' && !d.missing) actions.push(action('folder', 'icon', 'Show in folder', '#dl-act-folder'));
-    actions.push(action('remove', 'icon', 'Remove from list', '#dl-act-remove'));
-    return actions;
+    const offered = d.actions || [];
+    return Object.keys(DownloadRowView.BUTTONS).filter((name) => offered.includes(name)).map((name) => {
+      const button = DownloadRowView.BUTTONS[name];
+      const label = name === 'resume' && d.state === 'failed' ? DownloadRowView.RETRY : button.label;
+      return { key: button.id, id: button.id, kind: button.kind, label, icon: button.icon || '', downloadId };
+    });
   }
 }

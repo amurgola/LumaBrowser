@@ -1,3 +1,5 @@
+import DurationText from '../../format/DurationText.js';
+
 export default class ToolCardText {
   static PARAM_KEYS = ['path', 'url', 'glob', 'pattern', 'selector', 'query', 'title', 'baseSelector', 'direction', 'key'];
 
@@ -14,15 +16,8 @@ export default class ToolCardText {
     if (typeof progress.step === 'number' && typeof progress.totalSteps === 'number' && progress.totalSteps > 0) {
       return 'step ' + Math.round(progress.step) + ' of ' + Math.round(progress.totalSteps);
     }
-    if (typeof progress.elapsedMs === 'number') return ToolCardText.elapsed(progress.elapsedMs);
+    if (typeof progress.elapsedMs === 'number') return DurationText.elapsed(progress.elapsedMs);
     return '';
-  }
-
-  static elapsed(ms) {
-    const total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
-    if (total < 60) return total + 's';
-    const seconds = total % 60;
-    return Math.floor(total / 60) + 'm ' + (seconds < 10 ? '0' : '') + seconds + 's';
   }
 
   static _settledDetail(tc) {

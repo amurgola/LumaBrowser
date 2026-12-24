@@ -1,5 +1,5 @@
 const path = require('path');
-const ByteLadder = require('../ByteLadder');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 const DrafterCatalog = require('../../models/DrafterCatalog');
 const SlotPlan = require('./SlotPlan');
 const PromptCacheRam = require('./PromptCacheRam');

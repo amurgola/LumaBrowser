@@ -124,9 +124,12 @@
             <svg class="icon"><use href="#i-zap"/></svg>
             <span class="ai-activity-toggle-count" id="aiActivityToggleCount" res="countText" res-style="total ? 'visible' : ''"></span>
         </button>
-        <button class="downloads-btn icon-btn" id="downloadsBtn" title="Downloads (Ctrl+J)" aria-label="Downloads" aria-haspopup="true" hidden res-style="active ? 'is-active' : ''" res-attr="{ hidden: !shown, title: title, style: ring }">
+        <button class="downloads-btn icon-btn" id="downloadsBtn" title="Downloads (Ctrl+J)" aria-label="Downloads" aria-haspopup="true" hidden res-style="ringState" res-attr="{ hidden: !shown, title: title, style: ring }">
             <svg class="icon"><use href="#i-download"/></svg>
-            <span class="downloads-ring" aria-hidden="true"></span>
+            <svg class="downloads-ring" viewBox="0 0 30 30" aria-hidden="true">
+                <circle class="downloads-ring-track" cx="15" cy="15" r="12"/>
+                <circle class="downloads-ring-fill" cx="15" cy="15" r="12" pathLength="100"/>
+            </svg>
         </button>
         <button class="settings-btn icon-btn" id="settingsBtn" title="Menu (settings, history, downloads)" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-settings"/></svg></button>
     </div>
@@ -1385,6 +1388,7 @@
             <span class="notif-dock-count" id="notifDockCount" res="countText" res-style="ticking ? 'is-ticking' : ''"></span>
             <span class="notif-dock-note" id="notifDockNote" res="note"></span>
         </button>
+        <div class="modal-dock" id="modalDock"></div>
         <span class="notif-dock-live" id="notifDockLive" role="status" aria-live="polite" res="said"></span>
     </footer>
 

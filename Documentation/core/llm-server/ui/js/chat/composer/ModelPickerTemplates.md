@@ -20,3 +20,8 @@ The model picker's ResonantJs templates, drawn by `kind` from the rows
 - `profileOption`: one profile line.
 
 `ModelPickerTemplates.TEMPLATES` is the map the picker registers.
+
+## Changes (2026-12-24)
+
+`GROUP` is `{ label, route, routeTone, routeTip }`: the name (`.cm-model-group-name`) and, for a paired computer, the
+route chip (`.cm-model-route`, with `warn` or `bad` for an open connection and its tooltip); hidden when `route` is ''.

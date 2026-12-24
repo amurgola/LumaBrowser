@@ -21,11 +21,11 @@ class WhisperIpcHandlers {
 
     ipcMain.handle('core.voiceServer.stt.getView', IpcEnvelope.enveloped(() => service.getView()));
 
-    ipcMain.handle('core.voiceServer.stt.installRuntime', WhisperIpcHandlers._withErrorFields(['code', 'detail'], (event, id) =>
+    ipcMain.handle('core.voiceServer.stt.installRuntime', IpcEnvelope.enveloped((event, id) =>
       WhisperIpcHandlers._installRuntime(installer, id, {
         runtimesRoot: service.getRuntimesDir(),
         onEvent: progress(event, 'stt-runtime', id),
-      })));
+      }), { nullFields: ['code', 'detail'] }));
 
     ipcMain.handle('core.voiceServer.stt.downloadModel', IpcEnvelope.enveloped((event, id) =>
       service.downloadModel(id, progress(event, 'stt-model', id))));
@@ -40,7 +40,7 @@ class WhisperIpcHandlers {
       service.setLanguage(language);
     }));
 
-    ipcMain.handle('core.voiceServer.stt.prewarm', WhisperIpcHandlers._withErrorFields(['code'], () => service.ensureRunning()));
+    ipcMain.handle('core.voiceServer.stt.prewarm', IpcEnvelope.enveloped(() => service.ensureRunning(), { nullFields: ['code'] }));
 
     ipcMain.handle('core.voiceServer.stt.stop', IpcEnvelope.enveloped(async () => { await service.stop(); }));
 
@@ -50,8 +50,8 @@ class WhisperIpcHandlers {
     ipcMain.handle('core.voiceServer.openMicPrivacySettings', IpcEnvelope.enveloped(() =>
       WhisperIpcHandlers._openPrivacySettings(platform)));
 
-    ipcMain.handle('core.voiceServer.transcribe', WhisperIpcHandlers._withErrorFields(['code'], (_event, args = {}) =>
-      service.transcribe(WhisperIpcHandlers.toAudioBuffer(args.wav), { language: args.language })));
+    ipcMain.handle('core.voiceServer.transcribe', IpcEnvelope.enveloped((_event, args = {}) =>
+      service.transcribe(WhisperIpcHandlers.toAudioBuffer(args.wav), { language: args.language }), { nullFields: ['code'] }));
   }
 
   static toAudioBuffer(wav) {
@@ -90,16 +90,6 @@ class WhisperIpcHandlers {
     if (!url) return { success: false, error: WhisperIpcHandlers.NO_PRIVACY_PANEL_ERROR };
     await shell.openExternal(url);
     return { success: true };
-  }
-
-  static _withErrorFields(fields, fn) {
-    const handler = IpcEnvelope.enveloped(fn);
-    return async (...args) => {
-      const reply = await handler(...args);
-      if (reply.success) return reply;
-      for (const field of fields) if (reply[field] === undefined) reply[field] = null;
-      return reply;
-    };
   }
 }
 

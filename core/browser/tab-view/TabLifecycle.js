@@ -127,7 +127,7 @@ class TabLifecycle {
       id: this._registry.allocateId(kind), view, partition, url, kind, silent, keepAlive,
       title: TabLifecycle._initialTitle(options.title), pinned: options.pinned, hidden: options.hidden,
       userPinned: !!options.userPinned && kind === TabKinds.DEFAULT && !silent,
-      openerTabId: options.openerTabId, hostId,
+      openerTabId: options.openerTabId, hostId, transient: options.transient,
     });
   }
 
@@ -189,7 +189,7 @@ class TabLifecycle {
   }
 
   _rememberClosed(entry) {
-    if (!entry.isRegularBrowsing() || !entry.url || entry.isPrivate()) return;
+    if (!entry.isRegularBrowsing() || !entry.url || entry.isPrivate() || entry.transient) return;
     this.recentlyClosed.push({ url: entry.url, title: entry.title });
     if (this.recentlyClosed.length > TabLifecycle.RECENTLY_CLOSED_LIMIT) this.recentlyClosed.shift();
   }

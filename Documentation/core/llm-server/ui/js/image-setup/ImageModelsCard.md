@@ -25,3 +25,8 @@ Reads `window.localStorage` (`luma.setup.fold.image.modelCatalogue`).
 ## Changes (2026-12-14, structured rows)
 
 Rows are data (no `res-html`): patches write `dl` blocks, and the lists no longer draw through the card's Resonant instance.
+
+## Changes (2026-12-24)
+
+The "Browse CivitAI" button left the Catalogue fold. It is the search icon in the card's head now
+(`[data-open-image-search]` in `llm-tab.html`), beside the title like the LLM Models card's.

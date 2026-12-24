@@ -11,7 +11,7 @@ export default class LocalModelRows {
   rows(openRef) {
     const { state } = this._ctx;
     if (!state.localModels.length) return [];
-    const rows = [{ key: 'group:Local', kind: 'group', label: 'Local' }];
+    const rows = [{ key: 'group:Local', kind: 'group', label: 'Local', route: '', routeTone: '', routeTip: '' }];
     for (const pos of ModelTree.flatten(ModelTree.build(state.localModels))) {
       if (pos.firstOfLine) rows.push(LocalModelRows.headRow(pos));
       rows.push(this._modelRow(pos.item, pos.item.ref === openRef));

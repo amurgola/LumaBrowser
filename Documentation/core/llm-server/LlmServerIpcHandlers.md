@@ -13,7 +13,7 @@ IPC controller for the LLM server and the chat (`core.llmServer.*`, plus
   [UnifiedChatRouter](chat/UnifiedChatRouter.md) (which publishes itself as
   `global.__lumaChatRouter`), wires [LlmServerBroadcast](ipc/LlmServerBroadcast.md)
   and [LlmAvailability](ipc/LlmAvailability.md) to the supervisor, registers the
-  195 channels below on `ipcMain` (193 without `deps.artifactDataStore`) and
+  198 channels below on `ipcMain` (196 without `deps.artifactDataStore`) and
   returns `{ router, conversationDeletion }` (the cascading [ConversationDeletion](ipc/ConversationDeletion.md),
   which CoreIpcRegistrar hands to Network Sharing's conversation mirror).
 - `deps` is what main.js passes, wrapped in [LlmIpcDeps](ipc/LlmIpcDeps.md):
@@ -49,7 +49,7 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `getDiagnostics`, `resetNvidiaSmiPathHint` | [LlmDiagnosticsView](ipc/LlmDiagnosticsView.md) |
 | `getVramPressure`, `dismissVramPressure`, `getUnloadOnVramPressure`, `setUnloadOnVramPressure`, `getVramWarning`, `setVramWarning`, `getGpuHeadroom`, `setGpuHeadroom`, `dismissNvidiaSmiPathHint` | the service (`{ state }`, `{ dismissed }`, `{ enabled }`, `{ bytes }`) |
 | `addNvidiaSmiToPath`, `recoverDisplayDevice`, `setPcieAspmOff` | [SystemDiagnostics](SystemDiagnostics.md) |
-| `getModelsView`, `setModelsDir`, `getStorageInfo`, `setModelDrafter` | [LlmModelsView](ipc/LlmModelsView.md) (`setModelDrafter` is `setDrafter({ key, choice })`) |
+| `getModelsView`, `setModelsDir`, `getStorageInfo`, `setModelDrafter`, `deleteModel` | [LlmModelsView](ipc/LlmModelsView.md) (`setModelDrafter` is `setDrafter({ key, choice })`; `deleteModel` is `deleteModel(key)`, which deletes an installed model's files) |
 | `getModelDisplayNames`, `setModelDisplayName` | `{ names }` from the service |
 | `getPreflight` | `Preflight.collectIssues` (image server from deps or the global; `llmService` from deps for the slot checks; `global.__lumaAgentManager` for the agent checks) |
 | `checkSystemLibraries` | [SystemLibrariesCheck](ipc/SystemLibrariesCheck.md) |
@@ -86,7 +86,7 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `chat.listModes` | `ChatModeRegistry.shared.list()`; registering it also wires `LlmServerBroadcast.relayModes`, so a mode added or removed later reaches every page as a `modes-changed` server event |
 | `chat.getApprovalPolicy`, `chat.setApprovalPolicy` | [ApprovalPolicySetting](ipc/ApprovalPolicySetting.md) |
 | `chat.readWorkspaceFile` | [WorkspaceFileViewer](ipc/WorkspaceFileViewer.md) |
-| `chat.workspace.*` (7) | [WorkspaceFileIpcHandlers](chat/workspace/WorkspaceFileIpcHandlers.md) over one [WorkspaceFiles](chat/WorkspaceFiles.md) |
+| `chat.workspace.*` (9) | [WorkspaceFileIpcHandlers](chat/workspace/WorkspaceFileIpcHandlers.md) over one [WorkspaceFiles](chat/WorkspaceFiles.md) and a [WorkspaceSearch](chat/workspace/WorkspaceSearch.md) (`files`, `search`: quick open and find in files, 2026-12-23) |
 | `startModeIntent`, `chat.takeIntent` | [ChatModeIntent](ipc/ChatModeIntent.md) |
 | `setup.listTabs`, `setup.invoke` | [SetupTabActions](ipc/SetupTabActions.md) |
 | `conv.artifacts`, `artifact.*` | [ArtifactActions](ipc/ArtifactActions.md) |
@@ -110,6 +110,10 @@ Chat events (`chat`, `chat2`, `chat.completeStream`) go to the calling renderer
 on `core.llmServer.chatEvent` `{ requestId, type, payload }`. Every progress
 stream uses `SenderStream`, which skips a destroyed renderer.
 
+## Downloads list (2026-12-23)
+
+`downloadModel` starts through the app's downloads list: `_registerDownloads` registers the language models' channel ([LlmModelDownloads](ipc/LlmModelDownloads.md)) and runs the download through it, so the list knows the request and can resume it.
+
 ## Changes (2026-11-09, helper model)
 
 `getHelperModelStatus` -> `{ status: svc.helperModel.getStatus() }` (185 channels). `convJobs.list` and `convJobs.cancel` (the background jobs a conversation is waiting on, see [ConversationJobs](chat/jobs/ConversationJobs.md)) bring it to 187. The Model Testing move (2026-11-18) took the five `*Gambit*` channels out (182), and the low-VRAM warning switch's `getVramWarning` and `setVramWarning` (`{ enabled }`) bring it to 184.
@@ -131,3 +135,9 @@ over the router, given to [BackgroundTasks](chat/tasks/BackgroundTasks.md)`.shar
 router's chat store), storing what each task made on its reply as the task ends and
 telling the pages through `LlmServerBroadcast.backgroundTaskShown`. No channel was added:
 the `shown` event rides the existing conversation-jobs channel.
+
+## Installed marks in the model search (2026-12-24)
+
+The [HfRepoBrowser](ipc/HfRepoBrowser.md) behind `searchModels` and `expandModelRepo` is built with an
+[InstalledHubModels](ipc/InstalledHubModels.md) over the service, so search rows carry `installed` and quants
+`installedPath`. `searchModels` also takes `days`. No channel was added.

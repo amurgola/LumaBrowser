@@ -5,6 +5,7 @@ const EchoCut = require('../EchoCut');
 const OPTION_COUNT = 3;
 const CONTEXT_CHARACTERS = 2000;
 const MAX_OPTION_CHARACTERS = 4000;
+const MAX_NOTE_CHARACTERS = 160;
 const SELECTION_START = '<selection>';
 const SELECTION_END = '</selection>';
 
@@ -25,11 +26,13 @@ const SYSTEM_PROMPT = [
 class PlainTextRewrite {
   static TEMPERATURE = 0.8;
   static OPTION_COUNT = OPTION_COUNT;
+  static SELECTION_START = SELECTION_START;
+  static SELECTION_END = SELECTION_END;
 
   static messages(context, selected, before, after) {
     return [
       { role: 'system', content: ContextPrompt.system(SYSTEM_PROMPT, context) },
-      { role: 'user', content: PlainTextRewrite._document(selected, before, after) },
+      { role: 'user', content: PlainTextRewrite.document(selected, before, after) },
     ];
   }
 
@@ -43,22 +46,27 @@ class PlainTextRewrite {
   }
 
   static options(reply, selected, before = '', after = '') {
+    return PlainTextRewrite.read(reply, selected, before, after).map((option) => option.text);
+  }
+
+  static read(reply, selected, before = '', after = '') {
     const parsed = ReplyJson.parse(reply);
     const raw = parsed && Array.isArray(parsed.options) ? parsed.options : [];
     const original = PlainTextRewrite._key(selected);
     const seen = new Set([original]);
     const options = [];
     for (const entry of raw) {
-      const text = PlainTextRewrite._clean(entry, selected, before, after);
+      const noted = entry && typeof entry === 'object' ? entry : { text: entry, note: '' };
+      const text = PlainTextRewrite._clean(noted.text, selected, before, after);
       const key = PlainTextRewrite._key(text);
       if (!text || seen.has(key)) continue;
       seen.add(key);
-      options.push(text);
+      options.push({ text, note: PlainTextRewrite._note(noted.note) });
     }
     return options.slice(0, OPTION_COUNT);
   }
 
-  static _document(selected, before, after) {
+  static document(selected, before, after) {
     const head = before.length > CONTEXT_CHARACTERS ? `...${before.slice(-CONTEXT_CHARACTERS)}` : before;
     const tail = after.length > CONTEXT_CHARACTERS ? `${after.slice(0, CONTEXT_CHARACTERS)}...` : after;
     return `Text:\n\n${head}${SELECTION_START}${selected}${SELECTION_END}${tail}`;
@@ -73,6 +81,10 @@ class PlainTextRewrite {
     const lead = selected.match(/^\s*/)[0];
     const trail = selected.match(/\s*$/)[0];
     return `${lead}${body}${trail}`;
+  }
+
+  static _note(note) {
+    return typeof note === 'string' ? note.trim().replace(/\s+/g, ' ').slice(0, MAX_NOTE_CHARACTERS) : '';
   }
 
   static _key(text) {

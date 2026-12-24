@@ -1,3 +1,4 @@
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 import TimeText from '../../ui-kit/ui/TimeText.js';
 import StatusText from './StatusText.js';
 
@@ -35,7 +36,7 @@ export default class RunList {
       tone: RunList.badge(run.status),
       isTest: run.kind === 'test',
       time: TimeText.formatTime(run.startedAt),
-      duration: run.durationMs != null ? StatusText.duration(run.durationMs) : '',
+      duration: run.durationMs != null ? DurationText.precise(run.durationMs) : '',
       fault: run.fault ? `${run.fault.code || 'fault'}: ${run.fault.message || ''}` : '',
     };
   }

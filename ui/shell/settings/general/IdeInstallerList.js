@@ -2,6 +2,7 @@ import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantVie
 import FoldGroups from './FoldGroups.js';
 import SettingJump from '../SettingJump.js';
 import BoundSave from './BoundSave.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class IdeInstallerList {
   static WORKING = 'Working…';
@@ -12,8 +13,10 @@ export default class IdeInstallerList {
     + '<span class="gs-item-slot" res-prop="actions" res-use="ideAction"></span>'
     + '</div>';
 
-  static ACTION = '<button type="button" class="luma-btn gs-action-btn" res-prop="label" res-style="item.quiet ? \'gs-quiet-btn\' : \'\'" '
-    + 'res-onclick="res.action" res-attr="{ disabled: item.disabled === true }"></button>';
+  static ACTION = UiParts.button({
+    labelProp: 'label', on: 'action', cls: 'gs-action-btn', style: 'item.quiet ? \'gs-quiet-btn\' : \'\'',
+    attrs: 'disabled: item.disabled === true',
+  });
 
   static MORE = '<button type="button" class="gs-ide-more" res-prop="label" res-onclick="res.toggleOlder"></button>';
 

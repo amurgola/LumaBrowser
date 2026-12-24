@@ -17,6 +17,8 @@ const SiteSetupIpcHandlers = require('../../core/site-setup/SiteSetupIpcHandlers
 const DefaultBrowserIpcHandlers = require('../../core/shell/default-browser/DefaultBrowserIpcHandlers');
 const NewTabIpcHandlers = require('../../core/browser/newtab/NewTabIpcHandlers');
 const DownloadsIpcHandlers = require('../../core/browser/downloads/DownloadsIpcHandlers');
+const MinimizedModals = require('../../core/browser/modal-dock/MinimizedModals');
+const ModalDockIpcHandlers = require('../../core/browser/modal-dock/ModalDockIpcHandlers');
 const DownloadsPageViewers = require('../../core/browser/downloads/DownloadsPageViewers');
 const TerminalIpcHandlers = require('../../core/terminal/TerminalIpcHandlers');
 const SiteInfo = require('../../core/browser/site-info/SiteInfo');
@@ -34,6 +36,9 @@ const PlacementIpcHandlers = require('../../core/placement/PlacementIpcHandlers'
 const LabIpcHandlers = require('../../core/roleplay-lab/LabIpcHandlers');
 const PaletteService = require('../../core/palette/PaletteService');
 const PaletteIpcHandlers = require('../../core/palette/PaletteIpcHandlers');
+const CodePreviewService = require('../../core/code-preview/CodePreviewService');
+const CodePreviewIpcHandlers = require('../../core/code-preview/CodePreviewIpcHandlers');
+const WorkspaceFiles = require('../../core/llm-server/chat/WorkspaceFiles');
 const AppGlobals = require('../AppGlobals');
 const ChatTaskServices = require('../services/ChatTaskServices');
 const WindowControlIpc = require('./WindowControlIpc');
@@ -141,6 +146,8 @@ class CoreIpcRegistrar {
     new NewTabIpcHandlers({ page: s.newTabPage, getTabViewManager: () => this._ctx.tabViewManager }).register();
     const downloadsViewers = new DownloadsPageViewers({ getTabViewManager: () => this._ctx.tabViewManager });
     new DownloadsIpcHandlers({ viewers: downloadsViewers, getTabViewManager: () => this._ctx.tabViewManager }).register();
+    const minimizedModals = new MinimizedModals({ getTabViewManager: () => this._ctx.tabViewManager });
+    new ModalDockIpcHandlers({ modals: minimizedModals, getTabViewManager: () => this._ctx.tabViewManager }).register();
     new TerminalIpcHandlers({ viewers: s.terminalViewers, service: s.terminalService, settings: s.terminalSettings, getTabViewManager: () => this._ctx.tabViewManager }).register();
     const siteInfo = new SiteInfo({ db: s.db, getTabViewManager: () => this._ctx.tabViewManager, adblocker: s.adblockerService });
     new SiteInfoIpcHandlers({ siteInfo, getTabViewManager: () => this._ctx.tabViewManager }).register();
@@ -149,6 +156,16 @@ class CoreIpcRegistrar {
       sessionFor: (partition) => this._ctx.electron.session.fromPartition(partition),
     });
     new BrowsingDataClearIpc({ clearer, getTabViewManager: () => this._ctx.tabViewManager }).register();
+    this._registerCodePreview();
+  }
+
+  _registerCodePreview() {
+    const service = new CodePreviewService({
+      getTabViewManager: () => this._ctx.tabViewManager,
+      getPreviewManager: () => this._ctx.codePreviewManager,
+      resolveRoot: (conversationId) => (global.__lumaChatRouter ? new WorkspaceFiles({ chatRouter: global.__lumaChatRouter }).resolveRoot(conversationId) : null),
+    });
+    new CodePreviewIpcHandlers({ service }).register();
   }
 
   _registerMediaServers() {

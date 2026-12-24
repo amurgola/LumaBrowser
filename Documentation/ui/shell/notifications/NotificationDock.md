@@ -19,3 +19,10 @@ The rail is laid out under the page, so it never covers page content: the webvie
 ## Globals
 
 Reads `window.chromeOverlayAPI`, `window.ipcBridge.on('on-demand:tile')`, `window.windowAPI.onPageFullscreen`.
+
+## Minimised modals on the rail (2026-12-24)
+
+The rail (`#notifDock` in `index.html`) also holds `#modalDock`, to the right of the button: the chips of the modals
+that pages of this window minimised, drawn by [ModalDockRail](../modal-dock/ModalDockRail.md). Their styles
+(`.modal-dock*`) are in the same `notification-dock.css`. A click on a chip counts as a click outside the list, so an
+open notification list is minimised.

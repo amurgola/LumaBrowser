@@ -1,4 +1,5 @@
 const DecodeFormula = require('../server/decode/DecodeFormula');
+const ByteLadder = require('../../shared/format/ByteLadder');
 
 class RecommenderRationale {
   static GB = 1024 * 1024 * 1024;
@@ -23,13 +24,8 @@ class RecommenderRationale {
       + (predictedTps != null ? ` Predicted ${DecodeFormula.describeTps(predictedTps)} on this machine.` : '');
   }
 
-  static gb(bytes) {
-    const g = (Number(bytes) || 0) / RecommenderRationale.GB;
-    return (g >= 10 ? g.toFixed(0) : g.toFixed(1)) + ' GB';
-  }
-
   static _modeLabel({ mode, usableVram }) {
-    if (mode === 'gpu') return `fully on your GPU (${RecommenderRationale.gb(usableVram)} usable VRAM)`;
+    if (mode === 'gpu') return `fully on your GPU (${ByteLadder.gb(usableVram)} usable VRAM)`;
     if (mode === 'partial') return 'split across GPU + system RAM (slower, but more capable)';
     return 'on your CPU (no usable GPU detected; expect modest speed)';
   }

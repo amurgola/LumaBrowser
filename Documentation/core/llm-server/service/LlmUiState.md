@@ -2,7 +2,7 @@
 
 `core/llm-server/service/LlmUiState.js`
 
-The LLM tab's remembered UI state. Extends [KeyedSettings](KeyedSettings.md).
+The LLM tab's remembered UI state. Extends [KeyedSettings](../../database/KeyedSettings.md).
 
 ## Methods
 

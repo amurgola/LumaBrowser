@@ -5,7 +5,7 @@ import ChatExtStyles from './ChatExtStyles.js';
 export default class QuickPrompt {
   static MARKUP = '<div class="luma-modal-overlay" res-onclick="res.backdrop"><div class="luma-modal cm-quick-prompt">'
     + '<div class="luma-modal-head"><div class="luma-modal-title" res="title"></div></div>'
-    + '<div class="luma-modal-body luma-field"><textarea res="text"></textarea></div>'
+    + '<div class="luma-modal-body luma-field"><textarea res="text" data-writing-help="Quick prompt"></textarea></div>'
     + '<div class="luma-modal-foot">'
     + UiParts.button({ label: 'Cancel', on: 'cancel' })
     + UiParts.button({ label: 'OK', on: 'confirm', tone: 'primary' })

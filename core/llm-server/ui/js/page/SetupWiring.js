@@ -4,6 +4,7 @@ import MusicSetupPanel from '../music-setup/MusicSetupPanel.js';
 import GroundingSetupCard from '../grounding-setup/GroundingSetupCard.js';
 import ModelList from '../models/ModelList.js';
 import ModelSearch from '../models/ModelSearch.js';
+import ModelBrowserWindows from '../model-browser/ModelBrowserWindows.js';
 import EasySetupWizard from '../wizard/EasySetupWizard.js';
 
 export default class SetupWiring {
@@ -19,7 +20,7 @@ export default class SetupWiring {
     const getApi = () => this._api;
     this.imageSetup = new ImageSetupPanel({ getApi, modelList: ModelList });
     this.musicSetup = new MusicSetupPanel({ getApi, getChatExt: () => this._chatExt });
-    this.modelSearch = new ModelSearch({ getApi });
+    this.modelSearch = new ModelBrowserWindows((onClosed) => new ModelSearch({ getApi, onClosed }));
     this.grounding = new GroundingSetupCard({ getApi });
     this.wizard = new EasySetupWizard({ getApi });
     this.setupMain = this._buildSetupMain();
@@ -44,6 +45,7 @@ export default class SetupWiring {
       win: this._win,
       modelList: ModelList,
       modelSearch: this.modelSearch,
+      imageSearch: { open: () => this.imageSetup.openModelSearch() },
       openers: { image: () => this.imageSetup.open(), music: () => this.musicSetup.open() },
     });
   }

@@ -1,4 +1,4 @@
-const KeyedSettings = require('./KeyedSettings');
+const KeyedSettings = require('../../database/KeyedSettings');
 const KvCacheModes = require('../../shared/llm/KvCacheModes');
 const ReasoningEffort = require('../../shared/llm/ReasoningEffort');
 const OpenVinoDevice = require('../runtimes/OpenVinoDevice');

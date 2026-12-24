@@ -32,7 +32,7 @@ export default class FitTestBlock {
       path,
       running,
       runShown: !running,
-      runClass: hasResults ? 'luma-btn luma-btn--sm' : 'luma-btn primary luma-btn--sm',
+      runClass: 'luma-btn luma-btn--sm',
       runLabel: hasResults ? 'Re-run fit test' : 'Run fit test',
       runBlocked: blocked,
       runTitle: blocked ? 'Another fit test is running' : null,

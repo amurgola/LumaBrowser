@@ -46,3 +46,11 @@ An add-on's own features are [EditorFeature](EditorFeature.md) instances in the 
 - `TextEditor.STATUS`, `TextEditor.DEFAULT_TOOLS`.
 
 Escape while a feature works gives the work up; any other key goes to the features in turn until one takes it.
+
+## Selection actions option (2026-12-23)
+
+`options.selectionActions(context)` -> `{ actions: [{ id, label, working }] }` gives [SelectionActions](selection/SelectionActions.md) more to offer on a selection; each is run by the `rewrite` tool with `{ action: id }`. With a `client` the editor asks the app (`client.selectionActions`).
+
+## Fresh capabilities (2026-12-23)
+
+- `refreshCapabilities()`: asks the client again what the editor may offer (the client keeps its answer for 15 s, so this may be called often) and calls `setCapabilities` only when the answer changed. An app that does not answer leaves the editor with what it knew; an editor without a client has nothing to ask. `capabilities()` now also carries `sidePromptsKept`.

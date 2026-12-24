@@ -1,6 +1,7 @@
 const ChatModelRef = require('./ChatModelRef');
 const ProviderConfigService = require('../../../llm-service/ProviderConfigService');
 const StoredProviderConfigs = require('../../../llm-service/service/StoredProviderConfigs');
+const PeerRoute = require('../../../shared/net/PeerRoute');
 
 class ChatModelList {
   static HOST_LOCAL_PREFIX = 'Local · ';
@@ -118,16 +119,23 @@ class ChatModelList {
   }
 
   static _remoteRow(config, model) {
+    const name = ChatModelList._remoteName(model);
+    const peer = config.peerManaged === true ? ChatModelList._peerFields(config, name) : null;
     return {
       ref: `${config.id}::${model.id}`,
-      label: `${config.name || config.type}: ${ChatModelList._remoteName(model)}`,
+      label: `${peer ? peer.peerName : (config.name || config.type)}: ${name}`,
       providerId: config.id,
       providerType: config.type,
       isLocal: false,
       ready: true,
-      ...(config.peerManaged === true ? { peer: true } : {}),
+      ...(peer || {}),
       ...(model.luma_kind === 'helper' ? { role: 'helper' } : {}),
     };
+  }
+
+  static _peerFields(config, modelName) {
+    const peerName = config.peerName || String(config.name || config.type || '').replace(/ \(shared\)$/, '');
+    return { peer: true, peerName, modelName, route: config.route || PeerRoute.of(config.endpoint) };
   }
 
   static _remoteName(model) {

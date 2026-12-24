@@ -13,12 +13,16 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindowManager
+import com.lumabyte.luma.completion.CodeAtCaret
+import com.lumabyte.luma.completion.CodeSuggestionCall
 import com.lumabyte.luma.ide.ContextItem
 import com.lumabyte.luma.ide.EditorContext
 import com.lumabyte.luma.ide.FileSync
 import com.lumabyte.luma.ide.LumaNotifications
 import com.lumabyte.luma.settings.LumaSettings
+import kotlinx.coroutines.future.await
 import java.util.UUID
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -28,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class LumaSession(val project: Project) : Disposable {
     enum class Status { OFFLINE, STARTING, CONNECTING, READY, ERROR }
     data class Agent(val id: String, val name: String)
-    data class AgentRow(val id: String, val name: String, val description: String, val model: String?, val tools: Int)
+    data class AgentRow(val id: String, val name: String, val description: String, val model: String?, val modelLabel: String?, val tools: Int)
 
     interface Listener {
         fun onState() {}
@@ -44,6 +48,7 @@ class LumaSession(val project: Project) : Disposable {
     @Volatile var conversationId: String? = null; private set
     @Volatile var agent: Agent? = null; private set
     @Volatile var model: String? = null; private set
+    @Volatile var modelLabel: String? = null; private set
     @Volatile var root: String = project.basePath ?: ""; private set
     @Volatile var approval: String = LumaSettings.instance.state.approval; private set
     @Volatile var streaming = false; private set
@@ -61,6 +66,9 @@ class LumaSession(val project: Project) : Disposable {
     private var currentToolPath: String? = null
     private var currentTool: String? = null
     private val commitRequests = ConcurrentHashMap<String, CompletableFuture<String>>()
+    private val editorRequests = EditorRequestBook()
+
+    val canAsk: Boolean get() = client != null && status == Status.READY && modelLabel != null
 
     fun addListener(l: Listener) { listeners.add(l) }
     fun removeListener(l: Listener) { listeners.remove(l) }
@@ -110,7 +118,7 @@ class LumaSession(val project: Project) : Disposable {
     private fun onClosed(seq: Int, reason: String?) {
         if (seq != connectSeq.get()) return
         client = null
-        failCommitRequests("The connection to LumaBrowser dropped.")
+        failPendingRequests("The connection to LumaBrowser dropped.")
         setState {
             status = Status.OFFLINE
             statusMessage = if (streaming) "The connection to LumaBrowser dropped mid-turn." else (reason?.takeIf { it != "bye" } ?: "")
@@ -122,7 +130,7 @@ class LumaSession(val project: Project) : Disposable {
         val c = client ?: return
         client = null
         c.close()
-        failCommitRequests("Disconnected from LumaBrowser.")
+        failPendingRequests("Disconnected from LumaBrowser.")
     }
 
     fun awaitReady(timeoutMs: Long, cancelled: () -> Boolean = { false }): Boolean {
@@ -224,6 +232,33 @@ class LumaSession(val project: Project) : Disposable {
     fun requestAgents() { client?.send("list-agents", JsonObject()) }
     fun openInApp() { if (client == null) connect() else client?.send("open-in-app", JsonObject()) }
 
+    fun relayFromPage(type: String, payload: JsonObject) {
+        if (canAsk) client?.send(type, payload)
+    }
+
+    suspend fun suggestCode(code: CodeAtCaret): String? {
+        if (!canAsk) return null
+        val call = editorRequests.open()
+        val payload = CodeSuggestionCall.payload(call.requestId, code, ApplicationInfo.getInstance().versionName)
+        if (client?.send("editor-request", payload) != true) {
+            editorRequests.drop(call.requestId)
+            return null
+        }
+        return try {
+            CodeSuggestionCall.suggestionOf(call.answer.await())
+        } catch (cancelled: CancellationException) {
+            dropEditorCall(call.requestId)
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            null
+        }
+    }
+
+    private fun dropEditorCall(requestId: String) {
+        editorRequests.drop(requestId)
+        client?.send("editor-cancel", JsonObject().apply { addProperty("requestId", requestId) })
+    }
+
     fun generateCommitMessage(diff: String, files: List<Pair<String, String>>, hint: String?): CompletableFuture<String> {
         val future = CompletableFuture<String>()
         val c = client
@@ -246,6 +281,11 @@ class LumaSession(val project: Project) : Disposable {
             future.completeExceptionally(IllegalStateException("Could not reach LumaBrowser."))
         }
         return future
+    }
+
+    private fun failPendingRequests(reason: String) {
+        failCommitRequests(reason)
+        editorRequests.failAll(reason)
     }
 
     private fun failCommitRequests(reason: String) {
@@ -277,13 +317,15 @@ class LumaSession(val project: Project) : Disposable {
                     conversationId = p?.get("conversationId")?.takeIf { it.isJsonPrimitive }?.asString
                     val a = p?.get("agent")?.takeIf { it.isJsonObject }?.asJsonObject
                     agent = a?.let { Agent(it.get("id").asString, it.get("name").asString) }
-                    model = p?.get("model")?.takeIf { it.isJsonPrimitive }?.asString
+                    applyModel(p)
                     root = p?.get("root")?.takeIf { it.isJsonPrimitive }?.asString ?: root
                     resumedMessages = p?.get("resumedMessages")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0
                     approval = p?.get("approval")?.takeIf { it.isJsonPrimitive }?.asString ?: approval
                 }
                 requestAgents()
             }
+            "model" -> setState { applyModel(p) }
+            "editor-response" -> if (editorRequests.settle(p)) return
             "agents" -> {
                 val rows = p?.getAsJsonArray("agents")?.mapNotNull { e ->
                     val o = e.asJsonObject
@@ -292,6 +334,7 @@ class LumaSession(val project: Project) : Disposable {
                         o.get("name")?.asString ?: return@mapNotNull null,
                         o.get("description")?.takeIf { it.isJsonPrimitive }?.asString ?: "",
                         o.get("model")?.takeIf { it.isJsonPrimitive }?.asString,
+                        o.get("modelLabel")?.takeIf { it.isJsonPrimitive }?.asString,
                         o.get("tools")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0,
                     )
                 } ?: emptyList()
@@ -333,6 +376,11 @@ class LumaSession(val project: Project) : Disposable {
             else -> {}
         }
         for (l in listeners) try { l.onFrame(type, payload) } catch (e: Exception) { log.warn("listener failed", e) }
+    }
+
+    private fun applyModel(p: JsonObject?) {
+        model = p?.get("model")?.takeIf { it.isJsonPrimitive }?.asString
+        modelLabel = p?.get("modelLabel")?.takeIf { it.isJsonPrimitive }?.asString
     }
 
     private fun onTool(p: JsonObject?) {
@@ -383,6 +431,7 @@ class LumaSession(val project: Project) : Disposable {
         o.addProperty("statusMessage", statusMessage)
         o.add("agent", agent?.let { a -> JsonObject().apply { addProperty("id", a.id); addProperty("name", a.name) } } ?: JsonNull.INSTANCE)
         o.addProperty("model", model)
+        o.addProperty("modelLabel", modelLabel)
         o.addProperty("root", root)
         o.addProperty("approval", approval)
         o.addProperty("streaming", streaming)
@@ -406,7 +455,7 @@ class LumaSession(val project: Project) : Disposable {
     override fun dispose() {
         connectSeq.incrementAndGet()
         disconnectClient()
-        failCommitRequests("The project was closed.")
+        failPendingRequests("The project was closed.")
         listeners.clear()
     }
 

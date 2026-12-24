@@ -85,7 +85,7 @@ class LumaCommands {
     if (s.status !== SessionStatus.READY) { vscode.window.showInformationMessage('Luma: connect to LumaBrowser first.'); return; }
     s.requestAgents();
     const rows = [{ label: 'Code (no agent)', agentName: null }]
-      .concat(s.agents.map((a) => ({ label: a.name, description: a.model || '', detail: a.description || undefined, agentName: a.name })));
+      .concat(s.agents.map((a) => ({ label: a.name, description: a.modelLabel || a.model || '', detail: a.description || undefined, agentName: a.name })));
     const pick = await vscode.window.showQuickPick(rows, { title: 'Answer As', placeHolder: s.agent ? `Now: ${s.agent.name}` : 'Now: Code' });
     if (pick) s.switchAgent(pick.agentName);
   }

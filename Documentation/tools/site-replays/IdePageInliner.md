@@ -12,3 +12,8 @@ the page scripts. Paths come from [IdeWebviewFiles](../ide/IdeWebviewFiles.md).
 
 - `IdePageInliner.build(root, bridgeScript = '')`: the page HTML.
 - `IdePageInliner.guard(source)`: escapes every closing script tag in a script's source.
+
+## Stylesheet (2026-12-24)
+
+The CSS placeholder gets [IdeWebviewFiles](../ide/IdeWebviewFiles.md)`.stylesheet(root)`, the joined stylesheet both
+hosts load.

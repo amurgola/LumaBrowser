@@ -1,4 +1,5 @@
 import ActivityText from './ActivityText.js';
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 
 export default class EntryDetailView {
   static SECTION = '<div class="al-detail-section"><div class="al-detail-label" res-prop="label"></div>'
@@ -26,7 +27,7 @@ export default class EntryDetailView {
   }
 
   static entry(entry) {
-    const duration = entry.durationMs != null ? ActivityText.duration(entry.durationMs) : 'n/a';
+    const duration = entry.durationMs != null ? DurationText.precise(entry.durationMs) : 'n/a';
     const children = entry.children || [];
     return {
       ...EntryDetailView._state('entry'),
@@ -62,7 +63,7 @@ export default class EntryDetailView {
       resultClass: ActivityText.resultClass(child.result),
       action: child.action || '',
       duration,
-      durationText: duration ? ` · ${ActivityText.duration(child.durationMs)}` : '',
+      durationText: duration ? ` · ${DurationText.precise(child.durationMs)}` : '',
       summary: child.summary || '',
     };
   }

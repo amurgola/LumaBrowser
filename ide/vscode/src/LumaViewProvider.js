@@ -8,6 +8,7 @@ const SessionStatus = require('./SessionStatus');
 
 class LumaViewProvider {
   static VIEW_ID = 'luma.chat';
+  static CONNECT_FROM = [SessionStatus.OFFLINE, SessionStatus.ERROR];
 
   constructor(extensionUri, session, fileSync, log) {
     this.extensionUri = extensionUri;
@@ -79,7 +80,7 @@ class LumaViewProvider {
       case 'followup': if (typeof p.text === 'string') s.followup(p.text); break;
       case 'approve': s.approve(typeof p.decision === 'string' ? p.decision : 'reject'); break;
       case 'abort': s.abort(); break;
-      case 'bridge': break;
+      case 'bridge': if (typeof p.type === 'string') s.relayFromPage(p.type, p.payload); break;
       case 'removeContext': if (typeof p.id === 'string') s.removeContext(p.id); break;
       case 'openFile': if (typeof p.path === 'string') this.fileSync.openFile(s.root, p.path, Number.isInteger(p.line) ? p.line : undefined); break;
       case 'showDiff': if (typeof p.path === 'string') this.fileSync.showDiff(s.root, p.path); break;
@@ -99,7 +100,7 @@ class LumaViewProvider {
     const queued = this._queue;
     this._queue = [];
     for (const m of queued) this.view.webview.postMessage(m);
-    if (this.session.status === SessionStatus.OFFLINE) this.session.connect();
+    if (LumaViewProvider.CONNECT_FROM.includes(this.session.status)) this.session.connect();
   }
 
   _onPrompt(p) {

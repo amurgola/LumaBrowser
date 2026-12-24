@@ -1,4 +1,5 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import TaskForm from './TaskForm.js';
 import TaskList from './TaskList.js';
@@ -23,6 +24,7 @@ export default class TimedTasksRenderer {
     if (this._active) this.deactivate();
     this._active = true;
     this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, TimedTasksRenderer.EXTENSION_ID);
     this._buildPanel(context.containers.panelContainer);
     this._settings = new TimedTasksSettingsPage(context.containers.settingsContainer, context.containers.panelContainer);
     this._registerSettingsCallback(context.slotManager);
@@ -51,10 +53,6 @@ export default class TimedTasksRenderer {
     this._form = null;
     this._list = null;
     this._settings = null;
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${TimedTasksRenderer.EXTENSION_ID}.${channel}`, ...args);
   }
 
   _buildPanel(root) {

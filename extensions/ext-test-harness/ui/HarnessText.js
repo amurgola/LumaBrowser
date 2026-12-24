@@ -9,13 +9,6 @@ export default class HarnessText {
     }
   }
 
-  static formatDuration(ms) {
-    if (!ms && ms !== 0) return '';
-    if (ms < 1000) return `${ms}ms`;
-    if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
-    return `${(ms / 60000).toFixed(1)}m`;
-  }
-
   static parseJson(text) {
     if (!text) return null;
     try { return JSON.parse(text); } catch { return null; }

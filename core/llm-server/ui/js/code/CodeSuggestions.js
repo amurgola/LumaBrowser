@@ -1,3 +1,5 @@
+import ConversationPromptCache from '../chat/ConversationPromptCache.js';
+
 const INITIATOR = { kind: 'code', id: 'code-surface', label: 'Code editor' };
 
 export default class CodeSuggestions {
@@ -27,15 +29,10 @@ export default class CodeSuggestions {
   _overlay({ TextEditor, MonacoSurface, EditorClient, CursorHold }, monaco, codeEditor) {
     return TextEditor.overlay(codeEditor.getContainerDomNode(), {
       surface: (editor) => new MonacoSurface(monaco, codeEditor, editor.host),
-      features: ['suggestion', new CursorHold((editor) => this._sharesChatModel(editor))],
+      features: ['suggestion', new CursorHold((editor) => ConversationPromptCache.lostTo(editor, this._chatKeepsCacheOn))],
       client: EditorClient.shared(),
       context: { contextType: 'code', initiator: INITIATOR, tools: ['suggestion'], ...this._fileContext(codeEditor.getModel()) },
     });
-  }
-
-  _sharesChatModel(editor) {
-    const allowed = editor.capabilities();
-    return !!(allowed && allowed.model && this._chatKeepsCacheOn(allowed.model));
   }
 
   static async _loadEditor() {

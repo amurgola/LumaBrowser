@@ -1,4 +1,4 @@
-const ModelTextOverrides = require('./ModelTextOverrides');
+const ModelTextOverrides = require('../../database/ModelTextOverrides');
 
 class ModelHubRepos extends ModelTextOverrides {
   static STORAGE_KEY = 'core.llmServer.modelHubRepos';

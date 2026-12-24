@@ -8,5 +8,7 @@ confirm, the diff toggle and inserting at the caret.
 
 ## Methods
 
-- `open(path, { background?, line? })`, `activate(path)`, `close(path, force?)`,
-  `markDirty(path)`, `toggleDiff()`, `insertAtCaret(text)`.
+- `open(path, { background?, line?, column?, length? })`, `activate(path)`, `close(path, force?)`,
+  `markDirty(path)`, `toggleDiff()`, `insertAtCaret(text)`. With a `line` the file is revealed there, the caret at
+  `column` (1 by default) and `length` characters from it selected (a search result's match). `activate` ends by
+  telling the workspace a file was shown (`fileShown`).

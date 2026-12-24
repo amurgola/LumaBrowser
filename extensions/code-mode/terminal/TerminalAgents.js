@@ -1,3 +1,5 @@
+const TerminalModels = require('./TerminalModels');
+
 class TerminalAgents {
   static resolve(agentManager, nameOrId) {
     if (!agentManager || typeof agentManager.listAgents !== 'function') return null;
@@ -12,24 +14,27 @@ class TerminalAgents {
     try { return agentManager.buildTurn(agentId); } catch (_) { return null; }
   }
 
+  static pinOf(agentManager, agent) {
+    const turn = agent ? TerminalAgents.turnOf(agentManager, agent.id) : null;
+    return (turn && turn.modelRef) || null;
+  }
+
   static listing(agentManager, router) {
     const agents = agentManager && typeof agentManager.listAgents === 'function' ? agentManager.listAgents() : [];
-    const defaultRef = TerminalAgents.defaultModel(router);
-    const rows = agents.map((a) => TerminalAgents._row(agentManager, a, defaultRef));
-    return { agents: rows, defaultModel: defaultRef };
+    const defaultRef = TerminalModels.defaultRef(router);
+    const rows = agents.map((a) => TerminalAgents._row(agentManager, a, defaultRef, router));
+    return { agents: rows, defaultModel: defaultRef, defaultModelLabel: TerminalModels.nameOf(router, defaultRef) };
   }
 
-  static defaultModel(router) {
-    try { return router && router.listModels ? (router.listModels().defaultRef || null) : null; } catch (_) { return null; }
-  }
-
-  static _row(agentManager, a, defaultRef) {
+  static _row(agentManager, a, defaultRef, router) {
     const turn = TerminalAgents.turnOf(agentManager, a.id);
+    const model = (turn && turn.modelRef) || defaultRef;
     return {
       id: a.id,
       name: a.name,
       description: a.description || '',
-      model: (turn && turn.modelRef) || defaultRef,
+      model,
+      modelLabel: TerminalModels.nameOf(router, model),
       tools: turn && Array.isArray(turn.allowedTools) ? turn.allowedTools.length : 0,
       kbDocs: a.kbDocs || 0,
     };

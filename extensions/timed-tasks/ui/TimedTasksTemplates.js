@@ -1,4 +1,5 @@
 import ExtIcons from '../../ui-kit/ui/ExtIcons.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class TimedTasksTemplates {
   static RUN = '<div class="tt-run" res-style="expandable ? \'tt-run--expandable\' : \'\'" res-attr="{ \'data-run-id\': id }" res-onclick="res.toggleRunFull">'
@@ -8,8 +9,10 @@ export default class TimedTasksTemplates {
     + '<span class="tt-run-dur" res-display="duration" res-prop="duration"></span>'
     + '<span class="luma-badge accent" title="Webhook delivered" res-display="webhookSent">webhook</span>'
     + '<span class="ext-layout-spacer"></span>'
-    + '<button class="luma-btn luma-btn--sm tt-copy-log-btn" title="Copy the full run log as Markdown" res-prop="copyLabel" '
-    + 'res-attr="{ \'data-run-id\': id, disabled: copyBusy }" res-onclick="res.copyLog"></button>'
+    + UiParts.button({
+      labelProp: 'copyLabel', on: 'copyLog', small: true, cls: 'tt-copy-log-btn',
+      title: 'Copy the full run log as Markdown', attrs: '\'data-run-id\': id, disabled: copyBusy',
+    })
     + '</div>'
     + '<div class="tt-run-preview" res-display="!fullShown" res-prop="previewText"></div>'
     + '<pre class="tt-run-full" res-display="fullShown" res-prop="response"></pre>'
@@ -20,9 +23,9 @@ export default class TimedTasksTemplates {
     + '<div class="luma-empty luma-empty--plain" res-display="runsState === \'empty\'">No runs yet. Click Run to try it now.</div>'
     + '<div class="tt-runs" res-display="runsState === \'list\'" res-prop="runs" res-use="ttRun"></div>'
     + '<div class="tt-runs-pager" res-display="runsState === \'list\'">'
-    + '<button class="luma-btn luma-btn--sm tt-runs-prev" res-attr="{ disabled: !hasNewer }" res-onclick="res.newerRuns">Newer</button>'
+    + UiParts.button({ label: 'Newer', on: 'newerRuns', small: true, cls: 'tt-runs-prev', attrs: 'disabled: !hasNewer' })
     + '<span class="tt-runs-range" res-prop="rangeText"></span>'
-    + '<button class="luma-btn luma-btn--sm tt-runs-next" res-attr="{ disabled: !hasOlder }" res-onclick="res.olderRuns">Older</button>'
+    + UiParts.button({ label: 'Older', on: 'olderRuns', small: true, cls: 'tt-runs-next', attrs: 'disabled: !hasOlder' })
     + '</div>'
     + '</div>';
 
@@ -32,8 +35,10 @@ export default class TimedTasksTemplates {
     + '<span class="luma-dockpanel-rowname" res-prop="name" res-attr="{ title: name }"></span>'
     + '<span class="luma-badge muted" res-display="paused">Paused</span>'
     + '<div class="luma-dockpanel-rowactions">'
-    + '<button class="luma-btn luma-btn--sm tt-run-btn" title="Run now" res-prop="runLabel" '
-    + 'res-attr="{ \'data-task-id\': id, disabled: runBusy }" res-onclick="res.runTask"></button>'
+    + UiParts.button({
+      labelProp: 'runLabel', on: 'runTask', small: true, cls: 'tt-run-btn', title: 'Run now',
+      attrs: '\'data-task-id\': id, disabled: runBusy',
+    })
     + '<button class="luma-btn luma-btn--sm tt-more-btn" title="More actions" aria-haspopup="menu" '
     + `res-attr="{ 'data-task-id': id }" res-onclick="res.openTaskMenu">${ExtIcons.MORE}</button>`
     + '</div>'

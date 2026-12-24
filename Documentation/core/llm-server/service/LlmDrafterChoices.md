@@ -17,7 +17,7 @@ scanner's folder pairing stands.
 
 ## Methods
 
-- `new LlmDrafterChoices(settingsDb)`; extends [SettingsMapStore](SettingsMapStore.md).
+- `new LlmDrafterChoices(settingsDb)`; extends [SettingsMapStore](../../database/SettingsMapStore.md).
 - `LlmDrafterChoices.normalize(choice)`: the canonical shape, or null for automatic
   and anything malformed.
 - `LlmDrafterChoices.keyOf(choice)`: one string per choice (`auto`, `off`, `mtp`,

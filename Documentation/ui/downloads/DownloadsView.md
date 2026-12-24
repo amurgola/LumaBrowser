@@ -35,3 +35,7 @@ template), `emptyText`, `canClear`, `notice`, `noticeShown`.
 - `new DownloadsView(document, bridge, { now })`, `start()`, `reload()`, `render()`, `settled()`.
 - Text constants: `EMPTY`, `NO_MATCH(query)`, `MISSING_BRIDGE`, `FILE_GONE`, `LINK_COPIED`; `NOTICE_MS`; `DAY` (the day
   template).
+
+## Pause, resume and models (2026-12-23)
+
+Pause and Resume go to main (`bridge.pause`, `bridge.resume`); a download that cannot be resumed says why in the notice (its server is busy with another, its request is gone). Clear all is offered for finished downloads only (`FINISHED`): a paused one waits to be resumed. The search also finds a download by what it is or where it is from ("image model", "civitai").

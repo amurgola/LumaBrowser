@@ -8,11 +8,10 @@ const EDGE_PX = 4;
 export default class SelectionActions extends EditorFeature {
   static ID = 'selection';
   static HISTORY_FEATURE = 'history';
-  static ACTIONS = [
-    { id: 'rewrite', label: 'Rewrite this', tool: 'rewrite', working: 'Writing three versions...' },
-    { id: 'history', label: 'Earlier versions' },
-  ];
-  static PHASE = { MENU: 'menu', WORKING: 'working', OPTIONS: 'options', FAILED: 'failed' };
+  static TOOL = 'rewrite';
+  static REWRITE = { id: 'rewrite', label: 'Rewrite this', tool: 'rewrite', working: 'Writing three versions...' };
+  static HISTORY = { id: 'history', label: 'Earlier versions' };
+  static PHASE = { MENU: 'menu', WORKING: 'working', OPTIONS: 'options', NOTE: 'note', FAILED: 'failed' };
   static MARKUP = '<div class="pe-actions luma-rim" role="dialog" aria-label="Selection actions" hidden'
     + ' res-attr="{ hidden: !open, \'data-phase\': phase, style: place }" res-style="phase === \'working\' ? \'is-working\' : \'\'"'
     + ' res-onmousedown="res.keepFocus">'
@@ -33,6 +32,8 @@ export default class SelectionActions extends EditorFeature {
     this._lastSeen = '';
     this._request = null;
     this._choices = [];
+    this._added = [];
+    this._asked = 0;
     this._panel = editor.addPanel(SelectionActions.MARKUP);
     this._view = new ResonantView({
       templates: SelectionActions.TEMPLATES,
@@ -43,10 +44,16 @@ export default class SelectionActions extends EditorFeature {
         keepFocus: (item, event) => event.preventDefault(),
       },
     }).mount(this._panel);
+    this._askForAdded();
   }
 
   detach() {
     this._cancel();
+    this._asked += 1;
+  }
+
+  onContext() {
+    this._askForAdded();
   }
 
   onSelection() {
@@ -105,9 +112,20 @@ export default class SelectionActions extends EditorFeature {
 
   _available() {
     const versions = this._areaVersions(this._range.start, this._range.end);
-    return SelectionActions.ACTIONS
-      .filter((action) => (action.tool ? this.editor.offers(action.tool) : versions.length > 0))
-      .map((action) => ({ ...action }));
+    const rewrites = this.editor.offers(SelectionActions.TOOL) ? [SelectionActions.REWRITE, ...this._added] : [];
+    return [...rewrites, ...(versions.length ? [SelectionActions.HISTORY] : [])].map((action) => ({ ...action }));
+  }
+
+  async _askForAdded() {
+    const ask = this.editor.options.selectionActions;
+    const asked = (this._asked += 1);
+    if (typeof ask !== 'function' || !this.editor.offers(SelectionActions.TOOL)) { this._added = []; return; }
+    let actions = [];
+    try { actions = ((await ask(this.editor.context())) || {}).actions || []; } catch (_) {}
+    if (asked !== this._asked) return;
+    this._added = actions.map((action) => ({
+      id: action.id, label: action.label, tool: SelectionActions.TOOL, working: action.working || `${action.label}...`, action: action.id,
+    }));
   }
 
   _areaVersions(start, end) {
@@ -123,11 +141,13 @@ export default class SelectionActions extends EditorFeature {
     this._show({ phase: SelectionActions.PHASE.WORKING, options: [], status: action.working });
     const value = this._surface.text;
     const args = { selected: range.selected, before: value.slice(0, range.start), after: value.slice(range.end) };
+    if (action.action) args.action = action.action;
     try {
-      const result = await this.editor.runTool(action.tool, args, request.signal);
+      const result = (await this.editor.runTool(action.tool, args, request.signal)) || {};
       if (this._request !== request) return;
-      if (result && result.error) this._fail(result.error);
-      else this._showOptions(this._rewriteOptions(range, (result && result.options) || []));
+      if (result.error) this._fail(result.error);
+      else if (!(result.options || []).length && result.message) this._show({ phase: SelectionActions.PHASE.NOTE, status: result.message });
+      else this._showOptions(this._rewriteOptions(range, action, result.options || [], result.notes || []));
     } catch (error) {
       if (this._request !== request) return;
       this._fail(error.message);
@@ -136,9 +156,9 @@ export default class SelectionActions extends EditorFeature {
     }
   }
 
-  _rewriteOptions(range, texts) {
-    return texts.map((text) => ({
-      text, note: '', start: range.start, end: range.end, expected: range.selected, change: { source: 'rewrite', label: 'Rewrite this' },
+  _rewriteOptions(range, action, texts, notes) {
+    return texts.map((text, index) => ({
+      text, note: notes[index] || '', start: range.start, end: range.end, expected: range.selected, change: { source: 'rewrite', label: action.label },
     }));
   }
 

@@ -1,16 +1,57 @@
 #downloadsBtn { position: relative; }
 #downloadsBtn[hidden] { display: none; }
+#downloadsBtn.is-active { color: var(--text-primary); }
+
 #downloadsBtn .downloads-ring {
     position: absolute;
-    inset: 3px;
-    border-radius: 50%;
-    pointer-events: none;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     display: none;
+    opacity: 0;
+    fill: none;
+    pointer-events: none;
+    transform: rotate(-90deg);
+    transition: opacity var(--dur) var(--ease), display var(--dur) allow-discrete;
 }
+#downloadsBtn .downloads-ring-track {
+    stroke: var(--border-strong);
+    stroke-width: 2;
+}
+#downloadsBtn .downloads-ring-fill {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc((100 - var(--dl-pct, 0)) * 1px);
+    transition: stroke-dashoffset 320ms var(--ease);
+}
+
 #downloadsBtn.is-active .downloads-ring {
     display: block;
-    background: conic-gradient(var(--accent) calc(var(--dl-pct, 0) * 1%), var(--border-strong) 0);
-    -webkit-mask: radial-gradient(circle, transparent 66%, #000 68%);
-    mask: radial-gradient(circle, transparent 66%, #000 68%);
+    opacity: 1;
 }
-#downloadsBtn.is-active { color: var(--text-primary); }
+@starting-style {
+    #downloadsBtn.is-active .downloads-ring { opacity: 0; }
+    #downloadsBtn.is-active .downloads-ring-fill { stroke-dashoffset: 100px; }
+}
+
+#downloadsBtn.is-unsized .downloads-ring { animation: downloads-ring-turn 1.1s linear infinite; }
+#downloadsBtn.is-unsized .downloads-ring-fill { stroke-dashoffset: 72px; }
+@keyframes downloads-ring-turn {
+    from { transform: rotate(-90deg); }
+    to { transform: rotate(270deg); }
+}
+
+#downloadsBtn.is-done .downloads-ring {
+    transform: rotate(-90deg) scale(1.16);
+    transition: opacity 360ms var(--ease) 440ms, transform 360ms var(--ease) 440ms, display 800ms allow-discrete;
+}
+#downloadsBtn.is-done .downloads-ring-fill { stroke-dashoffset: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    #downloadsBtn .downloads-ring,
+    #downloadsBtn.is-done .downloads-ring,
+    #downloadsBtn .downloads-ring-fill { transition: none; }
+    #downloadsBtn.is-unsized .downloads-ring { animation: none; }
+}

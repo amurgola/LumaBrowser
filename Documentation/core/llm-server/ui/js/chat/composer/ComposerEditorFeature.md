@@ -8,5 +8,5 @@ What the chat adds to the text editor on its composer ([ComposerEditor](Composer
 
 - `constructor(ctx)`: the [ChatContext](../ChatContext.md).
 - `contexts()`: the newest 6 turns of the conversation on screen, oldest first, each cut to its first 1200 characters, labelled "Earlier message from the writer" or "Earlier reply from the assistant". Other roles and empty turns are left out.
-- `holdsCursor()`: true while the composer's command menu is open, a reply is being written, or the editor would write with the model that holds this conversation's prompt cache.
-- `sharesChatModel()`: true when the editor's writing model is the conversation's local model and the conversation has turns ([ConversationPromptCache](../ConversationPromptCache.md)). A suggestion would push the conversation out of that server's prompt cache.
+- `holdsCursor()`: true while the composer's command menu is open, a reply is being written, or a suggestion would cost the conversation its prompt cache.
+- `costsPromptCache()`: [ConversationPromptCache](../ConversationPromptCache.md)`.lostTo`: true when the editor's writing model is the conversation's local model, the conversation has turns, and that model's server keeps one prompt only. On Basalt, and on llama.cpp with its host prompt cache on, the conversation keeps its cache through a suggestion and nothing is held (2026-12-23).

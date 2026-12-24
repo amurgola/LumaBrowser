@@ -1,3 +1,5 @@
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class NetworkWatcherTemplates {
   static SETTINGS_HTML = `
     <div class="luma-statgrid ext-stat-grid watcher-stats">
@@ -55,8 +57,8 @@ export default class NetworkWatcherTemplates {
       </div>
       <div class="luma-form-err" id="ext-nw-formErr" res="formError" res-display="formError"></div>
       <div class="luma-form-actions ext-form-buttons--start ext-mt-12">
-        <button class="luma-btn primary" id="ext-nw-addBtn" res-onclick="res.addWatcher">Add watcher</button>
-        <button class="luma-btn" id="ext-nw-testBtn" res="testLabel" res-attr="{ disabled: testing }" res-onclick="res.testWatcher"></button>
+        ${UiParts.button({ label: 'Add watcher', on: 'addWatcher', tone: 'primary', id: 'ext-nw-addBtn' })}
+        ${UiParts.button({ labelVar: 'testLabel', on: 'testWatcher', id: 'ext-nw-testBtn', attrs: 'disabled: testing' })}
         <span class="luma-field-help" id="ext-nw-testResult" res="testResult" res-attr="{ style: testStyle }"></span>
       </div>
     </div>
@@ -125,7 +127,10 @@ Response:
           <input type="checkbox" class="nw-toggle" res-attr="{ 'data-watcher-id': id, checked: enabled }" res-onchange="res.toggleWatcher">
           <span class="luma-switch-track"></span>
         </label>
-        <button class="luma-btn luma-btn--sm danger nw-delete" res-attr="{ 'data-watcher-id': id }" res-onclick="res.deleteWatcher">Delete</button>
+        ${UiParts.button({
+          label: 'Delete', on: 'deleteWatcher', tone: 'danger', small: true, cls: 'nw-delete',
+          attrs: '\'data-watcher-id\': id',
+        })}
       </div>
     </div>`;
 

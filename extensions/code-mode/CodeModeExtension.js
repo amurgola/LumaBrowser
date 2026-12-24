@@ -10,12 +10,13 @@ class CodeModeExtension {
     const sessions = new Map();
     const dockedTabs = new DockedTabs();
     context.chat.registerMode(CodeModeDescriptor.create(context, sessions, dockedTabs));
-    return { terminalBridge: CodeModeExtension.terminalBridge(dockedTabs) };
+    return { terminalBridge: CodeModeExtension.terminalBridge(dockedTabs, () => context.textEditor || null) };
   }
 
-  static terminalBridge(dockedTabs = new DockedTabs()) {
+  static terminalBridge(dockedTabs = new DockedTabs(), getTextEditor = () => null) {
     return new TerminalBridge({
       dockedTabs,
+      getTextEditor,
       getRouter: () => ExtensionGlobals.chatRouter(),
       getAgentManager: () => global.__lumaAgentManager || null,
       getHandshake: () => global.__lumaCliHandshake || null,

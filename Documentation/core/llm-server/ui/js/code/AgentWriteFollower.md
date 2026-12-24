@@ -9,4 +9,5 @@ the user is mid-edit in another file).
 
 ## Methods
 
-- `onTool(detail)` with `{ conversationId, phase, tool, params, success }`.
+- `onTool(detail)` with `{ conversationId, phase, tool, params, success }`: resolves `true` when the agent has
+  just written a file of this folder (an open preview reloads on it), else `false`.

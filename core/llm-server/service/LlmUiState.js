@@ -1,4 +1,4 @@
-const KeyedSettings = require('./KeyedSettings');
+const KeyedSettings = require('../../database/KeyedSettings');
 
 class LlmUiState extends KeyedSettings {
   static KEYS = {

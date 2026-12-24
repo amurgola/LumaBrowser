@@ -1,3 +1,5 @@
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class VoiceCard {
   static TURBO = {
     id: 'turbo', name: 'Chatterbox Turbo', description: 'Built-in English voice, fixed speaker. Fastest option, no cloning.',
@@ -11,13 +13,14 @@ export default class VoiceCard {
     + '<div class="cv-card-meta" res-display="presetGroups.length > 0">'
     + '<select class="cv-select" data-kitten-preset res-prop="preset" res-options="presetGroups" res-onchange="res.kittenPreset"></select></div>'
     + '</div><div class="luma-card-actions">'
-    + '<button type="button" class="luma-btn" title="Hear the reference recording this voice was cloned from" res-display="!builtin"'
-    + ' res-prop="clipLabel" res-onclick="res.playClip"></button>'
-    + '<button type="button" class="luma-btn" res-prop="previewLabel" res-attr="{ disabled: previewBusy }" res-onclick="res.preview"></button>'
-    + '<button type="button" class="luma-btn" res-style="active ? \'\' : \'primary\'" res-prop="useLabel" res-attr="{ disabled: active }"'
-    + ' res-onclick="res.use"></button>'
-    + '<button type="button" class="luma-btn" res-display="!builtin" res-onclick="res.edit">Edit</button>'
-    + '<button type="button" class="luma-btn danger" res-display="!builtin" res-onclick="res.remove">Delete</button>'
+    + UiParts.button({
+      labelProp: 'clipLabel', on: 'playClip', title: 'Hear the reference recording this voice was cloned from',
+      display: '!builtin',
+    })
+    + UiParts.button({ labelProp: 'previewLabel', on: 'preview', attrs: 'disabled: previewBusy' })
+    + UiParts.button({ labelProp: 'useLabel', on: 'use', style: 'active ? \'\' : \'primary\'', attrs: 'disabled: active' })
+    + UiParts.button({ label: 'Edit', on: 'edit', display: '!builtin' })
+    + UiParts.button({ label: 'Delete', on: 'remove', tone: 'danger', display: '!builtin' })
     + '</div></div>';
 
   static CHIP = '<span class="luma-chip" res-prop="text" res-style="cls" res-attr="{ title: title || null }"></span>';

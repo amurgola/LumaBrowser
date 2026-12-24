@@ -46,3 +46,7 @@ its own view in.
   lists and the toggle (draw synchronously where callers read the DOM).
 - New chat's icon button carries a muted shortcut hint (`cm-kbd-hint`,
   Ctrl+Shift+N) at the row's right edge, also appended to the title.
+
+## Changes (2026-12-24)
+
+The footer no longer ends with the logo (`.cm-brand`): it added a row of height under Dashboard and nothing else.

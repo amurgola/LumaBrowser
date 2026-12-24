@@ -11,7 +11,13 @@ class DownloadsPageViewers {
 
   downloads() {
     const tvm = this._tvm();
-    return (tvm && tvm.downloads) || null;
+    return (tvm && (tvm.allDownloads || tvm.downloads)) || null;
+  }
+
+  mayFollow(sender) {
+    if (DownloadsPageViewers._showsDownloads(sender)) return true;
+    const tvm = this._tvm();
+    try { return !!(tvm && typeof tvm.isInternalSender === 'function' && tvm.isInternalSender(sender)); } catch (_) { return false; }
   }
 
   openTab(windowId) {
@@ -46,13 +52,13 @@ class DownloadsPageViewers {
 
   _send(event) {
     for (const [id, page] of this._pages) {
-      if (DownloadsPageViewers._showsDownloads(page)) page.send(DownloadsPageViewers.EVENT_CHANNEL, event);
+      if (this.mayFollow(page)) page.send(DownloadsPageViewers.EVENT_CHANNEL, event);
       else this._pages.delete(id);
     }
   }
 
   static _showsDownloads(page) {
-    try { return !page.isDestroyed() && DownloadsPage.isDownloads(page.getURL()); } catch (_) { return false; }
+    try { return !!page && !page.isDestroyed() && DownloadsPage.isDownloads(page.getURL()); } catch (_) { return false; }
   }
 }
 

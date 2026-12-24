@@ -3,14 +3,16 @@ const path = require('path');
 const Slug = require('../../shared/text/Slug');
 
 class ExtensionTemplate {
-  constructor({ rootDir }) {
-    this._rootDir = rootDir;
+  constructor({ extensionManager }) {
+    this._extensions = extensionManager;
   }
 
   create(extName) {
     const id = Slug.from(extName);
-    const extDir = path.join(this._rootDir, 'extensions', id);
-    if (fs.existsSync(extDir)) return { success: false, error: `Extension directory "${id}" already exists` };
+    if (!id) return { success: false, error: 'The name needs at least one letter or digit' };
+    const { extensionsDir, userExtensionsDir } = this._extensions;
+    const extDir = path.join(userExtensionsDir || extensionsDir, id);
+    if (fs.existsSync(extDir) || fs.existsSync(path.join(extensionsDir, id))) return { success: false, error: `Extension directory "${id}" already exists` };
     fs.mkdirSync(extDir, { recursive: true });
     const name = String(extName);
     fs.writeFileSync(path.join(extDir, 'manifest.js'), ExtensionTemplate.manifest(id, name));

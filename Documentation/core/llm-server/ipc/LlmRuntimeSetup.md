@@ -5,6 +5,9 @@
 The LLM runtimes section: cached view, update and pre-release checks,
 registering or locating a llama.cpp build, install and uninstall.
 
+The view, update check, locate, register, install and uninstall steps are [RuntimeSetup](../../shared/runtime/RuntimeSetup.md)'s;
+this class adds the pre-release channel, `pickBinary` and the diagnostics reset.
+
 ## Methods
 
 - `new LlmRuntimeSetup({ llmServerService, installer?, catalog?, pickPath?, platform? })`

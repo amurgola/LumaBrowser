@@ -288,6 +288,7 @@ class BasaltLaunchPlanner {
       modelFamily: this._family || null,
       familySamplerDefaults: this._familySampler(),
       port: this._port,
+      sidePromptsKept: true,
       basalt: true,
       mode: 'native',
       distro: null,

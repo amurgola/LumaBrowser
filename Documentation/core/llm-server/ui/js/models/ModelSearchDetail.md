@@ -19,6 +19,28 @@ The right pane of [ModelSearch](ModelSearch.md), as the data [ModelSearchMarkup]
 
 None.
 
+## Downloads (2026-12-23)
+
+`pickQuant` works while a download runs (it used to be refused) and then calls the search's `syncDownload()`, so the bar of the newly picked quant says whether that file is the one downloading.
+
 ## Changes (2026-12-14, view)
 
 `render` and `renderDownloadBar` (HTML into the overlay) became `pane` and `bar` (data); the picker's change arrives through the view's handler.
+
+## Changes (2026-12-24)
+
+- **One file, nothing to pick.** A repo with a single variant gets no picker and no "Quantization" or "Pack" title
+  (`quantsTitle` is ''): `_pickers` gives the `choice` picker for several variants, a `single` entry (the fit line
+  alone) for one variant with a fit, and nothing for one variant without (a pack), so the pane goes from the facts
+  straight to the download bar.
+- **Downloaded quants.** A variant with `installedPath` reads "· downloaded" in the picker, and
+  `selection(info, v)` carries `installedPath` so the bar can say so
+  ([ModelBrowserDownload](../model-browser/ModelBrowserDownload.md)).
+- The card is rendered with the repo id (`ReadmeRenderer.render(readme, { repoId })`), so its relative links point
+  at the repo's files.
+
+## Changes (2026-12-24, shared model browser)
+
+`pane` returns the shared pane shape (`name`, `pageUrl`, `pageTitle`, `pickTitle`, `pickers`, `lines`, `cardTitle`,
+`cardHtml`, an empty `sampleStrips`), and `bar(sel)` the shared bar (`name` the quant, `detail` the file). The bar's
+state is written by [ModelBrowserDownload](../model-browser/ModelBrowserDownload.md).

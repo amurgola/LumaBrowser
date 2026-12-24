@@ -12,11 +12,11 @@ class TtsIpcHandlers {
 
     ipcMain.handle('core.voiceServer.tts.getView', IpcEnvelope.enveloped(() => service.getView()));
 
-    ipcMain.handle('core.voiceServer.tts.installRuntime', TtsIpcHandlers._withErrorFields(['code', 'detail'], (event) =>
+    ipcMain.handle('core.voiceServer.tts.installRuntime', IpcEnvelope.enveloped((event) =>
       new SherpaRuntimeInstaller().install({
         runtimesRoot: service.getRuntimesDir(),
         onEvent: progress(event, 'tts-runtime', 'tts-sherpa'),
-      })));
+      }), { nullFields: ['code', 'detail'] }));
 
     ipcMain.handle('core.voiceServer.tts.downloadModel', IpcEnvelope.enveloped((event, id) =>
       service.downloadModel(id, progress(event, 'tts-model', id))));
@@ -29,23 +29,13 @@ class TtsIpcHandlers {
       if (patch.speed != null) service.setSpeed(patch.speed);
     }));
 
-    ipcMain.handle('core.voiceServer.tts.prewarm', TtsIpcHandlers._withErrorFields(['code'], () => service.ensureRunning()));
+    ipcMain.handle('core.voiceServer.tts.prewarm', IpcEnvelope.enveloped(() => service.ensureRunning(), { nullFields: ['code'] }));
 
     ipcMain.handle('core.voiceServer.tts.stop', IpcEnvelope.enveloped(async () => { await service.stop(); }));
 
-    ipcMain.handle('core.voiceServer.synthesize', TtsIpcHandlers._withErrorFields(['code'], (event, args) => streams.start(event, args)));
+    ipcMain.handle('core.voiceServer.synthesize', IpcEnvelope.enveloped((event, args) => streams.start(event, args), { nullFields: ['code'] }));
 
     ipcMain.handle('core.voiceServer.ttsAbort', IpcEnvelope.enveloped((_event, requestId) => streams.abort(requestId)));
-  }
-
-  static _withErrorFields(fields, fn) {
-    const handler = IpcEnvelope.enveloped(fn);
-    return async (...args) => {
-      const reply = await handler(...args);
-      if (reply.success) return reply;
-      for (const field of fields) if (reply[field] === undefined) reply[field] = null;
-      return reply;
-    };
   }
 }
 

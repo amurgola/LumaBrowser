@@ -59,6 +59,7 @@ class AppContext {
     this.chromeOverlay = null;
     this.tabWindows = null;
     this.tabPreviewManager = null;
+    this.codePreviewManager = null;
     this.onDemandOverlay = null;
     this.browserService = null;
     this.heavyServices = null;

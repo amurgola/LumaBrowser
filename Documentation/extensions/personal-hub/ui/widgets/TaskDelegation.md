@@ -18,3 +18,7 @@ One ResonantView on the container (`MARKUP`, mode buttons `MODE_BUTTON`) in one 
 - `call('assistant', 'DelegationService.setHandOffs', [contactId, true])`: after a hand-off to someone picked from everyone else, so they are offered from then on. A refusal there is shown next to the button; the hand-off stands.
 
 `draftFor` answers `people` (the marked people) and `others` (every other contact), each `{ id, name, label }`; the options show the label, so two contacts with one name read apart ("Sam Rowe (Gmail)"). There is no "add a new person" here: a person the Hub has never seen is added from the focus screen's "Who should take this?" card.
+
+## Writing help (2026-12-23)
+
+The hand-off message box is marked `data-writing-help="Hand-off message"` (with a `data-writing-prompt`), so on the Dashboard it gets the app's text editor when focused.

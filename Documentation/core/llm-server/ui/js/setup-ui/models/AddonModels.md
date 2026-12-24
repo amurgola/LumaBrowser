@@ -15,3 +15,9 @@ Dialogs through [Dialogs](../../dialogs/Dialogs.md).
 ## Changes (2026-12-14, structured rows)
 
 The fold's note moved into the ModelsCard markup and its visibility and chip into the card's view (`chrome`); progress patches write the row's `dl` blocks (`AddonRow.progress`) instead of `dlHtml`.
+
+## Changes (2026-12-24, tabs)
+
+The add-on models are the "Add-ons" tab of the Models card's list, no longer a fold of their own. The chrome callback
+also gets `count` (how many add-on models there are), which the tab shows; `metaText` ("7 available, 1 installed")
+leads the note over the list.

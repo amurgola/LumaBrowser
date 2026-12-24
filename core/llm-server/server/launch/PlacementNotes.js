@@ -1,5 +1,5 @@
 const path = require('path');
-const ByteLadder = require('../ByteLadder');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 const GpuOverhead = require('./GpuOverhead');
 const HybridAttentionLayout = require('./HybridAttentionLayout');
 const LayerFillSplit = require('./LayerFillSplit');

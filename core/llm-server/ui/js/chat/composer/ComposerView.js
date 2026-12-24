@@ -2,6 +2,7 @@ import ComposerTemplates from './ComposerTemplates.js';
 import UsageMeter from './UsageMeter.js';
 import ChatIcons from '../ChatIcons.js';
 import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class ComposerView {
   static MAX_TEXTAREA_PX = 220;
@@ -29,7 +30,7 @@ export default class ComposerView {
       + '<div class="cm-composer-wrap" res-scope>'
       + '  <div class="cm-nomodel" data-cm-nomodel role="status" hidden res-attr="{ hidden: !noModel }">'
       + '    <span class="cm-nomodel-text" res="noModelText">' + ComposerView.NO_MODEL + '</span>'
-      + '    <button class="luma-btn luma-btn--sm" type="button" data-cm-open-setup res-onclick="res.openSetup">Open Setup</button>'
+      + '    ' + UiParts.button({ label: 'Open Setup', on: 'openSetup', small: true, data: { 'cm-open-setup': '' } })
       + '  </div>'
       + '  <div class="cm-attachments" data-cm-attachments hidden res-attr="{ hidden: !chipsShown }" res="chips" res-use="chip" res-use-by="kind" res-container></div>'
       + '  <div class="cm-composer">'

@@ -1,3 +1,5 @@
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class TabShareStyles {
   static STYLE_ID = 'ext-ts-style';
 
@@ -40,11 +42,7 @@ export default class TabShareStyles {
 .ext-ts-row-actions .luma-field-select { width: auto; }
 `;
 
-  static ensure() {
-    if (document.getElementById(TabShareStyles.STYLE_ID)) return;
-    const style = document.createElement('style');
-    style.id = TabShareStyles.STYLE_ID;
-    style.textContent = TabShareStyles.CSS;
-    document.head.appendChild(style);
+  static ensure(doc = document) {
+    Stylesheet.css(TabShareStyles.STYLE_ID, TabShareStyles.CSS, doc);
   }
 }

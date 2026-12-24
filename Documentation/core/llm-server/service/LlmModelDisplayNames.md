@@ -3,7 +3,7 @@
 `core/llm-server/service/LlmModelDisplayNames.js`
 
 The user's display-name overrides for local chat models, keyed by model file
-stem. Extends [ModelTextOverrides](ModelTextOverrides.md).
+stem. Extends [ModelTextOverrides](../../database/ModelTextOverrides.md).
 
 ## Methods
 

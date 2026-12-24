@@ -1,5 +1,7 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SetupInvoke from '../../../core/llm-server/ui/js/setup-ui/extensions/SetupInvoke.js';
 import UiTemplates from '../../../core/llm-server/ui/js/templates/UiTemplates.js';
 import ToolCodeEditor from './ToolCodeEditor.js';
 import ToolEditView from './ToolEditView.js';
@@ -18,7 +20,7 @@ export default class MyToolsTab {
 
   constructor(el, api) {
     this._el = el;
-    this._api = api;
+    this._inv = SetupInvoke.unwrapping(api);
     this._editing = null;
     this._editor = new ToolCodeEditor();
     this._view = new ResonantView({
@@ -30,7 +32,7 @@ export default class MyToolsTab {
   }
 
   mount() {
-    MyToolsTab._injectCss();
+    Stylesheet.link(MyToolsTab.CSS_ID, MyToolsTab.CSS_HREF);
     this._el.classList.add('luma-setup');
     this._view.mount(this._el);
     return this.refresh();
@@ -191,11 +193,6 @@ export default class MyToolsTab {
     else this._view.set({ listNotices: notices });
   }
 
-  async _inv(action, payload) {
-    const r = await this._api.invoke(action, payload);
-    if (!r || !r.success) throw new Error((r && r.error) || (action + ' failed'));
-    return r.result;
-  }
 
   async _saveDraft() {
     let patch;
@@ -253,14 +250,5 @@ export default class MyToolsTab {
   static _truncate(s, n) {
     const str = String(s == null ? '' : s);
     return str.length > n ? str.slice(0, n) + '…' : str;
-  }
-
-  static _injectCss() {
-    if (document.getElementById(MyToolsTab.CSS_ID)) return;
-    const link = document.createElement('link');
-    link.id = MyToolsTab.CSS_ID;
-    link.rel = 'stylesheet';
-    link.href = MyToolsTab.CSS_HREF;
-    document.head.appendChild(link);
   }
 }

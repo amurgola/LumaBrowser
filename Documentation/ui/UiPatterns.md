@@ -134,6 +134,14 @@ Flashing "Copied", shaking a field, focusing a box.
   exists and is laid out.
 - Measuring (a popup's anchor, a textarea's height) happens after `view.flush()`.
 
+## A window for browsing models
+
+A place to search for models and download one (Hugging Face, CivitAI, the next one) is a
+[ModelBrowserWindow](../core/llm-server/ui/js/model-browser/ModelBrowserWindow.md): the shell, the rows, the pane,
+the download bar, minimising and Escape are shared, and a download is always the downloads list's
+([ModelBrowserDownload](../core/llm-server/ui/js/model-browser/ModelBrowserDownload.md)). Copy from
+`core/llm-server/ui/js/image-setup/CivitaiModal.js`, the smaller of the two. Do not write a second shell.
+
 ## A table
 
 - Rows of a `<tbody>` are a list like any other: `<tbody res="lines" res-use="line" res-container>` with a row

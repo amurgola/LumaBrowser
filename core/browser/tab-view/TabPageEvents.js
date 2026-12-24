@@ -56,7 +56,7 @@ class TabPageEvents {
       return;
     }
     const fullscreen = !!(this._isPageFullscreen && this._isPageFullscreen(entry));
-    const action = Accelerators.match(input, { loading: entry.loading, fullscreen, terminal: TerminalPage.isTerminal(entry.url) });
+    const action = Accelerators.match(input, { loading: entry.loading, fullscreen, terminal: TerminalPage.isTerminal(entry.url), editor: entry.editorKeys });
     if (!action) return;
     if (action === 'exit-fullscreen') {
       event.preventDefault();

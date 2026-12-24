@@ -15,11 +15,8 @@ export default class HubSettingsTemplates {
     return `<div class="luma-form-actions ext-form-buttons--start ${spacing}">${buttonsHtml}</div>`;
   }
 
-  static button(label, on, { action = '', title = '', id = '', display = '', tone = '', small = true, attrs = '', cls = '' } = {}) {
-    const hooks = [id && `id="${id}"`, action && `data-action="${action}"`, title && `title="${HtmlEscaper.escape(title)}"`,
-      display && `res-display="${display}"`].filter(Boolean).join(' ');
-    const button = UiParts.button({ label, on, tone, small, attrs, cls });
-    return hooks ? button.replace('<button ', `<button ${hooks} `) : button;
+  static button(label, on, { action = '', data = {}, ...options } = {}) {
+    return UiParts.button({ label, on, small: true, data: action ? { action, ...data } : data, ...options });
   }
 
   static action(id, label, target, { tone = '' } = {}) {

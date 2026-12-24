@@ -16,3 +16,7 @@ variables.
   snapshot), `reset()`, `hideDiff()`; getters `editor`, `monaco`.
 - Field `suggestions`: the [CodeSuggestions](CodeSuggestions.md) mounted over the editor once
   [MonacoEditorHost](MonacoEditorHost.md) has created it, following the active file's path.
+- Field `editorStatus`: the [EditorStatus](status/EditorStatus.md) (caret, language and problem counts in the
+  status bar), attached to the editor at the same moment.
+- Field `fileShown`: a function heard each time a file is opened into the editor or shown again
+  ([EditorPane](EditorPane.md) calls it; [CodeEditor](CodeEditor.md) points it at its [CodeTools](CodeTools.md)).

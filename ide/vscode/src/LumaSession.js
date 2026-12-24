@@ -6,11 +6,14 @@ const CommitRequestBook = require('./CommitRequestBook');
 const PromptContext = require('./PromptContext');
 const BridgeFramePayloads = require('./BridgeFramePayloads');
 const ToolStepHooks = require('./ToolStepHooks');
+const EditorRequestBook = require('./EditorRequestBook');
+const CodeSuggestionCall = require('./CodeSuggestionCall');
 
 class LumaSession extends EventEmitter {
   static READY_TIMEOUT_MS = 90000;
   static RESTRICTED_MESSAGE = 'This window is in Restricted Mode. Trust the folder to let the Code agent work in it (Start LumaBrowser below opens the trust dialog).';
   static NO_FOLDER_MESSAGE = 'Open a folder first: the Code agent works on the folder you have open (Start LumaBrowser below opens the folder picker).';
+  static PAGE_FRAMES = ['list-models', 'set-model', 'editor-request', 'editor-cancel'];
 
   constructor({ connectLib, getRoot, getSettings, resolveExecutable, clientName, ideName, hooks = {}, resumeId = null, isTrusted = () => true }) {
     super();
@@ -126,6 +129,26 @@ class LumaSession extends EventEmitter {
   requestAgents() { this.send('list-agents', {}); }
   openInApp() { if (!this._client) this.connect(); else this.send('open-in-app', {}); }
 
+  canAsk() {
+    return this.status === SessionStatus.READY && !!this._client && !!this.modelLabel;
+  }
+
+  relayFromPage(type, payload) {
+    if (!LumaSession.PAGE_FRAMES.includes(type) || !this.canAsk()) return false;
+    return this.send(type, payload && typeof payload === 'object' ? payload : {});
+  }
+
+  async suggestCode(about, onCancel = () => {}) {
+    if (!this.canAsk()) return '';
+    let requestId = null;
+    const answer = this._editorCalls.open((id) => {
+      requestId = id;
+      return this.send('editor-request', CodeSuggestionCall.frame(id, about, this.ideName));
+    });
+    onCancel(() => this._dropEditorCall(requestId));
+    return CodeSuggestionCall.suggestionOf(await answer.catch(() => null));
+  }
+
   generateCommitMessage(diff, files, hint) {
     if (!this._client || this.status !== SessionStatus.READY) return Promise.reject(new Error('LumaBrowser is not connected.'));
     return this._commits.open((requestId) => {
@@ -152,6 +175,7 @@ class LumaSession extends EventEmitter {
 
   onFrame(type, p) {
     if (type === 'bridge-error' && this._recoverFromBridgeError(p)) return;
+    if (type === 'editor-response' && EditorRequestBook.owns(p.requestId)) { this._editorCalls.settle(p); return; }
     this._applyFrame(type, p);
     this.emit('frame', type, p);
   }
@@ -163,6 +187,7 @@ class LumaSession extends EventEmitter {
       statusMessage: this.statusMessage,
       agent: this.agent,
       model: this.model,
+      modelLabel: this.modelLabel,
       root: this.root,
       approval: this.approval,
       streaming: this.streaming,
@@ -179,6 +204,7 @@ class LumaSession extends EventEmitter {
     this._connectSeq++;
     this._disconnectClient();
     this._commits.failAll('The window was closed.');
+    this._editorCalls.failAll('The window was closed.');
     this._toolHooks.expireApproval();
     this.removeAllListeners();
   }
@@ -189,6 +215,7 @@ class LumaSession extends EventEmitter {
     this.conversationId = resumeId || null;
     this.agent = null;
     this.model = null;
+    this.modelLabel = null;
     this.root = this.getRoot() || '';
     this.approval = this.getSettings().approval === 'never' ? 'never' : 'ask';
     this.streaming = false;
@@ -200,6 +227,7 @@ class LumaSession extends EventEmitter {
     this._pendingHelloAgent = null;
     this._pendingHelloResume = null;
     this._commits = new CommitRequestBook();
+    this._editorCalls = new EditorRequestBook();
     this._toolHooks = new ToolStepHooks(this);
   }
 
@@ -249,6 +277,7 @@ class LumaSession extends EventEmitter {
     if (seq !== this._connectSeq) return;
     this._client = null;
     this._commits.failAll('The connection to LumaBrowser dropped.');
+    this._editorCalls.failAll('The connection to LumaBrowser dropped.');
     this._toolHooks.expireApproval();
     this.setState({
       status: SessionStatus.OFFLINE,
@@ -263,6 +292,13 @@ class LumaSession extends EventEmitter {
     this._client = null;
     try { c.removeAllListeners('close'); c.close(); } catch (_) {}
     this._commits.failAll('Disconnected from LumaBrowser.');
+    this._editorCalls.failAll('Disconnected from LumaBrowser.');
+  }
+
+  _dropEditorCall(requestId) {
+    if (!requestId) return;
+    this.send('editor-cancel', { requestId });
+    this._editorCalls.drop(requestId);
   }
 
   _forgetConversation() {
@@ -297,6 +333,7 @@ class LumaSession extends EventEmitter {
     switch (type) {
       case 'ready': this._onReady(p); break;
       case 'agents': this.setState({ agents: BridgeFramePayloads.agentRows(p) }); break;
+      case 'model': this.setState(BridgeFramePayloads.modelState(p)); break;
       case 'bridge-error': this._onBridgeError(p); break;
       case 'commit-message-result': this._commits.settle(p); break;
       case 'meta': if (typeof p.conversationId === 'string') { this.conversationId = p.conversationId; this._persistConversation(); } break;

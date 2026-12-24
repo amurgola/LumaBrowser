@@ -22,6 +22,6 @@ The plan notes that explain where a launch runs.
 ## Why
 
 The notes are the user's only view of why a model landed where it did, so they
-show the numbers behind the decision. Sizes use [ByteLadder](../ByteLadder.md).
+show the numbers behind the decision. Sizes use [ByteLadder](../../../shared/format/ByteLadder.md).
 The KV label reads `q8 KV` when either side is q8_0 and `f16 KV` otherwise
 (including a q4_0 V cache), as legacy did.

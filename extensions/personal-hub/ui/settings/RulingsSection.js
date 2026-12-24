@@ -1,5 +1,6 @@
 import HubSection from './HubSection.js';
 import HubSettingsTemplates from './HubSettingsTemplates.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class RulingsSection extends HubSection {
   static HOST_ID = 'rulSection';
@@ -59,8 +60,8 @@ export default class RulingsSection extends HubSection {
         ${RulingsSection._formRow('Note', '<input type="text" class="luma-field-input" data-add="note" placeholder="Why, in your words" aria-label="Note" res="addNote">')}
         <div class="luma-form-err ext-mt-8" data-add="error" role="alert" res="addError"></div>
         <div class="ext-form-row-inline ext-mt-8">
-          <button type="button" class="luma-btn luma-btn--sm" data-add-action="save" res-onclick="res.addRuling">Add ruling</button>
-          <button type="button" class="luma-btn luma-btn--sm" data-add-action="cancel" res-onclick="res.toggleForm">Cancel</button>
+          ${UiParts.button({ label: 'Add ruling', on: 'addRuling', small: true, data: { 'add-action': 'save' } })}
+          ${UiParts.button({ label: 'Cancel', on: 'toggleForm', small: true, data: { 'add-action': 'cancel' } })}
         </div>
       </div>
     </div>
@@ -91,7 +92,7 @@ export default class RulingsSection extends HubSection {
   static OUTCOME = '<select class="luma-field-select" data-rul="outcome" aria-label="What happens" style="max-width:220px" '
     + 'res-prop="outcome" res-options="options" res-onchange="res.setOutcome"></select>';
 
-  static REMOVE = '<button type="button" class="luma-btn luma-btn--sm" data-rul="remove" res-onclick="res.remove">Remove</button>';
+  static REMOVE = UiParts.button({ label: 'Remove', on: 'remove', small: true, data: { rul: 'remove' } });
 
   static ADD_LIST = RulingsSection._formRow('', '<span style="display:contents" res-prop="boxes" res-use="rulAddBox"></span>', 'label');
 
@@ -104,8 +105,8 @@ export default class RulingsSection extends HubSection {
     + '<div style="font-weight:500">What this profile would change</div>'
     + '<div style="display:contents" res-prop="sections" res-use="rulPlanPart" res-use-by="kind"></div>'
     + '<div class="ext-form-row-inline ext-mt-8">'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-plan="apply" res-onclick="res.apply">Import</button>'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-plan="cancel" res-onclick="res.cancelImport">Cancel</button>'
+    + UiParts.button({ label: 'Import', on: 'apply', small: true, data: { plan: 'apply' } })
+    + UiParts.button({ label: 'Cancel', on: 'cancelImport', small: true, data: { plan: 'cancel' } })
     + '</div></div>';
 
   static DONE = '<div class="luma-callout" role="status" res-prop="text"></div>';

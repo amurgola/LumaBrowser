@@ -1,3 +1,5 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
+
 export default class PeoplePageStyles {
   static STYLE_ID = 'hub-people-page-styles';
 
@@ -132,10 +134,6 @@ export default class PeoplePageStyles {
 `;
 
   static ensure(doc = document) {
-    if (!doc || doc.getElementById(PeoplePageStyles.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = PeoplePageStyles.STYLE_ID;
-    style.textContent = PeoplePageStyles.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(PeoplePageStyles.STYLE_ID, PeoplePageStyles.CSS, doc);
   }
 }

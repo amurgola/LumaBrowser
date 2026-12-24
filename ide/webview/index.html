@@ -14,10 +14,12 @@
     <span id="brand" res="logoIcon" res-html></span>
     <div id="who">
       <span id="whoAgent" res="agentName">Luma</span>
+      <button id="whoModel" hidden res="modelText" res-attr="{ hidden: !modelText, disabled: modelFixed, title: modelTitle }" res-onclick="res.toggleModels"></button>
       <span id="whoMeta" res="metaText"></span>
     </div>
     <span id="conn" title="Connection" res-style="connClass"></span>
   </header>
+  <div id="models" res="modelRows" res-use="modelRow" res-use-by="kind" res-container res-style="modelMenuClass"></div>
   <main id="scroller" res-onscroll="res.scrolled">
     <div id="hero" class="hero" res="heroCards" res-use="heroCard" res-use-by="kind" res-container res-style="heroShown ? 'show' : ''"></div>
     <div id="transcript" res="blocks" res-use="block" res-use-by="kind" res-container></div>

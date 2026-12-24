@@ -26,8 +26,8 @@ export default class PlacementTemplates {
     + '<span class="sz" res-prop="modelId"></span>'
     + '<span class="sz" res-prop="size" res-display="size"></span>'
     + '<span class="need" res-display="!size">needs test</span>'
-    + UiParts.button({ labelProp: 'cutLabel', on: 'openSplit', tone: 'ghost', small: true, cls: 'adv-cut' })
-      .replace('<button ', '<button draggable="false" res-display="canSplit" res-onmousedown="res.holdChip" res-ondragstart="res.stopDrag" ')
+    + UiParts.button({ labelProp: 'cutLabel', on: 'openSplit', tone: 'ghost', small: true, cls: 'adv-cut', display: 'canSplit', attrs: "draggable: 'false'" })
+      .replace('<button ', '<button res-onmousedown="res.holdChip" res-ondragstart="res.stopDrag" ')
     + '</span>';
 
   static CONTEXT_CHIP = '<span class="adv-chip ctx" draggable="true" res-attr="{ \'data-slot\': slot }" res-ondragstart="res.chipDrag">'

@@ -1,4 +1,4 @@
-import ToolCardText from './ToolCardText.js';
+import DurationText from '../../format/DurationText.js';
 
 export default class ThinkingText {
   static CHARS_PER_TOKEN = 4;
@@ -24,6 +24,6 @@ export default class ThinkingText {
 
   static elapsed(ms) {
     if (!Number.isFinite(ms) || ms < ThinkingText.MIN_ELAPSED_MS) return '';
-    return ToolCardText.elapsed(ms);
+    return DurationText.elapsed(ms);
   }
 }

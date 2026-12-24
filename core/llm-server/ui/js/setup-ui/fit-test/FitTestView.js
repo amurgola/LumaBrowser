@@ -1,6 +1,7 @@
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 import ResonantView from '../../resonant/ResonantView.js';
 import FitTestBlock from './FitTestBlock.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class FitTestView {
   static SLOT_SELECTOR = '.model-fittest[data-fit-path]';
@@ -8,7 +9,7 @@ export default class FitTestView {
   static MARKUP = '<button data-fit-test res-display="runShown" res-onclick="res.start" res="runLabel" '
     + 'res-attr="{ class: runClass, disabled: runBlocked, title: runTitle, \'data-fit-path\': path }"></button>'
     + '<div class="fit-progress" res-display="running">'
-    + '<button class="luma-btn luma-btn--sm danger" data-fit-cancel res-onclick="res.cancel">Cancel</button>'
+    + UiParts.button({ label: 'Cancel', on: 'cancel', tone: 'danger', small: true, data: { 'fit-cancel': '' } })
     + '<div class="luma-progress"><div class="luma-progress-fill" res-attr="{ style: \'width:\' + percent + \'%\' }"></div></div>'
     + '<span res="progressText"></span></div>'
     + '<div class="fit-notes" res="notes" res-use="fitNote" res-container></div>'

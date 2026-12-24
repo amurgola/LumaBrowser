@@ -1,6 +1,7 @@
 import ResonantView from '../../resonant/ResonantView.js';
 import CopyFlash from '../CopyFlash.js';
 import StatusLine from '../StatusLine.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class DriverInstallPanel {
   static ID = 'driverInstallPanel';
@@ -18,9 +19,13 @@ export default class DriverInstallPanel {
     + '<pre data-driver-command res="command" res-display="command"></pre>'
     + '<ul class="driver-notes" res="notes" res-use="driverNote" res-container res-display="notes.length"></ul>'
     + '<div class="gpu-health-actions">'
-    + '<button type="button" class="luma-btn primary luma-btn--sm" data-install-drivers res-display="command" res-onclick="res.install" '
-    + 'res-attr="{ disabled: busy }">Install in a terminal</button>'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-copy-driver-cmd res-display="command" res-onclick="res.copy" res="copyLabel"></button>'
+    + UiParts.button({
+      label: 'Install in a terminal', on: 'install', tone: 'primary', small: true,
+      data: { 'install-drivers': '' }, display: 'command', attrs: 'disabled: busy',
+    })
+    + UiParts.button({
+      labelVar: 'copyLabel', on: 'copy', small: true, data: { 'copy-driver-cmd': '' }, display: 'command',
+    })
     + '<span class="gpu-health-status" data-driver-status res="statusText" res-style="statusLineTone"></span>'
     + '</div></div></div>';
 

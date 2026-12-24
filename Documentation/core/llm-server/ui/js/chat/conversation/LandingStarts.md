@@ -23,3 +23,10 @@ Pure: [LandingView](LandingView.md) fetches the inputs and renders the cards.
 - `LandingStarts.host(url)`: the hostname without `www.`.
 - `LandingStarts.ago(iso, now)`: "just now", "5 minutes ago", "2 hours ago",
   "yesterday", "3 days ago", else "on Oct 3".
+
+## Changes (2026-12-24)
+
+`build` takes `prefs` ([LandingStartStore](LandingStartStore.md)`.read()`): a kind switched off is not suggested, the
+user's own starters (`customSeeds`) come before the built-in ones and are never cut by `MAX`, and the built-in ones
+(`builtInSeeds`) drop what the user removed and use the user's words where they changed them. Every card carries
+`editable` (a starter) and `removeTitle` (what its remove button does: `REMOVE_TITLES`); a starter carries `seedKey`.

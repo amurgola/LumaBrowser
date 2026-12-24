@@ -23,3 +23,9 @@ Easy Setup launch button.
 - `navigator`: SetupMain's [SetupNavigator](../setup-ui/nav/SetupNavigator.md)
   (legacy `window.LumaSetupNav`).
 - Fields: `setupMain`, `imageSetup`, `musicSetup`, `modelSearch`, `grounding`, `wizard`.
+
+## Changes (2026-12-24)
+
+`modelSearch` is a [ModelBrowserWindows](../model-browser/ModelBrowserWindows.md) over ModelSearch: each click on
+"Search models" opens a window of its own. `imageSearch` (`{ open }`) is handed to SetupMain for the Image models
+card's search button; it calls `imageSetup.openModelSearch()`.

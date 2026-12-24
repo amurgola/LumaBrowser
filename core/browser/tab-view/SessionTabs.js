@@ -59,7 +59,7 @@ class SessionTabs {
 
   _snapshot(everything) {
     const entries = this._registry.inStrip()
-      .filter((entry) => entry.isRegularBrowsing() && !entry.keepAlive && !entry.isPrivate() && entry.url && (everything || entry.userPinned));
+      .filter((entry) => entry.isRegularBrowsing() && !entry.keepAlive && !entry.isPrivate() && !entry.transient && entry.url && (everything || entry.userPinned));
     return {
       tabs: entries.map((entry) => ({ url: entry.url, title: entry.title, pinned: !!entry.userPinned })),
       activeIndex: everything ? entries.findIndex((entry) => this._registry.isActive(entry.id)) : -1,

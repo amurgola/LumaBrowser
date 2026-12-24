@@ -64,6 +64,10 @@ export default class HeroCard {
     return { key: 'offline', kind: 'offline', message: state.statusMessage || '' };
   }
 
+  static _modelName(state) {
+    return state.modelLabel || state.model || '';
+  }
+
   static _readyCard(state) {
     const who = state.agent ? state.agent.name : 'Code';
     const resumed = state.resumedMessages ? state.resumedMessages + ' messages resumed. ' : '';
@@ -71,8 +75,8 @@ export default class HeroCard {
       key: 'ready',
       kind: 'ready',
       title: who + ' in ' + HeroCard.baseName(state.root),
-      intro: resumed + 'Ask for anything in this project: it reads, searches, edits and runs commands with your local model'
-        + (state.model ? ' (' + state.model + ')' : '') + '.',
+      intro: resumed + 'Ask for anything in this project: it reads, searches, edits and runs commands'
+        + (HeroCard._modelName(state) ? ' with ' + HeroCard._modelName(state) : '') + '.',
       starters: HeroCard.STARTERS.map((text) => ({ key: text, text })),
     };
   }

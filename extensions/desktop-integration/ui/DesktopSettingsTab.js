@@ -2,6 +2,7 @@ import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import FieldForm from '../../../core/llm-server/ui/js/forms/FieldForm.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 
 export default class DesktopSettingsTab {
   static EXTENSION_ID = 'desktop-integration';
@@ -22,8 +23,8 @@ export default class DesktopSettingsTab {
       <input type="text" class="luma-field-input" id="ext-dsk-token" readonly autocomplete="off" spellcheck="false" res="tokenText">
       <div class="luma-form-actions">
         <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-reveal" res="revealLabel" res-onclick="res.reveal">Show</button>
-        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-copy" res-onclick="res.copy">Copy</button>
-        <button type="button" class="luma-btn luma-btn--sm" id="ext-dsk-rotate" res-onclick="res.rotate">Rotate</button>
+        ${UiParts.button({ label: 'Copy', on: 'copy', small: true, id: 'ext-dsk-copy' })}
+        ${UiParts.button({ label: 'Rotate', on: 'rotate', small: true, id: 'ext-dsk-rotate' })}
         <span id="ext-dsk-status" role="status" aria-live="polite" res="statusText" res-style="statusError ? 'luma-form-err' : 'luma-muted'"></span>
       </div>
       <div class="luma-field-help">Clients send it as <span class="luma-code-inline">X-Luma-Desktop-Token</span> (or <span class="luma-code-inline">Authorization: Bearer</span>). Rotating stops the old token at once; clients that read the handshake file pick up the new one by themselves.</div>
@@ -70,6 +71,7 @@ export default class DesktopSettingsTab {
 
   constructor() {
     this._ipc = null;
+    this._invoke = null;
     this._container = null;
     this._view = null;
     this._forms = new Map();
@@ -81,6 +83,7 @@ export default class DesktopSettingsTab {
 
   async activate(context) {
     this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, DesktopSettingsTab.EXTENSION_ID);
     this._container = this._registerTab(context.slotManager);
     if (!this._container) return;
     this._view = this._buildView().mount(this._container);
@@ -121,10 +124,6 @@ export default class DesktopSettingsTab {
     if (!this._ipc || typeof this._ipc.on !== 'function') return;
     const detach = this._ipc.on(DesktopSettingsTab.CHANGED_CHANNEL, () => this._load());
     this._detach = typeof detach === 'function' ? detach : null;
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${DesktopSettingsTab.EXTENSION_ID}.${channel}`, ...args);
   }
 
   async _load() {

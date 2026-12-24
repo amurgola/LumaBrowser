@@ -57,7 +57,7 @@ class LumaStatusWidget(private val project: Project) : StatusBarWidget, StatusBa
     override fun getText(): String {
         val s = session
         return when (s.status) {
-            LumaSession.Status.READY -> "Luma: " + (if (s.streaming) "working" else (s.model?.substringAfterLast("::")?.take(28) ?: "ready"))
+            LumaSession.Status.READY -> "Luma: " + (if (s.streaming) "working" else ((s.modelLabel ?: s.model?.substringAfterLast("::"))?.take(28) ?: "ready"))
             LumaSession.Status.STARTING -> "Luma: starting…"
             LumaSession.Status.CONNECTING -> "Luma: connecting…"
             LumaSession.Status.ERROR -> "Luma: offline"
@@ -68,7 +68,7 @@ class LumaStatusWidget(private val project: Project) : StatusBarWidget, StatusBa
     override fun getAlignment(): Float = Component.CENTER_ALIGNMENT
 
     override fun getTooltipText(): String = when (session.status) {
-        LumaSession.Status.READY -> "LumaBrowser connected" + (session.agent?.let { " · agent ${it.name}" } ?: "") + (session.model?.let { " · $it" } ?: "")
+        LumaSession.Status.READY -> "LumaBrowser connected" + (session.agent?.let { " · agent ${it.name}" } ?: "") + ((session.modelLabel ?: session.model)?.let { " · $it" } ?: "")
         LumaSession.Status.ERROR -> session.statusMessage.ifBlank { "LumaBrowser is not reachable" }
         else -> "LumaBrowser"
     }

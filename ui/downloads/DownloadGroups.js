@@ -17,7 +17,8 @@ export default class DownloadGroups {
   static matches(download, query) {
     const wanted = String(query || '').trim().toLowerCase();
     if (!wanted) return true;
-    return [DownloadText.name(download), download.filename, download.url].some((text) => String(text || '').toLowerCase().includes(wanted));
+    return [DownloadText.name(download), download.filename, download.url, DownloadText.source(download)]
+      .some((text) => String(text || '').toLowerCase().includes(wanted));
   }
 
   static dayLabel(startedAt, now, locale) {

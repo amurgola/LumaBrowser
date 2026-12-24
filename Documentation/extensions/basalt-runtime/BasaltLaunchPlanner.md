@@ -155,3 +155,7 @@ Each of the three flags is left out when the model's extra flags already name
 it, and the RAM copy's cap also when they ask for `--mmap-experts`. With them
 at 131,072 context Qwen4 35B A3B held about 30 GiB with about 22 GiB still
 available, and the 27B about 26 GiB with about 26 GiB available.
+
+## Side prompts (2026-12-23)
+
+The plan carries `sidePromptsKept: true`: the engine keeps a conversation's prompt through another prompt sent in between (v0.10.0-luma.2, Qwen3.8-27B: after a text suggestion, a 46,000-token conversation's next turn still had 46,155 of 46,179 tokens cached and took 220 ms instead of 85 ms; a cold read is 3.9 s). The app's text editor reads it to suggest beside a conversation on the same model.

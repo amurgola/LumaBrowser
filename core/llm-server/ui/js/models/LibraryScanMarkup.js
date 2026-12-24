@@ -1,11 +1,14 @@
 import ByteFormatter from '../format/ByteFormatter.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class LibraryScanMarkup {
   static SKIPPED_LIMIT = 50;
 
   static MARKUP = '<div class="ml-scan-head">'
-    + '<button class="luma-btn luma-btn--sm ml-scan-btn" type="button" data-ml-scan="run" res="runLabel" res-attr="{ disabled: scanning }" '
-    + 'res-onclick="res.run"></button>'
+    + UiParts.button({
+      labelVar: 'runLabel', on: 'run', small: true, cls: 'ml-scan-btn', data: { 'ml-scan': 'run' },
+      attrs: 'disabled: scanning',
+    })
     + '<span class="ml-contents" res="pickers" res-use="mlScanPick" res-container></span>'
     + '<span class="ml-scan-note" res="note"></span>'
     + '</div>'
@@ -13,7 +16,7 @@ export default class LibraryScanMarkup {
     + '<div class="ml-contents" res="body" res-use="mlScanBody" res-use-by="kind" res-container></div></div>';
 
   static TEMPLATES = {
-    mlScanPick: '<button class="luma-btn luma-btn--sm ml-scan-btn" type="button" data-ml-scan="pick" res-onclick="res.pick">Choose a folder</button>',
+    mlScanPick: UiParts.button({ label: 'Choose a folder', on: 'pick', small: true, cls: 'ml-scan-btn', data: { 'ml-scan': 'pick' } }),
     mlScanBody: '<div class="ml-scan-empty" res-prop="text"></div>',
     'mlScanBody:empty': '<div class="ml-contents"><div class="ml-scan-empty" res-prop="text"></div>'
       + '<div class="ml-contents" res-prop="skipped" res-use="mlScanSkipped" res-container></div></div>',
@@ -27,11 +30,15 @@ export default class LibraryScanMarkup {
       + '<span class="ml-scan-meta" res-prop="meta"></span>'
       + '<span class="ml-contents" res-prop="imports" res-use="mlScanImport" res-container></span>'
       + '<span class="ml-scan-status" res-prop="status"></span></div>',
-    mlScanImport: '<button class="luma-btn luma-btn--sm primary ml-scan-import" type="button" data-ml-scan="import" '
-      + 'res-attr="{ \'data-idx\': item.index, disabled: item.busy }" res-prop="label" res-onclick="res.importOne"></button>',
+    mlScanImport: UiParts.button({
+      labelProp: 'label', on: 'importOne', tone: 'primary', small: true, cls: 'ml-scan-import',
+      data: { 'ml-scan': 'import' }, attrs: '\'data-idx\': item.index, disabled: item.busy',
+    }),
     mlScanMore: '<div class="ml-scan-sub" res-prop="text"></div>',
-    mlScanImportAll: '<button class="luma-btn luma-btn--sm ml-scan-all" type="button" data-ml-scan="import-all" '
-      + 'res-attr="{ disabled: item.busy }" res-onclick="res.importAll">Import all</button>',
+    mlScanImportAll: UiParts.button({
+      label: 'Import all', on: 'importAll', small: true, cls: 'ml-scan-all', data: { 'ml-scan': 'import-all' },
+      attrs: 'disabled: item.busy',
+    }),
     mlScanSkipped: '<details class="ml-scan-sub"><summary res-prop="summary"></summary>'
       + '<div class="ml-contents" res-prop="files" res-use="mlScanSkippedFile" res-container></div></details>',
     mlScanSkippedFile: '<div res-attr="{ title: item.path }" res-prop="text"></div>',

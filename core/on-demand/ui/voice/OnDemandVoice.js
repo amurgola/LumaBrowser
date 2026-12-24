@@ -1,12 +1,11 @@
-import AudioFrames from './AudioFrames.js';
-import MicCapture from './MicCapture.js';
-import PcmPlayer from './PcmPlayer.js';
-import SpeakableChunker from './SpeakableChunker.js';
-import UtteranceDetector from './UtteranceDetector.js';
+import MicCapture from '../../../llm-server/ui/js/voice/MicCapture.js';
+import PcmScheduler from '../../../llm-server/ui/js/voice/PcmScheduler.js';
+import SpeechStreamChunker from '../../../llm-server/ui/js/voice/SpeechStreamChunker.js';
+import VoiceActivityDetector from '../../../llm-server/ui/js/voice/VoiceActivityDetector.js';
+import WavEncoder from '../../../llm-server/ui/js/voice/WavEncoder.js';
 
 export default class OnDemandVoice {
   static MIN_UTTERANCE_MS = 350;
-  static SPEAK_DUCK_MS = 350;
   static TTS_STALE_MS = 60 * 1000;
   static PARTIAL_EVERY_MS = 1200;
   static PARTIAL_MIN_MS = 600;
@@ -21,11 +20,11 @@ export default class OnDemandVoice {
   constructor({ api, win, hooks, parts }) {
     this._api = api;
     this._hooks = hooks;
-    this._mic = parts.mic || new MicCapture(win);
-    this._detector = parts.detector || new UtteranceDetector();
-    this._player = parts.player || new PcmPlayer(win.AudioContext, () => this._maybeFinishSpeaking());
+    this._mic = parts.mic || new MicCapture(win.AudioContext);
+    this._detector = parts.detector || new VoiceActivityDetector();
+    this._player = parts.player || new PcmScheduler(win.AudioContext);
     this._now = parts.now || (() => win.performance.now());
-    this._chunker = new SpeakableChunker();
+    this._chunker = new SpeechStreamChunker();
     this._state = 'off';
     this._speakOn = false;
     this._unsubTts = null;
@@ -54,7 +53,7 @@ export default class OnDemandVoice {
     if (this._state !== 'off') return;
     this._setState('starting');
     try {
-      await this._mic.open((f32) => this._handleFrame(f32));
+      await this._mic.start((f32) => this._handleFrame(f32));
     } catch (err) {
       this._setState('off');
       this._call('onMicError', err);
@@ -68,7 +67,7 @@ export default class OnDemandVoice {
   stop() {
     this._stopPartials();
     this._silence();
-    this._mic.close();
+    this._mic.stop();
     this._detector.reset();
     if (this._unsubTts) {
       try { this._unsubTts(); } catch (_) {}
@@ -139,8 +138,7 @@ export default class OnDemandVoice {
     if (this._state === 'off' || this._state === 'starting' || this._state === 'transcribing') return;
     const now = this._now();
     const speaking = this._state === 'speaking';
-    const ducked = now - this._lastAudioStart < OnDemandVoice.SPEAK_DUCK_MS;
-    const event = this._detector.feed(f32, { now, speaking, ducked });
+    const event = this._detector.process(f32, now, { speaking, lastAudioStart: this._lastAudioStart });
     if (event === 'start') this._onSpeechStart(speaking);
     else if (event === 'end') this._endUtterance();
   }
@@ -160,11 +158,11 @@ export default class OnDemandVoice {
   }
 
   async _endUtterance() {
-    const utt = this._detector.take();
+    const utt = this._detector.takeUtterance();
     this._partialGen++;
     this._stopPartials();
     if (!utt) return;
-    if (UtteranceDetector.durationMs(utt.frames) < OnDemandVoice.MIN_UTTERANCE_MS) return this._backToListening();
+    if (VoiceActivityDetector.durationMs(utt.frames) < OnDemandVoice.MIN_UTTERANCE_MS) return this._backToListening();
     this._setState('transcribing');
     const text = await this._transcribe(utt.frames);
     if (text === null || this._state === 'off') return undefined;
@@ -183,7 +181,7 @@ export default class OnDemandVoice {
 
   async _transcribe(frames) {
     try {
-      const r = await this._api.voice.transcribe(AudioFrames.encodeWav(frames, this._mic.sampleRate));
+      const r = await this._api.voice.transcribe(WavEncoder.encode(frames, this._mic.sampleRate));
       if (r && r.success) return (r.text || '').trim();
       if (r && r.code && OnDemandVoice.SETUP_CODES.includes(r.code)) {
         this.stop();
@@ -212,13 +210,13 @@ export default class OnDemandVoice {
   }
 
   async _runPartial() {
-    if (this._state !== 'capturing' || !this._detector.isCapturing() || this._partialBusy) return;
-    const frames = this._detector.capturedFrames();
-    if (UtteranceDetector.durationMs(frames) < OnDemandVoice.PARTIAL_MIN_MS) return;
+    if (this._state !== 'capturing' || !this._detector.capture || this._partialBusy) return;
+    const frames = this._detector.capture.frames.slice();
+    if (VoiceActivityDetector.durationMs(frames) < OnDemandVoice.PARTIAL_MIN_MS) return;
     this._partialBusy = true;
     const gen = this._partialGen;
     try {
-      const r = await this._api.voice.transcribe(AudioFrames.encodeWav(frames, this._mic.sampleRate));
+      const r = await this._api.voice.transcribe(WavEncoder.encode(frames, this._mic.sampleRate));
       if (gen !== this._partialGen || this._state !== 'capturing') return;
       const t = r && r.success ? (r.text || '').replace(OnDemandVoice.NOISE_MARKS, '').trim() : '';
       if (t) this._call('onPartial', t);
@@ -256,7 +254,7 @@ export default class OnDemandVoice {
 
   _playChunk(requestId, payload) {
     if (this._state === 'off') return;
-    if (!this._player.schedule(requestId, payload)) return;
+    if (!this._player.schedule(requestId, payload, () => this._maybeFinishSpeaking())) return;
     if (this._state === 'waiting') this._setState('speaking');
     this._lastAudioStart = this._now();
   }
@@ -264,7 +262,7 @@ export default class OnDemandVoice {
   _maybeFinishSpeaking() {
     if (this._state !== 'speaking' && this._state !== 'waiting') return;
     if (!this._turnOver) return;
-    if (this._pendingTts.size > 0 || this._player.activeCount > 0) return;
+    if (this._pendingTts.size > 0 || this._player.liveCount > 0) return;
     this._resetTurn();
     this._setState('listening');
   }

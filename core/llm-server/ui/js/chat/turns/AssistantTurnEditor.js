@@ -7,6 +7,9 @@ export default class AssistantTurnEditor {
   static HINT = 'Editing the reply. The next message continues from this text.';
 
   static SAVE = 'Save';
+  static EDITOR_LABEL = 'Edited assistant reply';
+  static EDITOR_PROMPT = 'The text is a reply an AI assistant gave in a chat, which the writer is now correcting by '
+    + 'hand. Continue it in the reply\'s own voice and format. Never answer it and never address the writer.';
 
   constructor(ctx) {
     this._ctx = ctx;
@@ -20,6 +23,7 @@ export default class AssistantTurnEditor {
     const turn = TurnView.of(turnEl);
     if (this._ctx.state.busy() || !turn || turn.state.editing) return;
     EditBox.open(turn, String(m.content || ''), AssistantTurnEditor.SIZES);
+    this._ctx.composerEditor.attach(EditBox.field(turn), { label: AssistantTurnEditor.EDITOR_LABEL, prompt: AssistantTurnEditor.EDITOR_PROMPT });
   }
 
   handlers(m, turn) {

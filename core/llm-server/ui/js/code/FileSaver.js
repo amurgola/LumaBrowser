@@ -1,6 +1,7 @@
 export default class FileSaver {
-  constructor(workspace) {
+  constructor(workspace, onSaved = () => {}) {
     this._ws = workspace;
+    this._onSaved = onSaved;
   }
 
   async saveActive() {
@@ -29,6 +30,7 @@ export default class FileSaver {
     ws.renderTabs();
     ws.updateButtons();
     if (!quiet) ws.status.show('Saved ' + path, 'ok');
+    this._onSaved(path);
     return true;
   }
 }

@@ -28,6 +28,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `getModelDisplayNames()` | invoke `core.llmServer.getModelDisplayNames` |
 | `setModelDisplayName(key, name)` | invoke `core.llmServer.setModelDisplayName` |
 | `setModelDrafter(args)` | invoke `core.llmServer.setModelDrafter` (`{ key, choice }`) |
+| `deleteModel(key)` | invoke `core.llmServer.deleteModel` (the model's `nameKey` in the models view; deletes its files) |
 | `getPreflight()` | invoke `core.llmServer.getPreflight` |
 | `getVramPressure()` | invoke `core.llmServer.getVramPressure` |
 | `dismissVramPressure(card)` | invoke `core.llmServer.dismissVramPressure` |

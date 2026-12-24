@@ -22,3 +22,7 @@ A file view (`/blob/<rev>/<file>.gguf`) installs that file when it is one of the
 ## Image repos
 
 Not offered. The image server installs Hugging Face models only through its known recipes and direct file links, inside ImageModelImporter, which `ImageIpcHandlers` builds privately and `imageServerService` does not expose. An image offer would need the image server to expose something like `importFromHubUrl(url, send)`, an installed check and a page-to-recipe planner.
+
+## Downloads list (2026-12-23)
+
+The install starts through the language models' channel of the app's downloads list when the app has registered one (`listed()`, by default [LlmModelDownloads](../ipc/LlmModelDownloads.md)`.registered()`): `run('model', request, { also, signal })`. It is then listed on the downloads page and the toolbar like a download from the modal, and can be resumed from there. Without a channel (a test of this class) it calls the downloader directly, as before.

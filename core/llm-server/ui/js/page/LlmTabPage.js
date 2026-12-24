@@ -5,6 +5,7 @@ import ModeToggle from '../mode/ModeToggle.js';
 import PreflightBanner from '../setup-ui/preflight/PreflightBanner.js';
 import ChatWiring from './ChatWiring.js';
 import SetupWiring from './SetupWiring.js';
+import WritingHelp from '../editor/WritingHelp.js';
 
 export default class LlmTabPage {
   static CHAT_GLOBAL = 'LumaChatMode';
@@ -32,6 +33,7 @@ export default class LlmTabPage {
   _installSharedLibrary() {
     ResonantTemplates.registerAll(ResonantRuntime.shared());
     FoldMemory.install(this._doc);
+    WritingHelp.shared().watch(this._doc);
   }
 
   _buildSurfaces() {

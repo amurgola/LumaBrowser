@@ -17,6 +17,7 @@ class LumaSettings : PersistentStateComponent<LumaSettings.State> {
         var openEditedFiles: Boolean = true
         var showReasoning: Boolean = false
         var suggestFollowups: Boolean = true
+        var suggestCode: Boolean = true
         var defaultAgent: String? = null
         var approvalBalloons: Boolean = true
     }

@@ -75,6 +75,14 @@ export default class TextEditor {
     return this._capabilities;
   }
 
+  async refreshCapabilities() {
+    const client = this.options.client;
+    if (!client) return;
+    let fresh = null;
+    try { fresh = await client.capabilities(); } catch (_) { return; }
+    if (JSON.stringify(fresh) !== JSON.stringify(this._capabilities)) this.setCapabilities(fresh);
+  }
+
   focus() {
     this.surface.focus();
   }
@@ -156,6 +164,7 @@ export default class TextEditor {
       runTool: (name, context, args, signal) => client.runTool(name, context, args, signal),
       searchMentions: (query) => (editor._capabilities.mentions ? client.searchMentions(query, editor._context) : { items: [] }),
       mentionContext: (item) => client.mentionContext(item, editor._context),
+      selectionActions: () => client.selectionActions(editor._context),
       ...options,
     };
   }

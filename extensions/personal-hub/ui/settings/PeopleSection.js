@@ -1,6 +1,7 @@
 import ContactAbout from './ContactAbout.js';
 import HubSection from './HubSection.js';
 import HubSettingsTemplates from './HubSettingsTemplates.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class PeopleSection extends HubSection {
   static HOST_ID = 'peopleSection';
@@ -14,7 +15,10 @@ export default class PeopleSection extends HubSection {
     <div class="ext-mt-8" id="ext-hub-pplSuggestions" res="pairs" res-use="pplPair" res-container></div>
     <div class="ext-form-row-inline ext-mt-8">
       <input type="text" class="luma-field-input" id="ext-hub-pplSearch" placeholder="Find a person, address, app or relation" aria-label="Find a person" res="query" res-oninput="res.search">
-      <button class="luma-btn luma-btn--sm" id="ext-hub-pplMergeBtn" title="Tick two or more people who are the same person, then merge them" res-onclick="res.merge">Merge ticked</button>
+      ${UiParts.button({
+        label: 'Merge ticked', on: 'merge', small: true, id: 'ext-hub-pplMergeBtn',
+        title: 'Tick two or more people who are the same person, then merge them',
+      })}
     </div>
     <div class="ext-mt-8" id="ext-hub-pplList" res="people" res-use="pplPerson" res-empty="pplEmpty" res-container></div>`;
 
@@ -37,8 +41,11 @@ export default class PeopleSection extends HubSection {
     + '<div res-prop="about" res-use="pplAbout"></div>'
     + '</div>';
 
-  static OPEN = '<button class="luma-btn luma-btn--sm" data-action="toggle-profile" title="What the assistant knows about this contact" '
-    + 'res-prop="label" res-onclick="res.toggleProfile" res-attr="{ \'aria-expanded\': item.open ? \'true\' : \'false\' }"></button>';
+  static OPEN = UiParts.button({
+    labelProp: 'label', on: 'toggleProfile', small: true, data: { action: 'toggle-profile' },
+    title: 'What the assistant knows about this contact',
+    attrs: '\'aria-expanded\': item.open ? \'true\' : \'false\'',
+  });
 
   static IDENTITY = '<span class="luma-badge muted" res-attr="{ \'data-identity\': item.id, title: item.handle }">'
     + '<span res-prop="text"></span><span res-prop="splits" res-use="pplSplit"></span></span>';

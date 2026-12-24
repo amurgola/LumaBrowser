@@ -18,3 +18,9 @@ CLI is the fourth consumer of the chat router's event stream.
 - `handleUpgrade(req, socket, head)`: [TerminalAuth](TerminalAuth.md) first
   (a refusal writes `401 Unauthorized` and destroys the socket), then one
   [TerminalSession](TerminalSession.md) per socket, disposed on close.
+
+## Editor service (2026-12-24)
+
+The constructor takes `getTextEditor()`: the extension context's `textEditor` surface, handed to each session so a
+client's `editor-request` frames reach the editor service ([SessionEditorCalls](SessionEditorCalls.md)).
+[CodeModeExtension](../CodeModeExtension.md) passes `() => context.textEditor`.

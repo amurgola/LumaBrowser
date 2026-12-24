@@ -60,3 +60,7 @@ Download, import and LoRA progress goes to the calling renderer on
 `core.imageServer.modelEvent` `{ type, payload }` through `SenderStream`. All
 model, LoRA, import and file-update downloads share one
 [ImageDownloadSlot](ipc/ImageDownloadSlot.md).
+
+## Downloads list (2026-12-23)
+
+`downloadModel`, `importModelFromUrl`, `importModelFromRepo`, `importModelFromCivitai`, `downloadLora` and `importLoraFromCivitai` start through the app's downloads list: `_services` registers the image models' channel ([ImageModelDownloads](ipc/ImageModelDownloads.md), `listed`) and each handler runs its operation through it.

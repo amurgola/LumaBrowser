@@ -1,5 +1,5 @@
 const PlacementLayout = require('../../../shared/runtime/PlacementLayout');
-const RecommenderRationale = require('../RecommenderRationale');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 
 const GB = 1024 * 1024 * 1024;
 
@@ -53,7 +53,7 @@ class MusicLegPlanner {
   }
 
   static _vramReason(needs) {
-    const gb = RecommenderRationale.gb;
+    const gb = ByteLadder.gb;
     return `Music generation needs one GPU with about ${gb(needs.solo)} of memory, `
       + `or two NVIDIA GPUs with roughly ${gb(needs.ar)} and ${gb(needs.dit)}.`;
   }

@@ -88,3 +88,8 @@ unless so) and `ChatModeRegistry.allowsChoices(descriptor)` is what
 [ChatTurn](router/ChatTurn.md) asks before folding the "Suggest replies"
 document into that mode's turns. The roleplay narrator declines: the fence
 rode every reply into the history and the stage call's passage.
+
+## Changes (2026-12-24)
+
+A listed mode also carries `badge` (a sidebar row's count as text, '' for none) and `group` (the id of the group of
+like modes it folds into in the sidebar, '' for none). Both come from the descriptor and are optional.

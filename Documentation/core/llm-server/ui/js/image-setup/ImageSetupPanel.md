@@ -20,3 +20,11 @@ The Setup view switcher (agent B1's `setup.js` port) calls `open()` when the Ima
 ## Globals
 
 Reads `window.llmDiagAPI` (default), `window.localStorage` (first-run catalogue fold), `window.CSS.escape`. Writes none (legacy wrote `window.__lumaImageSetupOpen`).
+
+## Changes (2026-12-24)
+
+- `civitaiModal` is a [ModelBrowserWindows](../model-browser/ModelBrowserWindows.md) over
+  [CivitaiModal](CivitaiModal.md): each `open(options)` is a window of its own.
+- `openModelSearch()` opens one; the Image models card head's search button calls it (through SetupClickRouter).
+- `root()` is the page's whole llmDiagAPI, for the windows' rail and downloads list.
+- Model events are no longer forwarded to the CivitAI window: it follows the downloads list.

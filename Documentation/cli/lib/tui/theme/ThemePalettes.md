@@ -16,3 +16,7 @@ LumaBrowser's terminal palette and glyph sets.
 
 The spinner is the CLI's own mark breathing (outline, half, filled, half). Every frame has the same
 footprint, which matters in a cell twice as tall as it is wide; rotating shapes lurch instead.
+
+## Changes (2026-12-24)
+
+The dark theme's `good` and `diffAdd` follow the app's calmer `--success` (`#6ec49c`).

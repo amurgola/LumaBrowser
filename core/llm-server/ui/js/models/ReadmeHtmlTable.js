@@ -1,39 +1,51 @@
 export default class ReadmeHtmlTable {
-  static MAX_COLSPAN = 32;
+  static MAX_SPAN = 32;
+
+  static CELL = /<(th|td)\b([^<>]*)>((?:(?!<\/?(?:th|td|tr)\b)[\s\S])*)/gi;
 
   static render(body, inline) {
     const rows = ReadmeHtmlTable._rows(body);
     if (!rows.length) return '';
     const cell = (c) => ReadmeHtmlTable._cell(c, inline);
-    const head = rows[0].every((c) => c.th) ? rows.shift() : null;
-    const thead = head ? `<thead><tr>${head.map(cell).join('')}</tr></thead>` : '';
-    const tbody = `<tbody>${rows.map((r) => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody>`;
-    return `<table class="ms-table">${thead}${tbody}</table>`;
+    const rowsHtml = (list) => list.map((r) => `<tr>${r.map(cell).join('')}</tr>`).join('');
+    const bodyStart = rows.findIndex((r) => !r.every((c) => c.th));
+    const head = rows.splice(0, bodyStart === -1 ? 1 : bodyStart);
+    const thead = head.length ? `<thead>${rowsHtml(head)}</thead>` : '';
+    return `<table class="ms-table">${thead}<tbody>${rowsHtml(rows)}</tbody></table>`;
+  }
+
+  static alignClass(align) {
+    return align === 'center' || align === 'right' ? ` class="ms-cell-${align}"` : '';
   }
 
   static _rows(body) {
-    const rows = [];
-    body.replace(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi, (_m, rowHtml) => {
-      const cells = ReadmeHtmlTable._cells(rowHtml);
-      if (cells.length) rows.push(cells);
-      return '';
-    });
-    return rows;
+    return body.split(/<tr\b[^<>]*>/i).map(ReadmeHtmlTable._cells).filter((cells) => cells.length);
   }
 
   static _cells(rowHtml) {
-    const cells = [];
-    rowHtml.replace(/<(th|td)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (_m, tag, attrs, html) => {
-      const colspan = /\bcolspan\s*=\s*["']?(\d+)/i.exec(attrs);
-      cells.push({ th: /^th$/i.test(tag), span: colspan ? Math.min(ReadmeHtmlTable.MAX_COLSPAN, +colspan[1]) : 1, html });
-      return '';
-    });
-    return cells;
+    return [...rowHtml.matchAll(ReadmeHtmlTable.CELL)].map(([, tag, attrs, html]) => ({
+      th: /^th$/i.test(tag),
+      colspan: ReadmeHtmlTable._span(attrs, 'colspan'),
+      rowspan: ReadmeHtmlTable._span(attrs, 'rowspan'),
+      align: ReadmeHtmlTable._align(attrs),
+      html,
+    }));
+  }
+
+  static _span(attrs, name) {
+    const match = new RegExp(`\\b${name}\\s*=\\s*["']?(\\d+)`, 'i').exec(attrs);
+    return match ? Math.min(ReadmeHtmlTable.MAX_SPAN, Number(match[1])) : 1;
+  }
+
+  static _align(attrs) {
+    const match = /(?:\balign\s*=\s*["']?|text-align\s*:\s*)(center|right)/i.exec(attrs);
+    return match ? match[1].toLowerCase() : '';
   }
 
   static _cell(c, inline) {
     const tag = c.th ? 'th' : 'td';
-    const span = c.span > 1 ? ` colspan="${c.span}"` : '';
-    return `<${tag}${span}>${inline.render(c.html.replace(/<br\s*\/?>/gi, ' '))}</${tag}>`;
+    const colspan = c.colspan > 1 ? ` colspan="${c.colspan}"` : '';
+    const rowspan = c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : '';
+    return `<${tag}${ReadmeHtmlTable.alignClass(c.align)}${colspan}${rowspan}>${inline.render(c.html)}</${tag}>`;
   }
 }

@@ -1,8 +1,11 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SetupInvoke from '../../../core/llm-server/ui/js/setup-ui/extensions/SetupInvoke.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import UiTemplates from '../../../core/llm-server/ui/js/templates/UiTemplates.js';
 import AgentCard from './AgentCard.js';
+import AgentEditRequest from './AgentEditRequest.js';
 import AgentForm from './AgentForm.js';
 import AgentKnowledgeSection from './AgentKnowledgeSection.js';
 
@@ -32,12 +35,14 @@ export default class AgentsTab {
   constructor(el, api) {
     this._el = el;
     this._api = api;
+    this._inv = SetupInvoke.unwrapping(api);
     this._agents = [];
     this._toolGroups = [];
     this._models = [];
     this._defaultRef = null;
     this._editing = null;
     this._knowledge = null;
+    this._onEditRequest = () => this._heardEditRequest();
     this._view = new ResonantView({
       markup: AgentsTab.MARKUP,
       templates: { ...AgentCard.TEMPLATES, ...AgentForm.TEMPLATES, noAgents: AgentsTab.EMPTY_HTML },
@@ -47,10 +52,28 @@ export default class AgentsTab {
   }
 
   mount() {
-    AgentsTab._injectCss();
+    Stylesheet.link(AgentsTab.CSS_ID, AgentsTab.CSS_HREF);
     this._el.classList.add('luma-setup');
     this._view.mount(this._el);
-    return this.refresh();
+    window.addEventListener(AgentEditRequest.EVENT, this._onEditRequest);
+    return this.refresh().then(() => this.openRequested());
+  }
+
+  _heardEditRequest() {
+    if (this._el.isConnected) { this.openRequested(); return; }
+    window.removeEventListener(AgentEditRequest.EVENT, this._onEditRequest);
+  }
+
+  async openRequested() {
+    const id = AgentEditRequest.take();
+    if (id === null) return;
+    await this.refresh();
+    const agent = this._agents.find((candidate) => String(candidate.id) === id);
+    if (!agent) return;
+    await this.openForm(agent);
+    await this._view.settled();
+    const form = this._el.querySelector('form.luma-form');
+    if (form && typeof form.scrollIntoView === 'function') form.scrollIntoView({ block: 'start' });
   }
 
   settled() {
@@ -199,11 +222,6 @@ export default class AgentsTab {
     this._showAgents();
   }
 
-  async _inv(action, payload) {
-    const r = await this._api.invoke(action, payload);
-    if (!r || !r.success) throw new Error((r && r.error) || (action + ' failed'));
-    return r.result;
-  }
 
   async _loadDocs(agentId) {
     try {
@@ -211,14 +229,5 @@ export default class AgentsTab {
     } catch (_) {
       return [];
     }
-  }
-
-  static _injectCss() {
-    if (document.getElementById(AgentsTab.CSS_ID)) return;
-    const link = document.createElement('link');
-    link.id = AgentsTab.CSS_ID;
-    link.rel = 'stylesheet';
-    link.href = AgentsTab.CSS_HREF;
-    document.head.appendChild(link);
   }
 }

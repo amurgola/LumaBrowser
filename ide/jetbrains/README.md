@@ -2,7 +2,7 @@
 
 <!-- Plugin description -->
 <p>The LumaBrowser Code agent inside WebStorm, IntelliJ IDEA, PyCharm, GoLand, PhpStorm, Rider, CLion and the other JetBrains IDEs.</p>
-<p>Open the <b>Luma</b> tool window and the agent works on the project you have open, with the local models, tools and agents you set up in LumaBrowser. Ask about the selection, add files to the chat, let it read, search, edit and run commands with your approval, and review each edit in the IDE's own diff viewer. In the commit dialog, <b>Generate Commit Message with Luma</b> drafts a concise message from the changes you ticked. Every session is a Code conversation in LumaBrowser too, so you can pick it up in the app or from the <code>luma</code> terminal command.</p>
+<p>Open the <b>Luma</b> tool window and the agent works on the project you have open, with the local models, tools and agents you set up in LumaBrowser. Ask about the selection, add files to the chat, let it read, search, edit and run commands with your approval, and review each edit in the IDE's own diff viewer. While you type, the writing model you chose in LumaBrowser suggests code at the cursor (<b>Tab</b> accepts; a setting turns it off). In the commit dialog, <b>Generate Commit Message with Luma</b> drafts a concise message from the changes you ticked. Every session is a Code conversation in LumaBrowser too, so you can pick it up in the app or from the <code>luma</code> terminal command.</p>
 <p>Requires LumaBrowser on the same machine (the plugin starts it when it is not running).</p>
 <!-- Plugin description end -->
 
@@ -15,7 +15,8 @@ IDE  ──WebSocket──▶  LumaBrowser  /api/ext/code-mode/terminal   (exten
  │ hello { cwd: <project>, origin: 'ide', client: 'jetbrains/WebStorm 2026.2' }
  │ prompt { text, context: [{ path, startLine, endLine, text }] }
  │ commit-message { requestId, diff, files, hint }        (the commit dialog; a side completion, never a message)
- ◀ delta / reasoning-delta / status / tool / command:output / done / error / suggest / commit-message-result …
+ │ list-models / set-model { model } / editor-request / editor-cancel   (the page's model menu and prompt box; code at the cursor)
+ ◀ delta / reasoning-delta / status / tool / command:output / done / error / suggest / commit-message-result / models / model / editor-response …
 ```
 
 Discovery is the handshake file the app writes on every boot (`~/.lumabrowser/cli.json`: port + per-launch token), the same one the CLI reads.
@@ -27,6 +28,7 @@ Discovery is the handshake file the app writes on every boot (`~/.lumabrowser/cl
 | `src/main/kotlin/com/lumabyte/luma/bridge` | handshake file, app launcher, the WebSocket client, the per-project session |
 | `src/main/kotlin/com/lumabyte/luma/ui` | tool window, the JCEF page host, the offline panel |
 | `src/main/kotlin/com/lumabyte/luma/ide` | editor context, file refresh + diff, notifications, status bar |
+| `src/main/kotlin/com/lumabyte/luma/completion` | code suggestions at the caret (the platform's inline completion) from the app's editor service |
 | `src/main/kotlin/com/lumabyte/luma/actions` | editor / project-view / tool-window actions |
 | `src/main/kotlin/com/lumabyte/luma/vcs` | the commit dialog's Generate Commit Message button: the ticked changes as a unified diff (IDE change model + platform line diff, every VCS) → `commit-message` frame → the message box |
 | `src/main/kotlin/com/lumabyte/luma/settings` | Settings → Tools → LumaBrowser |
@@ -50,4 +52,5 @@ To run a sandboxed IDE with the plugin: `./gradlew runIde` in this folder (set `
 |---|---|
 | Ctrl+Shift+L | Ask Luma about the selection (or the current file) |
 | Ctrl+Shift+Alt+L | Add the selection to the chat without sending |
+| Tab (on gray suggested code) | Accept the suggestion |
 | Escape (in the tool window) | Stop the running turn |

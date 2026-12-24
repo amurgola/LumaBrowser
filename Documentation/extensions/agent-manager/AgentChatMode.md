@@ -24,3 +24,8 @@ chat-ui.js picks the agent and persists `meta.data.agentId`.
   <task trimmed>, title: '<name>: <task>' }` (the meta the agent picker persists),
   or `{ error }` for an unknown agent.
 - `TARGET_PREFIX` is `'agent:'`.
+
+## Changes (2026-12-24)
+
+The mode's descriptor carries `badge`: how many agents there are, which the chat sidebar shows on the "Chat with
+agent" row. `sync()` registers the mode again after every create and delete, so the count follows.

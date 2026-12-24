@@ -24,3 +24,7 @@ Bug M14: noThink must send both levers, because some Qwen templates ignore the b
 default) is the one used. A model family that publishes a sampler (temperature
 1.0 for the Qwen family) used to replace it; the family's other knobs still
 apply (`FamilySampler`).
+
+## Early stop and reply cap (2026-12-23)
+
+`complete` takes `stopWhen(textSoFar)` (passed to [CollectedCompletion](CollectedCompletion.md): true ends the reply there with that text) and `maxTokens` (a positive number rides the extra as `maxTokens`, which caps a local model's reply; a remote API is not sent it and relies on the stop). The editor's suggestion tool uses both, as it needs only the start of a reply.

@@ -55,6 +55,29 @@ A coding agent that also powers the `luma` CLI (see
 [cli/README.md](../../cli/README.md)) and the VS Code and JetBrains plugins,
 and can build and hot-install LumaBrowser extensions.
 
+A conversation that works in a folder also has a **Code** position on the LLM
+tab's Setup / Chat / Code switch: an editor over that folder with the
+conversation docked beside it. It follows the agent's writes (with a diff
+against the text before each one) and has the tools of an everyday editor,
+each loaded the first time it is used:
+
+- **Go to file** (Ctrl+P) and **find in files** (Ctrl+Shift+F), which skip
+  what the agent's own search skips (`node_modules`, anything `.gitignore`
+  names).
+- A status bar with the caret's place, the language and the open files' error
+  and warning counts, and a **Problems** list under the editor.
+- **Preview**: the project runs in a real browser tab parked beside the
+  editor, served from the folder on a local port (or point it at the
+  project's own development server). The page reloads when you or the agent
+  save. Its console output shows in the **Console** list, and an error is
+  linked to the file and line it was thrown at, underlined there in the
+  editor, and can be handed to the conversation with the code around it. The
+  preview is an ordinary tab: switch to it for the full window, the address
+  bar and the developer tools.
+
+While the keyboard is in the editor, the editor's own shortcuts (find,
+replace, go to line, go to file) win over the browser's.
+
 ## Tool Forge
 
 The agent writes, tests and publishes new sandboxed tools that only get the

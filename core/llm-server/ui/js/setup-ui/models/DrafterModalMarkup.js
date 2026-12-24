@@ -1,6 +1,7 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
 import ChatIcons from '../../chat/ChatIcons.js';
 import ImageModal from '../../image-setup/ImageModal.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class DrafterModalMarkup {
   static AUTO = 'auto';
@@ -31,16 +32,20 @@ export default class DrafterModalMarkup {
         </div>
         <div class="img-modal-footer">
           ${ImageModal.errorLine('fit-note')}
-          <button class="luma-btn luma-btn--sm" data-act="close" res-onclick="res.close">Cancel</button>
-          <button class="luma-btn primary luma-btn--sm" data-act="save" res="saveLabel" res-attr="{ disabled: busy }" res-onclick="res.save"></button>
+          ${UiParts.button({ label: 'Cancel', on: 'close', small: true, data: { act: 'close' } })}
+          ${UiParts.button({
+            labelVar: 'saveLabel', on: 'save', tone: 'primary', small: true, data: { act: 'save' },
+            attrs: 'disabled: busy',
+          })}
         </div>
       </div>`;
 
   static TEMPLATES = {
     drafterCurated: '<div class="defaults-row" res-attr="{ title: item.blurb }"><label res-prop="text"></label> '
-      + '<button class="luma-btn luma-btn--sm" res-prop="buttonLabel" '
-      + 'res-attr="{ disabled: item.disabled, title: item.title || null, \'data-act\': item.disabled ? null : \'dl-drafter\' }" '
-      + 'res-onclick="res.download"></button></div>',
+      + UiParts.button({
+        labelProp: 'buttonLabel', on: 'download', small: true,
+        attrs: 'disabled: item.disabled, title: item.title || null, \'data-act\': item.disabled ? null : \'dl-drafter\'',
+      }) + '</div>',
   };
 
   static curated(offer) {

@@ -4,6 +4,7 @@ export default class PageState {
     this.statusMessage = '';
     this.agent = null;
     this.model = null;
+    this.modelLabel = null;
     this.root = '';
     this.approval = 'ask';
     this.streaming = false;
@@ -15,6 +16,10 @@ export default class PageState {
     this.resumedMessages = 0;
     this.ideName = 'IDE';
     this.turn = PageState.freshTurn();
+  }
+
+  canAsk() {
+    return this.status === 'ready' && !!this.modelLabel;
   }
 
   static freshTurn() {

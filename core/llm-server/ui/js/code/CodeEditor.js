@@ -8,13 +8,17 @@ import AgentWriteFollower from './AgentWriteFollower.js';
 import EditorContext from './EditorContext.js';
 import ChatDock from './ChatDock.js';
 import WorkspacePath from './WorkspacePath.js';
+import CodeTools from './CodeTools.js';
 
 export default class CodeEditor {
-  constructor({ chatMode = null } = {}) {
+  constructor({ chatMode = null, toolLoaders } = {}) {
     this._chatMode = chatMode;
+    this._toolLoaders = toolLoaders;
     this._root = null;
+    this._api = null;
     this._ws = null;
     this._conversationId = null;
+    this._editorKeysKept = false;
   }
 
   setChatMode(chatMode) {
@@ -23,6 +27,8 @@ export default class CodeEditor {
 
   mount(rootEl, api) {
     this._root = rootEl;
+    this._root.tabIndex = -1;
+    this._api = api;
     this._build();
     this._ws.client.api = api;
   }
@@ -41,6 +47,7 @@ export default class CodeEditor {
   hide() {
     if (this._actions) this._actions.menu.close();
     if (this._root) this._root.hidden = true;
+    this._keepEditorKeys(false);
   }
 
   hasUnsaved() {
@@ -68,13 +75,15 @@ export default class CodeEditor {
   _build() {
     if (this._ws) return;
     const layout = new CodeEditorLayout(this._root, this._viewHandlers());
-    this._ws = new CodeWorkspace(this._root, layout, {
-      onSave: () => this._saver.saveActive(),
-      onAsk: () => this._sendToChat(this._editorContext(), true),
-      onAddSelection: () => this._sendToChat(this._editorContext(), false),
-    }, (modelRef) => this._chatKeepsCacheOn(modelRef));
+    this._ws = new CodeWorkspace(this._root, layout, this._editorHandlers(), (modelRef) => this._chatKeepsCacheOn(modelRef));
     this._pane = new EditorPane(this._ws);
-    this._saver = new FileSaver(this._ws);
+    this._tools = new CodeTools(this._ws, this._pane, {
+      sendToChat: (item, focus) => this._sendToChat(item, focus),
+      previewApi: () => (this._api && this._api.codeSurface ? this._api.codeSurface.preview : null),
+      loaders: this._toolLoaders,
+    });
+    this._ws.fileShown = () => this._tools.fileShown();
+    this._saver = new FileSaver(this._ws, () => this._tools.fileChanged());
     this._sync = new DiskSync(this._ws);
     this._actions = new FileEntryActions(this._ws, this._pane, {
       sendToChat: (item, focus) => this._sendToChat(item, focus),
@@ -84,11 +93,27 @@ export default class CodeEditor {
     this._wire(layout);
   }
 
+  _editorHandlers() {
+    return {
+      onSave: () => this._saver.saveActive(),
+      onAsk: () => this._sendToChat(this._editorContext(), true),
+      onAddSelection: () => this._sendToChat(this._editorContext(), false),
+      onQuickOpen: () => this._tools.openQuickOpen(),
+      onFindInFiles: () => this._tools.showSearch(this._selectedWords()),
+      onProblems: () => this._tools.togglePanel('problems'),
+      onPreview: () => this._tools.togglePreview(),
+      onCloseFile: () => this._closeActive(),
+    };
+  }
+
   _viewHandlers() {
     return {
       newFile: () => this._actions.create('file'),
       newDir: () => this._actions.create('dir'),
       refresh: () => this._sync.refresh(true),
+      search: () => this._tools.toggleSearch(),
+      preview: () => this._tools.togglePreview(),
+      problems: () => this._tools.togglePanel('problems'),
       save: () => this._saver.saveActive(),
       diff: () => this._pane.toggleDiff(),
       chat: () => this._setDocked(!ChatDock.wanted()),
@@ -103,17 +128,59 @@ export default class CodeEditor {
 
   _wire(layout) {
     layout.set(ChatDock.buttonState());
-    window.addEventListener('luma-chat-tool', (e) => this._follower.onTool(e && e.detail));
+    window.addEventListener('luma-chat-tool', (e) => this._onAgentTool(e && e.detail));
     ChatDock.buildGrip(() => { if (this._ws.editor) this._ws.editor.layout(); });
     this._root.addEventListener('keydown', (e) => this._onKeydown(e));
+    this._root.addEventListener('focusin', () => this._keepEditorKeys(true));
+    this._root.addEventListener('focusout', (e) => { if (!this._root.contains(e.relatedTarget)) this._keepEditorKeys(false); });
     window.addEventListener('resize', () => { if (this._ws.editor && !this._root.hidden) this._ws.editor.layout(); });
   }
 
   _onKeydown(e) {
-    if (!((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S'))) return;
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = String(e.key || '').toLowerCase();
+    if (key === 's') {
+      e.preventDefault();
+      if (e.shiftKey) this._saver.saveAll();
+      else this._saver.saveActive();
+      return;
+    }
+    const command = this._surfaceCommand(key, e.shiftKey);
+    if (!command || this._ws.layout.editorHost.contains(e.target)) return;
     e.preventDefault();
-    if (e.shiftKey) this._saver.saveAll();
-    else this._saver.saveActive();
+    command();
+  }
+
+  _surfaceCommand(key, shift) {
+    const handlers = this._editorHandlers();
+    if (key === 'p' && !shift) return handlers.onQuickOpen;
+    if (key === 'f' && shift) return handlers.onFindInFiles;
+    if (key === 'm' && shift) return handlers.onProblems;
+    if (key === 'w' && !shift) return handlers.onCloseFile;
+    return null;
+  }
+
+  _keepEditorKeys(on) {
+    const surface = this._api && this._api.codeSurface;
+    if (!surface || on === this._editorKeysKept) return;
+    this._editorKeysKept = on;
+    surface.setEditorKeys(on);
+  }
+
+  async _onAgentTool(detail) {
+    if (await this._follower.onTool(detail)) this._tools.fileChanged();
+  }
+
+  _closeActive() {
+    const path = this._ws.files.activePath;
+    if (path) this._pane.close(path);
+  }
+
+  _selectedWords() {
+    const editor = this._ws.editor;
+    const selection = editor && this._ws.files.activeText() ? editor.getSelection() : null;
+    if (!selection || selection.isEmpty() || selection.startLineNumber !== selection.endLineNumber) return '';
+    return editor.getModel().getValueInRange(selection);
   }
 
   _onTreeClick(row) {
@@ -129,6 +196,7 @@ export default class CodeEditor {
   async _openFolder(conversationId) {
     const ws = this._ws;
     ws.reset();
+    this._tools.folderChanged();
     this._conversationId = conversationId;
     ws.client.conversationId = conversationId;
     ws.folderRoot = '';

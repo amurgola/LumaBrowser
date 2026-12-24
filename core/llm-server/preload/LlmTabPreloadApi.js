@@ -15,6 +15,9 @@ const ImageApi = require('./ImageApi');
 const MusicApi = require('./MusicApi');
 const PlacementApi = require('./PlacementApi');
 const AppLinksApi = require('./AppLinksApi');
+const CodeSurfaceApi = require('./CodeSurfaceApi');
+const DownloadsApi = require('./DownloadsApi');
+const ModalDockApi = require('./ModalDockApi');
 
 class LlmTabPreloadApi {
   static GLOBAL_NAME = 'llmDiagAPI';
@@ -22,7 +25,7 @@ class LlmTabPreloadApi {
   static SECTIONS = [
     LlmHostApi, LlmRuntimeApi, LlmServerApi, TabPreviewApi, ChatTurnApi, ConversationApi, ChatTasksApi,
     ChatModesApi, ArtifactApi, VoiceApi, GroundingApi, ModelSetupApi, ModelTestApi, ImageApi, MusicApi,
-    PlacementApi, AppLinksApi,
+    PlacementApi, AppLinksApi, CodeSurfaceApi, DownloadsApi, ModalDockApi,
   ];
 
   static expose(contextBridge, ipcRenderer, webUtils) {

@@ -14,6 +14,8 @@ class DownloadsIpcHandlers {
     this._onDownloads('core.downloads.show', (downloads, id) => downloads.showInFolder(id));
     this._onDownloads('core.downloads.copyLink', (downloads, id) => downloads.copyLink(id));
     this._onDownloads('core.downloads.cancel', (downloads, id) => downloads.cancel(id));
+    this._onDownloads('core.downloads.pause', (downloads, id) => DownloadsIpcHandlers._ifAble(downloads, 'pause', id));
+    this._onDownloads('core.downloads.resume', (downloads, id) => DownloadsIpcHandlers._ifAble(downloads, 'resume', id));
     this._onDownloads('core.downloads.remove', (downloads, id) => downloads.remove(id));
     this._onDownloads('core.downloads.clear', (downloads) => downloads.clearFinished());
     this._fromChrome('core.downloads.openPage', (event) => this._viewers.openTab(this._tvm().windowIdForSender(event.sender)));
@@ -24,7 +26,11 @@ class DownloadsIpcHandlers {
   }
 
   _fromPage(channel, fn) {
-    this._ipc.handle(channel, (event, ...args) => (DownloadsIpcHandlers.isPage(event && event.sender) ? fn(event, ...args) : null));
+    this._ipc.handle(channel, (event, ...args) => (this._viewers.mayFollow(event && event.sender) ? fn(event, ...args) : null));
+  }
+
+  static _ifAble(downloads, method, id) {
+    return typeof downloads[method] === 'function' ? downloads[method](id) : null;
   }
 
   _onDownloads(channel, fn) {

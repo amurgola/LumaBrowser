@@ -14,7 +14,7 @@ class SideCompletion {
     this._collected = new CollectedCompletion(dispatch);
   }
 
-  async complete({ messages, temperature = 0.2, modelRef, timeoutMs = 30000, noThink = false, images = [], trace = null, signal = null, responseFormat = null } = {}) {
+  async complete({ messages, temperature = 0.2, modelRef, timeoutMs = 30000, noThink = false, images = [], trace = null, signal = null, responseFormat = null, stopWhen = null, maxTokens = null } = {}) {
     if (!Array.isArray(messages) || messages.length === 0) return { error: 'messages is required' };
     const ref = this._models.resolveRef(modelRef);
     if (!ref) return { error: 'No model configured.' };
@@ -22,6 +22,7 @@ class SideCompletion {
     const tag = trace || SideCompletion.DEFAULT_TRACE;
     const extra = off ? { ...(off.extra || {}), trace: tag } : { trace: tag };
     if (responseFormat && typeof responseFormat === 'object') extra.responseFormat = responseFormat;
+    if (typeof maxTokens === 'number' && maxTokens > 0) extra.maxTokens = maxTokens;
     extra.pinTemperature = true;
     return this._withRetries({
       modelRef: ref,
@@ -32,6 +33,7 @@ class SideCompletion {
       timeoutMs,
       timeoutMessage: 'complete timeout',
       signal,
+      stopWhen,
     });
   }
 

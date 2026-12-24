@@ -36,3 +36,19 @@ Page to host: `window.__lumaSend(json)` with `{ type, payload }`: `ready`, `prom
 
 Writes `window.__luma`; reads `window.__lumaSend` (through HostLink), `window.LumaToolGrammar` (passed in by
 entry.js), `document`, `requestAnimationFrame`.
+
+## Model menu and writing help (2026-12-24)
+
+- Parts added: `models` ([ModelMenu](ModelMenu.md)), `editorCalls` ([HostEditorCalls](HostEditorCalls.md)) and
+  `writing`, the chat's own
+  [ComposerEditor](../../../core/llm-server/ui/js/chat/composer/ComposerEditor.md) built over
+  [PageChatContext](PageChatContext.md) and the host-routed editor client.
+- When the state turns `ready` and the app can be asked ([PageState](PageState.md)`.canAsk`), the prompt box gets the
+  app's text editor (`_offerWritingHelp`): a suggestion at the cursor once the typing pauses, and actions on a
+  selection. A box that already has it asks again what it may offer. When the state leaves `ready`, the calls still
+  out fail.
+- The window's `focus` asks the app for its models again (the header follows a model changed in LumaBrowser).
+- The page sends its host one new message, `bridge { type, payload }`, for the frames `list-models`, `set-model`,
+  `editor-request` and `editor-cancel`; the hosts relay only those.
+- The bundle grew from about 245 KB to about 410 KB: the editor's module graph comes whole (its history, mentions
+  and other features are imported by its feature list even though the box uses two of them).

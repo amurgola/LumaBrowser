@@ -12,7 +12,7 @@ const HfPageAddress = require('../models/HfPageAddress');
 const MlxFitClassifier = require('../models/MlxFitClassifier');
 const PromiseTtlCache = require('../../shared/cache/PromiseTtlCache');
 const HfModelInput = require('./HfModelInput');
-const IpcFailure = require('./IpcFailure');
+const IpcFailure = require('../../shared/ipc/IpcFailure');
 
 class HfRepoBrowser {
   static HARDWARE_TTL_MS = 60 * 1000;
@@ -28,11 +28,12 @@ class HfRepoBrowser {
   static UNKNOWN_FORMAT = 'No installed framework finds that kind of model on Hugging Face.';
 
   constructor({
-    wizard, hubSource = async () => null, search = HfModelSearch, gguf = HfGgufRepo, mlx = HfMlxRepo, pack = HfPackRepo,
+    wizard, hubSource = async () => null, installed = null, search = HfModelSearch, gguf = HfGgufRepo, mlx = HfMlxRepo, pack = HfPackRepo,
     readme = HfReadme, filter = HfModelFilter, liveCatalog = LiveCatalog.shared, curated = CuratedModelCatalog.MODELS, now = Date.now,
   }) {
     this._wizard = wizard;
     this._hubSource = hubSource;
+    this._installed = installed;
     this._search = search;
     this._gguf = gguf;
     this._mlx = mlx;
@@ -47,11 +48,13 @@ class HfRepoBrowser {
     this._readmes = new PromiseTtlCache({ ttlMs: HfRepoBrowser.REPO_TTL_MS, capacity: 100, now });
   }
 
-  search(args) {
+  async search(args) {
     const a = args || {};
     const format = HfRepoBrowser.formatOf(a);
-    const key = JSON.stringify([a.query || '', a.sort || '', a.limit || 0, format, !!a.fit]);
-    return this._searches.get(key, () => this._searchFresh(a, format));
+    const days = HfModelSearch.windowDays(a.days);
+    const key = JSON.stringify([a.query || '', a.sort || '', a.limit || 0, format, !!a.fit, days]);
+    const found = await this._searches.get(key, () => this._searchFresh(a, format, days));
+    return this._installed ? { ...found, results: await this._installed.markRows(found.results) } : found;
   }
 
   static formatOf(opts) {
@@ -60,18 +63,19 @@ class HfRepoBrowser {
     return o.mlx ? HfRepoBrowser.MLX : HfRepoBrowser.GGUF;
   }
 
-  async _searchFresh(a, format) {
+  async _searchFresh(a, format, days) {
     const address = format === HfRepoBrowser.GGUF ? HfPageAddress.fromText(a.query) : null;
     if (address) return this._searchAddress(address);
     const limit = Number(a.limit) > 0 ? Number(a.limit) : undefined;
+    const recent = days ? { days } : {};
     if (format !== HfRepoBrowser.GGUF) {
       const mode = format === HfRepoBrowser.MLX ? { mlx: true } : { mlx: false, tag: (await this._requireSource(format)).tag };
-      const rows = await this._search.search({ query: a.query, sort: a.sort, limit, ...mode });
-      return { results: rows, hidden: { ...HfModelFilter.HIDDEN_NONE } };
+      const rows = await this._search.search({ query: a.query, sort: a.sort, limit, ...mode, ...recent });
+      return { results: limit && days ? rows.slice(0, limit) : rows, hidden: { ...HfModelFilter.HIDDEN_NONE } };
     }
     const fetchLimit = limit ? Math.min(HfModelSearch.MAX_LIMIT, limit * HfRepoBrowser.OVERFETCH) : undefined;
     const [rows, hardware] = await Promise.all([
-      this._search.search({ query: a.query, sort: a.sort, limit: fetchLimit, mlx: false }),
+      this._search.search({ query: a.query, sort: a.sort, limit: fetchLimit, mlx: false, ...recent }),
       this.hardware(),
     ]);
     const { results, hidden } = this._filter.apply(rows, { hardware, fit: !!a.fit });
@@ -94,9 +98,10 @@ class HfRepoBrowser {
     return this._hardwareCache.get('hw', () => this._wizard.hardware().catch(() => null));
   }
 
-  expand(repoId, opts) {
+  async expand(repoId, opts) {
     const format = HfRepoBrowser.formatOf(opts);
-    return this._repos.get(`${format}:${repoId}`, () => this._expandFresh(repoId, format));
+    const expanded = await this._repos.get(`${format}:${repoId}`, () => this._expandFresh(repoId, format));
+    return this._installed ? { ...expanded, info: await this._installed.markVariants(expanded.info) } : expanded;
   }
 
   async _expandFresh(repoId, format) {

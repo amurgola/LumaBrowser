@@ -19,3 +19,28 @@
 ## Globals
 
 None beyond ImageModal.
+
+## Changes (2026-12-24): the same window as Search models
+
+CivitaiModal is now a [ModelBrowserWindow](../model-browser/ModelBrowserWindow.md), no longer an ImageModal, so it
+works like the Hugging Face search in every shared respect.
+
+- **Downloads are the downloads list's.** The download bar is a
+  [ModelBrowserDownload](../model-browser/ModelBrowserDownload.md) over a
+  [CivitaiDownloadSource](CivitaiDownloadSource.md). Install (or Add to library) asks the app and the window
+  **stays open**: the bar shows the progress with Cancel, the window can show another model, be minimised or close
+  while it runs, and a window opened later on the same version finds the download again. Once a checkpoint is
+  installed the button reads Installed and "Show in Models" opens its row with the Tune dialog. `install`,
+  `installLora` and `onModelEvent` are gone, and the window no longer closes when a download starts.
+- **Downloaded marks.** A model with a version that is already here (an installed checkpoint whose manifest
+  remembers the CivitAI version, a LoRA in the library, or one installed in this window) says "Downloaded" in its
+  row, and its version reads "· downloaded" in the picker. `holds(versionId)`, `noteAnswer(pick, result)`,
+  `markDownloaded(pick)`, `modelIdOf(pick)` serve the download source.
+- **How far back.** The shared picker sends CivitAI's own `period` (Day, Week, Month, Year); "Any time" sends none.
+- **One version, no picker.** A model with a single version shows its install verdict without a select or a
+  "Version" title.
+- **Minimise, several windows, the page from its top**: the base class's. `ImageSetupPanel.civitaiModal` is a
+  [ModelBrowserWindows](../model-browser/ModelBrowserWindows.md), so each open is a window of its own.
+- The constructor is `new CivitaiModal(panel, { onClosed })`; the panel also gives `root()` (the page's llmDiagAPI,
+  for the rail and the downloads list). A refusal of an install shows on the bar; the error line keeps search and
+  settings errors and a LoRA's refiling note.

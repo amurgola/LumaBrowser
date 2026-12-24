@@ -1,7 +1,7 @@
 module.exports = {
   id: 'page-change-detector',
   name: 'Page Monitors',
-  version: '1.1.2',
+  version: '1.1.3',
   description: 'Watch web pages, or chosen elements on them, and get a desktop notification or webhook when the content changes',
   loadPriority: 50,
   distributable: true,

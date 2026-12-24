@@ -227,6 +227,7 @@ export default class TextEditorPage {
       await this._api.chooseKind(this._open.id, kind);
       this._open = { ...this._open, kind, kindSource: 'chosen' };
       this._fillKinds(this._open);
+      this._editor.updateContext({});
       await this._reloadList();
       await this._panel.refresh();
     } catch (error) { this._showStatus('saveFailed', error.message); }

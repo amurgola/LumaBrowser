@@ -43,3 +43,7 @@ Because of this, a download dies with its tab.
 
 - The offer reads the same cached [CivitaiBrowser](CivitaiBrowser.md) detail the modal shows, so the island and the modal agree on the version, the file and the verdict.
 - The pipeline events go to every window, so the Models card shows an island install's progress and blocks a second download.
+
+## Downloads list (2026-12-23)
+
+A checkpoint or LoRA install starts through the image models' channel of the app's downloads list when the app has registered one (`listed()`, by default [ImageModelDownloads](../ipc/ImageModelDownloads.md)`.registered()`), under `importModelFromCivitai` or `importLoraFromCivitai`, so it is listed and can be resumed from the downloads page. Without a channel it calls the importer or the LoRA installer directly, as before.

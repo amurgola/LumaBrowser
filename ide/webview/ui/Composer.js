@@ -77,8 +77,14 @@ export default class Composer {
   grow() {
     this._view.flush();
     const input = this._el.input;
+    const editor = this._editor();
     input.style.height = 'auto';
-    input.style.height = Math.min(Composer.MAX_HEIGHT_PX, input.scrollHeight) + 'px';
+    input.style.height = Math.min(Composer.MAX_HEIGHT_PX, editor ? editor.surface.contentHeight() : input.scrollHeight) + 'px';
+  }
+
+  editorChanged() {
+    this.paintHint();
+    this.grow();
   }
 
   setSuggestion(text) {
@@ -109,9 +115,18 @@ export default class Composer {
   keydown(e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); this._page.submit(); return; }
     if (e.key === 'Tab' && this.suggestion && !this.value) { e.preventDefault(); this._takeSuggestion(); return; }
-    if (e.key === 'Escape') { this._onEscape(e); return; }
+    if (e.key === 'Escape') { if (!this._showsEditorSuggestion()) this._onEscape(e); return; }
     if (e.key === 'ArrowUp' && !this.value && this._history.length) { e.preventDefault(); this._historyBack(); return; }
     if (e.key === 'ArrowDown' && this._historyIdx >= 0) { e.preventDefault(); this._historyForward(); }
+  }
+
+  _showsEditorSuggestion() {
+    const editor = this._editor();
+    return !!editor && editor.surface.isGhostShown();
+  }
+
+  _editor() {
+    return this._page.writing ? this._page.writing.editorOf(this._el.input) : null;
   }
 
   _hintLeft() {
@@ -120,7 +135,7 @@ export default class Composer {
       if (state.turn.stopping) return Composer._hintPart('stopping', 'stopping…');
       return Composer._hintPart('stop', state.turn.followupsQueued ? ' · ' + state.turn.followupsQueued + ' queued' : '');
     }
-    if (this.suggestion && !this.value) return Composer._hintPart('suggest');
+    if ((this.suggestion && !this.value) || this._showsEditorSuggestion()) return Composer._hintPart('suggest');
     return Composer._hintPart('send');
   }
 

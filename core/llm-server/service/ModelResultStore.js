@@ -1,4 +1,4 @@
-const SettingsMapStore = require('./SettingsMapStore');
+const SettingsMapStore = require('../../database/SettingsMapStore');
 
 class ModelResultStore extends SettingsMapStore {
   get(modelPath) {

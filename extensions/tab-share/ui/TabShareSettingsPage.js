@@ -2,6 +2,7 @@ import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.j
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import SavedBadge from '../../ui-kit/ui/SavedBadge.js';
 import ShareText from './ShareText.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class TabShareSettingsPage {
   static COPIED_MS = 1500;
@@ -18,9 +19,18 @@ export default class TabShareSettingsPage {
     + '<select class="luma-field-select" data-act="mode" aria-label="Link type" res-attr="{ \'data-id\': id, value: mode }" res-onchange="res.setShareMode">'
     + `<option value="view">${ShareText.mode('view')}</option><option value="interact">${ShareText.mode('interact')}</option>`
     + '</select>'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-act="copy" res-prop="copyLabel" res-attr="{ \'data-id\': id, disabled: !url }" res-onclick="res.copyShareLink"></button>'
-    + '<button type="button" class="luma-btn luma-btn--sm" data-act="show" res-attr="{ \'data-id\': id, disabled: !live }" res-onclick="res.showShareTab">Open tab</button>'
-    + '<button type="button" class="luma-btn luma-btn--sm danger" data-act="stop" res-attr="{ \'data-id\': id }" res-onclick="res.stopShare">Stop</button>'
+    + UiParts.button({
+      labelProp: 'copyLabel', on: 'copyShareLink', small: true, data: { act: 'copy' },
+      attrs: '\'data-id\': id, disabled: !url',
+    })
+    + UiParts.button({
+      label: 'Open tab', on: 'showShareTab', small: true, data: { act: 'show' },
+      attrs: '\'data-id\': id, disabled: !live',
+    })
+    + UiParts.button({
+      label: 'Stop', on: 'stopShare', tone: 'danger', small: true, data: { act: 'stop' },
+      attrs: '\'data-id\': id',
+    })
     + '</div>'
     + '</div>';
 

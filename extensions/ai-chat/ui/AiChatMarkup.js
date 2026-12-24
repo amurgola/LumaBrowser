@@ -1,3 +1,5 @@
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
+
 export default class AiChatMarkup {
   static INPUT_PLACEHOLDER = "Ask the AI to do something... (e.g., 'find the cheapest price for Calculus on this page')";
   static NO_MODEL_PLACEHOLDER = 'Set up a model in the LLM tab to start chatting';
@@ -17,7 +19,7 @@ export default class AiChatMarkup {
     <div class="luma-field">
       <label class="luma-field-label">Conversations</label>
       <div class="ext-form-actions-inline">
-        <button class="luma-btn" id="ext-ac-exportBtn" res-onclick="res.exportAll">Export All</button>
+        ${UiParts.button({ label: 'Export All', on: 'exportAll', id: 'ext-ac-exportBtn' })}
       </div>
       <div class="luma-field-help">Export your chat conversations as JSON. Conversations are shared with the LLM tab; delete individual ones from either chat surface.</div>
     </div>
@@ -52,7 +54,7 @@ export default class AiChatMarkup {
           <div class="ai-chat-messages" id="aiChatMessages">
             <div class="ai-lite-notice" res-display="!configured">
               <span>${AiChatMarkup.NO_MODEL_TEXT}</span>
-              <button type="button" class="luma-btn primary" res-onclick="res.openSetup">Open LLM setup</button>
+              ${UiParts.button({ label: 'Open LLM setup', on: 'openSetup', tone: 'primary' })}
             </div>
             <div class="ai-lite-contents" res="rows" res-use="aiRow" res-use-by="kind" res-container></div>
           </div>

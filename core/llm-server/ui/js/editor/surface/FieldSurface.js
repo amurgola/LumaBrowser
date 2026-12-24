@@ -111,6 +111,12 @@ export default class FieldSurface extends TextSurface {
     return this._ghost.suggestionAt(index);
   }
 
+  contentHeight() {
+    if (!this._ghost.isShown()) return this._input.scrollHeight;
+    this._resonant.flush();
+    return Math.max(this._input.scrollHeight, this._host.querySelector('.pe-mirror').scrollHeight);
+  }
+
   setMarks(marks) {
     this._follow();
     this._marks.render(this._input.value, marks || []);

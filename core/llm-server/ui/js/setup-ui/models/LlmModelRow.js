@@ -1,11 +1,13 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
 import CtxFitMatrix from './CtxFitMatrix.js';
+import ModelDelete from './ModelDelete.js';
 import ModelFrameHead from './ModelFrameHead.js';
 import ModelFrames from './ModelFrames.js';
 import ModelFrameworkPin from './ModelFrameworkPin.js';
 import ModelRowParts from '../../models/ModelRowParts.js';
 import ModelTree from '../../models/ModelTree.js';
 import ModelTreeOptions from '../../models/ModelTreeOptions.js';
+import TunedVersions from './TunedVersions.js';
 
 export default class LlmModelRow {
   static ROLE_LABELS = Object.freeze({
@@ -16,7 +18,7 @@ export default class LlmModelRow {
 
   static NO_TEMPLATE_ROLES = new Set(['embedding', 'reranker', 'mmproj', 'mtp']);
 
-  static ACTS = Object.freeze({ drafter: 'drafter', hubPage: 'hf-page', drafterDownload: 'drafter-download' });
+  static ACTS = Object.freeze({ tune: 'tune', drafter: 'drafter', hubPage: 'hf-page', drafterDownload: 'drafter-download' });
 
   constructor({ ctxFit }) {
     this._ctxFit = ctxFit;
@@ -31,7 +33,11 @@ export default class LlmModelRow {
   }
 
   views(models, frameworks = null) {
-    return ModelFrames.split(models, frameworks).flatMap((frame) => this._frameViews(frame, frameworks));
+    return this.frames(models, frameworks).flatMap(({ frame, rows }) => LlmModelRow._headed(rows, ModelFrameHead.head(frame, frameworks)));
+  }
+
+  frames(models, frameworks = null) {
+    return ModelFrames.split(models, frameworks).map((frame) => ({ frame, rows: this._frameRows(frame, frameworks) }));
   }
 
   view(m, pos = null, frameworks = null) {
@@ -43,9 +49,10 @@ export default class LlmModelRow {
       name: pos ? ModelTree.rowName(m) : dispName,
       renameable: true,
       renameCurrent: dispName,
-      tags: LlmModelRow.headerTags(m, !pos || ModelTree.showsQuant(m)),
+      tags: LlmModelRow.headerTags(m, !pos || ModelTree.showsQuant(m)).concat(TunedVersions.badges(m)),
       sizeText: ByteFormatter.bytes(m.totalBytes),
-      actions: LlmModelRow.actions(m),
+      actions: LlmModelRow.actions(m).concat(ModelDelete.actions(m, nameKey)),
+      tuned: TunedVersions.blocks(m, nameKey),
       meta: [LlmModelRow._path(m, dispName, nameKey)]
         .concat(ModelFrameworkPin.entries(m, frameworks, { path: LlmModelRow.weightsPath(m), key: nameKey }))
         .concat(LlmModelRow.facts(m), LlmModelRow.notes(m), LlmModelRow._footer(m)),
@@ -148,6 +155,11 @@ export default class LlmModelRow {
     if (!m) return [];
     const key = LlmModelRow.nameKey(m);
     const actions = [];
+    if (m.tuneRef) {
+      actions.push(ModelRowParts.action('tune', LlmModelRow.ACTS.tune, 'Tune', {
+        target: key, tuneRef: m.tuneRef, modelLabel: m.displayName || m.name, title: 'This model\'s own settings, and where a tuned version of it is saved',
+      }));
+    }
     if (m.kind === 'weights' && m.role === 'main' && Array.isArray(m.drafter)) {
       actions.push(ModelRowParts.action('drafter', LlmModelRow.ACTS.drafter, 'Drafter', { target: key }));
     }
@@ -206,13 +218,17 @@ export default class LlmModelRow {
   }
 
   static _path(m, dispName, nameKey) {
-    return { key: 'path', kind: 'path', dir: m.relativeDirectory || '', file: dispName !== nameKey ? nameKey : '' };
+    const dir = m.relativeDirectory && m.relativeDirectory !== '.' ? m.relativeDirectory : '';
+    return { key: 'path', kind: 'path', dir, file: dispName !== nameKey ? nameKey : '' };
   }
 
-  _frameViews(frame, frameworks) {
-    const rows = ModelTree.flatten(ModelTree.build(frame.models, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 }))
+  _frameRows(frame, frameworks) {
+    return ModelTree.flatten(ModelTree.build(frame.models, { bytesOf: (m) => m.weightsTotalBytes || m.totalBytes || 0 }))
       .map((pos) => this.view(pos.item, pos, frameworks));
-    if (rows.length) rows[0].heads = [ModelFrameHead.head(frame, frameworks)].concat(rows[0].heads);
+  }
+
+  static _headed(rows, head) {
+    if (rows.length) rows[0].heads = [head].concat(rows[0].heads);
     return rows;
   }
 

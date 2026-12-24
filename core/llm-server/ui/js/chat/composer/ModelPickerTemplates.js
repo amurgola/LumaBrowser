@@ -2,7 +2,8 @@ import ComposerTemplates from './ComposerTemplates.js';
 import ChatIcons from '../ChatIcons.js';
 
 export default class ModelPickerTemplates {
-  static GROUP = '<div class="cm-model-group" res-prop="label"></div>';
+  static GROUP = '<div class="cm-model-group"><span class="cm-model-group-name" res-prop="label"></span>'
+    + '<span class="cm-model-route" res-display="route" res-prop="route" res-style="routeTone || \'\'" res-attr="{ title: routeTip || null }"></span></div>';
 
   static HEAD = '<div class="cm-model-head" res-style="familyStart ? \'is-family-start\' : \'\'">'
     + '<span class="cm-model-family" res-prop="family"></span>'

@@ -6,10 +6,21 @@ Parks a live tab's WebContentsView over a rectangle reserved by another tab's
 renderer, so a page can be watched and driven inline inside a DOM surface. The
 motivating case is the chat agent's browser work tab shown live in its tool card.
 
+There are two instances (`app/browser/TabSurfaces.js`), each with one preview
+of its own:
+
+| Instance | Channel | Fits the page | Frames | On/off setting |
+|---|---|---|---|---|
+| The chat's (the agent's work tab in its tool card) | `tab-preview` | yes | yes | `core.chat.tabPreview` |
+| The Code surface's (the project's preview beside the editor, [CodePreviewService](../code-preview/CodePreviewService.md)) | `code-preview` | no: the page is shown at its own size, so it lays out for the pane's width as it would in a window that wide | no | none, always available |
+
 ## Methods
 
-- `new TabPreviewManager(mainWindow, tabViewManager, { db })` listens to the
-  TabViewManager's `tabSwitched`, `boundsChanged`, `tabClosed` and registers IPC.
+- `new TabPreviewManager(mainWindow, tabViewManager, { db, channel, fitToRect, frames, modeKey })` listens to the
+  TabViewManager's `tabSwitched`, `boundsChanged`, `tabClosed` and registers IPC. `channel` (default
+  `tab-preview`) is the prefix of its IPC channels; `fitToRect: false` leaves the page's zoom alone;
+  `frames: false` captures nothing on a timer; `modeKey: null` means always on, with no `get-enabled` /
+  `set-enabled` channels.
 - `mode()` `'live' | 'off'` from setting `core.chat.tabPreview` (default live);
   `isEnabled()`; `setEnabled(enabled)` persists and, when turning off, detaches at once.
 - `attach({ tabId, hostTabId })` begins a preview. Refused for unknown tabs,
@@ -25,7 +36,7 @@ motivating case is the chat agent's browser work tab shown live in its tool card
 - `destroy()` detaches and removes IPC.
 - Events: `attached`, `detached`, `raised` (main.js re-raises ChromeOverlay layers on it).
 
-IPC: `tab-preview:rect`, `:detach`, `:focus` are accepted only from the current
+IPC (shown for the default channel): `tab-preview:rect`, `:detach`, `:focus` are accepted only from the current
 host's webContents, so another renderer cannot move the preview. `tab-preview:get-enabled`
 and `:set-enabled` are global. Frames go to the host on `tab-preview:frame`.
 

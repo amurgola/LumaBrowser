@@ -24,3 +24,15 @@ suggest, origin: 'ide', client }`, relay frames. No `vscode` import (hooks are i
 A `ready` with `resumeMissed` clears the panel and notifies. A `bridge-error` `no-conversation`/`not-code` while a
 resume is pending retries once without it (older hosts); `no-agent` before READY falls back to the plain Code
 agent. Both retries are consumed (not emitted) and clear the pending hello values, so they cannot loop.
+
+## Model, page frames and code suggestions (2026-12-24)
+
+- `modelLabel`: the model's name from `ready` and from the `model` frame (which also updates `model`); both are in
+  `stateJson()`.
+- `canAsk()`: READY, connected, and the app sent a `modelLabel`. An older app is sent none of the frames below.
+- `relayFromPage(type, payload)`: the page's `bridge` message; only `LumaSession.PAGE_FRAMES` (`list-models`,
+  `set-model`, `editor-request`, `editor-cancel`) are passed on.
+- `suggestCode(about, onCancel)` -> the code for a cursor, `''` for none: an `editor-request`
+  ([CodeSuggestionCall](CodeSuggestionCall.md)) kept in an [EditorRequestBook](EditorRequestBook.md). `onCancel(drop)`
+  hands over what stops it (`editor-cancel`).
+- An `editor-response` whose id this side made is consumed, not emitted; the page's own pass through.

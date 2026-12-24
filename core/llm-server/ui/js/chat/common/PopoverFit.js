@@ -12,6 +12,26 @@ export default class PopoverFit {
     return top;
   }
 
+  static clipSides(el, root) {
+    let left = 0;
+    let right = window.innerWidth;
+    for (let p = el.parentElement; p && p !== root; p = p.parentElement) {
+      if (!PopoverFit._clips(getComputedStyle(p))) continue;
+      const box = p.getBoundingClientRect();
+      left = Math.max(left, box.left);
+      right = Math.min(right, box.right);
+    }
+    return { left, right };
+  }
+
+  static fitWidth(pop, root, { grows, minWidth }) {
+    pop.style.maxWidth = '';
+    const rect = pop.getBoundingClientRect();
+    const sides = PopoverFit.clipSides(pop, root);
+    const room = grows === 'left' ? rect.right - sides.left - PopoverFit.MARGIN : sides.right - rect.left - PopoverFit.MARGIN;
+    if (rect.width > room) pop.style.maxWidth = Math.max(minWidth, Math.floor(room)) + 'px';
+  }
+
   static fitShrinkingChild(pop, child, root, minPanel) {
     pop.style.bottom = '';
     if (child) child.style.maxHeight = '';
@@ -39,6 +59,10 @@ export default class PopoverFit {
       pop.style.overflowY = 'auto';
     }
     PopoverFit._slideDown(pop, overTop - shrink);
+  }
+
+  static _clips(style) {
+    return [style.overflowX, style.overflowY].some((overflow) => !!overflow && overflow !== 'visible');
   }
 
   static _slideDown(pop, remaining) {

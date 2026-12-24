@@ -30,8 +30,8 @@ export default class PlacementCanvas {
     + '<div class="adv-actions"><span class="adv-lane-meta">Overflow of <span id="splitOverGB" res="splitOverGb"></span> GB goes to</span>'
     + '<div class="luma-segmented" id="splitTargets" role="group" aria-label="Overflow target" res="splitTargets" res-use="advSegment" res-container></div></div>'
     + '<div class="adv-actions">'
-    + UiParts.button({ label: 'Apply split', on: 'applySplit', tone: 'primary' }).replace('<button ', '<button id="splitApply" ')
-    + UiParts.button({ label: 'Cancel', on: 'closeSplit' }).replace('<button ', '<button id="splitCancel" ')
+    + UiParts.button({ label: 'Apply split', on: 'applySplit', tone: 'primary', id: 'splitApply' })
+    + UiParts.button({ label: 'Cancel', on: 'closeSplit', id: 'splitCancel' })
     + '</div></section>';
 
   static TRAY = '<div class="adv-tray" res-style="trayDropping ? \'drop\' : \'\'" '
@@ -51,10 +51,9 @@ export default class PlacementCanvas {
     + '</div>';
 
   static CONTROLS = '<div class="adv-row adv-controls" res-display="!previewing">'
-    + UiParts.button({ label: 'Save layout', on: 'save', tone: 'primary' }).replace('<button ', '<button id="advSave" ')
-    + UiParts.button({ label: 'Start all', on: 'startAll', attrs: "disabled: !canApply, title: canApply ? null : 'Run a test render first'" })
-      .replace('<button ', '<button id="advStart" ')
-    + UiParts.button({ label: 'Stop all', on: 'stopAll' }).replace('<button ', '<button id="advStop" ')
+    + UiParts.button({ label: 'Save layout', on: 'save', tone: 'primary', id: 'advSave' })
+    + UiParts.button({ label: 'Start all', on: 'startAll', id: 'advStart', attrs: "disabled: !canApply, title: canApply ? null : 'Run a test render first'" })
+    + UiParts.button({ label: 'Stop all', on: 'stopAll', id: 'advStop' })
     + '<label class="luma-check"><input type="checkbox" id="advAutoStart" res="autoStart"> Auto-start on launch</label>'
     + '<label class="luma-check">Auto-stop after <input type="number" class="luma-field-input" id="advAutoStop" min="0" res="autoStopMinutes"> min idle (0 = never)</label>'
     + '<span class="adv-status" id="advStatus" res="statusText"></span></div>';

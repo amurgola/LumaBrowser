@@ -1,8 +1,10 @@
 import Debounce from '../../ui-kit/ui/Debounce.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 import SavedBadge from '../../ui-kit/ui/SavedBadge.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import NotificationLogTemplates from './NotificationLogTemplates.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class NotificationSettingsTab {
   static EXTENSION_ID = 'notification-interceptor';
@@ -30,7 +32,7 @@ export default class NotificationSettingsTab {
       </div>
     </div>
     <div class="luma-form-actions ext-form-buttons--start ext-mt-12">
-      <button class="luma-btn" id="ext-ni-testBtn" res="testLabel" res-attr="{ disabled: testing }" res-onclick="res.testWebhook"></button>
+      ${UiParts.button({ labelVar: 'testLabel', on: 'testWebhook', id: 'ext-ni-testBtn', attrs: 'disabled: testing' })}
       <span class="luma-field-help" id="ext-ni-testResult" res="testResult" res-attr="{ style: testStyle }"></span>
     </div>
 
@@ -38,7 +40,7 @@ export default class NotificationSettingsTab {
 
     <div class="ext-layout-inline ext-layout-inline--space-between">
       <h4 class="luma-section-label" style="margin:0;">Recent notifications <span class="luma-badge muted" id="ext-ni-count" res="countText"></span></h4>
-      <button class="luma-btn luma-btn--sm" id="ext-ni-clearBtn" res-onclick="res.clearLog">Clear</button>
+      ${UiParts.button({ label: 'Clear', on: 'clearLog', small: true, id: 'ext-ni-clearBtn' })}
     </div>
     <div class="luma-list ext-mt-8" id="ext-ni-log" res="entries" res-use="niEntry" res-empty="niEmpty" res-container></div>
 
@@ -59,7 +61,7 @@ export default class NotificationSettingsTab {
   `;
 
   constructor() {
-    this._ipc = null;
+    this.invoke = null;
     this._container = null;
     this._view = null;
     this._webhookUrl = '';
@@ -73,7 +75,7 @@ export default class NotificationSettingsTab {
   }
 
   async activate(context) {
-    this._ipc = context.ipcBridge;
+    this.invoke = ExtensionIpc.invoker(context.ipcBridge, NotificationSettingsTab.EXTENSION_ID);
     this._container = this._registerTab(context.slotManager);
     if (this._container) this._mountView();
     await this.load();
@@ -99,10 +101,6 @@ export default class NotificationSettingsTab {
     if (ingestResult.entry) this._entries.unshift(ingestResult.entry);
     this._entries = this._entries.slice(0, NotificationSettingsTab.MAX_ENTRIES);
     this._renderLog();
-  }
-
-  invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${NotificationSettingsTab.EXTENSION_ID}.${channel}`, ...args);
   }
 
   _registerTab(slotManager) {

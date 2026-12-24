@@ -2,6 +2,7 @@ import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
 import StatusText from './StatusText.js';
 import EndpointRow from './EndpointRow.js';
+import ShellHooks from '../../../core/shell/ui/settings/ShellHooks.js';
 
 export default class SiteCard {
   static CARD = '<div class="luma-card sapi-site" res-attr="{ \'data-site-id\': id }">'
@@ -55,7 +56,7 @@ export default class SiteCard {
     try {
       const result = await this._invoke('showSiteTab', row.id);
       if (result && result.success === false) await Dialogs.alert(result.error || 'Could not open the tab.');
-      else SiteCard._closeSettings();
+      else ShellHooks.hideSettingsModal();
     } catch (err) {
       console.error('site-apis: show tab failed:', err);
     }
@@ -72,10 +73,5 @@ export default class SiteCard {
       console.error('site-apis: delete site failed:', err);
     }
     await this._reload();
-  }
-
-  static _closeSettings() {
-    const modal = document.getElementById('settingsModal');
-    if (modal) modal.classList.remove('active');
   }
 }

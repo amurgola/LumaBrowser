@@ -23,7 +23,7 @@ The hover text for one context rung.
   - no: `Estimated: won't fit on GPU at ... : not even one layer plus its KV cache (~X) fits the VRAM budget. Runs CPU-bound.`
   - unknown: `Can't estimate at ... : no usable runtime for this model on this host.`
   The KV text is the mode's `short` label, else `<kv> KV`. Sizes use
-  [ByteLadder](../server/ByteLadder.md), speeds `DecodeFormula.describeTps`
+  [ByteLadder](../../shared/format/ByteLadder.md), speeds `DecodeFormula.describeTps`
   with `about ` shortened to `~`.
 
 ## Why

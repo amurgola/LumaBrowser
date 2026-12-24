@@ -1,5 +1,5 @@
 const KvCacheModes = require('../../shared/llm/KvCacheModes');
-const ByteLadder = require('../server/ByteLadder');
+const ByteLadder = require('../../shared/format/ByteLadder');
 const DecodeFormula = require('../server/decode/DecodeFormula');
 
 class RungTip {

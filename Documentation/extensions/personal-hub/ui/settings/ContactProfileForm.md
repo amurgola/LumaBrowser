@@ -111,3 +111,7 @@ manifest's `dashboard.assets` because the Dashboard serves widget files
 unbundled: ContactAbout imports it, and the Dashboard's settings panel and
 People page show ContactAbout
 ([PersonalHubExtension](../../PersonalHubExtension.md)).
+
+## Writing help (2026-12-23)
+
+The notes box is marked `data-writing-help="Notes about a contact"`. It gets the app's text editor where the form shows on the Dashboard; in the browser's Settings window, which is not watched, it stays a plain box.

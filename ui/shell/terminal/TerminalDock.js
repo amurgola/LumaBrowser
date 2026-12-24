@@ -1,5 +1,6 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import TabTerminal from './TabTerminal.js';
+import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class TerminalDock {
   static PANEL_HTML = `
@@ -8,7 +9,10 @@ export default class TerminalDock {
       <div class="terminal-dock-header">
         <span class="terminal-dock-title" id="terminalDockTitle" res="title" res-attr="{ title: title }">Terminal</span>
         <select class="terminal-dock-profile luma-field-select" id="terminalDockProfile" title="Start another terminal here" aria-label="Start another terminal here" res="pick" res-options="profiles" res-onchange="res.pick"></select>
-        <button type="button" class="luma-btn" id="terminalDockToTab" title="Move this terminal to its own tab" res-onclick="res.moveToTab">Open in tab</button>
+        ${UiParts.button({
+          label: 'Open in tab', on: 'moveToTab', id: 'terminalDockToTab',
+          title: 'Move this terminal to its own tab',
+        })}
         <button type="button" class="icon-btn terminal-dock-close" id="terminalDockClose" title="Hide (Ctrl+\`)" aria-label="Hide terminal" res-onclick="res.hide">&times;</button>
       </div>
       <div class="terminal-dock-stage" id="terminalDockStage"></div>

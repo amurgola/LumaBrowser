@@ -1,3 +1,4 @@
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import HarnessText from './HarnessText.js';
 import RunDetailView from './RunDetailView.js';
@@ -35,7 +36,7 @@ export default class RunListView {
       testId: run.test_id || '',
       variant: run.variant_id || '',
       time: HarnessText.formatTime(run.started_at),
-      duration: HarnessText.formatDuration(run.duration_ms),
+      duration: DurationText.precise(run.duration_ms),
       summaryText: `${run.summary || ''}${RunListView._counts(run)}`,
       open,
       copyLabel: RunListView.COPY_LABEL,

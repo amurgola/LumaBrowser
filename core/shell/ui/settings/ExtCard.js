@@ -1,3 +1,5 @@
+import UiParts from '../../../llm-server/ui/js/templates/UiParts.js';
+
 export default class ExtCard {
   static OPEN_CLASS = 'is-open';
 
@@ -16,8 +18,11 @@ export default class ExtCard {
     + '<div class="ext-item-summary ext-list-item-desc" res-display="item.summary" res-prop="summary" res-attr="{ title: item.summary || null }"></div>'
     + '</div>'
     + '<span class="ext-item-status" res-display="item.statusText" res-style="item.statusTone ? \'is-\' + item.statusTone : \'\'" res-prop="statusText"></span>'
-    + '<button type="button" class="luma-btn luma-btn--sm ext-item-primary" res-display="item.primaryLabel" res-style="item.primaryCls" '
-    + 'res-prop="primaryLabel" res-onclick="res.cardPrimary" res-attr="{ disabled: item.primaryDisabled, title: item.primaryTitle || null }"></button>'
+    + UiParts.button({
+      labelProp: 'primaryLabel', on: 'cardPrimary', small: true, cls: 'ext-item-primary',
+      display: 'item.primaryLabel', style: 'item.primaryCls',
+      attrs: 'disabled: item.primaryDisabled, title: item.primaryTitle || null',
+    })
     + '<button type="button" class="ext-item-chev" data-card-fold res-display="item.hasTray" res-onclick="res.cardFold" '
     + 'res-attr="{ \'aria-expanded\': item.open ? \'true\' : \'false\', \'aria-label\': (item.open ? \'Hide\' : \'Show\') + \' details for \' + item.name, '
     + 'title: item.open ? \'Hide details\' : \'Show details\' }"><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>'
@@ -37,8 +42,10 @@ export default class ExtCard {
   static TAG = '<span class="luma-badge" res-style="item.tone" res-attr="{ title: item.title }"><span res-prop="name"></span>'
     + '<span class="ext-tag-state" res-display="item.missing">missing</span></span>';
 
-  static ACTION = '<button type="button" class="luma-btn luma-btn--sm ext-item-action" res-style="item.cls" res-prop="label" '
-    + 'res-onclick="res.cardAction" res-attr="{ disabled: item.disabled, title: item.title || null }"></button>';
+  static ACTION = UiParts.button({
+    labelProp: 'label', on: 'cardAction', small: true, cls: 'ext-item-action', style: 'item.cls',
+    attrs: 'disabled: item.disabled, title: item.title || null',
+  });
 
   static TEMPLATES = {
     extCard: ExtCard.CARD,

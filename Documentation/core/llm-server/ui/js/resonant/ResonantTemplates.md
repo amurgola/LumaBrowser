@@ -65,3 +65,19 @@ None (registration goes to the instance passed in).
 ## Changes (2026-12-14, structured rows)
 
 The row's HTML blocks (`groupHtml`, `renameHtml`, `tagsHtml`, `metaHtml`, `ctxFitHtml`, `fitHtml`, `quantHtml`, `dlHtml`, `blurbHtml`, `shardsHtml`, `actionsHtml`, bound with `res-html`) became row data lists drawn by part templates; `mlKey` became `key`.
+
+## Changes (2026-12-24, list clean-up)
+
+- `ML_ROW`: the fit-test slots (`fits`) and the row actions now share one `.model-row-actions` bar (two
+  `display: contents` lists inside it), so "Run fit test" lines up with Tune, Drafter and the rest; whatever else the fit
+  test draws wraps under the bar (setup.css). The bar is no longer an `.ml-block`: its CSS hides it when it holds neither
+  a button nor a slot. The `tuned` block comes last.
+- `mlTuned` and `mlTunedVersion`: a model's tuned versions, each a `<details>` with its settings (`mlKv` rows), a note
+  and its actions.
+- `ML_META_PATH`: the folder and file spans each hide when empty and the line hides when both are; the file wears
+  `is-nested` (the side rule) only under a folder line.
+- `mlTag` carries `data-tuned`.
+
+In setup.css the row itself became compact (a 28 px head that carries the hover tint, 2 px between a heading and its
+row, no rule between rows of one family, a hairline above a new family) and lost its corner radius, which had bent the
+rule above a family at both ends.

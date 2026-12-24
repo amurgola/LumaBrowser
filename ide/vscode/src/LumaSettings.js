@@ -16,6 +16,7 @@ class LumaSettings {
       suggestFollowups: c.get('suggestFollowups', true),
       defaultAgent: c.get('defaultAgent', ''),
       approvalNotifications: c.get('approvalNotifications', true),
+      inlineSuggestions: c.get('inlineSuggestions', true),
     };
   }
 

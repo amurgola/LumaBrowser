@@ -13,7 +13,7 @@ All but `getInfo` need a session (`-32600 Lumabyte.<m> requires a session`).
   A matching `selector` wins (`'selector'`). With `retry: false` a miss returns
   `'selector-miss'` (or fails without a selector). Otherwise the session needs
   fallback available and enabled, and the description resolves through
-  [LlmSelectorFallback](../LlmSelectorFallback.md) (`'description'`).
+  [LlmSelectorFallback](../../../core/browser/llm-fallback/LlmSelectorFallback.md) (`'description'`).
 - `Lumabyte.click({ ..., button = 'left' })` resolves as above, scrolls the node into
   view, and presses and releases at the centre of its content box ([DomQuery](DomQuery.md))
   -> `{ clicked: true, selector, strategy, x, y }`.

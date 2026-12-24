@@ -38,9 +38,9 @@ class TabViewManager extends EventEmitter {
   static INTERNAL_KINDS = TabKinds.INTERNAL;
   static MAIN_WINDOW_ID = TabHosts.MAIN_ID;
 
-  constructor(mainWindow, { preloadPath, networkInterceptor, chromeExtensionService, adblockerService, db, faviconCache } = {}) {
+  constructor(mainWindow, { preloadPath, networkInterceptor, chromeExtensionService, adblockerService, db, faviconCache, downloadCenter } = {}) {
     super();
-    this._setupSharedVariablesFromParameters(mainWindow, { preloadPath, networkInterceptor, chromeExtensionService, adblockerService, db, faviconCache });
+    this._setupSharedVariablesFromParameters(mainWindow, { preloadPath, networkInterceptor, chromeExtensionService, adblockerService, db, faviconCache, downloadCenter });
     this._buildTabState();
     this._buildTabBehaviour();
     this._buildPageEvents();
@@ -214,6 +214,16 @@ class TabViewManager extends EventEmitter {
 
   toggleDevTools(tabId) { return this._pageTools.toggleDevTools(tabId); }
 
+  isInternalSender(webContents) {
+    const entry = this._registry.get(this._registry.findIdByWebContents(webContents));
+    return !!entry && entry.isInternal();
+  }
+
+  setEditorKeys(webContents, on) {
+    const entry = this._registry.get(this._registry.findIdByWebContents(webContents));
+    if (entry && entry.isInternal()) entry.editorKeys = !!on;
+  }
+
   toggleWindowFullscreen(tabId) {
     const entry = this._registry.get(tabId);
     if (!entry) return { success: false };
@@ -288,6 +298,8 @@ class TabViewManager extends EventEmitter {
     this.db = deps.db || null;
     this.faviconCache = deps.faviconCache || null;
     this.downloads = new DownloadManager({ db: this.db });
+    this.allDownloads = deps.downloadCenter || this.downloads;
+    if (deps.downloadCenter) deps.downloadCenter.web.attach(this.downloads);
   }
 
   _buildTabState() {
@@ -353,8 +365,8 @@ class TabViewManager extends EventEmitter {
   }
 
   _relayDownloads() {
-    this.downloads.on('download', (info) => this._channel.send('tab-view:download', info));
-    this.downloads.on('changed', () => this._channel.send('tab-view:downloads-changed'));
+    this.allDownloads.on('download', (info) => this._channel.send('tab-view:download', info));
+    this.allDownloads.on('changed', () => this._channel.send('tab-view:downloads-changed'));
   }
 
   _wireEvents(entry) {

@@ -84,3 +84,8 @@ writes `window.LumaSetupExt`.
 ## Changes (2026-11-22, framework refactor)
 
 The click router gets `ctx.rows`. The Runtimes card is the Frameworks card; see [RuntimesCard](runtimes/RuntimesCard.md).
+
+## Changes (2026-12-24)
+
+`new SetupMain({ ..., imageSearch })`: `{ open() }` for the Image models card's search button, passed to the click
+router beside `modelSearch`.

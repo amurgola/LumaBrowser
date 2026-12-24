@@ -5,4 +5,11 @@ export default class ConversationPromptCache {
     const listed = state.models.find((model) => model.ref === chatModel);
     return !listed || !!listed.isLocal;
   }
+
+  static lostTo(editor, holdsConversationOn) {
+    const allowed = editor.capabilities();
+    if (!allowed || !allowed.model || !holdsConversationOn(allowed.model)) return false;
+    editor.refreshCapabilities();
+    return !allowed.sidePromptsKept;
+  }
 }

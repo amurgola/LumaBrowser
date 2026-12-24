@@ -1,6 +1,6 @@
 package com.lumabyte.luma.bridge
 
-import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
@@ -19,7 +19,7 @@ class BridgeClient(
     private val onClosed: (reason: String?) -> Unit,
 ) {
     private val log = Logger.getInstance(BridgeClient::class.java)
-    private val gson = Gson()
+    private val gson = GsonBuilder().serializeNulls().create()
     private var ws: WebSocket? = null
     @Volatile var closed = false
         private set

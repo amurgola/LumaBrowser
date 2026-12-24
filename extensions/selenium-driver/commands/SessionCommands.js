@@ -1,7 +1,7 @@
 const WebDriverCommandGroup = require('./WebDriverCommandGroup');
 const WebDriverError = require('../WebDriverError');
 const SessionCapabilities = require('../SessionCapabilities');
-const FallbackConfig = require('../FallbackConfig');
+const FallbackConfig = require('../../../core/browser/llm-fallback/FallbackConfig');
 
 class SessionCommands extends WebDriverCommandGroup {
   commandNames() {

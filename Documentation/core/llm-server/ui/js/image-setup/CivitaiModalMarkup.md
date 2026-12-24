@@ -10,3 +10,10 @@ Template of the Browse CivitAI modal, drawn as a view by [CivitaiModal](CivitaiM
 - `TEMPLATES`: `civRow` (a `.ms-row.ms-row-civ` button with `data-civ-model`, `sel` while selected, the thumbnail or an empty block, the name with its tags, the verdict dot, facts and counts; click calls `pickRow`, hover `hoverRow`), `civPane` (the empty prompt, `.ms-empty-detail`), `civPane:loading`, `civPane:error` (`.ms-bad`), `civPane:ready` (the picked model: name with the open-on-CivitAI button, fact chips, samples, the `select.img-civ-version` picker with its verdict badge, the install bar, trigger words and licence lines, and the `.ms-card-md` page drawn with `res-html`), `civBar` (file, size, starting settings, the `button[data-act="install"]` with `data-model`, `data-version`, `data-file`, and `data-kind="lora"` for a LoRA, and its note line), plus `civTag`, `civFact`, `civSamples`, `civSample`, `civSetting`, `civLine`.
 
 Styled by the shared `.ms-*` rules plus the `.ms-row-civ`, `.ms-thumb`, `.ms-samples`, `.ms-key` and `.ms-more` additions in `setup.css`.
+
+## Changes (2026-12-24, shared model browser)
+
+The shell, the row, the pane and the bar moved to
+[ModelBrowserMarkup](../model-browser/ModelBrowserMarkup.md). This class keeps `PERIOD_OPTIONS` (CivitAI's periods
+in the shared words), `FILTERS` (type, base, Adult), `BELOW_RESULTS` (Load more and the API key fold), `MARKUP` and
+`TEMPLATES` (its pane words). The search box keeps the id `civQuery`; the order picker is the shared `.ms-order`.

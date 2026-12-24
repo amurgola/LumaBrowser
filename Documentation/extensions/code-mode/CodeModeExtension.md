@@ -42,3 +42,8 @@ ExtensionGlobals, ContainerFs, ContainerPath, FileObservation, ContextBudget,
 ToolOutputTruncator, CommandCallAssessor, ApprovalGate, DetachedProcesses,
 AgentNotices, BatchScheduler, ProjectContextFiles, IpClass, IdeContextFormatter,
 AgentChatBridge.
+
+## Editor service for bridge clients (2026-12-24)
+
+`terminalBridge(dockedTabs, getTextEditor)`: `activate` passes `() => context.textEditor`, so IDE clients reach the
+editor service over the bridge ([SessionEditorCalls](terminal/SessionEditorCalls.md)).

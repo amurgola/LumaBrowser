@@ -1,4 +1,5 @@
 import SetupTemplates from '../setup-ui/SetupTemplates.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class GroundingTemplates {
   static INTRO = '<p class="luma-muted">A small vision model that finds buttons, icons and fields on screenshots, '
@@ -8,8 +9,8 @@ export default class GroundingTemplates {
   static PROBLEM = '<div class="plan-error" res-display="lastError"><div class="plan-error-title">Problem</div>'
     + '<div class="plan-error-advice" res="lastError"></div></div>';
 
-  static recommended(listName) {
-    return `<div style="margin:8px 0" res="${listName}" res-use="groundingRec" res-use-by="kind" res-container></div>`;
+  static recommended(listName, display) {
+    return `<div${display ? ` res-display="${display}"` : ''} style="margin:8px 0" res="${listName}" res-use="groundingRec" res-use-by="kind" res-container></div>`;
   }
 
   static ACTIONS = '<div class="plan-action-row" res="actions" res-use="groundingAction" res-use-by="kind" res-container></div>';
@@ -29,7 +30,7 @@ export default class GroundingTemplates {
   static MARKUP = GroundingTemplates.INTRO
     + '<div res="statusRows" res-use="setupKv" res-container></div>'
     + GroundingTemplates.PROBLEM
-    + GroundingTemplates.recommended('recommended').replace('<div ', '<div res-display="!configured" ')
+    + GroundingTemplates.recommended('recommended', '!configured')
     + GroundingTemplates.ACTIONS
     + GroundingTemplates.FOLD
     + '<p class="luma-muted">Loads when first needed and unloads after 10 idle minutes.</p>'
@@ -48,11 +49,13 @@ export default class GroundingTemplates {
     'groundingRec:inUse': `<div class="defaults-row">${GroundingTemplates.REC_LABEL}<span><span class="luma-badge ok">In use</span></span></div>`,
     'groundingRec:downloading': `<div class="defaults-row">${GroundingTemplates.REC_LABEL}<span>`
       + '<span class="luma-muted" res-prop="progressText"></span> '
-      + '<button type="button" class="luma-btn luma-btn--sm" data-g-cancel res-onclick="res.cancel">Cancel</button></span></div>',
+      + UiParts.button({ label: 'Cancel', on: 'cancel', small: true, data: { 'g-cancel': '' } }) + '</span></div>',
     groundingAction: '<span></span>',
-    'groundingAction:pick': '<button type="button" class="luma-btn luma-btn--sm" data-g-pick res-attr="{ disabled: disabled }" res-onclick="res.pick">Choose a GGUF…</button>',
-    'groundingAction:start': '<button type="button" class="luma-btn luma-btn--sm" data-g-start res-attr="{ disabled: disabled }" res-onclick="res.start">Start now</button>',
-    'groundingAction:stop': '<button type="button" class="luma-btn luma-btn--sm danger" data-g-stop res-onclick="res.stop">Stop server</button>',
-    'groundingAction:clear': '<button type="button" class="luma-btn luma-btn--sm" data-g-clear res-attr="{ disabled: disabled }" res-onclick="res.clear">Remove</button>',
+    'groundingAction:pick': UiParts.button({
+      label: 'Choose a GGUF…', on: 'pick', small: true, data: { 'g-pick': '' }, attrs: 'disabled: disabled',
+    }),
+    'groundingAction:start': UiParts.button({ label: 'Start now', on: 'start', small: true, data: { 'g-start': '' }, attrs: 'disabled: disabled' }),
+    'groundingAction:stop': UiParts.button({ label: 'Stop server', on: 'stop', tone: 'danger', small: true, data: { 'g-stop': '' } }),
+    'groundingAction:clear': UiParts.button({ label: 'Remove', on: 'clear', small: true, data: { 'g-clear': '' }, attrs: 'disabled: disabled' }),
   };
 }

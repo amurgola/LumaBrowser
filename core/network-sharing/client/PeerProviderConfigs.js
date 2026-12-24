@@ -1,3 +1,5 @@
+const PeerRoute = require('../../shared/net/PeerRoute');
+
 class PeerProviderConfigs {
   static CONFIGS_KEY = 'llm.providerConfigs';
   static DEFAULT_PROVIDER_KEY = 'llm.provider';
@@ -40,6 +42,8 @@ class PeerProviderConfigs {
       models: llms.map((model) => PeerProviderConfigs._model(model)),
       peerId: peer.id,
       peerManaged: true,
+      peerName: peer.name,
+      route: PeerRoute.of(peer.endpoint, peer.address || null),
     };
   }
 

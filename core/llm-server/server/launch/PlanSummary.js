@@ -90,6 +90,7 @@ class PlanSummary {
       cacheReuseRequested: slots.cacheReuseRequested,
       cacheReuseOffReason: slots.cacheReuseOffReason,
       cacheReuseMinChunk: slots.cacheReuseEnabled ? SlotPlan.CACHE_REUSE_MIN_CHUNK : null,
+      sidePromptsKept: loading.promptCacheRam.source !== 'unsupported' && loading.promptCacheRam.mib !== 0,
       promptCache: {
         cacheRamMiB: loading.promptCacheRam.mib,
         source: loading.promptCacheRam.source,

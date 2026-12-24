@@ -16,7 +16,7 @@ export default class ConnectionsSection extends HubSection {
     + '<div class="ext-layout-inline ext-layout-inline--space-between ext-mt-8">'
     + '<div class="ext-layout-inline ext-layout-inline--gap-sm">'
     + '<span class="luma-field-help" style="margin-top:0;">Add an account:</span>'
-    + ConnectionsSection.PROVIDERS.map((p) => HubSettingsTemplates.button(p.label, `signIn_${p.value}`).replace('<button ', `<button data-signin="${p.value}" `)).join('')
+    + ConnectionsSection.PROVIDERS.map((p) => HubSettingsTemplates.button(p.label, `signIn_${p.value}`, { data: { signin: p.value } })).join('')
     + '</div>'
     + HubSettingsTemplates.button('Check now', 'check', { id: 'ext-hub-connCheck' })
     + '</div>';

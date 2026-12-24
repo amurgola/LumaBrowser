@@ -1,4 +1,5 @@
 import ByteFormatter from '../format/ByteFormatter.js';
+import UiParts from '../templates/UiParts.js';
 
 export default class MusicRuntimeMarkup {
   static STATUS_PILLS = { ready: ['ok', 'Running'], starting: ['accent', 'Starting…'], error: ['danger', 'Error'] };
@@ -15,14 +16,24 @@ export default class MusicRuntimeMarkup {
     + '<div class="plan-error-advice">This environment was built with an older setup recipe and is missing pieces the current server needs (MiniMax-Music3 support, build tools). Click Reinstall to rebuild it.</div></div>'
     + '<div res="progress" res-use="musicProgress" res-use-by="kind" res-container></div>'
     + '<div class="plan-action-row">'
-    + '<button class="luma-btn luma-btn--sm" id="musicInstallBtn" res="installLabel" res-style="installPrimary ? \'primary\' : \'\'" '
-    + 'res-attr="{ disabled: installDisabled }" res-onclick="res.install"></button> '
-    + '<button class="luma-btn luma-btn--sm" id="musicCancelInstallBtn" res-display="installing" res-onclick="res.cancelInstall">Cancel</button> '
-    + '<button class="luma-btn luma-btn--sm" id="musicCheckUpdatesBtn" res-display="installed" res-attr="{ disabled: installing }" '
-    + 'res-onclick="res.checkUpdates">Check for updates</button> '
-    + '<button class="luma-btn luma-btn--sm danger" id="musicUninstallBtn" res-display="installed" res-attr="{ disabled: uninstallLocked }" '
-    + 'res-onclick="res.uninstall">Uninstall</button> '
-    + '<button class="luma-btn luma-btn--sm danger" id="musicStopBtn" res-display="running" res-onclick="res.stop">Stop server</button>'
+    + UiParts.button({
+      labelVar: 'installLabel', on: 'install', small: true, id: 'musicInstallBtn',
+      style: 'installPrimary ? \'primary\' : \'\'', attrs: 'disabled: installDisabled',
+    }) + ' '
+    + UiParts.button({
+      label: 'Cancel', on: 'cancelInstall', small: true, id: 'musicCancelInstallBtn', display: 'installing',
+    }) + ' '
+    + UiParts.button({
+      label: 'Check for updates', on: 'checkUpdates', small: true, id: 'musicCheckUpdatesBtn',
+      display: 'installed', attrs: 'disabled: installing',
+    }) + ' '
+    + UiParts.button({
+      label: 'Uninstall', on: 'uninstall', tone: 'danger', small: true, id: 'musicUninstallBtn',
+      display: 'installed', attrs: 'disabled: uninstallLocked',
+    }) + ' '
+    + UiParts.button({
+      label: 'Stop server', on: 'stop', tone: 'danger', small: true, id: 'musicStopBtn', display: 'running',
+    })
     + '</div></div>';
 
   static TEMPLATES = {

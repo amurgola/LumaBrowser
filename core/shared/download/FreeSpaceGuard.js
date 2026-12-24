@@ -1,6 +1,7 @@
 const path = require('path');
 const DownloadError = require('./DownloadError');
 const VolumeFreeSpace = require('./VolumeFreeSpace');
+const ByteLadder = require('../format/ByteLadder');
 
 class FreeSpaceGuard {
   static FLOOR_BYTES = 512 * 1024 * 1024;
@@ -13,21 +14,14 @@ class FreeSpaceGuard {
     const required = need + FreeSpaceGuard.FLOOR_BYTES;
     if (freeBytes < required) {
       throw DownloadError.noSpace(
-        `Not enough free space${forLabel} in ${path.resolve(destDir)}: the download needs about ${FreeSpaceGuard.format(need)}`
-        + ` (plus ${FreeSpaceGuard.format(FreeSpaceGuard.FLOOR_BYTES)} headroom) but only ${FreeSpaceGuard.format(freeBytes)} is free.`);
+        `Not enough free space${forLabel} in ${path.resolve(destDir)}: the download needs about ${ByteLadder.format(need)}`
+        + ` (plus ${ByteLadder.format(FreeSpaceGuard.FLOOR_BYTES)} headroom) but only ${ByteLadder.format(freeBytes, { zero: '0 B' })} is free.`);
     }
     return { freeBytes, needBytes: need, checked: true };
   }
 
   static defaultReader() {
     return (dir) => VolumeFreeSpace.read(dir);
-  }
-
-  static format(bytes) {
-    const n = Number(bytes) || 0;
-    if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(n >= 10 * 1024 ** 3 ? 0 : 1)} GB`;
-    if (n >= 1024 ** 2) return `${Math.round(n / 1024 ** 2)} MB`;
-    return `${Math.round(n / 1024)} KB`;
   }
 }
 

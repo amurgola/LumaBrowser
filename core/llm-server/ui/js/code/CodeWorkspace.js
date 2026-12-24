@@ -8,6 +8,7 @@ import WriteSnapshots from './WriteSnapshots.js';
 import DiffView from './DiffView.js';
 import MonacoEditorHost from './MonacoEditorHost.js';
 import CodeSuggestions from './CodeSuggestions.js';
+import EditorStatus from './status/EditorStatus.js';
 
 export default class CodeWorkspace {
   constructor(root, layout, handlers, chatKeepsCacheOn = () => false) {
@@ -21,7 +22,9 @@ export default class CodeWorkspace {
     this.files = new OpenFiles();
     this.snapshots = new WriteSnapshots();
     this.suggestions = new CodeSuggestions(() => this.files.activePath, chatKeepsCacheOn);
-    this.host = new MonacoEditorHost(layout.editorHost, { ...handlers, onCreated: (monaco, editor) => this.suggestions.mount(monaco, editor) });
+    this.editorStatus = new EditorStatus(layout, this.files);
+    this.fileShown = () => {};
+    this.host = new MonacoEditorHost(layout.editorHost, { ...handlers, onCreated: (monaco, editor) => this._onEditorCreated(monaco, editor) });
     this.diff = new DiffView({ diffHost: layout.diffHost, showPane: (pane) => this.showPane(pane), getEditor: () => this.host.editor });
   }
 
@@ -31,6 +34,11 @@ export default class CodeWorkspace {
 
   get monaco() {
     return this.host.monaco;
+  }
+
+  _onEditorCreated(monaco, editor) {
+    this.suggestions.mount(monaco, editor);
+    this.editorStatus.attach(monaco, editor);
   }
 
   isShowing() {

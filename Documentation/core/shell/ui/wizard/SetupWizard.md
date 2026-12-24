@@ -87,3 +87,7 @@ getAutoCheckUpdates, setAutoCheckUpdates, getApiPort, getMcpEnabled),
 `window.llmSlotAPI` (getAllSlots, setSlotConfig), `window.LumaModal`,
 `window.__LUMA_BOOT_START`, `navigator.platform`, `navigator.clipboard`
 (through Clipboard). Writes none.
+
+## Closing leaves downloads running (2026-12-23)
+
+`teardown` no longer cancels a model that is still downloading (it used to, so a download could not outlive the wizard). The download is in the app's downloads list (the toolbar's downloads button and the downloads page), where it can be followed, paused and cancelled; only the wizard's own Cancel stops it.

@@ -1,6 +1,6 @@
 const os = require('os');
 const PlanFor = require('../server/PlanFor');
-const ByteLadder = require('../server/ByteLadder');
+const ByteLadder = require('../../shared/format/ByteLadder');
 const UnsupportedFlagMemory = require('../server/UnsupportedFlagMemory');
 const LaunchContext = require('../server/launcher/LaunchContext');
 const LaunchOverrides = require('../server/launcher/LaunchOverrides');

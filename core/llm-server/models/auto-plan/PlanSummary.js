@@ -1,8 +1,8 @@
 const ImageModelPicker = require('../../../shared/ImageModelPicker');
-const RecommenderRationale = require('../RecommenderRationale');
 const AutoPlanRanking = require('./AutoPlanRanking');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 
-const gb = RecommenderRationale.gb;
+const gb = ByteLadder.gb;
 
 class PlanSummary {
   static build(plan) {

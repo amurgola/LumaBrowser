@@ -1,5 +1,5 @@
 const MemoryBandwidth = require('../../MemoryBandwidth');
-const ByteLadder = require('../ByteLadder');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 const KvCacheSizer = require('./KvCacheSizer');
 const GpuOverhead = require('./GpuOverhead');
 const ContextScratchCost = require('./ContextScratchCost');

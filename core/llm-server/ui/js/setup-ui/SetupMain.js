@@ -19,10 +19,11 @@ import SetupJumpButton from './nav/SetupJumpButton.js';
 import ShowModelEvent from '../models/ShowModelEvent.js';
 
 export default class SetupMain {
-  constructor({ api, doc = document, win = window, modelList = null, modelSearch = null, openers = {} }) {
+  constructor({ api, doc = document, win = window, modelList = null, modelSearch = null, imageSearch = null, openers = {} }) {
     this.ctx = new SetupContext({ api, doc, win });
     this._modelList = modelList;
     this._modelSearch = modelSearch;
+    this._imageSearch = imageSearch;
     this._openers = openers;
     this._buildCards();
     this._buildSurfaces();
@@ -91,6 +92,7 @@ export default class SetupMain {
     this.extensionTabs.attachNavigator(this.navigator);
     this._clickRouter = new SetupClickRouter(ctx, {
       modelSearch: this._modelSearch,
+      imageSearch: this._imageSearch,
     });
   }
 

@@ -14,3 +14,7 @@ A page's calls to the app's text editor service ([EditorApiRoutes](../../../../t
 - `models()` -> `{ models, defaultRef }`.
 - `runTool(name, context, args, signal)`: aborting `signal` drops the request, which cancels the model call on the app side.
 - `searchMentions(query, context)` -> `{ items, available }`. `mentionContext(item, context)` -> `{ text }`.
+
+## Selection actions (2026-12-23)
+
+- `selectionActions(context)` -> `{ actions: [{ id, label, working }] }`: `POST actions`, what the app's features add to the editor's selection menu. A [TextEditor](TextEditor.md) built with a client asks through it.

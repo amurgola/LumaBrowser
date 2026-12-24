@@ -9,6 +9,7 @@ const ChatModeRegistry = require('./chat/ChatModeRegistry');
 const LiveApi = require('./chat/LiveApi');
 const WorkspaceFiles = require('./chat/WorkspaceFiles');
 const WorkspaceFileIpcHandlers = require('./chat/workspace/WorkspaceFileIpcHandlers');
+const WorkspaceSearch = require('./chat/workspace/WorkspaceSearch');
 const ConversationJobPoster = require('./chat/jobs/ConversationJobPoster');
 const ConversationJobs = require('./chat/jobs/ConversationJobs');
 const BackgroundTaskDisplay = require('./chat/tasks/BackgroundTaskDisplay');
@@ -36,12 +37,15 @@ const ExistingLlmModels = require('./ipc/ExistingLlmModels');
 const GpuProcessService = require('./diagnostics/GpuProcessService');
 const FitTestSession = require('./ipc/FitTestSession');
 const HfRepoBrowser = require('./ipc/HfRepoBrowser');
+const InstalledHubModels = require('./ipc/InstalledHubModels');
 const HiddenRunConversations = require('./ipc/HiddenRunConversations');
 const IntelDriverInstall = require('./ipc/IntelDriverInstall');
 const LlmAvailability = require('./ipc/LlmAvailability');
 const LlmDefaultsUpdater = require('./ipc/LlmDefaultsUpdater');
 const LlmDiagnosticsView = require('./ipc/LlmDiagnosticsView');
 const LlmDownloadSlot = require('./ipc/LlmDownloadSlot');
+const LlmModelDownloads = require('./ipc/LlmModelDownloads');
+const DownloadCenter = require('../downloads/DownloadCenter');
 const DrafterInstaller = require('./ipc/DrafterInstaller');
 const LlmIpcDeps = require('./ipc/LlmIpcDeps');
 const LlmModelsView = require('./ipc/LlmModelsView');
@@ -97,7 +101,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._registerConversations(router, s);
     LlmServerIpcHandlers._registerConversationJobs(router);
     LlmServerIpcHandlers._registerChatSettings(router, s);
-    WorkspaceFileIpcHandlers.register(ipcMain, s.workspace);
+    WorkspaceFileIpcHandlers.register(ipcMain, s.workspace, new WorkspaceSearch({ workspaceFiles: s.workspace }));
     LlmServerIpcHandlers._registerModesAndSetupTabs(s);
     LlmServerIpcHandlers._registerArtifacts(ipcDeps, s);
     LlmServerIpcHandlers._registerAttachments(s);
@@ -145,7 +149,11 @@ class LlmServerIpcHandlers {
       attachments: new ChatAttachments(),
       pageContext: new PageContextActions(deps),
       docsStatus: () => LlmServerIpcHandlers._docsStatus(deps.get('docsKnowledgeBase')),
-      browser: new HfRepoBrowser({ wizard, hubSource: async (format) => HubSources.find(((await svc.ensureRuntimesView()) || {}).runtimes, format) }),
+      browser: new HfRepoBrowser({
+        wizard,
+        hubSource: async (format) => HubSources.find(((await svc.ensureRuntimesView()) || {}).runtimes, format),
+        installed: new InstalledHubModels(svc),
+      }),
       autoSetup: new AutoSetupPlan({ llmServerService: svc, deps, wizard }),
       downloader: new ModelFileDownloader({
         llmServerService: svc, slot, mlxInstall: new MlxRepoInstall({ slot }),
@@ -194,6 +202,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('getModelDisplayNames', () => ({ names: svc.getModelDisplayNames() }));
     LlmServerIpcHandlers._handle('setModelDisplayName', (_e, key, name) => ({ names: svc.setModelDisplayName(key, name) }));
     LlmServerIpcHandlers._handle('setModelDrafter', (_e, args) => modelsView.setDrafter(args));
+    LlmServerIpcHandlers._handle('deleteModel', (_e, key) => modelsView.deleteModel(key));
     LlmServerIpcHandlers._handle('setModelsDir', (_e, dir) => modelsView.setModelsDir(dir));
     LlmServerIpcHandlers._handle('getPreflight', () => Preflight.collectIssues(preflightOptions()));
     LlmServerIpcHandlers._handle('checkSystemLibraries', () => sysLibs.check());
@@ -437,7 +446,8 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('setupAddonModel', (event, id) =>
       addons.setup(id, SenderStream.create(event, LlmServerIpcHandlers.ADDON_EVENT_CHANNEL, { id })));
     LlmServerIpcHandlers._handle('pauseModelDownload', () => slot.pause());
-    LlmServerIpcHandlers._handle('downloadModel', (event, args) => downloader.download(args, modelEvents(event)));
+    const listed = LlmModelDownloads.register({ list: DownloadCenter.shared().models, slot, downloader });
+    LlmServerIpcHandlers._handle('downloadModel', (event, args) => listed.run(LlmModelDownloads.MODEL, args, { event }));
   }
 
   static _registerSiteSetup(svc, { browser, downloader }, registry = SiteSetupRegistry.shared) {

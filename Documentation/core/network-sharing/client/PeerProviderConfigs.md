@@ -29,3 +29,9 @@ deliberate un-share goes through `unregister`.
 ## Model kind (2026-11-14)
 
 Each stored model also keeps `luma_kind`, what the host's manifest says it is (`local`, `remote`, `helper`; left off when the host does not say). [ChatModelList](../../llm-server/chat/router/ChatModelList.md) marks a `helper` one `role: 'helper'`, so the host's helper model is not offered as a chat choice on this side. A config stored before this has no kinds until the peer next registers.
+
+## Changes (2026-12-24)
+
+The config also carries `peerName` (the peer's name) and `route` (`PeerRoute.of(peer.endpoint, peer.address)`), which
+the chat shows beside the peer's models. The config's own `name` keeps its "(shared)" suffix, which the Settings
+provider lists still show.

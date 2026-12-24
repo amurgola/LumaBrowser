@@ -1,4 +1,7 @@
+import Stylesheet from '../../../core/llm-server/ui/js/dom/Stylesheet.js';
+import ByteFormatter from '../../../core/llm-server/ui/js/format/ByteFormatter.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import SetupInvoke from '../../../core/llm-server/ui/js/setup-ui/extensions/SetupInvoke.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import UiTemplates from '../../../core/llm-server/ui/js/templates/UiTemplates.js';
 import ClipAudio from './ClipAudio.js';
@@ -48,7 +51,7 @@ export default class VoiceCloningTab {
 
   constructor(el, api) {
     this._el = el;
-    this._api = api;
+    this._inv = SetupInvoke.unwrapping(api);
     this._status = null;
     this._clip = null;
     this._previewing = null;
@@ -70,7 +73,7 @@ export default class VoiceCloningTab {
   }
 
   mount() {
-    VoiceCloningTab._injectCss();
+    Stylesheet.link(VoiceCloningTab.CSS_ID, VoiceCloningTab.CSS_HREF);
     this._el.classList.add('luma-setup');
     this._view.mount(this._el);
     return this.refresh();
@@ -204,7 +207,7 @@ export default class VoiceCloningTab {
       runtimeUse: (row) => this.run('runtime.prefer', { id: row.id }),
       runtimeInstall: (row) => this.run('runtime.install', { id: row.id }),
       runtimeRemove: (row) => this._confirmThen('Remove ' + row.name + '?', 'runtime.uninstall', { id: row.id }),
-      modelDelete: (row) => this._confirmThen('Delete ' + row.name + ' (' + EnginePanel.size(row.sizeBytes) + ')?', 'model.delete', { id: row.id }),
+      modelDelete: (row) => this._confirmThen('Delete ' + row.name + ' (' + ByteFormatter.bytes(row.sizeBytes) + ')?', 'model.delete', { id: row.id }),
       modelCancel: () => this.run('model.cancel'),
       modelDownload: (row) => this.run('model.download', { id: row.id }),
       kittenPreset: (row) => this.run('kitten.preset', { name: row.preset }),
@@ -335,12 +338,6 @@ export default class VoiceCloningTab {
     this._pollTimer = setTimeout(() => this.refresh(), VoiceCloningTab.POLL_MS);
   }
 
-  async _inv(action, payload) {
-    const result = await this._api.invoke(action, payload);
-    if (!result || !result.success) throw new Error((result && result.error) || (action + ' failed'));
-    return result.result;
-  }
-
   static _initialState() {
     return {
       loaded: false, loadError: '', attributions: [],
@@ -361,14 +358,5 @@ export default class VoiceCloningTab {
           : ratio < 0.87 ? '. The clone is noticeably lower than the clip.' : ' (matching).'));
     }
     return lines;
-  }
-
-  static _injectCss() {
-    if (document.getElementById(VoiceCloningTab.CSS_ID)) return;
-    const link = document.createElement('link');
-    link.id = VoiceCloningTab.CSS_ID;
-    link.rel = 'stylesheet';
-    link.href = VoiceCloningTab.CSS_HREF;
-    document.head.appendChild(link);
   }
 }

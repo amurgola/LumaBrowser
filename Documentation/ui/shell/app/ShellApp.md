@@ -15,3 +15,7 @@ Composition root of a browser window: builds every shell part with its collabora
 ## Globals
 
 Reads `window.browserDataAPI`, `window.modelStatusAPI` (each `{ message, type, key? }` goes to the dock with its key, so a model's status lines replace each other), `window.bookmarksAPI`, `window.electronAPI.openDashboard`. Writes the globals listed in [ShellGlobals](ShellGlobals.md).
+
+## Changes (2026-12-24)
+
+`modalDock` is the [ModalDockRail](../modal-dock/ModalDockRail.md), installed right after the notification dock.

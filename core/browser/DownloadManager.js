@@ -40,6 +40,14 @@ class DownloadManager extends EventEmitter {
     return { success: true };
   }
 
+  pause(id) {
+    return this._whileRunning(id, (item) => item.pause());
+  }
+
+  resume(id) {
+    return this._whileRunning(id, (item) => item.resume());
+  }
+
   async open(id) {
     const rec = this.downloads.get(Number(id));
     if (!rec || rec.info.state !== 'done' || !rec.info.savePath) return { success: false, error: 'File is not available' };
@@ -128,6 +136,15 @@ class DownloadManager extends EventEmitter {
     this._releaseItem(info.id);
     this._save();
     this._emit(info);
+  }
+
+  _whileRunning(id, change) {
+    const rec = this.downloads.get(Number(id));
+    if (!rec || !rec.item) return { success: false, error: 'Download is not in progress' };
+    try { change(rec.item); } catch (err) { return { success: false, error: err.message }; }
+    rec.info.paused = DownloadManager._safe(() => rec.item.isPaused(), rec.info.paused);
+    this._emit(rec.info);
+    return { success: true };
   }
 
   _releaseItem(id) {

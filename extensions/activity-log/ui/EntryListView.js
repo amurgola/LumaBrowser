@@ -1,4 +1,5 @@
 import ActivityText from './ActivityText.js';
+import DurationText from '../../../core/llm-server/ui/js/format/DurationText.js';
 
 export default class EntryListView {
   static ROW = '<div class="al-entry-row" res-style="selected ? \'al-entry-row--selected\' : \'\'" res-onclick="res.selectEntry">'
@@ -20,7 +21,7 @@ export default class EntryListView {
       shortCaller: ActivityText.shortCaller(entry.caller),
       action: entry.action || '',
       text: entry.summary || entry.action || '',
-      duration: entry.durationMs != null ? ActivityText.duration(entry.durationMs) : '',
+      duration: entry.durationMs != null ? DurationText.precise(entry.durationMs) : '',
       result: entry.result || 'info',
       resultClass: ActivityText.resultClass(entry.result),
       selected: entry.id === selectedId,

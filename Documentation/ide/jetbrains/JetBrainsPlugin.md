@@ -15,7 +15,8 @@ VS Code extension's [LumaSession](../vscode/src/LumaSession.md).
 
 | Package | Classes |
 |---|---|
-| `bridge` | `Handshake` (cli.json), `AppLauncher`, `BridgeClient` (JDK WebSocket, HTTP/1.1), `LumaSession` |
+| `bridge` | `Handshake` (cli.json), `AppLauncher`, `BridgeClient` (JDK WebSocket, HTTP/1.1), `LumaSession`, `EditorRequestBook` (the plugin's own editor calls in flight) |
+| `completion` | `LumaInlineCompletionProvider`, `CodeAtCaret` (the code cut around the caret), `CodeSuggestionCall` (payload and reply) |
 | `ui` | `LumaToolWindowFactory`, `LumaWebView` (JCEF host, cursor mapping), `LumaDevStartup` (LUMA_DEV_* hooks) |
 | `ide` | `EditorContext`, `FileSync`, `LumaNotifications`, `LumaStatusBarWidgetFactory` |
 | `actions` | `Actions.kt` (editor, project view and tool window actions) |
@@ -26,6 +27,40 @@ VS Code extension's [LumaSession](../vscode/src/LumaSession.md).
 ## Build
 
 `npm run build:jetbrains` (needs a JDK: JAVA_HOME or an installed IDE's `jbr`). Output `ide/dist/luma-jetbrains` plus `jetbrains.json`; `build/`, `.gradle/`, `.intellijPlatform/`, `.kotlin/` and `src/main/resources/webview` are build output.
+
+The plugin runs on the Kotlin library its IDE ships (2.0 on 2024.3), so `build.gradle.kts` holds `apiVersion` at 2.0:
+Kotlin 2.4 otherwise makes suspend functions call `SpillingKt`, which only library 2.2 and later has. `jvmDefault` is
+`NO_COMPATIBILITY`, so a class that implements a platform interface carries no copies of its default methods, which
+would name types an older IDE may not have.
+
+## Model name and page passthrough
+
+`LumaSession` takes `model` and `modelLabel` (the name LumaBrowser shows) from `ready` and from the `model` frame, and
+hands both to the page in `stateJson()`. The status bar and the agent popup show the label, or the ref when there is
+none. An app without `modelLabel` predates the model list and the editor calls: `LumaSession.canAsk` is then false and
+it is sent none of those frames.
+
+The page's `{ type: "bridge", payload: { type, payload } }` is relayed to the app for the types in
+`LumaWebView.PAGE_FRAMES` (`list-models`, `set-model`, `editor-request`, `editor-cancel`) while `canAsk` holds;
+anything else is ignored. Answers reach the page as every frame does, except an `editor-response` whose `requestId`
+starts with `ide-`: that one answers the plugin itself. Messages to the page keep their JSON nulls, so a value that went
+away (the agent, the model name) replaces the one the page had.
+
+## Inline code completion
+
+`LumaInlineCompletionProvider` (extension point `com.intellij.inline.completion.provider`) shows gray text at the caret
+from the app's editor service, 350 ms after the typing pauses. It sends `editor-request` for `tools/suggestion` with up
+to 8000 characters before and 3000 after the caret, the project-relative path and the language id; a cancelled
+completion sends `editor-cancel`. The app decides where nothing is suggested. The setting is `suggestCode` (Settings >
+Tools > LumaBrowser > Editor, on by default).
+
+- The platform asks only the first provider whose `isEnabled` is true, so it is true only for typing or the IDE's own
+  "call inline completion" action, with the setting on and `canAsk` true.
+- An OFFLINE session makes one connect attempt that does not start the app. When it fails the session is in ERROR and
+  typing does not try again; opening the Luma panel (which connects from ERROR too) or Reconnect does.
+
+Unverified: it has been compiled against PhpStorm 2026.3 (263.8311.189) and unit tested, not run in a live IDE, and not
+compiled or run against 2024.3.
 
 ## Commit message diff
 

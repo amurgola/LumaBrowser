@@ -7,6 +7,7 @@ import ImageModelsCard from './ImageModelsCard.js';
 import ImageRuntimesCard from './ImageRuntimesCard.js';
 import ImageSetupStore from './ImageSetupStore.js';
 import CivitaiModal from './CivitaiModal.js';
+import ModelBrowserWindows from '../model-browser/ModelBrowserWindows.js';
 import ImportModelModal from './ImportModelModal.js';
 import LoraModal from './LoraModal.js';
 
@@ -25,7 +26,7 @@ export default class ImageSetupPanel {
     this.modelsCard = new ImageModelsCard(this);
     this.actions = new ImageModelActions(this);
     this.importModal = new ImportModelModal(this);
-    this.civitaiModal = new CivitaiModal(this);
+    this.civitaiModal = new ModelBrowserWindows((onClosed) => new CivitaiModal(this, { onClosed }));
     this.loraModal = new LoraModal(this);
     this._booted = false;
   }
@@ -37,6 +38,14 @@ export default class ImageSetupPanel {
 
   api() {
     return this._getRoot().image;
+  }
+
+  root() {
+    return this._getRoot();
+  }
+
+  openModelSearch() {
+    if (this.hasApi()) this.civitaiModal.open();
   }
 
   openExternal(url) {
@@ -128,7 +137,7 @@ export default class ImageSetupPanel {
   _wireEvents() {
     const api = this.api();
     api.onRuntimeEvent((evt) => this.runtimesCard.onRuntimeEvent(evt));
-    api.onModelEvent((evt) => { this.modelsCard.onModelEvent(evt); this.civitaiModal.onModelEvent(evt); });
+    api.onModelEvent((evt) => this.modelsCard.onModelEvent(evt));
     api.onServerEvent((evt) => { if (evt && evt.type === 'state-change') this.refreshServer(); });
   }
 

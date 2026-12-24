@@ -26,3 +26,7 @@ Transport: `{ attach(size), restart(size), input(data), resize(cols, rows), ack(
 - `start()`, `focus()`, `dispose()`.
 
 A session with `failedToStart` shows "The shell could not be started. Press Enter to try again." instead of an exit code.
+
+## Changes (2026-12-24)
+
+The palette's `green` follows the calmer `--success` token (`#6ec49c`), and `brightGreen` is its lighter step (`#9bd9ba`).

@@ -4,7 +4,7 @@
 
 The cdp-driver lifecycle. It owns at most one [CdpServer](CdpServer.md), the saved
 settings ([CdpDriverSettings](CdpDriverSettings.md)) and the LLM selector fallback
-service ([LlmSelectorFallback](LlmSelectorFallback.md)).
+service ([LlmSelectorFallback](../../core/browser/llm-fallback/LlmSelectorFallback.md)).
 
 Any CDP client attaches to the running server: `puppeteer.connect({ browserURL:
 'http://127.0.0.1:9222' })`, `chromium.connectOverCDP('http://127.0.0.1:9222')`,
@@ -12,19 +12,8 @@ Any CDP client attaches to the running server: `puppeteer.connect({ browserURL:
 
 ## Methods
 
-- `activate(context)` reads settings from `context.db.getRawDb()`, builds the
-  fallback service, registers the IPC handlers, binds `mcp-tools.js`, autostarts
-  when `cdp.enabled` is true (a failed autostart is only logged), and resolves the
-  API `{ start, stop, status, getSettings, setSettings }`. ApiSecurity comes from
-  `context.sharedServices.apiSecurity` (null when absent) and is handed to each server.
-- `deactivate()` stops the server (errors swallowed) and drops all state.
-- `start()` -> `{ success: true, port, host }`, `{ success: true, already: true, port }`
-  when running, or `{ success: false, error }` (never throws). A fresh CdpServer is
-  built per start from the current settings. A failure is logged
-  (`cdp-driver: start failed: <error>`) and kept as `lastError` until a start succeeds.
-- `stop()` -> `{ success: true }` or `{ success: true, already: true }`.
-- `status()` -> `{ running, port, host, browserUuid, sessions, targets, lastError, settings }`.
-- `getSettings()`, `setSettings(patch)` (writes then returns the fresh settings).
+The lifecycle, IPC channels and API are [AutomationServerExtension](../../core/shell/automation/AutomationServerExtension.md)'s.
+`status()` adds `browserUuid` and `targets`.
 
 ## Entry files
 
@@ -36,17 +25,10 @@ The loader and extension editor find these by name; each is thin.
   `mcpTools`; `renderer.js` (module entry setting `window.__ext_cdp_driver` over
   [ui/CdpSettingsTab](ui/CdpSettingsTab.md)).
 - `main.js`: `{ activate, deactivate }` delegating to one CdpDriverExtension.
-- `mcp-tools.js`: `{ tools, handler, _bind(api) }`; `handler` is null until
-  activation calls `_bind` ([CdpMcpToolSet](CdpMcpToolSet.md)).
-- `routes.js`: `createRoutes(context)` over `context.extensionApi`, 503
-  `{ success: false, error: 'cdp-driver not activated' }` without it. `GET /status`,
-  `POST /start` and `POST /stop` (500 when `success` is false), `GET /settings`,
-  `POST /settings`. These manage the server; the CDP protocol runs on its own port.
-
-## IPC (renderer contract)
-
-`ext.cdp-driver.start`, `.stop`, `.status`, `.settings.get`, `.settings.set(patch)`,
-each returning the matching method's result.
+- `mcp-tools.js`: an [AutomationServerMcpTools](../../core/shell/automation/AutomationServerMcpTools.md) with this
+  server's descriptions.
+- `routes.js`: [AutomationServerRoutes](../../core/shell/automation/AutomationServerRoutes.md). They manage the server;
+  the protocol runs on its own port.
 
 ## Security
 

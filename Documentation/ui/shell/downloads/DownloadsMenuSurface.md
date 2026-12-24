@@ -14,3 +14,7 @@ The popup lists the newest `RECENT` (6) downloads plus any older one still runni
 ## Globals
 
 None.
+
+## Any kind of download (2026-12-23)
+
+A row's buttons come from its record's `actions` (`BUTTONS`: Cancel, Open, Folder), so a model download shows Cancel while it runs and Folder once done; pause and resume are on the downloads page. Clear is offered for finished downloads only.

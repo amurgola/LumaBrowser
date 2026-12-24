@@ -1,5 +1,6 @@
 const MINIMUM_TEXT_CHARACTERS = 3;
 const ENDS_A_SENTENCE = /[.!?]["')\]]*\s*$/;
+const STARTS_THE_NEXT = /[.!?]["')\]]*[ \t]+$/;
 
 export default class SuggestionTrigger {
   static at(text, selectionStart, selectionEnd) {
@@ -10,7 +11,7 @@ export default class SuggestionTrigger {
     if (before.trim().length < MINIMUM_TEXT_CHARACTERS) return null;
     if (!SuggestionTrigger.lineStartedBefore(before)) return null;
     if (!SuggestionTrigger.lineEndsAt(after)) return null;
-    if (ENDS_A_SENTENCE.test(before)) return null;
+    if (ENDS_A_SENTENCE.test(before) && !STARTS_THE_NEXT.test(before)) return null;
     return { before, after };
   }
 

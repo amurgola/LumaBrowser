@@ -50,5 +50,18 @@ export default class MonacoEditorHost {
       contextMenuOrder: 2,
       run: () => this._handlers.onAddSelection(),
     });
+    this._bindSurfaceCommands(monaco, editor);
+  }
+
+  _bindSurfaceCommands(monaco, editor) {
+    const { KeyMod, KeyCode } = monaco;
+    const commands = [
+      { id: 'luma.quickOpen', label: 'Go to File', keys: KeyMod.CtrlCmd | KeyCode.KeyP, run: () => this._handlers.onQuickOpen() },
+      { id: 'luma.findInFiles', label: 'Find in Files', keys: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyF, run: () => this._handlers.onFindInFiles() },
+      { id: 'luma.problems', label: 'Show Problems', keys: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyM, run: () => this._handlers.onProblems() },
+      { id: 'luma.preview', label: 'Toggle Preview', keys: null, run: () => this._handlers.onPreview() },
+      { id: 'luma.closeFile', label: 'Close File', keys: KeyMod.CtrlCmd | KeyCode.KeyW, run: () => this._handlers.onCloseFile() },
+    ];
+    for (const { id, label, keys, run } of commands) editor.addAction({ id, label, keybindings: keys ? [keys] : [], run });
   }
 }

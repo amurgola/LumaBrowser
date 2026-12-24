@@ -1,3 +1,5 @@
+import UiParts from '../../templates/UiParts.js';
+
 export default class GpuHealthParts {
   static BLOCK = '<div class="gpu-health" res-prop="parts" res-use="healthPart" res-use-by="kind"></div>';
 
@@ -17,8 +19,10 @@ export default class GpuHealthParts {
   }
 
   static RECOVER = '<span class="gpu-health-status" data-recover-status res-prop="statusText" res-style="statusLineTone"></span>'
-    + '<button type="button" class="luma-btn primary luma-btn--sm" res-onclick="res.recover" '
-    + 'res-attr="{ \'data-recover-gpu\': instanceId, disabled: busy }">Recover (restart device)</button>';
+    + UiParts.button({
+      label: 'Recover (restart device)', on: 'recover', tone: 'primary', small: true,
+      attrs: '\'data-recover-gpu\': instanceId, disabled: busy',
+    });
 
   static HEALTHY = '<span class="gpu-health-status ok">healthy</span>';
 
@@ -38,8 +42,10 @@ export default class GpuHealthParts {
   static ASPM_FIX = '<span res-display="aspmRead">PCIe Link State Power Management: <b res-prop="acLabel"></b> on AC, <b res-prop="dcLabel"></b> on battery.</span>'
     + '<span res-display="!aspmRead">Couldn\'t read the current PCIe power setting<span res-prop="reasonText"></span>, but you can still apply the fix:</span>'
     + '<span class="gpu-health-status" data-aspm-status res-prop="statusText" res-style="statusLineTone"></span>'
-    + '<button type="button" class="luma-btn primary luma-btn--sm" data-aspm-off res-onclick="res.aspmOff" '
-    + 'res-attr="{ disabled: busy }" res-prop="buttonLabel"></button>';
+    + UiParts.button({
+      labelProp: 'buttonLabel', on: 'aspmOff', tone: 'primary', small: true, data: { 'aspm-off': '' },
+      attrs: 'disabled: busy',
+    });
 
   static TEMPLATES = {
     healthPart: GpuHealthParts.SUB,

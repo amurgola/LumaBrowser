@@ -9,10 +9,10 @@ See [Building UI](../../../../../ui/BuildingUi.md).
 
 | Function | Gives |
 |---|---|
-| `button({ label, labelProp, on, tone, small, attrs, cls, iconHtml })` | `.luma-btn`; `tone` is `primary`, `ghost`, `danger` or `link`; `on` names the view's handler; `attrs` is the body of a `res-attr` object (`'disabled: busy'`); `iconHtml` (trusted inline SVG) goes first, with the words in a `<span>`, or alone when there are none |
-| `iconButton({ iconHtml, name, on, attrs, cls })` | `.luma-icon-btn--sq` with `name` as tooltip and accessible name; `iconHtml` is trusted inline SVG |
+| `button({ label, labelProp, labelVar, on, tone, small, attrs, cls, iconHtml, ...hooks })` | `.luma-btn`; its words are `label`, the item's `labelProp` or the view's `labelVar`; `tone` is `primary`, `ghost`, `danger` or `link`; `on` names the view's handler; `attrs` is the body of a `res-attr` object (`'disabled: busy'`); `iconHtml` (trusted inline SVG) goes first, with the words in a `<span>`, or alone when there are none |
+| `iconButton({ iconHtml, name, on, attrs, cls, ...hooks })` | `.luma-icon-btn--sq` with `name` as tooltip and accessible name; `iconHtml` is trusted inline SVG |
 | `switch(prop, { name, title, on, attrs })` | `.luma-switch` bound two-way to the item's boolean; `title` is its tooltip when it differs from the accessible `name` |
-| `check(prop, { label, labelProp, on, attrs })` | `.luma-check` bound two-way, its words beside it |
+| `check(prop, { label, labelProp, on, attrs, cls, ...hooks })` | `.luma-check` bound two-way, its words beside it; `cls` and the hooks go on the label |
 | `badge(prop, toneExpr, attrs)` | `.luma-badge` showing a property; the tone expression gives `''`, `warn`, `bad` or `muted`; `attrs` an optional `res-attr` body (a tooltip) |
 | `dot(toneExpr, titleExpr)` | `.luma-dot`; tone `''`, `ok`, `warn`, `bad` or `busy` |
 | `chip(prop)` | `.luma-chip` |
@@ -22,5 +22,21 @@ See [Building UI](../../../../../ui/BuildingUi.md).
 | `empty(text, { plain })` | `.luma-empty`, the template to register for `res-empty` |
 | `callout(prop, toneExpr)` | `.luma-callout`; tone `''`, `warn` or `bad` |
 | `caret({ openExpr, on, name })` | `.luma-caret-btn` that turns with the open state |
+
+## Hooks
+
+`button`, `iconButton` and `check` also take what a page or a test finds the element by and when it shows, so no
+caller edits the returned markup:
+
+| Option | Writes |
+|---|---|
+| `id` | `id` |
+| `title` | `title`, a fixed tooltip (one that changes goes in `attrs`) |
+| `data` | `{ act: 'save' }` is `data-act="save"`; an empty value is the bare attribute |
+| `display` | `res-display`, the expression for when it shows |
+| `style` | `res-style`, the expression for its extra classes |
+
+An option none of them knows throws, so a misspelled one is found the first time the template is built. An
+`aria-*` attribute or a second event handler still needs markup of its own.
 
 A new shared component gets a function here, a test, and a row in this table.

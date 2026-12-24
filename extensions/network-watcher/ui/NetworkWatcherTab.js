@@ -1,4 +1,5 @@
 import Dialogs from '../../../core/llm-server/ui/js/dialogs/Dialogs.js';
+import ExtensionIpc from '../../ui-kit/ui/ExtensionIpc.js';
 import OverflowMenu from '../../ui-kit/ui/OverflowMenu.js';
 import SavedBadge from '../../ui-kit/ui/SavedBadge.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
@@ -11,7 +12,7 @@ export default class NetworkWatcherTab {
 
   constructor() {
     this._active = false;
-    this._ipc = null;
+    this._invoke = null;
     this._container = null;
     this._view = null;
     this._watchers = [];
@@ -21,7 +22,7 @@ export default class NetworkWatcherTab {
   async activate(context) {
     if (this._active) this.deactivate();
     this._active = true;
-    this._ipc = context.ipcBridge;
+    this._invoke = ExtensionIpc.invoker(context.ipcBridge, NetworkWatcherTab.EXTENSION_ID);
     this._container = this._registerTab(context.slotManager);
     if (!this._container) {
       console.error('network-watcher: failed to register settings tab');
@@ -120,10 +121,6 @@ export default class NetworkWatcherTab {
       },
     }).mount(this._container).flush();
     this._form = new WatcherForm(this._view);
-  }
-
-  _invoke(channel, ...args) {
-    return this._ipc.invoke(`ext.${NetworkWatcherTab.EXTENSION_ID}.${channel}`, ...args);
   }
 
   async _updateStats() {

@@ -21,12 +21,13 @@ user-pinned tabs are recorded, and they reopen at every start.
 - Statics: `ENABLED_KEY`, `SAVE_DELAY_MS`, `EVENTS`.
 
 The snapshot is the strip in order (`registry.inStrip()`), keeping only regular browsing tabs that are not
-persisted and have a URL (each `{ url, title, pinned }`), plus the index of the active one among them (`-1`
+persisted, not transient and have a URL (each `{ url, title, pinned }`), plus the index of the active one among them (`-1`
 when none is, and always `-1` for a pinned-only snapshot).
 
 ## Why
 
 Saving shortly after every change, not only at quit, means a crash still reopens the tabs. Persisted tabs are
 left out because [PersistedTabs](PersistedTabs.md) restores them hidden in their partition; saving them here
-too would open a duplicate. Teardown seals first (`TabViewManager.sealSession()` from `before-quit` and from
+too would open a duplicate. Transient tabs are left out because what they showed is gone by the next start (a
+project preview's local port). Teardown seals first (`TabViewManager.sealSession()` from `before-quit` and from
 `destroyAll()`), so the shutdown's own tab closes never overwrite the strip the user left.

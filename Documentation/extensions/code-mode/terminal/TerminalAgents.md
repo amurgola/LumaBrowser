@@ -10,6 +10,7 @@ The stored agents as the terminal sees them, through agent-manager's published
 - `resolve(agentManager, nameOrId)` -> the agent by id, else by name
   (case-insensitive, trimmed), else null.
 - `turnOf(agentManager, agentId)` -> its per-turn config or null (also on throw).
-- `listing(agentManager, router)` -> `{ agents: [{ id, name, description, model, tools, kbDocs }], defaultModel }`
-  (`model` is the agent's pin or the default; `tools` the grant count).
-- `defaultModel(router)` -> `router.listModels().defaultRef` or null.
+- `pinOf(agentManager, agent)` -> the model the agent is pinned to, or null.
+- `listing(agentManager, router)` -> `{ agents: [{ id, name, description, model, modelLabel, tools, kbDocs }],
+  defaultModel, defaultModelLabel }` (`model` is the agent's pin or the default, `modelLabel` its name from
+  [TerminalModels](TerminalModels.md); `tools` the grant count).

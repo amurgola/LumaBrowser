@@ -3,6 +3,8 @@ const MAX_CHARACTERS = 1500;
 const ECHO_LINES = 20;
 const MIN_ECHO_CHARACTERS = 3;
 const FENCED_BLOCK = /```[^\n]*\n([\s\S]*?)(?:\n?```|$)/;
+const CLOSED_FENCE = /```[^\n]*\n[\s\S]*?```/;
+const OPEN_REASONING = /<think>(?![\s\S]*<\/think>)/i;
 const IDENTIFIER_END = /[\p{L}\p{N}_$]+$/u;
 const IDENTIFIER_START = /^[\p{L}\p{N}_$]+/u;
 const OPENERS = '([{';
@@ -23,6 +25,30 @@ class CodeSuggestionText {
     suggestion = CodeSuggestionText.limit(suggestion, textAfter);
     suggestion = CodeSuggestionText.dropTrailingEcho(suggestion, textAfter).trimEnd();
     return suggestion.trim() ? suggestion : '';
+  }
+
+  static isFinished(reply, before, after) {
+    const text = String(reply || '');
+    const textBefore = String(before || '');
+    if (OPEN_REASONING.test(text)) return false;
+    if (CLOSED_FENCE.test(text)) return true;
+    const code = CodeSuggestionText.unwrap(text);
+    if (code.trim().startsWith(CodeSuggestionText.NO_SUGGESTION)) return true;
+    if (!code.trim() || CodeSuggestionText.mayStillEcho(code, textBefore)) return false;
+    const suggestion = CodeSuggestionText.fitIndentation(CodeSuggestionText.dropLeadingEcho(code, textBefore), textBefore);
+    const lines = suggestion.split('\n').length;
+    if (CodeSuggestionText._restOfLine(String(after || '')).trim()) return lines > 1;
+    return lines > MAX_LINES || suggestion.length > MAX_CHARACTERS;
+  }
+
+  static mayStillEcho(code, before) {
+    const lines = before.split('\n');
+    const body = code.replace(/^\s+/, '').trimEnd();
+    for (let start = Math.max(0, lines.length - ECHO_LINES); start < lines.length; start += 1) {
+      const echoed = lines.slice(start).join('\n').replace(/^\s+/, '').trimEnd();
+      if (echoed.length >= MIN_ECHO_CHARACTERS && echoed.startsWith(body)) return true;
+    }
+    return false;
   }
 
   static unwrap(reply) {

@@ -37,3 +37,8 @@ existing site. A conversation started from the sidebar has no data: the turn is 
 - The work tab is visible (not hidden) and opened with `activate: false`, so the user can watch the
   demonstration without losing focus; the replay runner uses its own hidden tab in the same partition.
 - A stale `siteId` (site deleted) is dropped from the meta and the turn falls back to the unbound prompt.
+
+## Changes (2026-12-24)
+
+The descriptor names `group: 'automations'`: in the chat sidebar the mode folds under the "Automations" row with
+Scheduled Task and Trigger.

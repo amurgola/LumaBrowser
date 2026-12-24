@@ -14,6 +14,9 @@ Creates, closes, hides, reorders and destroys tabs, in whichever window they liv
   activates it (default) or broadcasts it. Returns the serialized tab. The window is
   `options.windowId` when known, else the opener's (`openerTabId`), else the main one;
   silent, hidden, pinned, internal and automation tabs always go to the main window.
+  `options.transient` marks a tab whose page only lives while the app runs (the Code surface's
+  preview, [CodePreviewService](../../code-preview/CodePreviewService.md)): it is left out of the
+  saved session ([SessionTabs](SessionTabs.md)) and of the recently closed list.
 - `close(tabId)`: pinned tabs refuse. Closing the main window's last regular strip tab first
   opens a start-page tab (`startPageUrl` setting, default duckduckgo) right after
   it. That tab is activated only when the closing tab was the active one; a background
@@ -60,4 +63,4 @@ the extension load resolved, so internal tabs also have
 
 The tab that replaces a closed last tab opens `NewTabPage.resolve(db)`.
 
-A tab's partition is its host's private partition when the host is a private window. Closed private tabs are not remembered.
+A tab's partition is its host's private partition when the host is a private window. Closed private tabs and closed transient tabs are not remembered.

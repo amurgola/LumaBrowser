@@ -10,6 +10,10 @@ export default class DownloadsView {
   static LINK_COPIED = 'Link copied';
   static NOTICE_MS = 2400;
 
+  static FINISHED = ['done', 'failed', 'cancelled'];
+
+  static NOT_RESUMED = 'This download could not be resumed.';
+
   static DAY = '<section class="dl-day"><h2 class="dl-day-title" res-prop="label"></h2>'
     + '<ul class="dl-rows" res-prop="downloads" res-use="downloadRow" res-use-by="shape"></ul></section>';
 
@@ -51,7 +55,7 @@ export default class DownloadsView {
     this._view.set({
       groups: groups.map((group) => DownloadsView._group(group)),
       emptyText: groups.length ? '' : DownloadsView._emptyText(query),
-      canClear: all.some((download) => download.state !== 'progress'),
+      canClear: all.some((download) => DownloadsView.FINISHED.includes(download.state)),
     });
   }
 
@@ -71,8 +75,15 @@ export default class DownloadsView {
     if (action.id === 'folder') return this._reach(this._bridge.show(id));
     if (action.id === 'copy') return this._copyLink(id);
     if (action.id === 'cancel') return this._bridge.cancel(id);
+    if (action.id === 'pause') return this._bridge.pause(id);
+    if (action.id === 'resume') return this._resume(id);
     if (action.id === 'remove') return this._remove(id);
     return undefined;
+  }
+
+  async _resume(id) {
+    const result = await this._bridge.resume(id);
+    if (result && result.success === false) this._say(result.error || DownloadsView.NOT_RESUMED);
   }
 
   async _reach(request) {

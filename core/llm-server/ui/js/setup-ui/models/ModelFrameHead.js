@@ -10,6 +10,18 @@ export default class ModelFrameHead {
     return { key: `frame:${frame.key}`, kind: 'frame', frameKey: frame.key, parts: ModelFrameHead._parts(frame, frameworks) };
   }
 
+  static label(frame, frameworks) {
+    if (frame.kind === ModelFrames.UNLOADABLE) return 'Not loadable';
+    if (frame.kind === ModelFrames.COMPANION) return 'Companion files';
+    return ModelFrameHead._frameworkName(frame.frameworkId, frameworks);
+  }
+
+  static summary(frame) {
+    if (frame.kind === ModelFrames.UNLOADABLE) return `${ModelFrameHead._holds(frame)} no framework on this PC loads`;
+    if (frame.kind === ModelFrames.COMPANION) return `${ModelFrameHead._count(frame.models.length, 'file', 'files')} loaded with a model, not on their own`;
+    return frame.kind === ModelFrames.MISSING ? `${ModelFrameHead._holds(frame)}; the framework is not installed` : ModelFrameHead._holds(frame);
+  }
+
   static _parts(frame, frameworks) {
     if (frame.kind === ModelFrames.UNLOADABLE) return [ModelFrameHead._unloadable(frame)];
     if (frame.kind === ModelFrames.COMPANION) return ModelFrameHead._companions(frame);

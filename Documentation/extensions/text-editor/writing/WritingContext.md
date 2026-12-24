@@ -14,3 +14,7 @@ The writing assistant's memory of each document: the background reading ([Writin
 - `saveBiography(id, entityId, text)`: the writer's biography, kept over the model's; empty hands it back to the model.
 - `mentionItems(id, query)`: the document's entities as @ menu items (source `document`).
 - `mentionContext(id, entityId)`: the entity's biography and passages as a mention's context.
+
+## Selection actions (2026-12-23)
+
+- `selectionActions(context)` -> [WritingActions](WritingActions.md)`.for`: nothing for a `code` context, the general actions for any text, and the check as well when the context names a document the assistant has read some of (it has a digest or entities). A document that is gone gets the general actions only.

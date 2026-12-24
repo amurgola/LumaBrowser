@@ -114,6 +114,10 @@
         "luma.approvalNotifications": {
           "type": "boolean", "default": true,
           "description": "Show a notification when the agent needs approval and the Luma view is not visible."
+        },
+        "luma.inlineSuggestions": {
+          "type": "boolean", "default": true,
+          "description": "Suggest code at the cursor while you type (Tab accepts), written by the writing model chosen in LumaBrowser's Setup. Needs LumaBrowser running."
         }
       }
     }

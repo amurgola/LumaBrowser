@@ -37,6 +37,7 @@ class AgentChatMode {
     return {
       id: AgentChatMode.MODE_ID,
       label: 'Chat with agent',
+      badge: String(this._store.list().length),
       description: 'Talk directly to one of your custom agents. Its instructions, tools, knowledge base, and model take over the conversation.',
       requirements: ['llm'],
       launcher: 'sidebar',

@@ -90,7 +90,7 @@ export default class FieldTemplates {
   static IMAGE = FieldTemplates._field(FieldTemplates.LABEL + FieldTemplates.HELP
     + '<div class="cm-ximg"><img class="cm-ximg-prev" res-attr="{ src: src || null }"><div class="cm-ximg-actions">'
     + FieldTemplates._upload('fieldUpload')
-    + UiParts.button({ labelProp: 'generateLabel', on: 'fieldGenerate', attrs: 'disabled: busy, title: generateTitle || null' }).replace('<button ', '<button res-display="canGenerate" ')
+    + UiParts.button({ labelProp: 'generateLabel', on: 'fieldGenerate', display: 'canGenerate', attrs: 'disabled: busy, title: generateTitle || null' })
     + '</div></div><div class="luma-form-err cm-ximg-err" res-prop="error" res-display="error"></div>', { help: false });
 
   static CHARART = FieldTemplates._field(FieldTemplates.LABEL + FieldTemplates.HELP
@@ -104,7 +104,7 @@ export default class FieldTemplates {
   static CHARART_SECTION = '<div class="cm-charart-sec"><div class="cm-charart-sec-head"><span class="cm-charart-sec-title" res-prop="title"></span></div>'
     + '<div class="cm-charart-lock" res-prop="lockText" res-display="locked"></div>'
     + '<div class="cm-charart-grid" res-prop="cells" res-use="charartCell" res-display="!locked && hasGrid"></div>'
-    + UiParts.button({ labelProp: 'addLabel', on: 'fieldArtAdd' }).replace('<button ', '<button res-display="!locked && addLabel" ')
+    + UiParts.button({ labelProp: 'addLabel', on: 'fieldArtAdd', display: '!locked && addLabel' })
     + '</div>';
 
   static CHARART_CELL = '<div class="cm-charart-cell" res-attr="{ title: errorTitle || null }">'

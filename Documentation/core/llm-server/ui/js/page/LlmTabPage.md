@@ -42,3 +42,7 @@ and editor), `luma-code-dock`, `luma-mode-changed`, `luma-models-changed`.
 Writes `window.LumaChatMode` (the ChatMode instance: e2e helpers call `show()`
 and `openConversation(id)` on it). Reads `window.llmDiagAPI` (default `api`).
 The classes it builds write `window.LumaChatExt` and `window.LumaSetupExt`.
+
+## Writing help (2026-12-23)
+
+`_installSharedLibrary` also starts `WritingHelp.shared().watch(document)`: a text box of the page marked `data-writing-help` gets the app's text editor the first time it is written in ([WritingHelp](../editor/WritingHelp.md)).

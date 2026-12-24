@@ -1,3 +1,4 @@
+import Stylesheet from '../../../../core/llm-server/ui/js/dom/Stylesheet.js';
 import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import HubWidgetTemplates from './HubWidgetTemplates.js';
 import WidgetDom from './WidgetDom.js';
@@ -108,11 +109,7 @@ button.hub-dg-line:focus-visible { outline: none; box-shadow: var(--focus-ring);
   }
 
   static ensureStyles(doc = document) {
-    if (!doc || doc.getElementById(DigestView.STYLE_ID)) return;
-    const style = doc.createElement('style');
-    style.id = DigestView.STYLE_ID;
-    style.textContent = DigestView.CSS;
-    (doc.head || doc.documentElement).appendChild(style);
+    Stylesheet.css(DigestView.STYLE_ID, DigestView.CSS, doc);
   }
 
   _draw() {

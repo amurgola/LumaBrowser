@@ -1,5 +1,6 @@
 import ResonantView from '../../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import DeviceRows from './DeviceRows.js';
+import UiParts from '../../../../core/llm-server/ui/js/templates/UiParts.js';
 
 export default class AndroidSettingsTab {
   static EXTENSION_ID = 'android';
@@ -18,7 +19,7 @@ export default class AndroidSettingsTab {
       <div style="display: contents" res="devices" res-use="androidDevice" res-container></div>
     </div>
     <div class="luma-form-actions">
-      <button type="button" class="luma-btn" id="ext-android-create" res-attr="{ disabled: !canCreate }" res-onclick="res.createDevice">New device</button>
+      ${UiParts.button({ label: 'New device', on: 'createDevice', id: 'ext-android-create', attrs: 'disabled: !canCreate' })}
       <span id="ext-android-status" role="status" aria-live="polite" res="statusText" res-style="statusError ? 'luma-form-err' : 'luma-muted'"></span>
     </div>
     <h3 class="luma-section-label">Settings</h3>

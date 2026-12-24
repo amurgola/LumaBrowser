@@ -22,9 +22,10 @@ Globals: reads `window.overlayAPI`, `getSelection`, animation frames.
 
 ## The data contract
 
-Main pushes `overlay:content` with `{ surface, maxHeight }` (see [ChromeOverlay](../../ChromeOverlay.md); the
+Main pushes `overlay:content` with `{ surface, maxHeight, redrawn }` (see [ChromeOverlay](../../ChromeOverlay.md); the
 shell calls `chromeOverlayAPI.show({ id, surface, x, y, width, ... })`, usually through
 [ChromeOverlayHost](../../../../ui/shell/overlay/ChromeOverlayHost.md)). `surface: null` empties the layer.
+`redrawn` is true when the popup on show was drawn again in place (the host's `redraw`).
 
 Every surface and every row has a `key` (stable per row, so a re-sent surface keeps its elements) and a `kind`
 that picks its template. Builders in the shell: [MenuSurface](../../../../ui/shell/overlay/MenuSurface.md) (menus),

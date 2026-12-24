@@ -1,6 +1,7 @@
 import TaskRowText from './TaskRowText.js';
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SlotModelOptions from '../../../core/llm-server/ui/js/models/SlotModelOptions.js';
+import ExtensionPanel from '../../ui-kit/ui/ExtensionPanel.js';
 
 export default class TimedTasksSettingsPage {
   static EXTENSION_ID = 'timed-tasks';
@@ -46,10 +47,6 @@ export default class TimedTasksSettingsPage {
   }
 
   _openPanel() {
-    const modal = document.getElementById('settingsModal');
-    if (modal) modal.classList.remove('active');
-    const toolbarBtn = document.querySelector(`.toolbar-btn[data-extension-id="${TimedTasksSettingsPage.EXTENSION_ID}"]`);
-    const alreadyOpen = this._panel && !this._panel.classList.contains('ext-hidden');
-    if (toolbarBtn && !alreadyOpen) toolbarBtn.click();
+    ExtensionPanel.open(TimedTasksSettingsPage.EXTENSION_ID, this._panel);
   }
 }

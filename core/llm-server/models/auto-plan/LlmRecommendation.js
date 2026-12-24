@@ -1,8 +1,8 @@
 const CuratedModelCatalog = require('../CuratedModelCatalog');
 const RecommenderRuntimePicker = require('../RecommenderRuntimePicker');
-const RecommenderRationale = require('../RecommenderRationale');
 const DecodeFormula = require('../../server/decode/DecodeFormula');
 const AutoPlanRanking = require('./AutoPlanRanking');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 
 class LlmRecommendation {
   static build(pick, hw) {
@@ -35,7 +35,7 @@ class LlmRecommendation {
 
   static _modeText(mode, hw) {
     return {
-      gpu: `entirely in your ${RecommenderRationale.gb(hw.usableVramBytes)} of graphics memory, nothing spilling to system RAM`,
+      gpu: `entirely in your ${ByteLadder.gb(hw.usableVramBytes)} of graphics memory, nothing spilling to system RAM`,
       'moe-cpu': 'with its always-on layers on the GPU and its expert layers in system RAM, the fast way to run a big sparse model on this card',
       partial: 'split between GPU and system RAM',
       cpu: 'on your processor',

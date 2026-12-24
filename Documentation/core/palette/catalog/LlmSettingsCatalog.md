@@ -64,3 +64,8 @@ frame that has the option) and carry `defaultsField: '<optionId>'`, the LlmDefau
 [SettingValueReader](../SettingValueReader.md) reads from the effective defaults. They keep their global `key`
 for the drift test and as the fallback. The frames are drawn from the live frameworks view, so the drift test
 checks those selectors against a frame built to the DOM contract instead of the rendered builders.
+
+## Changes (2026-12-24)
+
+`image.civitai` ("Browse CivitAI") now targets the search button in the Image models card head
+(`[data-open-image-search]`); the button it used to point at in the Catalogue fold is gone.

@@ -1,4 +1,5 @@
 const FreeSpaceGuard = require('../../shared/download/FreeSpaceGuard');
+const ByteLadder = require('../../shared/format/ByteLadder');
 
 class HfInstallPlan {
   static NAME_SUFFIX = /[-_ .]+gguf$/i;
@@ -70,7 +71,7 @@ class HfInstallPlan {
   }
 
   static _size(bytes) {
-    return FreeSpaceGuard.format(bytes);
+    return ByteLadder.format(bytes, { zero: '0 B' });
   }
 }
 

@@ -15,3 +15,14 @@ The rows and the pane the Browse CivitAI modal draws, as plain objects [CivitaiM
 ## Why
 
 Rows and pane kept as plain data are testable without a page, and sharing the LLM search's classes means the two browsers read the same way.
+
+## Changes (2026-12-24, shared model browser)
+
+- `row(item, index, selectedId, held)` returns the shared row shape (`itemId`, `thumbed: true`, `marks`, `dotShown`,
+  `dotTone`) and marks a model `installed` when one of its versions is in `held`.
+- `pane(d, { lora, pageHtml, held })` returns the shared pane shape; a version in `held` reads "· downloaded" in the
+  picker, and one version gives a picker of kind `single` with no title.
+- `bar(d, pick)` is the shared bar at rest; `pick(d, { lora })` is what the bar is about (the ids, whether it is a
+  LoRA, and its words), or null for a version that cannot be installed. `installBar`, `loraBar` and the `busy`
+  option are gone: the bar's state comes from the downloads list.
+- `loraNote(loraBase, fits)` takes the list of models it fits.

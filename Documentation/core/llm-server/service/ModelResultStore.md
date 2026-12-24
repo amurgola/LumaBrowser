@@ -3,7 +3,7 @@
 `core/llm-server/service/ModelResultStore.js`
 
 Base for durable per-model run results keyed by model weights path. Extends
-[SettingsMapStore](SettingsMapStore.md).
+[SettingsMapStore](../../database/SettingsMapStore.md).
 
 ## Methods
 

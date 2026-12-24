@@ -1,17 +1,22 @@
-import ResonantView from '../resonant/ResonantView.js';
 import HostPlatform from '../wizard/HostPlatform.js';
 import FormatLabels from '../setup-ui/frameworks/FormatLabels.js';
+import ModelBrowserDownload from '../model-browser/ModelBrowserDownload.js';
+import ModelBrowserWindow from '../model-browser/ModelBrowserWindow.js';
+import HubDownloadSource from './HubDownloadSource.js';
 import ModelSearchDetail from './ModelSearchDetail.js';
-import ModelSearchDownload from './ModelSearchDownload.js';
 import ModelSearchMarkup from './ModelSearchMarkup.js';
 import ModelSearchRow from './ModelSearchRow.js';
 
-export default class ModelSearch {
+export default class ModelSearch extends ModelBrowserWindow {
   static DEBOUNCE_MS = 200;
 
   static RESULT_LIMIT = 30;
 
   static DEFAULT_SORT = 'trending';
+
+  static TITLE = 'Search models';
+
+  static ANY_AGE = '0';
 
   static GGUF = 'gguf';
 
@@ -25,99 +30,69 @@ export default class ModelSearch {
 
   constructor(opts) {
     const options = opts || {};
+    super({ onClosed: options.onClosed });
     this._getApi = options.getApi || (() => window.llmDiagAPI);
     this._isMac = options.isMac != null ? !!options.isMac : HostPlatform.isMac();
-    this.overlay = null;
     this.state = null;
-    this._view = null;
-    this._download = null;
-    this._searchTimer = null;
+    this._download = new ModelBrowserDownload(this, new HubDownloadSource(this));
     this._searchSeq = 0;
     this._expandSeq = 0;
-    this._offModelEvent = null;
     this._repoLoads = new Map();
     this._detail = new ModelSearchDetail(this);
-    this._onKeydown = (event) => this._handleKeydown(event);
   }
 
   api() {
     return this._getApi();
   }
 
+  rootApi() {
+    return this._getApi();
+  }
+
+  get title() {
+    return ModelSearch.TITLE;
+  }
+
   open() {
-    if (!this._view) this._build();
-    this.state = { format: ModelSearch.GGUF, results: [], selectedRepo: null, sel: null, downloading: false };
-    this._download = null;
+    this.state = { format: ModelSearch.GGUF, results: [], selectedRepo: null, sel: null };
     this._repoLoads.clear();
-    this._listenForEscape();
-    this._view.set({ shown: true, ...ModelSearch._openState([ModelSearch.GGUF]) });
+    this._show();
     this._offerFormats();
-    setTimeout(() => { const input = this.overlay.querySelector('.ms-search-in'); if (input) input.focus(); }, 30);
-    this._runSearch();
+    this.search();
   }
 
   close() {
-    if (this._searchTimer) { clearTimeout(this._searchTimer); this._searchTimer = null; }
-    this.setModelEventOff(null);
-    if (this.state && this.state.downloading) { try { this.api().cancelModelDownload(); } catch (_) {} }
-    document.removeEventListener('keydown', this._onKeydown);
-    if (this._view) this._view.set({ shown: false });
+    super.close();
     this.state = null;
   }
 
   startDownload() {
-    this._download = new ModelSearchDownload(this);
     return this._download.start();
   }
 
-  setModelEventOff(off) {
-    if (this._offModelEvent) { try { this._offModelEvent(); } catch (_) {} }
-    this._offModelEvent = off || null;
+  pick() {
+    return this.state ? this.state.sel : null;
   }
 
-  livePane() {
-    const pane = this._view && this._view.state.pane;
-    return pane && pane[0] && pane[0].kind === 'ready' ? pane[0] : null;
+  markDownloaded(sel) {
+    if (!this._view) return;
+    const row = this._view.state.rows.find((candidate) => candidate.itemId === sel.repoId);
+    if (row) Object.assign(row, ModelSearchRow.installedLook(row.gated, true));
   }
 
-  liveBar() {
-    const pane = this.livePane();
-    return pane && pane.bars[0] ? pane.bars[0] : null;
+  _openName() {
+    return this.state && this.state.selectedRepo ? String(this.state.selectedRepo).split('/').pop() : '';
   }
 
-  settled() {
-    return this._view ? this._view.settled() : Promise.resolve();
-  }
-
-  _build() {
-    this.overlay = document.createElement('div');
-    this.overlay.className = 'luma-modal-overlay ms-overlay';
-    this.overlay.setAttribute('res-attr', '{ hidden: !shown }');
-    this.overlay.setAttribute('res-onclick', 'res.backdrop');
-    document.body.appendChild(this.overlay);
-    this._view = new ResonantView({
+  _spec() {
+    return {
       markup: ModelSearchMarkup.MARKUP,
       templates: ModelSearchMarkup.TEMPLATES,
-      state: { shown: false, sortOptions: ModelSearchMarkup.SORT_OPTIONS.slice(), ...ModelSearch._openState([ModelSearch.GGUF]) },
-      handlers: this._handlers(),
-    }).mount(this.overlay);
-  }
-
-  _handlers() {
-    return {
-      close: () => this.close(),
-      backdrop: (_data, event) => { if (event && event.target === this.overlay) this.close(); },
-      queryTyped: () => this._debounceSearch(),
-      refilter: () => this._runSearch(),
-      formatPicked: () => this._onFormat(),
-      pickRow: (row) => this._selectRepo(row.repoId),
-      hoverRow: (row) => { if (this.state) this._loadRepo(row.repoId); },
-      pickQuant: (picker) => this._detail.pickQuant(Number(picker.value)),
-      openRepoPage: (pane) => ModelSearch.openLink(this.api(), pane.hfUrl, true),
-      cardClick: (_pane, event) => this._cardClick(event),
-      download: () => this.startDownload(),
-      cancelDownload: () => { if (this._download) this._download.cancel(); },
-      showModel: () => { if (this._download) this._download.showModel(); },
+      state: {
+        sortOptions: ModelSearchMarkup.SORT_OPTIONS.slice(), periodOptions: ModelSearchMarkup.PERIOD_OPTIONS.slice(),
+        ...ModelSearch._openState([ModelSearch.GGUF]),
+      },
+      handlers: { formatPicked: () => this._onFormat() },
     };
   }
 
@@ -125,11 +100,11 @@ export default class ModelSearch {
     return {
       query: '',
       sort: ModelSearch.DEFAULT_SORT,
+      period: ModelSearch.ANY_AGE,
       fit: true,
       ...ModelSearch._formatState(ModelSearch.GGUF),
       ...ModelSearch._pickerState(formats),
       statusText: '',
-      statusError: '',
       hiddenText: '',
       hiddenTitle: null,
       rows: [],
@@ -149,11 +124,6 @@ export default class ModelSearch {
     return { formatOptions: formats.map((id) => ({ value: id, label: ModelSearch.formatLabel(id) })), formatPickerShown: formats.length > 1 };
   }
 
-  _listenForEscape() {
-    document.removeEventListener('keydown', this._onKeydown);
-    document.addEventListener('keydown', this._onKeydown);
-  }
-
   async _offerFormats() {
     const formats = [ModelSearch.GGUF].concat(this._isMac ? [ModelSearch.MLX] : [], await this._frameworkFormats());
     if (this.state) this._view.set(ModelSearch._pickerState(formats));
@@ -171,58 +141,50 @@ export default class ModelSearch {
     }
   }
 
-  _handleKeydown(event) {
-    if (event.key === 'Escape' && this.state) { event.stopPropagation(); this.close(); }
-  }
-
-  _debounceSearch() {
-    if (this._searchTimer) clearTimeout(this._searchTimer);
-    this._searchTimer = setTimeout(() => this._runSearch(), ModelSearch.DEBOUNCE_MS);
-  }
-
   _onFormat() {
     if (!this.state) return;
     const format = this._view.state.format;
     Object.assign(this.state, { format, selectedRepo: null, sel: null });
     this._view.set({ ...ModelSearch._formatState(format), pane: ModelSearch._emptyPane() });
-    this._runSearch();
+    this.search();
   }
 
   _mode() {
     return { format: this.state.format, mlx: this.state.format === ModelSearch.MLX };
   }
 
-  async _runSearch() {
+  async search() {
     if (!this.state) return;
     const view = this._view.state;
     const query = String(view.query || '').trim();
+    const days = Number(view.period) || 0;
     const seq = ++this._searchSeq;
-    this._view.set({ statusText: 'Searching…', statusError: '', hiddenText: '', hiddenTitle: null });
+    this._view.set({ statusText: 'Searching…', error: '', hiddenText: '', hiddenTitle: null });
     let result;
     try {
-      result = await this.api().searchModels({ query, sort: view.sort, limit: ModelSearch.RESULT_LIMIT, ...this._mode(), fit: !!view.fit });
+      result = await this.api().searchModels({ query, sort: view.sort, limit: ModelSearch.RESULT_LIMIT, ...this._mode(), fit: !!view.fit, days });
     } catch (err) { result = { success: false, error: err.message }; }
     if (!this.state || seq !== this._searchSeq) return;
-    this._showResults(result, query);
+    this._showResults(result, query, days);
   }
 
-  _showResults(result, query) {
+  _showResults(result, query, days) {
     if (!result || !result.success) {
-      this._view.set({ statusText: '', statusError: (result && result.error) || 'Search failed.', rows: [] });
+      this._view.set({ statusText: '', error: (result && result.error) || 'Search failed.', rows: [] });
       return;
     }
     this.state.results = result.results || [];
     const status = result.address
       ? { statusText: 'Hugging Face address', hiddenText: '', hiddenTitle: null }
-      : ModelSearchRow.status(this.state.results.length, query, result.hidden);
+      : ModelSearchRow.status(this.state.results.length, query, result.hidden, days);
     this._view.set({ ...status, rows: this.state.results.map((model) => ModelSearchRow.row(model, this.state.selectedRepo === model.repoId)) });
-    if (result.address) this._selectRepo(result.address.repoId, result.address.file);
+    if (result.address) this.select(result.address.repoId, result.address.file);
   }
 
-  async _selectRepo(repoId, file = null) {
+  async select(repoId, file = null) {
     if (!this.state || !repoId) return;
     Object.assign(this.state, { selectedRepo: repoId, sel: null });
-    for (const row of this._view.state.rows) row.selected = row.repoId === repoId;
+    for (const row of this._view.state.rows) row.selected = row.itemId === repoId;
     this._view.set({ pane: [{ key: 'loading', kind: 'loading' }] });
     const seq = ++this._expandSeq;
     const [expanded, readme] = await this._loadRepo(repoId);
@@ -233,6 +195,20 @@ export default class ModelSearch {
     }
     const pane = this._detail.pane(expanded.info, (readme && readme.success) ? readme.readme : null, file, this.state.format);
     this._view.set({ pane: [pane] });
+    this._showPaneFromTheTop();
+    this.syncDownload();
+  }
+
+  prefetch(repoId) {
+    if (this.state) this._loadRepo(repoId);
+  }
+
+  pickVariant(value) {
+    this._detail.pickQuant(Number(value));
+  }
+
+  openLink(url, fromPageButton) {
+    ModelSearch.openLink(this.api(), url, fromPageButton);
   }
 
   _loadRepo(repoId) {
@@ -248,13 +224,6 @@ export default class ModelSearch {
       load.then(([expanded]) => { if (!expanded || !expanded.success) this._repoLoads.delete(key); });
     }
     return load;
-  }
-
-  _cardClick(event) {
-    const link = event && event.target && event.target.closest ? event.target.closest('[data-href]') : null;
-    if (!link) return;
-    event.preventDefault();
-    ModelSearch.openLink(this.api(), link.dataset.href, link.hasAttribute('data-in-tab'));
   }
 
   static openLink(api, url, inTab) {

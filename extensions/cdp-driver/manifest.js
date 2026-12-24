@@ -1,7 +1,7 @@
 module.exports = {
   id: 'cdp-driver',
   name: 'CDP Driver',
-  version: '1.0.0',
+  version: '1.0.1',
   description: 'Chrome DevTools Protocol server over WebSocket. Puppeteer, Playwright, chrome-remote-interface, Playwright MCP, and any other CDP client can attach and drive automation-owned LumaBrowser tabs. Failed selectors fall back to LLM resolution when enabled.',
 
   loadPriority: 80,

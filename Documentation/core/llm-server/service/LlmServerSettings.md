@@ -2,7 +2,7 @@
 
 `core/llm-server/service/LlmServerSettings.js`
 
-The LLM server's persisted feature settings. Extends [KeyedSettings](KeyedSettings.md).
+The LLM server's persisted feature settings. Extends [KeyedSettings](../../database/KeyedSettings.md).
 
 ## Methods
 

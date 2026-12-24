@@ -1,4 +1,6 @@
-class ImageServerSettings {
+const ModelServerSettings = require('../../database/ModelServerSettings');
+
+class ImageServerSettings extends ModelServerSettings {
   static KEYS = {
     enabled: 'core.imageServer.enabled',
     modelsDir: 'core.imageServer.modelsDir',
@@ -14,35 +16,6 @@ class ImageServerSettings {
 
   static DEFAULT_AUTO_UNLOAD_MS = 15 * 60 * 1000;
   static DEFAULT_ID_FIELDS = ['runtimeId', 'modelId', 'editModelId', 'videoModelId'];
-
-  constructor(settingsDb, { defaultModelsDir }) {
-    this._db = settingsDb;
-    this._defaultModelsDir = defaultModelsDir;
-  }
-
-  isEnabled() {
-    return !!this._db.get(ImageServerSettings.KEYS.enabled, false);
-  }
-
-  setEnabled(enabled) {
-    this._db.set(ImageServerSettings.KEYS.enabled, !!enabled);
-  }
-
-  getModelsDirConfig() {
-    const configured = this._db.get(ImageServerSettings.KEYS.modelsDir, '') || '';
-    const defaultPath = this._defaultModelsDir();
-    return {
-      configured: configured || null,
-      effectivePath: configured || defaultPath,
-      defaultPath,
-      isUsingDefault: !configured,
-    };
-  }
-
-  setModelsDir(dir) {
-    this._setOrDelete(ImageServerSettings.KEYS.modelsDir, dir ? String(dir) : null);
-    return this.getModelsDirConfig();
-  }
 
   getDefaults() {
     const keys = ImageServerSettings.KEYS;
@@ -85,11 +58,6 @@ class ImageServerSettings {
     if (patch.token !== undefined) this._setOrDelete(ImageServerSettings.KEYS.civitaiToken, String(patch.token || '').trim() || null);
     if (patch.nsfw !== undefined) this._setOrDelete(ImageServerSettings.KEYS.civitaiNsfw, patch.nsfw ? true : null);
     return this.getCivitaiSettings();
-  }
-
-  _setOrDelete(key, value) {
-    if (value === null) this._db.delete(key);
-    else this._db.set(key, value);
   }
 }
 

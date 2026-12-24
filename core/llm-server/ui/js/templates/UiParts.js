@@ -3,20 +3,21 @@ import HtmlEscaper from '../format/HtmlEscaper.js';
 export default class UiParts {
   static BUTTON_TONES = ['primary', 'ghost', 'danger', 'link'];
 
-  static button({ label, labelProp, on, tone, small, attrs, cls, iconHtml }) {
+  static button({ label, labelProp, labelVar, on, tone, small, attrs, cls, iconHtml, ...hooks }) {
     const classes = ['luma-btn', UiParts.BUTTON_TONES.includes(tone) ? tone : '', small ? 'luma-btn--sm' : '', cls || '']
       .filter(Boolean).join(' ');
+    const opening = `<button${UiParts._hooks(hooks)} type="button" class="${classes}"${UiParts._on('click', on)}`;
+    const binding = labelVar ? ` res="${labelVar}"` : UiParts._prop(labelProp);
     if (iconHtml) {
-      const words = labelProp ? `<span${UiParts._prop(labelProp)}></span>` : (label ? `<span>${HtmlEscaper.escape(label)}</span>` : '');
-      return `<button type="button" class="${classes}"${UiParts._on('click', on)}${UiParts._attrs(attrs)}>${iconHtml}${words}</button>`;
+      const words = binding ? `<span${binding}></span>` : (label ? `<span>${HtmlEscaper.escape(label)}</span>` : '');
+      return `${opening}${UiParts._attrs(attrs)}>${iconHtml}${words}</button>`;
     }
-    return `<button type="button" class="${classes}"${UiParts._on('click', on)}${UiParts._prop(labelProp)}${UiParts._attrs(attrs)}>`
-      + `${labelProp ? '' : HtmlEscaper.escape(label)}</button>`;
+    return `${opening}${binding}${UiParts._attrs(attrs)}>${binding ? '' : HtmlEscaper.escape(label)}</button>`;
   }
 
-  static iconButton({ iconHtml, name, on, attrs, cls }) {
+  static iconButton({ iconHtml, name, on, attrs, cls, ...hooks }) {
     const escapedName = HtmlEscaper.escape(name);
-    return `<button type="button" class="luma-icon-btn luma-icon-btn--sq${cls ? ` ${cls}` : ''}" title="${escapedName}" `
+    return `<button${UiParts._hooks(hooks)} type="button" class="luma-icon-btn luma-icon-btn--sq${cls ? ` ${cls}` : ''}" title="${escapedName}" `
       + `aria-label="${escapedName}"${UiParts._on('click', on)}${UiParts._attrs(attrs)}>${iconHtml}</button>`;
   }
 
@@ -27,8 +28,8 @@ export default class UiParts {
       + `${UiParts._on('change', on)}${UiParts._attrs(attrs)}><span class="luma-switch-track"></span></label>`;
   }
 
-  static check(prop, { label, labelProp, on, attrs } = {}) {
-    return `<label class="luma-check"><input type="checkbox" res-prop="${prop}"${UiParts._on('change', on)}${UiParts._attrs(attrs)}>`
+  static check(prop, { label, labelProp, on, attrs, cls, ...hooks } = {}) {
+    return `<label${UiParts._hooks(hooks)} class="luma-check${cls ? ` ${cls}` : ''}"><input type="checkbox" res-prop="${prop}"${UiParts._on('change', on)}${UiParts._attrs(attrs)}>`
       + `<span${UiParts._prop(labelProp)}>${labelProp ? '' : HtmlEscaper.escape(label)}</span></label>`;
   }
 
@@ -74,6 +75,16 @@ export default class UiParts {
     return `<button type="button" class="luma-caret-btn" aria-label="${escapedName}"${UiParts._on('click', on)}`
       + `${UiParts._style(`${openExpr} ? 'is-open' : ''`)}${UiParts._attrs(`'aria-expanded': ${openExpr} ? 'true' : 'false'`)}>`
       + '<span class="luma-caret" aria-hidden="true"></span></button>';
+  }
+
+  static _hooks({ id, title, display, style, data, ...unknown }) {
+    const stray = Object.keys(unknown);
+    if (stray.length) throw new Error(`UiParts: unknown option ${stray.join(', ')}`);
+    return (id ? ` id="${id}"` : '')
+      + Object.entries(data || {}).map(([name, value]) => ` data-${name}${value === '' ? '' : `="${HtmlEscaper.escape(value)}"`}`).join('')
+      + (title ? ` title="${HtmlEscaper.escape(title)}"` : '')
+      + (display ? ` res-display="${HtmlEscaper.escape(display)}"` : '')
+      + UiParts._style(style);
   }
 
   static _on(event, handlerName) {

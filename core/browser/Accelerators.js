@@ -29,11 +29,14 @@ class Accelerators {
   static TERMINAL_SHIFT_ACTIONS = { t: 'new-tab', w: 'close-tab', n: 'new-private-window', l: 'focus-url', f: 'find' };
   static ZOOM_KEYS = new Set(['=', '+', '-', '0']);
   static TERMINAL_KEYS = new Set(['`', '~']);
+  static EDITOR_LETTERS = new Set(['f', 'g', 'h', 'd', 'l', 'p', 'w']);
+  static EDITOR_ALT_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
 
   static match(input, ctx = {}) {
     if (!Accelerators._isKeyDown(input)) return null;
     const keys = Accelerators._readKeys(input);
     if (Accelerators._isAltGr(input, keys)) return null;
+    if (ctx.editor && Accelerators._isEditorChord(keys)) return null;
     if (ctx.terminal && !Accelerators.IS_MAC) return Accelerators._matchInTerminal(keys);
     if (!keys.mod && !keys.alt) return Accelerators._matchUnmodified(keys, ctx);
     if (keys.alt && !keys.mod) return Accelerators._matchAltChord(keys);
@@ -71,6 +74,12 @@ class Accelerators {
     if (Accelerators.ZOOM_KEYS.has(keys.lower) || Accelerators.TERMINAL_KEYS.has(keys.lower)) return Accelerators._matchLetter(keys);
     if (!keys.shift || !Object.prototype.hasOwnProperty.call(Accelerators.TERMINAL_SHIFT_ACTIONS, keys.lower)) return null;
     return Accelerators.TERMINAL_SHIFT_ACTIONS[keys.lower];
+  }
+
+  static _isEditorChord(keys) {
+    if (keys.mod && !keys.alt) return Accelerators.EDITOR_LETTERS.has(keys.lower);
+    if (keys.alt && !keys.mod) return Accelerators.EDITOR_ALT_KEYS.has(keys.key);
+    return keys.key === 'F3';
   }
 
   static _matchUnmodified({ key, shift }, ctx) {

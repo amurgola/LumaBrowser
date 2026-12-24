@@ -16,3 +16,28 @@ Template of the [ModelSearch](ModelSearch.md) view, the same two-pane shell as t
 ## Globals
 
 None.
+
+## Changes (2026-12-24)
+
+- The head has `.ms-head-actions`: Minimize (`.ms-min`, [UiParts](../templates/UiParts.md)`.iconButton`, hidden
+  unless `minimizable`) and Close.
+- The search box is alone on the first `.ms-search-bar`. The second (`.ms-toggles`) holds the order picker
+  (`.ms-order`), the days picker (`.ms-days`, `DAYS_OPTIONS`), the fit toggle and the format picker.
+- `ROW` takes the class `is-installed` and a "Downloaded" mark (`msInstalled`, `.ms-installed`) from the row's
+  `installed` and `installedMarks`.
+- `PANE`: the quant block (`.ms-quants`) is shown only when there is a picker or a "no variants" line, and its title
+  only when `quantsTitle` has words.
+- The picker list is drawn by kind: `msQuantPicker` (`kind: 'choice'`, the select and the fit line) and
+  `msQuantPicker:single` (`QUANT_SINGLE`, the fit line alone, for a repo with one file). `QUANT_FIT` is the fit
+  line both share.
+
+## Changes (2026-12-24, look of a downloaded row)
+
+The row's success line is a straight 2 px bar down its left side, kept clear of the rounded corners (a pseudo-element in `setup.css`); an inset shadow followed the corners and read as a crescent.
+
+## Changes (2026-12-24, shared model browser)
+
+The shell, the row, the pane, the picker and the download bar moved to
+[ModelBrowserMarkup](../model-browser/ModelBrowserMarkup.md). This class keeps `SORT_OPTIONS`, `PERIOD_OPTIONS` (was
+`DAYS_OPTIONS`), `FILTERS` (the fit toggle and the format picker), `MARKUP` (the shell with them) and `TEMPLATES`
+(the words of its empty and loading panes). The template names are the shared `browser*` ones.

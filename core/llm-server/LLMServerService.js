@@ -1,4 +1,5 @@
 const path = require('path');
+const LaunchApiKey = require('../shared/net/LaunchApiKey');
 const AppPaths = require('../shared/AppPaths');
 const ModelFolderRegistry = require('../shared/ModelFolderRegistry');
 const ManagedRuntimeSettings = require('../shared/runtime/ManagedRuntimeSettings');
@@ -153,10 +154,7 @@ class LLMServerService {
   }
 
   getApiKeyForLaunch() {
-    if (!this.apiSecurity) return { required: false, key: null, keyCount: 0 };
-    const cfg = this.apiSecurity.getConfig();
-    const keys = Array.isArray(cfg.apiKeys) ? cfg.apiKeys : [];
-    return { required: !!cfg.requireApiKey, key: keys.length > 0 ? keys[0].key : null, keyCount: keys.length };
+    return LaunchApiKey.from(this.apiSecurity);
   }
 
 

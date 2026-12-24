@@ -9,6 +9,10 @@ class EditorModels {
       .map((model) => ({ ref: model.ref, label: model.label || model.ref, isLocal: !!model.isLocal }));
     return { models, defaultRef: listed.defaultRef || null };
   }
+
+  static keepsSidePrompts(modelRef, router = ExtensionGlobals.chatRouter()) {
+    return !!(modelRef && router && typeof router.modelKeepsSidePrompts === 'function' && router.modelKeepsSidePrompts(modelRef));
+  }
 }
 
 module.exports = EditorModels;

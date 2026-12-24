@@ -22,7 +22,7 @@ export default class AddonModels {
     let res = null;
     try { res = await api.addonModelCatalog(); } catch (_) { res = null; }
     this._models = (res && res.success && Array.isArray(res.models)) ? res.models : [];
-    if (this._chrome) this._chrome({ shown: this._models.length > 0, metaText: AddonModels.metaText(this._models) });
+    if (this._chrome) this._chrome({ shown: this._models.length > 0, metaText: AddonModels.metaText(this._models), count: this._models.length });
     if (this._models.length === 0) { this._ctl.set([]); return; }
     this._repaintRows();
   }

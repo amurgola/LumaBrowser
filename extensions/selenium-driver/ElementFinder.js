@@ -1,6 +1,6 @@
 const WebDriverError = require('./WebDriverError');
 const ElementScripts = require('./ElementScripts');
-const LlmSelectorFallback = require('./LlmSelectorFallback');
+const LlmSelectorFallback = require('../../core/browser/llm-fallback/LlmSelectorFallback');
 
 class ElementFinder {
   static AI_STRATEGY = 'ai-description';

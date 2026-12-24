@@ -1,4 +1,4 @@
-const ByteLadder = require('../ByteLadder');
+const ByteLadder = require('../../../shared/format/ByteLadder');
 
 class VramPressureText {
   static describe(card) {

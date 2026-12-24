@@ -19,11 +19,15 @@ detached window ([TabWindows](../../app/window/TabWindows.md)).
 - `show({ id = 'popup', surface, x, y, bottom, width, maxHeight, estHeight, focusable = false })` shows or
   updates a layer. `y` anchors the top; `bottom` anchors the bottom edge and derives
   `y` from the height. Initial height is `min(maxHeight || 600, estHeight || 220)`.
+  A layer already on show that is shown again without `estHeight` is a redraw in place:
+  it keeps the height it has until the new content is measured, and its content is sent
+  with `redrawn: true`. A popup that follows live data (the downloads list) is updated
+  this way, so it neither disappears nor jumps to a guessed height on every update.
   `focusable` lets the layer keep the keyboard for a text box in its content; it holds
   for that content only, and a layer that had the keyboard when it stops being focusable
   (the next `show`, or `hide`) hands it back to the shell.
   `surface` is the data the layer draws (the contract is in
-  [OverlayUi](ui/overlay/OverlayUi.md)); it is sent on `overlay:content` as `{ surface, maxHeight }`, or queued
+  [OverlayUi](ui/overlay/OverlayUi.md)); it is sent on `overlay:content` as `{ surface, maxHeight, redrawn }`, or queued
   until the layer's page loads.
 - `measure(sender, { height })` resizes the layer whose webContents is `sender` to
   its reported height, clamped to `maxHeight`, keeping a bottom anchor fixed.
@@ -31,7 +35,7 @@ detached window ([TabWindows](../../app/window/TabWindows.md)).
 - `hide({ id })` hides a layer and zeroes its bounds.
 - `raiseVisible()` re-appends every visible layer on top (call after tab views restack).
 - `destroy()` removes its IPC listeners and removes and destroys every layer.
-- `layers` is a public `Map<id, { id, view, visible, pending, ready, pendingContent }>`;
+- `layers` is a public `Map<id, { id, view, visible, height, pending, ready, pendingContent }>`;
   main.js reads it for the view-stack debug dump.
 - `ChromeOverlay.BACKGROUND` (`#00000000`): every layer composites transparently, so
   the page shows outside a panel's rounded corners. The overlay page must not paint

@@ -20,3 +20,12 @@ A frame is a heading, a `--border-soft` hairline and spacing, never a boxed card
 ## Changes (2026-12-14, structured rows)
 
 `html` became `head` (data); the Install button is a row action instead of a `data-runtime-action` button for the SetupClickRouter.
+
+## Changes (2026-12-24, tabs)
+
+- `ModelFrameHead.label(frame, frameworks)`: the frame's short name for its tab: the framework's name, "Not loadable"
+  or "Companion files".
+- `ModelFrameHead.summary(frame)`: one line on what the frame holds, the tab's tooltip.
+
+Under tabs ([ModelTabs](ModelTabs.md)) the heading line is drawn only for a frame that is not an installed
+framework's: a framework to install (its Install button), the unloadable models and the companion files.

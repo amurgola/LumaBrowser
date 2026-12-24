@@ -1,7 +1,7 @@
 module.exports = {
   id: 'text-editor',
   name: 'Text Editor',
-  version: '0.3.0',
+  version: '0.4.0',
   description: 'A writing assistant: suggestions as you type, rewrites, @ prompts, and a memory of long documents (characters, chapters, summaries).',
   dependencies: {
     required: {

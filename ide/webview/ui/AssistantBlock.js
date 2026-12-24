@@ -24,8 +24,9 @@ export default class AssistantBlock {
 
   seal() {
     this._sealed = true;
-    if (!this._text.trim()) this._transcript.remove(this._row);
-    else this._paint();
+    if (!this._text.trim()) { this._transcript.remove(this._row); return; }
+    this._transcript.answered(this._text);
+    this._paint();
   }
 
   _paint() {

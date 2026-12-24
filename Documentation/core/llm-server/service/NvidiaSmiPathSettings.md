@@ -3,7 +3,7 @@
 `core/llm-server/service/NvidiaSmiPathSettings.js`
 
 The nvidia-smi path diagnostics discovered once and reuses, and whether the user
-dismissed the "found nvidia-smi at ..." hint. Extends [KeyedSettings](KeyedSettings.md).
+dismissed the "found nvidia-smi at ..." hint. Extends [KeyedSettings](../../database/KeyedSettings.md).
 
 ## Methods
 

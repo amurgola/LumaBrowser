@@ -32,6 +32,7 @@ class ScheduledTaskMode {
       description: 'Set up a recurring background task the AI runs on a schedule, with a history of every run.',
       requirements: ['llm'],
       launcher: 'sidebar',
+      group: 'automations',
       agent: true,
       buildTurn: (args) => this.buildTurn(args),
     };

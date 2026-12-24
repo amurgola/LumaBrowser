@@ -1,9 +1,10 @@
 import ByteFormatter from '../../format/ByteFormatter.js';
 import ResonantView from '../../resonant/ResonantView.js';
+import UiParts from '../../templates/UiParts.js';
 
 export default class GpuProcessPanel {
   static MARKUP = '<div class="gpu-procs-head"><span class="gpu-procs-title">What is using GPU memory</span>'
-    + '<button class="luma-btn luma-btn--sm ghost" type="button" data-gpu-refresh res-onclick="res.refresh">Refresh</button></div>'
+    + UiParts.button({ label: 'Refresh', on: 'refresh', tone: 'ghost', small: true, data: { 'gpu-refresh': '' } }) + '</div>'
     + '<div res-display="messageText" res-attr="{ class: messageClass }" res="messageText"></div>'
     + '<div class="gpu-procs-empty" res-display="emptyText" res="emptyText"></div>'
     + '<div class="gpu-procs-cards" res="cards" res-use="gpuCard" res-container></div>';
@@ -20,9 +21,18 @@ export default class GpuProcessPanel {
       + '<span class="gpu-proc-action">'
       + '<span class="gpu-proc-reason" res-display="item.locked" res-prop="reason"></span>'
       + '<button class="luma-btn luma-btn--sm danger" type="button" disabled res-display="item.ending">Ending...</button>'
-      + '<button class="luma-btn luma-btn--sm danger" type="button" res-display="item.confirming" res-attr="{ \'data-gpu-end\': pid }" res-onclick="res.end">Confirm end</button>'
-      + '<button class="luma-btn luma-btn--sm ghost" type="button" data-gpu-cancel res-display="item.confirming" res-onclick="res.cancel">Cancel</button>'
-      + '<button class="luma-btn luma-btn--sm" type="button" res-display="item.offered" res-attr="{ \'data-gpu-end\': pid, disabled: item.blocked }" res-onclick="res.end">End process</button>'
+      + UiParts.button({
+        label: 'Confirm end', on: 'end', tone: 'danger', small: true, display: 'item.confirming',
+        attrs: '\'data-gpu-end\': pid',
+      })
+      + UiParts.button({
+        label: 'Cancel', on: 'cancel', tone: 'ghost', small: true, data: { 'gpu-cancel': '' },
+        display: 'item.confirming',
+      })
+      + UiParts.button({
+        label: 'End process', on: 'end', small: true, display: 'item.offered',
+        attrs: '\'data-gpu-end\': pid, disabled: item.blocked',
+      })
       + '</span></li>',
   };
 

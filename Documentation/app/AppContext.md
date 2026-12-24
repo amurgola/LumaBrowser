@@ -18,7 +18,7 @@ The shared state of one app run. The composition classes read late-bound values
   `routers` (`{ chat, image, video, music }`).
 - Window time: `mainWindow`, `mainWindowController`, `tray`, `rendererRecovery`,
   `quitController`, `tabViewManager`, `tabManager`, `chromeOverlay`, `tabWindows`
-  ([TabWindows](window/TabWindows.md)), `tabPreviewManager`, `onDemandOverlay`, `browserService`, `heavyServices`,
+  ([TabWindows](window/TabWindows.md)), `tabPreviewManager`, `codePreviewManager`, `onDemandOverlay`, `browserService`, `heavyServices`,
   `deferredServices`, `identityReady` (a promise), `agentDeps`.
 
 ## Methods

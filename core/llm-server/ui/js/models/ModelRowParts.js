@@ -18,6 +18,7 @@ export default class ModelRowParts {
       meta: [],
       ctxFit: [],
       fits: [],
+      tuned: [],
       quant: [],
       dl: [],
       blurb: [],

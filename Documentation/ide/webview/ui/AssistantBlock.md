@@ -16,3 +16,7 @@ paint the drawn block goes through [CodeDecorator](CodeDecorator.md) for its cop
 ## Safety
 
 Rendering is `MarkdownRenderer.render`, which escapes before any rule (see MarkdownRenderer.md).
+
+## Sealed answers are recorded (2026-12-24)
+
+`seal()` hands a non-empty answer to [Transcript](Transcript.md)`.answered`.

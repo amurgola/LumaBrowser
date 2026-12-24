@@ -1,4 +1,4 @@
-const KeyedSettings = require('./KeyedSettings');
+const KeyedSettings = require('../../database/KeyedSettings');
 const ModelFrameworkPins = require('./ModelFrameworkPins');
 
 class FrameworkSelection extends KeyedSettings {

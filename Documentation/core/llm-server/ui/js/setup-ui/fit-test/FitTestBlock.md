@@ -16,3 +16,8 @@ combination spans three cells; "Use" marks the combination the Start defaults ho
 ## Globals
 
 None.
+
+## Changes (2026-12-24)
+
+The Run button is a plain small button whether or not there are results (`runClass`); it was the primary (orange)
+button of the row until then, alone on its own line above the other buttons.

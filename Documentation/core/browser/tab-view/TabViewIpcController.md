@@ -21,8 +21,9 @@ requests act on the sender's window (`windowIdForSender`). Controller only.
 (the chrome's popup; the downloads page has its own channels, see
 [DownloadsIpcHandlers](../downloads/DownloadsIpcHandlers.md)).
 
-`ipcMain.on`: `tab-view:set-bounds` and `notification-intercepted`
-([TabNotificationRelay](TabNotificationRelay.md)).
+`ipcMain.on`: `tab-view:set-bounds`, `notification-intercepted`
+([TabNotificationRelay](TabNotificationRelay.md)) and `tab-view:editor-keys` (an app page says when a code editor
+on it takes or gives up the keyboard: `manager.setEditorKeys(sender, on)`).
 
 `create` (opens in the sender's window), `cycle`, `select-index`, `reopen-closed`, `focus-chrome`,
 `focus-page` and `set-bounds` act on the sender's window; the rest take a tab id.

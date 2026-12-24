@@ -18,3 +18,8 @@ Models follow the shared [ModelTree](../../models/ModelTree.md): one `.cm-model-
 ## Globals
 
 None.
+
+## Changes (2026-12-24)
+
+The "Local" group row carries empty `route`, `routeTone` and `routeTip`, the fields the group heading template reads
+for a paired computer's heading ([ModelPickerTemplates](ModelPickerTemplates.md)); a local group shows no chip.

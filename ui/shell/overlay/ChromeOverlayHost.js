@@ -7,6 +7,7 @@ export default class ChromeOverlayHost {
 
   constructor() {
     this.mode = null;
+    this._placement = null;
     this._blurTimer = null;
     this._tipShown = false;
     this._hideHooks = [];
@@ -30,7 +31,14 @@ export default class ChromeOverlayHost {
     if (!window.chromeOverlayAPI) return;
     this.mode = mode;
     this._tipShown = false;
-    window.chromeOverlayAPI.show({ id: 'popup', surface, ...ChromeOverlayHost.place({ x, y, width, estHeight }) });
+    this._placement = ChromeOverlayHost.place({ x, y, width, estHeight });
+    window.chromeOverlayAPI.show({ id: 'popup', surface, ...this._placement });
+  }
+
+  redraw(surface) {
+    if (!this.mode || !this._placement || !window.chromeOverlayAPI) return false;
+    window.chromeOverlayAPI.show({ id: 'popup', surface, ...this._placement, estHeight: null });
+    return true;
   }
 
   showTip({ surface, x, y, width, estHeight }) {
@@ -62,6 +70,7 @@ export default class ChromeOverlayHost {
   hide() {
     this.cancelBlurHide();
     this.mode = null;
+    this._placement = null;
     this._tipShown = false;
     for (const fn of this._hideHooks) fn();
     if (window.chromeOverlayAPI) window.chromeOverlayAPI.hide();

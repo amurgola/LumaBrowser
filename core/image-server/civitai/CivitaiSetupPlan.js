@@ -2,6 +2,7 @@ const path = require('path');
 const FreeSpaceGuard = require('../../shared/download/FreeSpaceGuard');
 const ImportBases = require('../ipc/ImportBases');
 const ImagePromptProfiles = require('../prompt/ImagePromptProfiles');
+const ByteLadder = require('../../shared/format/ByteLadder');
 
 class CivitaiSetupPlan {
   static BASE_LABELS = Object.freeze({
@@ -64,7 +65,7 @@ class CivitaiSetupPlan {
 
   static _download({ version }) {
     const file = version.file || {};
-    const size = file.bytes ? `, ${FreeSpaceGuard.format(file.bytes)}` : '';
+    const size = file.bytes ? `, ${ByteLadder.format(file.bytes)}` : '';
     return `Download version "${version.name || version.versionId}" from CivitAI: ${file.name || 'its model file'}${size}.`;
   }
 
@@ -73,7 +74,7 @@ class CivitaiSetupPlan {
     const label = CivitaiSetupPlan.BASE_LABELS[version.baseType] || version.baseType;
     const defaults = base.defaults || {};
     const size = defaults.width && defaults.height ? `${defaults.width} x ${defaults.height} pictures` : '';
-    const vram = base.minVramBytes ? `about ${FreeSpaceGuard.format(base.minVramBytes)} of graphics memory` : '';
+    const vram = base.minVramBytes ? `about ${ByteLadder.gb(base.minVramBytes)} of graphics memory` : '';
     const profile = ImagePromptProfiles.getProfile(version.profile);
     const runs = [size, vram].filter(Boolean).join(', ');
     return `Install it as a checkpoint for ${version.baseModel}, which runs on the ${label} base here${runs ? ` (${runs})` : ''}`
@@ -91,8 +92,8 @@ class CivitaiSetupPlan {
   static _space({ version }, { freeBytes }, dir) {
     const bytes = version.file && version.file.bytes;
     if (!bytes || !Number.isFinite(freeBytes) || freeBytes >= bytes + FreeSpaceGuard.FLOOR_BYTES) return '';
-    return `Not enough free space: the drive of ${dir} has ${FreeSpaceGuard.format(freeBytes)} free, and the file needs `
-      + `${FreeSpaceGuard.format(bytes)} plus ${FreeSpaceGuard.format(FreeSpaceGuard.FLOOR_BYTES)} to spare. The download will be refused.`;
+    return `Not enough free space: the drive of ${dir} has ${ByteLadder.format(freeBytes, { zero: '0 B' })} free, and the file needs `
+      + `${ByteLadder.format(bytes, { zero: '0 B' })} plus ${ByteLadder.format(FreeSpaceGuard.FLOOR_BYTES)} to spare. The download will be refused.`;
   }
 
   static _list(names) {

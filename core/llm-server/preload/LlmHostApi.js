@@ -25,6 +25,7 @@ class LlmHostApi extends PreloadSection {
     return {
       getModelsView: () => ipcRenderer.invoke('core.llmServer.getModelsView'),
       setModelsDir: (directory) => ipcRenderer.invoke('core.llmServer.setModelsDir', directory),
+      deleteModel: (key) => ipcRenderer.invoke('core.llmServer.deleteModel', key),
       pickModelsDir: () => ipcRenderer.invoke('core.llmServer.pickModelsDir'),
       getStorageInfo: () => ipcRenderer.invoke('core.llmServer.getStorageInfo'),
       scanExistingLibraries: () => ipcRenderer.invoke('core.llmServer.scanExistingLibraries'),

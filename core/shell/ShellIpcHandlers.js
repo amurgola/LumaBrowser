@@ -21,7 +21,7 @@ class ShellIpcHandlers {
     this._identity = identity;
     this._waitForExtensions = waitForExtensions;
     this._installer = new ExtensionZipInstaller({ extensionManager, rootDir });
-    this._template = new ExtensionTemplate({ rootDir });
+    this._template = new ExtensionTemplate({ extensionManager });
     this._hints = new ExtensionEditorHints(extensionManager);
     this._editors = new ExtensionEditorWindows({ resolver: new ExtensionFolderResolver(extensionManager) });
   }

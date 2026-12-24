@@ -51,7 +51,7 @@ export default class TaskSourcesSection extends HubSection {
     + '<div style="display:contents" res-prop="statusMap" res-use="tsMapRow"></div></div></div>'
     + '</div>'
     + '<div res="formBar">'
-    + HubSettingsTemplates.buttons(UiParts.button({ labelProp: 'saveLabel', on: 'save' }).replace('<button ', '<button id="ext-hub-tsSaveBtn" ')
+    + HubSettingsTemplates.buttons(UiParts.button({ labelProp: 'saveLabel', on: 'save', id: 'ext-hub-tsSaveBtn' })
       + HubSettingsTemplates.button('Cancel', 'cancel', { id: 'ext-hub-tsCancelBtn', display: 'editing' }))
     + '</div>'
     + '</details>';

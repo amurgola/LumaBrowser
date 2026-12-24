@@ -42,10 +42,11 @@ export default class OverlayView {
     return this;
   }
 
-  render({ surface } = {}) {
-    this._tips.hide();
+  render({ surface, redrawn = false } = {}) {
+    if (!redrawn) this._tips.hide();
     const shown = surface ? [OverlayView._keepDraft(surface, this.current())] : [];
     this._view.set({ surfaces: shown }).flush();
+    if (redrawn) this._tips.hideIfOrphaned();
     this._win.requestAnimationFrame(() => this._win.requestAnimationFrame(() => this.measure()));
   }
 

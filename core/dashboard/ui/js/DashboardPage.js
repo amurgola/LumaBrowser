@@ -9,6 +9,7 @@ import WidgetCatalog from './WidgetCatalog.js';
 import WidgetDock from './WidgetDock.js';
 import WidgetMounts from './WidgetMounts.js';
 import DashboardTasks from './tasks/DashboardTasks.js';
+import WritingHelp from '../../../llm-server/ui/js/editor/WritingHelp.js';
 
 export default class DashboardPage {
   static NO_API = 'This page must run inside LumaBrowser\'s Dashboard tab.';
@@ -29,6 +30,7 @@ export default class DashboardPage {
     this._wireNarrow();
     this._wireLifecycle();
     this._wirePinned();
+    this._wireWritingHelp();
     await this._restoreLayout();
   }
 
@@ -144,6 +146,10 @@ export default class DashboardPage {
       else this._mounts.remountStale();
     });
     this._win.addEventListener('pagehide', () => this._saver.flush());
+  }
+
+  _wireWritingHelp() {
+    WritingHelp.shared().watch(this._doc);
   }
 
   _wirePinned() {

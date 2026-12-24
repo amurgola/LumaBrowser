@@ -1,7 +1,7 @@
 module.exports = {
   id: 'selenium-driver',
   name: 'Selenium Driver',
-  version: '1.0.0',
+  version: '1.0.1',
   description: 'W3C WebDriver and ChromeDriver-compatible HTTP server. Selenium clients drive LumaBrowser tabs directly. Failed selectors fall back to LLM resolution when enabled.',
 
   loadPriority: 80,

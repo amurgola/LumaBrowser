@@ -21,3 +21,30 @@ Reads `document` by id.
 ## Changes (2026-12-14, structured rows)
 
 The card body is one view (`MARKUP`, `ModelsCardHtml` deleted): no string scaffold or row patching. The pill goes through CardHead. Rename, Install and the framework pin are row actions and entries instead of SetupClickRouter branches.
+
+## Changes (2026-12-24, list clean-up)
+
+- Fields `tune` ([TuneOpener](../TuneOpener.md)), `tuned` ([TunedVersions](TunedVersions.md)) and `deletes`
+  ([ModelDelete](ModelDelete.md)); the LLM list's `onAction` routes `tune`, `delete-model`, `tuned-edit` and
+  `tuned-delete` to them.
+- `showView(res)`: shows a models view the main process answered a change with (`{ config, scan }`), re-fetching the
+  fit ladders and repainting Chat defaults. `applyDirChange` and the model delete both end in it.
+
+## Changes (2026-12-24, tabs)
+
+The installed models and the add-on models share one tab strip inside the "Installed models" fold
+([ModelTabs](ModelTabs.md), the shared `.luma-tabs` look): a tab per frame with its count, and "Add-ons" last while
+there are add-on models. The separate "Add-on models" fold is gone.
+
+- `MARKUP`: the strip (`.model-tabs`, hidden without tabs; a tab is `[data-model-tab=key]`, `role="tab"`,
+  `aria-selected`), then two panels of which one is on show: `[data-ml-panel="installed"]` with the LLM list mount (and
+  the library scan after it) and `[data-ml-panel="addons"]` with the add-on note and the add-on list mount. Both mounts
+  stay in the page; the LLM list holds only the rows of the active frame.
+- `showTab(key)`: shows one tab (a frame's key or `ModelTabs.ADDONS`). A click on a tab calls it; so does `reveal`,
+  with the tab holding the model.
+- Which tab shows: the one the user picked while it still exists; until they pick one, the frame holding the default
+  model, else the first. `updateInstalledSummary()` draws the tabs again, since the defaults can arrive after the list.
+  The pick lasts for the life of the page (not across restarts).
+- Rows the user left open are remembered by key (`_rememberOpen` before every draw), so they are open again when their
+  tab comes back; a row they closed stays closed.
+- The add-on list's state (`{ shown, metaText, count }`) feeds the tab's count and the line over that list.

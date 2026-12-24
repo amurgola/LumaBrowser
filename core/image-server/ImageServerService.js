@@ -1,4 +1,5 @@
 const path = require('path');
+const LaunchApiKey = require('../shared/net/LaunchApiKey');
 const AppPaths = require('../shared/AppPaths');
 const ModelFolderRegistry = require('../shared/ModelFolderRegistry');
 const ManagedRuntimeSettings = require('../shared/runtime/ManagedRuntimeSettings');
@@ -78,6 +79,17 @@ class ImageServerService {
     return stopped;
   }
 
+  async releaseRuntime(runtimeId) {
+    const stopped = [];
+    for (const { role, server } of this.slots()) {
+      const { state, plan } = server.getStatus();
+      if (!runtimeId || state === 'idle' || !plan || plan.runtimeId !== runtimeId) continue;
+      await server.stop();
+      stopped.push(role);
+    }
+    return stopped;
+  }
+
   slots() {
     return [
       { role: ImageSlotRoles.GENERATE, server: this.runtimeServer, defaultKey: 'modelId' },
@@ -87,10 +99,7 @@ class ImageServerService {
   }
 
   getApiKeyForLaunch() {
-    if (!this.apiSecurity) return { required: false, key: null, keyCount: 0 };
-    const cfg = this.apiSecurity.getConfig();
-    const keys = Array.isArray(cfg.apiKeys) ? cfg.apiKeys : [];
-    return { required: !!cfg.requireApiKey, key: keys.length > 0 ? keys[0].key : null, keyCount: keys.length };
+    return LaunchApiKey.from(this.apiSecurity);
   }
 
   getAutoUnloadMs() { return this._settings.getAutoUnloadMs(); }

@@ -29,13 +29,15 @@ export default class ContactProfileForm {
     + '<label class="luma-check" style="margin:0" title="What they send weighs more. Whether a message interrupts you still depends on what it says.">'
     + '<input type="checkbox" data-priority-flag res="priority.checked" res-onchange="res.priorityChange"> Matters more than most</label>'
     + '<span class="luma-field-help" style="margin:0" data-priority-why res="priority.why"></span>'
-    + HubSettingsTemplates.button('Let the assistant decide', 'priorityReset', { title: 'Forget your answer and let the assistant work it out from their title and ties' })
-      .replace('<button ', '<button data-priority-reset res-display="priority.userSet" ')
+    + HubSettingsTemplates.button('Let the assistant decide', 'priorityReset', {
+      title: 'Forget your answer and let the assistant work it out from their title and ties',
+      data: { 'priority-reset': '' }, display: 'priority.userSet',
+    })
     + '</div></div>'
     + '<div data-role="fields" res-scope></div>'
     + '<div data-role="details" res="details" res-use="profileDetail" res-container></div>'
     + `<div class="ext-mt-8">${HubSettingsTemplates.button('Add a detail', 'addDetail', { action: 'add-detail', title: 'A phone number, an address, where they work: anything with a label' })}</div>`
-    + '<textarea class="luma-field-textarea ext-mt-8" data-profile-notes res="notes" '
+    + '<textarea class="luma-field-textarea ext-mt-8" data-profile-notes data-writing-help="Notes about a contact" res="notes" '
     + 'placeholder="Anything the assistant should know: how you get on, what they usually want, how to answer them" aria-label="Notes for the assistant"></textarea>'
     + '<div class="ext-mt-8" data-role="suggested" res-display="suggested.length > 0">'
     + '<div class="luma-field-help" style="margin:0">Suggested from conversations. Nothing here is kept unless you accept it.</div>'

@@ -38,3 +38,17 @@ card gets `cm-start--on`.
 Reads `window.LumaLandingSeeds` (`[[label, iconHtml, seedText], ...]`): when a
 page sets it (the lumabyte.com web demo), a row of seed buttons sits under the
 composer instead of the start cards, and a click fills it.
+
+## Changes (2026-12-24)
+
+The start cards are the user's to arrange (asked for by the owner: remove them, edit them, add their own).
+
+- A card is a cell: the button that starts, and beside it two small buttons shown on hover or keyboard focus: Edit
+  (`[data-start-edit]`, a starter only) and remove (`[data-start-remove]`). Removing a starter removes it; removing an
+  open page's or the last chat's card stops suggesting that kind, and the button's label says so.
+- The last tile (`[data-start-add]`, "Add a start") opens the editor for a new starter: Title, Description (optional)
+  and "What it puts in the message box" ([ChatModals](../common/ChatModals.md)`.form`). Edit opens the same form on
+  the starter.
+- Once anything differs from the built-in set, "Restore the default starts" (`[data-starts-reset]`) shows under the
+  cards.
+- `new LandingView(ctx, store?)`: the store is a [LandingStartStore](LandingStartStore.md).

@@ -1,36 +1,43 @@
 export default class ReadmeVault {
   static NUL = String.fromCharCode(0);
 
-  static TOKEN = new RegExp(ReadmeVault.NUL + 'B(\\d+)' + ReadmeVault.NUL, 'g');
+  static BREAK = ReadmeVault.NUL + 'N' + ReadmeVault.NUL;
 
-  static TOKEN_LINE = new RegExp('^' + ReadmeVault.NUL + 'B\\d+' + ReadmeVault.NUL + '$');
+  static TOKEN = new RegExp(ReadmeVault.NUL + '(?:N|[BI](\\d+))' + ReadmeVault.NUL, 'g');
 
-  static MAX_PASSES = 5;
+  static BLOCK_LINE = new RegExp('^' + ReadmeVault.NUL + 'B\\d+' + ReadmeVault.NUL + '$');
 
   constructor() {
     this._items = [];
   }
 
-  stash(html) {
-    return ReadmeVault.NUL + 'B' + (this._items.push(html) - 1) + ReadmeVault.NUL;
+  static sanitize(source) {
+    return source.split(ReadmeVault.NUL).join('');
+  }
+
+  stash(html, plain = '') {
+    return this._store('I', html, plain);
+  }
+
+  stashBlock(html) {
+    return this._store('B', html, '');
   }
 
   static isTokenLine(line) {
-    return ReadmeVault.TOKEN_LINE.test(line);
+    return ReadmeVault.BLOCK_LINE.test(line);
   }
 
   restore(html) {
-    let out = html;
-    for (let pass = 0; pass < ReadmeVault.MAX_PASSES && ReadmeVault._hasToken(out); pass++) {
-      out = out.replace(ReadmeVault.TOKEN, (_m, n) => this._items[Number(n)] || '');
-    }
-    return out;
+    return html.replace(ReadmeVault.TOKEN, (_m, index) =>
+      (index === undefined ? '<br>' : this.restore(this._items[Number(index)].html)));
   }
 
-  static _hasToken(html) {
-    ReadmeVault.TOKEN.lastIndex = 0;
-    const found = ReadmeVault.TOKEN.test(html);
-    ReadmeVault.TOKEN.lastIndex = 0;
-    return found;
+  toPlain(text) {
+    return text.replace(ReadmeVault.TOKEN, (_m, index) =>
+      (index === undefined ? ' ' : this.toPlain(this._items[Number(index)].plain)));
+  }
+
+  _store(kind, html, plain) {
+    return ReadmeVault.NUL + kind + (this._items.push({ html, plain }) - 1) + ReadmeVault.NUL;
   }
 }

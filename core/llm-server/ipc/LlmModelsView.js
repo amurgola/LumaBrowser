@@ -5,12 +5,15 @@ const ModelName = require('../models/ModelName');
 const ModelServing = require('../runtimes/ModelServing');
 const ModelDescriptor = require('../../shared/ModelDescriptor');
 const ModelsDirStorage = require('./ModelsDirStorage');
+const InstalledLlmModelRemover = require('./InstalledLlmModelRemover');
+const ChatModelRef = require('../chat/router/ChatModelRef');
 
 class LlmModelsView {
-  constructor({ llmServerService, scanner = LlmModelsScanner.shared, freeSpace = ModelsDirStorage.freeSpace }) {
+  constructor({ llmServerService, scanner = LlmModelsScanner.shared, freeSpace = ModelsDirStorage.freeSpace, remover = null }) {
     this._svc = llmServerService;
     this._scanner = scanner;
     this._freeSpace = freeSpace;
+    this._remover = remover || new InstalledLlmModelRemover(llmServerService);
   }
 
   async view() {
@@ -28,14 +31,37 @@ class LlmModelsView {
   decorate(scan) {
     if (!scan || !Array.isArray(scan.models)) return scan;
     const hubRepos = LlmModelsView._hubRepos(this._svc);
+    const profiles = LlmModelsView._profiles(this._svc);
     for (const model of scan.models) {
       model.nameKey = LlmModelsView.nameKeyOf(model);
       model.displayName = this._svc.resolveModelDisplayName(model.nameKey);
       model.drafterOffer = DrafterCatalog.offerFor(model);
       model.hubRepo = hubRepos[model.nameKey] || null;
+      model.tuneRef = LlmModelsView.TUNABLE_ROLES.includes(model.role || 'main') ? InstalledLlmModelRemover.tuneRef(model) : null;
+      model.profiles = model.tuneRef ? profiles.filter((profile) => profile.baseRef === model.tuneRef).map(LlmModelsView._profileView) : [];
+      model.deletes = InstalledLlmModelRemover.targets(model).map(({ name, sizeBytes, part }) => ({ name, sizeBytes, part }));
     }
     ModelGrouping.attach(scan.models, LlmModelsView._overrides(this._svc));
     return scan;
+  }
+
+  static TUNABLE_ROLES = Object.freeze(['main']);
+
+  static _profiles(svc) {
+    try { return (svc && svc.modelSettings && svc.modelSettings.listProfiles()) || []; } catch (_) { return []; }
+  }
+
+  static _profileView(profile) {
+    return { id: profile.id, name: profile.name, ref: ChatModelRef.profileRef(profile.id), overrides: profile.overrides || {} };
+  }
+
+  async deleteModel(key) {
+    const config = this._svc.getModelsDirConfig();
+    const scan = this.decorate(await this._scanner.scan(config.effectivePath));
+    const model = ((scan && scan.models) || []).find((candidate) => candidate.nameKey === key);
+    if (!key || !model) throw new Error(InstalledLlmModelRemover.UNKNOWN);
+    const result = await this._remover.remove(model, scan.dir || config.effectivePath);
+    return { ...result, ...(await this._viewOf(config)) };
   }
 
   static _hubRepos(svc) {
