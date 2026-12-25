@@ -8,19 +8,20 @@ on:
 
 jobs:
   build:
+    needs: [ide-jetbrains, addons]
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            build_cmd: npm run build:linux -- --x64 --publish never
+            build_cmd: npm run build:linux -- AppImage --x64 --publish never
             artifact_name: linux-appimage
             artifact_path: |
               dist/*.AppImage
               dist/latest*.yml
             asar_path: dist/linux-unpacked/resources/app.asar
           - os: ubuntu-24.04-arm
-            build_cmd: npm run build:linux -- --arm64 --publish never
+            build_cmd: npm run build:linux -- AppImage --arm64 --publish never
             artifact_name: linux-arm64-appimage
             artifact_path: |
               dist/*.AppImage
@@ -82,26 +83,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Setup Java (JetBrains plugin)
-        uses: actions/setup-java@v4
+      - name: Download IDE plugins
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: 21
+          pattern: ide-*
+          path: ide/dist
+          merge-multiple: true
 
-      - name: Cache Gradle + IntelliJ SDK
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ide/jetbrains/.intellijPlatform
-          key: jetbrains-plugin-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ide/jetbrains/build.gradle.kts', 'ide/jetbrains/gradle.properties', 'ide/jetbrains/gradle/wrapper/gradle-wrapper.properties') }}
-
-      - name: Build JetBrains plugin
-        run: npm run build:jetbrains --if-present -- --force --require
-
-      - name: Build VS Code extension
-        run: npm run build:vscode --if-present -- --force
+      - name: Verify IDE plugins
+        shell: bash
+        run: ls -l ide/dist/luma-jetbrains/lib/*.jar ide/dist/jetbrains.json ide/dist/luma-vscode.vsix ide/dist/vscode.json
 
       - name: Build documentation index
         run: npm run build:docs-rag
@@ -155,6 +146,43 @@ jobs:
           path: ${{ matrix.artifact_path }}
           if-no-files-found: error
 
+  ide-jetbrains:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Cache Gradle + IntelliJ SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ide/jetbrains/.intellijPlatform
+          key: jetbrains-plugin-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ide/jetbrains/build.gradle.kts', 'ide/jetbrains/gradle.properties', 'ide/jetbrains/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Build JetBrains plugin
+        run: |
+          if [ ! -x "$JAVA_HOME_21_X64/bin/java" ]; then
+            echo "::error::No preinstalled JDK 21 on this runner image (JAVA_HOME_21_X64='$JAVA_HOME_21_X64')"
+            exit 1
+          fi
+          JAVA_HOME="$JAVA_HOME_21_X64" npm run build:jetbrains -- --force --require
+
+      - name: Upload JetBrains plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: ide-jetbrains
+          path: |
+            ide/dist/luma-jetbrains
+            ide/dist/jetbrains.json
+          if-no-files-found: error
+
   addons:
     runs-on: ubuntu-latest
     steps:
@@ -180,6 +208,18 @@ jobs:
           path: dist/extensions/**
           if-no-files-found: ignore
 
+      - name: Build VS Code extension
+        run: npm run build:vscode -- --force
+
+      - name: Upload VS Code extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: ide-vscode
+          path: |
+            ide/dist/luma-vscode.vsix
+            ide/dist/vscode.json
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'release'
     needs: [build, addons]
@@ -195,6 +235,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+
+      - name: Drop the build-only artifacts
+        run: rm -rf artifacts/ide-*
 
       - name: Merge the Windows update manifests
         run: |

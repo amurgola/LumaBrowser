@@ -87,16 +87,33 @@ with `--if-present` until the IDE port adds their npm scripts.
 
 Manual dispatch, or a published GitHub release. Matrix ubuntu-latest (x64) / ubuntu-24.04-arm
 (arm64: native for the same reason as Windows on Arm; its `latest-linux-arm64.yml` is the manifest
-electron-updater asks for on an arm64 host, so it needs no merge) / windows-2022 (x64) /
+electron-updater asks for on an arm64 host, so it needs no merge; both Linux legs pass `AppImage`
+as the target, because no release ships the deb that `package.json` also lists) / windows-2022 (x64) /
 windows-11-arm (arm64: native, so `npm ci` installs the win32-arm64 prebuilds; the installer
 gets its `-arm64` suffix from `buildUniversalInstaller: false` and the portable's fixed
 `artifactName` is overridden on the CLI to carry `-arm64`, so neither collides with the x64 leg's file) / macos-latest (arm64 only),
-Node 24 (better-sqlite3 13, used by the docs index build, needs 22+), electron-builder cache, `npm ci`, optional IDE plugins, unsigned unless
+Node 24 (better-sqlite3 13, used by the docs index build, needs 22+), electron-builder cache, `npm ci`, the IDE plugins downloaded into `ide/dist`, unsigned unless
 the signing secrets are set, three build attempts, then
-`verify-asar.js --asar` on the leg's output and an artifact upload. A
-separate `addons` job builds the add-on zips once. Every build runs with
+`verify-asar.js --asar` on the leg's output and an artifact upload.
+
+Outputs that are the same on every platform are built once, in jobs the legs wait for
+(`needs`), not once per leg:
+
+- `ide-jetbrains` (ubuntu-latest) builds the JetBrains plugin and uploads the `ide-jetbrains`
+  artifact (`luma-jetbrains/`, `jetbrains.json`). The build script needs no npm packages, so
+  the job runs no `npm ci`. It uses the JDK 21 preinstalled on the runner image
+  (`JAVA_HOME_21_X64`) and fails with a clear error if the image has none. There is no
+  `actions/setup-java`: on a runner without that JDK its `temurin` lookup calls
+  api.adoptium.net, and both arm64 legs failed on 2026-12-24 while that API was offline.
+- `addons` (ubuntu-latest) builds the add-on zips (`addon-extensions`, attached to the
+  release) and the VS Code extension (`ide-vscode`: `luma-vscode.vsix`, `vscode.json`).
+
+Each leg downloads the two `ide-*` artifacts into `ide/dist` and lists the four files
+`extraResources` expects, because electron-builder skips a missing one without an error. The
+docs index stays in the legs: it takes a few seconds and needs the natively built
+better-sqlite3, so a job of its own would cost more than it saves. Every build runs with
 `--publish never`. On a release event the build checks out the release's tag and
-a `release` job downloads every artifact, folds the Windows arm64 leg's `latest.yml`
+a `release` job downloads every artifact, drops the build-only `ide-*` ones, folds the Windows arm64 leg's `latest.yml`
 into the x64 one ([UpdateManifestMerger](release/UpdateManifestMerger.md); electron-updater
 reads one manifest per platform) and attaches the files to that release
 (`gh release upload --clobber`, so a re-run replaces them).
