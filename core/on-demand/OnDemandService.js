@@ -96,7 +96,11 @@ class OnDemandService {
     const convId = this._byTab.get(tabId);
     const store = this._store();
     if (!convId || !store) return [];
-    return this._readMessages(store, convId)
+    return OnDemandService.transcriptOf(store, convId);
+  }
+
+  static transcriptOf(store, convId) {
+    return OnDemandService._readMessages(store, convId)
       .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content && String(m.content).trim())
       .map((m) => ({ role: m.role, content: String(m.content), error: m.error || null }));
   }
@@ -219,7 +223,7 @@ class OnDemandService {
     return OnDemandService.TITLE_PREFIX + clipped;
   }
 
-  _readMessages(store, convId) {
+  static _readMessages(store, convId) {
     try {
       return typeof store.listActiveMessages === 'function' ? store.listActiveMessages(convId) : store.listMessages(convId);
     } catch (_) {

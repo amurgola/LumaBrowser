@@ -11,4 +11,5 @@ confirm, the diff toggle and inserting at the caret.
 - `open(path, { background?, line?, column?, length? })`, `activate(path)`, `close(path, force?)`,
   `markDirty(path)`, `toggleDiff()`, `insertAtCaret(text)`. With a `line` the file is revealed there, the caret at
   `column` (1 by default) and `length` characters from it selected (a search result's match). `activate` ends by
-  telling the workspace a file was shown (`fileShown`).
+  telling the workspace a file was shown (`fileShown`). Closing the last open file shows the start page
+  ([CodeWorkspace](CodeWorkspace.md)`.showStart`).

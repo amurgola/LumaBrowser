@@ -4,11 +4,18 @@ export default class PairingGate {
   static EXPIRED = 'Pairing expired. Enter the PIN or your access key again.';
   static ENDED = 'Pairing ended. Enter the PIN or your access key again.';
   static LINK_PARAM = 'apiKey';
+  static SESSION_PARAM = 'session';
+  static OPTION_ROW = '<a class="pair-option luma-btn luma-btn--block" res-attr="{ href: url }" res-prop="label"></a>';
   static LOAD_FAILED = 'Chat UI failed to load. Refresh the page.';
   static CONNECT_FAILED = 'Could not connect.';
   static CONNECTING = 'Connecting…';
   static CONNECT = 'Connect';
   static DEFAULT_HOST = 'LumaBrowser';
+  static PASSWORD_SIGN_IN = 'password';
+  static SIGN_IN_HELP = 'Enter the PIN from the host\'s Network Sharing settings, or paste your access key.';
+  static SIGN_IN_HELP_WITH_PASSWORD = 'Enter the PIN from the host\'s Network Sharing settings, paste your access key, or sign in with your username and password.';
+  static SECRET_PLACEHOLDER = 'PIN or access key';
+  static SECRET_PLACEHOLDER_WITH_PASSWORD = 'PIN, access key or password';
   static WAIT_LIMIT_MS = 5000;
   static NATIVE_READY_BRIDGE = 'LumaAndroidPage';
 
@@ -28,6 +35,7 @@ export default class PairingGate {
   async start() {
     this._win.addEventListener('luma-unauthorized', () => this._onUnauthorized());
     const hostName = this._showHostName();
+    this._keepReturnedSession();
     const linkKey = this._takeLinkKey();
     if (linkKey) {
       await hostName;
@@ -54,14 +62,20 @@ export default class PairingGate {
   }
 
   async submitPin() {
-    const value = String(this._view.state.pin || '').trim();
+    const username = String(this._view.state.username || '').trim();
+    const typed = String(this._view.state.pin || '');
+    const value = username ? typed : typed.trim();
     if (!value) return;
-    if (await this._signIn(value)) this._draw({ pin: '' });
+    if (await this._signIn(value, username)) this._draw({ pin: '' });
   }
 
   _buildView() {
     return new ResonantView({
-      state: { booting: true, gateShown: false, hostName: PairingGate.DEFAULT_HOST, pin: '', busy: false, connectLabel: PairingGate.CONNECT, error: '' },
+      templates: { signInOption: PairingGate.OPTION_ROW },
+      state: {
+        booting: true, gateShown: false, hostName: PairingGate.DEFAULT_HOST, pin: '', username: '', passwordOffered: false,
+        secretPlaceholder: PairingGate.SECRET_PLACEHOLDER, signInHelp: PairingGate.SIGN_IN_HELP, signInOptions: [], busy: false, connectLabel: PairingGate.CONNECT, error: '',
+      },
       handlers: {
         connect: () => this.submitPin(),
         pinKey: (item, event) => { if (event.key === 'Enter') this.submitPin(); },
@@ -74,10 +88,10 @@ export default class PairingGate {
     this._view.flush();
   }
 
-  async _signIn(secret) {
+  async _signIn(secret, username = '') {
     this._setBusy(true);
     try {
-      await this._api.pair(secret);
+      await (username ? this._api.pair(secret, username) : this._api.pair(secret));
       this._enter();
       return true;
     } catch (e) {
@@ -103,8 +117,41 @@ export default class PairingGate {
   async _showHostName() {
     try {
       const meta = await this._withinWaitLimit(this._api.info());
-      if (meta) this._draw({ hostName: meta.name || PairingGate.DEFAULT_HOST });
+      if (meta) this._draw({ hostName: meta.name || PairingGate.DEFAULT_HOST, ...PairingGate._signInFields(meta) });
     } catch (_) {}
+  }
+
+  static _signInFields(meta) {
+    const passwordOffered = Array.isArray(meta.signIn) && meta.signIn.includes(PairingGate.PASSWORD_SIGN_IN);
+    return {
+      passwordOffered,
+      secretPlaceholder: passwordOffered ? PairingGate.SECRET_PLACEHOLDER_WITH_PASSWORD : PairingGate.SECRET_PLACEHOLDER,
+      signInHelp: passwordOffered ? PairingGate.SIGN_IN_HELP_WITH_PASSWORD : PairingGate.SIGN_IN_HELP,
+      signInOptions: PairingGate._signInOptions(meta.signInOptions),
+    };
+  }
+
+  static _signInOptions(options) {
+    if (!Array.isArray(options)) return [];
+    return options.filter((option) => option && option.label && PairingGate._isLocalPath(option.url))
+      .map((option) => ({ key: option.url, label: String(option.label), url: option.url }));
+  }
+
+  static _isLocalPath(url) {
+    return typeof url === 'string' && /^\/(?![\/\\])\S*$/.test(url);
+  }
+
+  _keepReturnedSession() {
+    const location = this._win.location;
+    if (!location || !location.hash) return;
+    const fields = new URLSearchParams(location.hash.slice(1));
+    const session = (fields.get(PairingGate.SESSION_PARAM) || '').trim();
+    if (!session) return;
+    this._api.setToken(session);
+    fields.delete(PairingGate.SESSION_PARAM);
+    const rest = fields.toString();
+    const history = this._win.history;
+    if (history && typeof history.replaceState === 'function') history.replaceState(null, '', location.pathname + location.search + (rest ? `#${rest}` : ''));
   }
 
   _onUnauthorized() {

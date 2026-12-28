@@ -59,6 +59,7 @@ export default class TabShareSettingsPage {
       templates: { tsShare: TabShareSettingsPage.SHARE, tsNoShares: TabShareSettingsPage.EMPTY },
       state: {
         availabilityText: '', hasShares: false, shares: [], rtcEnabled: false, turnEnabled: false, turnOff: true,
+        livePageEnabled: false,
         turnPort: '', turnHost: '', rtcStatusText: '', turnStatusText: '',
       },
       handlers: this._handlers(),
@@ -74,6 +75,7 @@ export default class TabShareSettingsPage {
       stopShare: (share) => this._owner.stop(share.id),
       saveRtc: (_, event) => this._save({ rtcEnabled: !!event.target.checked }, event.target),
       saveTurn: (_, event) => this._save({ turnEnabled: !!event.target.checked }, event.target),
+      saveLivePage: (_, event) => this._save({ livePageEnabled: !!event.target.checked }, event.target),
       saveTurnPort: (_, event) => this._save({ turnPort: Number(event.target.value) || TabShareSettingsPage.DEFAULT_TURN_PORT }, event.target),
       saveTurnHost: (_, event) => this._save({ turnHost: event.target.value }, event.target),
     };
@@ -105,6 +107,7 @@ export default class TabShareSettingsPage {
     const fields = {
       rtcEnabled: !!settings.rtcEnabled,
       turnEnabled: !!settings.turnEnabled,
+      livePageEnabled: !!settings.livePageEnabled,
       turnPort: settings.turnPort == null ? '' : String(settings.turnPort),
       turnHost: settings.turnHost == null ? '' : String(settings.turnHost),
     };

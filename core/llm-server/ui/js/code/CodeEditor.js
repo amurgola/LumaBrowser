@@ -9,11 +9,13 @@ import EditorContext from './EditorContext.js';
 import ChatDock from './ChatDock.js';
 import WorkspacePath from './WorkspacePath.js';
 import CodeTools from './CodeTools.js';
+import MainFileDetector from './start/MainFileDetector.js';
 
 export default class CodeEditor {
-  constructor({ chatMode = null, toolLoaders } = {}) {
+  constructor({ chatMode = null, toolLoaders, findMainFile = (folder) => MainFileDetector.find(folder) } = {}) {
     this._chatMode = chatMode;
     this._toolLoaders = toolLoaders;
+    this._findMainFile = findMainFile;
     this._root = null;
     this._api = null;
     this._ws = null;
@@ -112,6 +114,7 @@ export default class CodeEditor {
       newDir: () => this._actions.create('dir'),
       refresh: () => this._sync.refresh(true),
       search: () => this._tools.toggleSearch(),
+      quickOpen: () => this._tools.openQuickOpen(),
       preview: () => this._tools.togglePreview(),
       problems: () => this._tools.togglePanel('problems'),
       save: () => this._saver.saveActive(),
@@ -212,9 +215,37 @@ export default class CodeEditor {
     ws.label = info.label || 'Code';
     ws.setTitle(ws.folderRoot);
     try { await ws.host.ensure(); } catch (err) { ws.status.show('Could not load the editor: ' + err.message, 'error'); }
-    await ws.tree.listDir('');
+    const top = await ws.tree.listDir('');
     ws.renderTree();
     ws.updateButtons();
+    await this._openStartFile(conversationId, top);
+  }
+
+  async _openStartFile(conversationId, top) {
+    const ws = this._ws;
+    let path = null;
+    try { path = await this._findMainFile(this._folderAccess(top)); } catch (_) { path = null; }
+    if (conversationId !== this._conversationId || ws.files.activePath) return;
+    if (path) {
+      await ws.tree.reveal(WorkspacePath.parentOf(path));
+      await this._pane.open(path);
+    }
+    if (!ws.files.activePath) ws.showStart();
+  }
+
+  _folderAccess(top) {
+    const client = this._ws.client;
+    return {
+      list: async (dir) => {
+        if (!dir) return top;
+        const listed = await client.call('list', { dir });
+        return listed && listed.success ? listed.entries || [] : [];
+      },
+      read: async (path) => {
+        const file = await client.call('read', { path });
+        return file && file.success && !file.image ? String(file.content || '') : null;
+      },
+    };
   }
 
   _editorContext() {

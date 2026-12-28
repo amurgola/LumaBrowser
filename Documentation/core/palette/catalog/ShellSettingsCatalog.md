@@ -23,7 +23,7 @@ controls such as the Default LLM picker and the extension subtabs).
 }
 ```
 
-`key` is set for every setting stored as one plain settings-database key (42 entries, traced to the module that
+`key` is set for every setting stored as one plain settings-database key (48 entries, traced to the module that
 reads and writes it). The search palette shows those settings' current values through
 [SettingValueSpecs](SettingValueSpecs.md), which needs a spec for each keyed entry (a drift test enforces it).
 Left without a key on purpose: run on startup (an OS login item), the clear-data boxes (not saved), the CLI shim
@@ -59,7 +59,13 @@ as the modal changes.
 
 ## Luma Live entries
 
-`general.on-demand` is labelled "Luma Live" (keywords keep "on demand" for the old name) and `general.on-demand-auto-listen` is "Listen when Luma Live opens" (`core.onDemand.autoListen`, target `#gsOnDemandAutoListen`); both have a value spec in SettingValueSpecs.
+`general.on-demand` is labelled "Luma Live" (keywords keep "on demand" for the old name) and `general.on-demand-auto-listen` is "Listen when Luma Live opens" (`core.onDemand.autoListen`, target `#gsOnDemandAutoListen`); both have a value spec in SettingValueSpecs. `general.wake-word` is "Wake on "Hey Luma"" (`core.wakeWord.enabled`, target `#gsWakeWord`), just after them, with a spec that is off while unset. `general.wake-always-on` is its "Always on" (`core.wakeWord.alwaysOn`, target `#gsWakeAlwaysOn`), with the same spec.
+
+## Usage records
+
+`sharing.usage-records` is "Usage records" (path Network Sharing, Share my resources (host); a select with key
+`core.auth.usageLevel` and target `input[name="gsShareUsageLevel"]`), just after `sharing.allowed-callers`. See
+[UsageLevel](../../shared/auth/UsageLevel.md).
 
 ## Local model for web pages
 

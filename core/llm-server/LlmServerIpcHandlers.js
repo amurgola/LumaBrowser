@@ -25,6 +25,8 @@ const ApprovalPolicySetting = require('./ipc/ApprovalPolicySetting');
 const ArtifactActions = require('./ipc/ArtifactActions');
 const PageContextActions = require('./ipc/PageContextActions');
 const AutoSetupPlan = require('./ipc/AutoSetupPlan');
+const BackgroundConversationCleanup = require('./ipc/BackgroundConversationCleanup');
+const BackgroundRetentionSetting = require('./ipc/BackgroundRetentionSetting');
 const ChatAttachments = require('./ipc/ChatAttachments');
 const ChatDataReset = require('./ipc/ChatDataReset');
 const ChatModeIntent = require('./ipc/ChatModeIntent');
@@ -56,6 +58,8 @@ const LlmServerBroadcast = require('./ipc/LlmServerBroadcast');
 const LocalModelOptions = require('./ipc/LocalModelOptions');
 const MlxRepoInstall = require('./ipc/MlxRepoInstall');
 const ModelFileDownloader = require('./ipc/ModelFileDownloader');
+const ModelCardReader = require('./models/ModelCardReader');
+const ModelCardSettingsApplier = require('./service/ModelCardSettingsApplier');
 const ModelWizard = require('./ipc/ModelWizard');
 const PeerGpuView = require('./ipc/PeerGpuView');
 const QuickChat = require('./ipc/QuickChat');
@@ -121,8 +125,15 @@ class LlmServerIpcHandlers {
     const fitTests = new FitTestSession({ llmServerService: svc });
     const wizard = new ModelWizard({ llmServerService: svc });
     const slot = new LlmDownloadSlot();
+    const deletion = new ConversationDeletion({ llmServerService: svc, deps, schedTasks, triggers, workspaceFiles: workspace });
+    const backgroundRetention = new BackgroundRetentionSetting(svc.settingsDb);
+    const cardSettings = new ModelCardSettingsApplier({
+      modelSettings: () => svc.modelSettings || null,
+      hubRepos: () => (typeof svc.getModelHubRepos === 'function' ? svc.getModelHubRepos() : {}),
+      reader: new ModelCardReader({ llm: deps.get('llmService') }),
+    });
     return {
-      workspace, schedTasks, triggers, modelsView, fitTests, wizard, slot,
+      workspace, schedTasks, triggers, modelsView, fitTests, wizard, slot, cardSettings,
       availability: new LlmAvailability({ llmServerService: svc, chatRouter: router }),
       trace: new TraceCallsSetting(deps.get('db')),
       diagnostics: new LlmDiagnosticsView(svc),
@@ -132,7 +143,7 @@ class LlmServerIpcHandlers {
       sysLibs: new SystemLibrariesCheck({ llmServerService: svc, deps }),
       drivers: new IntelDriverInstall({ llmServerService: svc }),
       defaults: new LlmDefaultsUpdater(svc),
-      localModels: new LocalModelOptions({ llmServerService: svc }),
+      localModels: new LocalModelOptions({ llmServerService: svc, cardSettings }),
       gpuProcesses: new GpuProcessService({ selfPids: () => new Set(app.getAppMetrics().map((metric) => metric.pid)) }),
       quickChat: new QuickChat({ llmServerService: svc, chatRouter: router }),
       side: new SideCompletions(router),
@@ -141,7 +152,8 @@ class LlmServerIpcHandlers {
       intent: new ChatModeIntent(svc),
       setupTabs: new SetupTabActions(),
       conversations: new ConversationActions(svc),
-      deletion: new ConversationDeletion({ llmServerService: svc, deps, schedTasks, triggers, workspaceFiles: workspace }),
+      deletion, backgroundRetention,
+      backgroundCleanup: new BackgroundConversationCleanup({ llmServerService: svc, deletion, retention: backgroundRetention }),
       exporter: new ConversationExporter({ llmServerService: svc, deps }),
       reset: new ChatDataReset({ deps }),
       artifacts: new ArtifactActions(deps),
@@ -156,7 +168,7 @@ class LlmServerIpcHandlers {
       }),
       autoSetup: new AutoSetupPlan({ llmServerService: svc, deps, wizard }),
       downloader: new ModelFileDownloader({
-        llmServerService: svc, slot, mlxInstall: new MlxRepoInstall({ slot }),
+        llmServerService: svc, slot, mlxInstall: new MlxRepoInstall({ slot }), cardSettings,
         onActiveChange: () => { const siteSetup = deps.get('siteSetupService'); if (siteSetup) siteSetup.refreshAll(); },
       }),
       drafters: new DrafterInstaller({ llmServerService: svc, slot }),
@@ -243,6 +255,7 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('setAutoUnloadMs', (_e, ms) => ({ ms: svc.setAutoUnloadMs(ms) }));
     LlmServerIpcHandlers._handle('setDefaults', (_e, payload) => defaults.update(payload));
     LlmServerIpcHandlers._handle('getRamPinStatus', () => ({ status: svc.ramPin.getStatus() }));
+    LlmServerIpcHandlers._handle('resolveRamPinBlocker', () => svc.ramPin.resolveBlocker());
     LlmServerIpcHandlers._handle('getGroupRouterStatus', () => ({ status: svc.groupRouter.getStatus() }));
     LlmServerIpcHandlers._handle('getHelperModelStatus', () => ({ status: svc.helperModel.getStatus() }));
   }
@@ -267,14 +280,14 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('getFitResults', () => ({ results: svc.getAllFitResults() }), { results: {} });
   }
 
-  static _registerChat(router, { quickChat, side }) {
+  static _registerChat(router, { quickChat, side, cardSettings }) {
     const chatEvents = (event, args) => SenderStream.create(event, LlmServerIpcHandlers.CHAT_EVENT_CHANNEL, { requestId: args && args.requestId });
     LlmServerIpcHandlers._handle('chat', (event, args) => quickChat.start(args, chatEvents(event, args)));
     LlmServerIpcHandlers._handle('chat.takeoverRespond', (_e, action) => ({ success: router.respondTakeover(String(action || 'continue')) }));
     LlmServerIpcHandlers._handle('chat.approvalRespond', (_e, decision) => ({ success: router.respondApproval(String(decision || 'reject')) }));
     LlmServerIpcHandlers._handle('chatAbort', () => quickChat.abortAll());
     LlmServerIpcHandlers._handle('listModels', () => LlmServerIpcHandlers._currentModelList(router));
-    LlmServerIpcHandlers._registerModelSettings(router.llmServerService.modelSettings);
+    LlmServerIpcHandlers._registerModelSettings(router.llmServerService.modelSettings, cardSettings);
     LlmServerIpcHandlers._handle('chat.previewSystemPrompt', (_e, opts) => router.previewSystemPrompt(opts || {}));
     LlmServerIpcHandlers._handleChannel(LlmServerIpcHandlers.DEBUG_LOGS_CHANNEL, () => DebugLogsView.read({ app }));
     LlmServerIpcHandlers._handle('chat2', (event, args) => ChatTurnRequest.run(router, args, chatEvents(event, args)));
@@ -283,11 +296,12 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('chat.completeAbort', (_e, requestId) => side.abort(requestId));
   }
 
-  static _registerModelSettings(settings) {
+  static _registerModelSettings(settings, cardSettings) {
     LlmServerIpcHandlers._handle('modelSettings.get', (_e, ref) => ({ view: settings.view(ref) }));
     LlmServerIpcHandlers._handle('modelSettings.setModel', (_e, ref, payload) => ({ view: settings.setModel(ref, payload || {}) }));
     LlmServerIpcHandlers._handle('modelSettings.saveProfile', (_e, input) => ({ profile: settings.saveProfile(input || {}) }));
     LlmServerIpcHandlers._handle('modelSettings.deleteProfile', (_e, id) => ({ deleted: settings.deleteProfile(id) }));
+    LlmServerIpcHandlers._handle('modelSettings.detect', (_e, ref) => cardSettings.detect(ref));
   }
 
   static _registerScheduledTasks({ schedTasks }) {
@@ -319,13 +333,17 @@ class LlmServerIpcHandlers {
     LlmServerIpcHandlers._handle('triggers.replay', (_e, runId) => triggers.replay(runId));
   }
 
-  static _registerConversations(router, { conversations: c, deletion, exporter, reset }) {
+  static _registerConversations(router, { conversations: c, deletion, exporter, reset, backgroundCleanup, backgroundRetention }) {
     LlmServerIpcHandlers._handle('conv.list', (_e, opts) => c.list(opts));
     LlmServerIpcHandlers._handle('conv.get', (_e, id) => c.get(id));
     LlmServerIpcHandlers._handle('conv.create', (_e, data) => c.create(data));
     LlmServerIpcHandlers._handle('conv.rename', (_e, id, title) => c.rename(id, title));
     LlmServerIpcHandlers._handle('conv.delete', (_e, id) => deletion.delete(id));
     LlmServerIpcHandlers._handle('conv.deleteMany', (_e, ids) => deletion.deleteMany(ids));
+    LlmServerIpcHandlers._handle('conv.clearBackground', () => backgroundCleanup.clearAll());
+    LlmServerIpcHandlers._handle('conv.getBackgroundRetention', () => backgroundRetention.get(), { hours: BackgroundRetentionSetting.DEFAULT_HOURS });
+    LlmServerIpcHandlers._handle('conv.setBackgroundRetention', (_e, hours) => backgroundRetention.set(hours));
+    backgroundCleanup.watch();
     LlmServerIpcHandlers._handle('chat.wipeAll', () => reset.wipe());
     LlmServerIpcHandlers._handle('conv.archive', (_e, id, archived) => c.archive(id, archived));
     LlmServerIpcHandlers._handle('conv.pin', (_e, id, pinned) => c.pin(id, pinned));

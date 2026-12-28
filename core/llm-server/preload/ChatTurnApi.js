@@ -9,6 +9,7 @@ class ChatTurnApi extends PreloadSection {
         setModel: (ref, payload) => ipcRenderer.invoke('core.llmServer.modelSettings.setModel', ref, payload),
         saveProfile: (input) => ipcRenderer.invoke('core.llmServer.modelSettings.saveProfile', input),
         deleteProfile: (id) => ipcRenderer.invoke('core.llmServer.modelSettings.deleteProfile', id),
+        detect: (ref) => ipcRenderer.invoke('core.llmServer.modelSettings.detect', ref),
       },
       chat2: (args) => ipcRenderer.invoke('core.llmServer.chat2', args),
       pickChatAttachment: () => ipcRenderer.invoke('core.llmServer.chat.pickAttachment'),

@@ -96,7 +96,7 @@ class MusicServerService {
       await this._launch(resolved);
       return { success: true, status: this.server.getStatus() };
     } catch (err) {
-      this._vram.release(MusicServerService.SERVER_ID);
+      if (['idle', 'error'].includes(this.server.getStatus().state)) this._vram.release(MusicServerService.SERVER_ID);
       return { success: false, error: (err && err.message) || String(err) };
     }
   }
@@ -146,8 +146,13 @@ class MusicServerService {
   }
 
   async _launch({ model, runtimeRow }) {
+    await this.server.startPlanned(() => this._planLaunch(model, runtimeRow), { modelId: model.id });
+    this.server.setIdleTimeout(this.getAutoUnloadMs());
+  }
+
+  async _planLaunch(model, runtimeRow) {
     await this._evictPoolSibling();
-    const launch = this._planner.plan({
+    return this._planner.plan({
       runtimeRow,
       model,
       modelPath: this._models.modelPath(model.id),
@@ -156,8 +161,6 @@ class MusicServerService {
       settingsDb: this.settingsDb,
       diagnostics: await this._liveDiagnostics(),
     });
-    await this.server.start(launch);
-    this.server.setIdleTimeout(this.getAutoUnloadMs());
   }
 
   async _evictPoolSibling() {

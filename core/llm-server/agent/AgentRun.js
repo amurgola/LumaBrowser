@@ -90,7 +90,7 @@ class AgentRun {
       history: this._history, steps: this._steps, emit: (event) => this._emit(event), verifier: this._verifier,
       finalCheck: this._o.finalCheck, awaitsLaterResult: this._o.awaitsLaterResult, nativeTools: this._o.nativeTools,
     });
-    this._executor = new AgentToolExecutor({ ...this._deps, screenshotVision: this._o.screenshotVision });
+    this._executor = new AgentToolExecutor({ ...this._deps, screenshotVision: this._o.screenshotVision, onWorkTab: this._o.onWorkTab });
     this._batchRunner = new ToolBatchRunner({
       executor: this._executor,
       guard: new ToolCallGuard({ allowedTools: this._o.tools }),

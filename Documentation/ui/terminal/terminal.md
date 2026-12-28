@@ -4,7 +4,7 @@
 
 Served at `luma://terminal/` by [TerminalPage](../../core/terminal/TerminalPage.md). The HTML has a strict CSP (own
 scripts, own and inline styles, which xterm.js needs) and loads xterm.js from `/vendor`. The CSS inlines the shell's
-own tokens and is dark whatever the system prefers, like the app around it.
+own tokens, with their light values under `prefers-color-scheme: light`, so the page is dark or light with the app.
 
 The script (`TerminalTabPage`) shows this tab's session in a [TerminalView](TerminalView.md) over
 `window.lumaTerminal`, and:

@@ -24,9 +24,10 @@ keys ([ApiSecurity](../../shell/ApiSecurity.md), created in Settings > API & MCP
   real Host (the LAN IP) works. On a loopback server the Host/Origin check runs
   unchanged (403) and a key changes nothing. Keys are read live, so a key
   deleted while the server runs is refused at once.
-- **Where a key is read from**, first match wins: `Authorization: Bearer <key>`
-  or `X-Api-Key` ([ApiKeyEntry](../../shell/api-security/ApiKeyEntry.md)
-  `fromHeaders`), then HTTP Basic auth whose password is the key (what
+- **Where a key is read from** (`SOURCES`, tried in order by
+  [CredentialReader](../auth/CredentialReader.md)), first match wins:
+  `Authorization: Bearer <key>`, then `X-Api-Key`, then HTTP Basic auth whose
+  password is the key (what
   `http://luma:<key>@host:port` sends), then a `token` query parameter (for
   WebSocket clients that cannot set headers; the repo's `?token=` convention).
 
@@ -44,8 +45,10 @@ keys ([ApiSecurity](../../shell/ApiSecurity.md), created in Settings > API & MCP
   `token` parameter (and a then empty `?`); every other query part keeps its raw
   form, which `PUT /json/new?<url>` relies on. A loopback server gets `req.url`
   untouched.
-- Constants: `QUERY_PARAMETER` (`token`), `SOURCE_HEADER`, `SOURCE_BASIC`,
-  `SOURCE_QUERY`, `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NO_KEY_CONFIGURED`,
+- Constants: `SOURCES` (the [CredentialSource](../auth/CredentialSource.md) list),
+  `QUERY_PARAMETER` (`token`), `SOURCE_HEADER`, `SOURCE_BASIC`,
+  `SOURCE_QUERY`, `SOURCE_BY_SCHEME` (credential scheme to source name; any other
+  scheme is `header`), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NO_KEY_CONFIGURED`,
   `KEY_REFUSED`.
 
 ## Callers

@@ -127,3 +127,9 @@ Both sit above the composer, under the jobs strip.
 ## Reaction hold (2026-12-08)
 
 Component `reactionHold` ([ReactionHold](modes/ReactionHold.md)) holds a conversation whose mode sets `holdUntilReaction` from the end of each reply until its `mode:reaction`.
+
+## Background conversations menu (2026-12-25)
+
+`ChatMode.COMPONENTS` gained `backgroundMenu`
+([BackgroundConversationsMenu](sidebar/BackgroundConversationsMenu.md)), the right-click menu of the sidebar's
+background conversations row. [Sidebar](sidebar/Sidebar.md) reaches it as `ctx.backgroundMenu`.

@@ -31,6 +31,7 @@ class BrowserService {
   async getElement(tabId, options = {}) { return this._tabManager.getElement(tabId, options); }
   async getTable(tabId, options = {}) { return this._tabManager.getTable(tabId, options); }
   async executeJs(tabId, code) { return this._tabManager.updateTab(tabId, { type: 'executeJs', payload: code }); }
+  async executeJsNow(tabId, code) { return this._tabManager.updateTab(tabId, { type: 'executeJsNow', payload: code }); }
   async getConsoleLogs(tabId, options = {}) { return this._tabManager.getConsoleLogs(tabId, options); }
   async handleDialog(tabId, options = {}) { return this._tabManager.handleDialog(tabId, options); }
   async extractData(tabId, options = {}) { return this._tabManager.extractData(tabId, options); }

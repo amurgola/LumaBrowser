@@ -210,3 +210,10 @@ and RAM pin through this facade, which is why those stay public methods here.
 ## Defaults listeners (2026-11-14)
 
 `onDefaultsChanged(listener)` registers `listener(defaults)`, called after every `setDefaults(patch)`. Every writer of the defaults comes through `setDefaults` (the Setup card and the chat's model picker over IPC, the router switching models in LocalServerPrep, tools), so a listener hears of a change whoever made it. A throwing listener never fails the save. [LlmServerBroadcast](ipc/LlmServerBroadcast.md)`.relayDefaults` is the one listener today.
+
+## Changes (2026-12-28)
+
+`recoverRuntime()` awaits `runtimeServer.recover()` and resolves its outcome: `'adopted'` (reconnected to the chat
+server an earlier session left running), `'ended'` or `'none'`. After `'adopted'` it calls `syncQueueConcurrency` with
+the plan's `maxConcurrent`, because no launch ran to set the queue's gate. Called once at app start by
+[LeftoverServers](../../app/services/LeftoverServers.md).

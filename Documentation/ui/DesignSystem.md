@@ -4,11 +4,48 @@ The rules every surface follows: the shell window, the LLM tab (setup and chat),
 
 Tokens live in one file, [core/llm-server/ui/css/tokens.css](../../core/llm-server/ui/css/tokens.css). `base.css` imports it, and `index.html` links it before every shell stylesheet. Components read tokens; they never define their own `:root` palette.
 
+## Themes
+
+There are two themes, dark (the original, and the default) and light. Both are the same tokens with different
+values, in the same file: the dark values on `:root`, the light ones in
+`@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { ... } }`.
+
+- **One preference, no copies.** The theme is the browser's dark mode preference
+  ([BrowserDataPreferences](../core/browser-data/BrowserDataPreferences.md)). Main applies it to Electron's
+  `nativeTheme`, and every document of the app (shell, overlay, LLM tab, `luma:` pages, extension pages, floating
+  panels) hears it as `prefers-color-scheme`, at once and with no message. Websites hear the same preference. It is
+  switched from the button at the right end of the bottom rail ([ThemeToggle](shell/theme/ThemeToggle.md)) and from
+  Settings > General > Dark theme.
+- **A component gets the light theme by reading tokens.** It does nothing else: no class, no attribute, no
+  listener. A value with no token (a syntax palette, an editor theme, a page that cannot load `tokens.css` and
+  inlines its own copy) is the exception, and it keys on the same media query. A script that hands colours to a
+  canvas or an editor reads `matchMedia('(prefers-color-scheme: light)')` and follows its `change`.
+- **In a stylesheet the web app also loads** (`base.css`, `chat.css`, `live-module.css`, `luma-components.css`), a
+  light-only rule is written `@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .thing { ... } }`,
+  so a pinned page keeps the dark rule.
+- **A page shown on someone else's device is pinned dark** with `data-theme="dark"` on its root element (the web
+  app's `index.html` and `share-view.html`). The shared tab viewer and the IDE webview inline their own dark tokens
+  and are not affected.
+- **Levels still step up in lightness**: chrome (`--bg-root`), panel (`--bg-surface`), popover (`--surface-pop`,
+  white). What the dark theme "raises" by making it lighter is darker in the light theme: `--bg-surface-2` and
+  `--bg-elevated` are the fills of a selected row, a secondary button and a hover. `--surface-input` is white.
+- **Accent and status colours are deeper in the light theme**, because there they are read as text and as lines on
+  a light ground: `--accent` meets 3:1 on every surface, `--accent-2`, `--success`, `--warning` and `--danger` meet
+  4.5:1 as text.
+- **Outside the tokens**: the window's own fill and, on Windows, the caption buttons
+  ([WindowTheme](../app/window/WindowTheme.md), [MainWindowOptions](../app/window/MainWindowOptions.md)), kept equal
+  to `--bg-root` and `--text-secondary` by a test.
+- **What stays as it is in both themes**: model-authored content (the live artifact paper is light), a media
+  viewer's dark stage, a scrim over a captured screen, and colours that are data (a calendar's colour).
+- **Look at both.** A UI change is seen in both themes before it is done ([UiTesting](UiTesting.md), Looking at it).
+
 ## Color
 
-The palette is unchanged from the original theme. Use it with restraint.
+The palette of the dark theme is unchanged from the original theme; the light theme is the same roles on light
+surfaces. Use it with restraint.
 
-- **Neutral first.** About 95% of any screen is the navy surfaces and the grey text ramp.
+- **Neutral first.** About 95% of any screen is the neutral surfaces (navy in the dark theme, cool grey and white in
+  the light one) and the grey text ramp.
 - **Accent (`--accent`, orange) only for:**
   - the selected item (active tab, nav item, segment)
   - the single primary button in a view
@@ -31,6 +68,17 @@ There are three levels. Each is a lightness step up from the one below.
 | 0 | `--bg-root` | window chrome, tab strip, sidebars, page background |
 | 1 | `--bg-surface`, `--bg-surface-2` | panels, settings content, inputs, selected rows |
 | 2 | `--surface-pop` | menus, popovers, modals |
+
+Two more fills mark a state on top of a level, and which one to use depends on what is underneath:
+
+| Token | Used for |
+|---|---|
+| `--bg-surface-3` | the hover of a filled control (a secondary button, a chip, the address bar), and the selected tab or segment on the chrome |
+| `--bg-elevated` | the hover and the keyboard cursor inside a popover or menu |
+
+In the dark theme the two are the same colour. In the light theme `--bg-elevated` is a faint step that only shows on
+a white popover, and `--bg-surface-3` is the step darker than `--bg-surface-2`. An add-on that may run on an older app
+writes `var(--bg-surface-3, var(--bg-elevated))`.
 
 Rules:
 - Peers are separated by a 1px `--border-soft` line or by spacing, not by both a border and a shadow.
@@ -157,7 +205,7 @@ Before merging UI work, screenshot it and count these tells. Two or more is a fa
 6. Emoji icons
 7. Nested cards
 8. More than five font sizes
-9. Hardcoded colors
+9. Hardcoded colors, or anything that reads in one theme only
 10. A dot, icon tile or stripe marking a notice
 11. Typed characters used as icons
 12. A failure that times out, or a route written in prose instead of a button

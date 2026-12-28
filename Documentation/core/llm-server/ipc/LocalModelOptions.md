@@ -6,9 +6,12 @@ The chat model picker's list of local models with per-context options.
 
 ## Methods
 
-- `new LocalModelOptions({ llmServerService, scanner?, estimator?, liveMemory? })` (defaults
+- `new LocalModelOptions({ llmServerService, scanner?, estimator?, liveMemory?, cardSettings? })` (defaults
   `LlmModelsScanner.shared`, `ContextEstimator.shared`,
-  `CudaDeviceProbe.withLiveMemory`).
+  `CudaDeviceProbe.withLiveMemory`). With `cardSettings` (the
+  [ModelCardSettingsApplier](../service/ModelCardSettingsApplier.md)) every entry also
+  carries `settingsPending`: a downloaded model whose card's recommended settings were
+  never filled in, on which the picker offers "Detect settings".
 - `options()` resolves `{ models, currentModelPath, currentContext }`: the cached
   diagnostics overlaid with live free VRAM (`liveMemory`) and handed back the loaded chat
   model's own share (`llmServerService.residentVram.withoutOwn`,

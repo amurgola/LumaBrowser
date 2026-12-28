@@ -42,6 +42,10 @@ usage meter divides by.
   place under one model, the popover scrolled to the model in use. `profilesOf(ref)`, `profileRows(profiles)`
   (a model's profile rows), `tuneFields(ref, label)` (the Tune button's `tuneRef`/`tuneLabel`/`tuneTitle`) and
   `pickContext(model, tokens)` are public for it.
+- `detectFields(model)`: a local row's "Detect settings" button and outcome line
+  ([ModelSettingsDetect](ModelSettingsDetect.md)), public for LocalModelRows. The picker owns one
+  ModelSettingsDetect, redraws the open popover's rows in place when it changes, scrolls the outcome line into
+  view once it lands (a short picker scrolls), and drops finished outcomes on each open.
 - `openPicker(anchor, refresh, { down }?)`: `down` opens it under the anchor
   (`.cm-model-pop--down`, no upward clamp) for the landing line. Local models with context chips and their
   profiles, then Anthropic and Providers groups (each model followed by its
@@ -54,7 +58,8 @@ usage meter divides by.
 The popover is one ResonantView (`.cm-model-pop`, `ModelPicker.LIST`) over a flat list of rows by `kind` from
 [ModelPickerTemplates](ModelPickerTemplates.md): group and family headings, local model rows (with their context
 chips and profiles nested), and remote options (each with its profiles). The handlers pick a model, a profile or a
-context, open one model's sizes, and open the [ModelTunePanel](ModelTunePanel.md). The landing's status line
+context, open one model's sizes, open the [ModelTunePanel](ModelTunePanel.md) and run "Detect settings" (without
+picking the model or closing the picker). The landing's status line
 (`ModelPicker.LANDING_LINE`) is a small view of its own on each `[data-cm-landing-context]` holder.
 
 ## Changes (2026-11-09, helper model)

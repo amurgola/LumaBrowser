@@ -1,6 +1,7 @@
 const { EventEmitter } = require('events');
 const ClientMessageParser = require('./ClientMessageParser');
 const InputEventMapper = require('./InputEventMapper');
+const PageMirror = require('./mirror/PageMirror');
 const TabFrameGrabber = require('./TabFrameGrabber');
 const TabInputSink = require('./TabInputSink');
 const TabViewer = require('./TabViewer');
@@ -13,8 +14,9 @@ class TabStreamer extends EventEmitter {
   static MAX_CLIENTS = 8;
   static CLOSE_ENDED = 4000;
   static CLOSE_REFUSED = 4001;
+  static WEB_PAGE = /^https?:/i;
 
-  constructor({ getWebContents, getView, getFallbackBounds, getMode, getMeta, log, rtc, sleep, setViewSize } = {}) {
+  constructor({ getWebContents, getView, getFallbackBounds, getMode, getMeta, log, rtc, sleep, setViewSize, mirror, pageMirror } = {}) {
     super();
     this._getMode = getMode || (() => 'view');
     this._getMeta = getMeta || (() => ({ title: '', url: '' }));
@@ -23,6 +25,12 @@ class TabStreamer extends EventEmitter {
     this._grabber = new TabFrameGrabber({ getWebContents, getView, getFallbackBounds });
     this._input = new TabInputSink({ getWebContents, log: this._log, sleep });
     this._fit = new TabViewFit({ setViewSize });
+    this._mirrorGate = mirror || null;
+    this._mirror = pageMirror || new PageMirror({
+      getWebContents: () => (this.mirrorAvailable() && getWebContents ? getWebContents() : null),
+      onEnded: (viewer) => this._onMirrorEnded(viewer),
+      log: this._log,
+    });
     this._viewers = new Map();
     this._destroyed = false;
     this._timer = null;
@@ -57,6 +65,7 @@ class TabStreamer extends EventEmitter {
     if (!viewer) return;
     this._viewers.delete(ws);
     viewer.closePeer();
+    this._mirror.remove(viewer);
     if (this._fit.release(viewer)) this._onViewResized();
     this.emit('viewers', this._viewers.size);
     if (!this._viewers.size) this.stopLoop();
@@ -66,6 +75,15 @@ class TabStreamer extends EventEmitter {
     try { return !!(this._rtc && this._rtc.available()); } catch (_) { return false; }
   }
 
+  mirrorAvailable() {
+    try { return !!(this._mirrorGate && this._mirrorGate.available()) && this._isOnWebPage(); } catch (_) { return false; }
+  }
+
+  _isOnWebPage() {
+    const wc = this._grabber.liveWebContents();
+    return !!wc && typeof wc.getURL === 'function' && TabStreamer.WEB_PAGE.test(wc.getURL());
+  }
+
   broadcastMode() {
     this._broadcast({ t: 'mode', mode: this._getMode() });
     if (this._getMode() !== 'interact') this._changeFit(() => this._fit.clear());
@@ -73,7 +91,7 @@ class TabStreamer extends EventEmitter {
 
   broadcastMeta() {
     const meta = this._getMeta();
-    this._broadcast({ t: 'meta', title: meta.title || '', url: meta.url || '' });
+    this._broadcast({ t: 'meta', title: meta.title || '', url: meta.url || '', dom: this.mirrorAvailable() });
     this.kick();
   }
 
@@ -82,6 +100,7 @@ class TabStreamer extends EventEmitter {
     this._destroyed = true;
     this.stopLoop();
     this._fit.clear();
+    this._mirror.destroy();
     for (const viewer of this._viewers.values()) TabStreamer._end(viewer, reason);
     this._viewers.clear();
     this._lastJpeg = null;
@@ -138,7 +157,7 @@ class TabStreamer extends EventEmitter {
     viewer.sendJson({
       t: 'hello', mode: this._getMode(), title: meta.title || '', url: meta.url || '',
       vw: this._lastMeta ? this._lastMeta.vw : 0, vh: this._lastMeta ? this._lastMeta.vh : 0,
-      rtc: this.rtcAvailable(),
+      rtc: this.rtcAvailable(), dom: this.mirrorAvailable(),
     });
     if (this._lastMeta) viewer.sendJson({ t: 'frame', ...this._lastMeta });
     if (this._lastJpeg) viewer.sendFrame(this._lastJpeg);
@@ -163,7 +182,7 @@ class TabStreamer extends EventEmitter {
   }
 
   _frameViewers() {
-    return this._allViewers().filter((v) => !v.isOnVideo());
+    return this._allViewers().filter((v) => v.takesFrames());
   }
 
   _broadcast(obj) {
@@ -223,9 +242,11 @@ class TabStreamer extends EventEmitter {
     if (!msg) return;
     if (msg.t === 'ping') { viewer.sendJson({ t: 'pong' }); return; }
     if (msg.t === 'rtc') { this._onRtc(viewer, msg); return; }
+    if (msg.t === 'dom') { this._onDom(viewer, msg); return; }
     if (!this._acceptsInputFrom(viewer)) return;
     if (msg.t === 'nav') { this._input.navigate(msg.a); this.kick(); return; }
     if (msg.t === 'size') { this._onSize(viewer, msg); return; }
+    if (msg.t === 'el') { this._onElementInput(viewer, msg); return; }
     this._applyInput(msg);
   }
 
@@ -273,6 +294,33 @@ class TabStreamer extends EventEmitter {
       this._broadcast({ t: 'frame', ...this._lastMeta });
     }
     return size;
+  }
+
+
+  _onDom(viewer, msg) {
+    if (msg.k === 'stop') { this._leaveMirror(viewer); return; }
+    if (!this.mirrorAvailable()) { viewer.sendJson({ t: 'dom', k: 'off' }); return; }
+    viewer.setOnMirror(true);
+    this._mirror.add(viewer);
+    if (!this._frameViewers().length) this.stopLoop();
+  }
+
+  _leaveMirror(viewer) {
+    this._mirror.remove(viewer);
+    this._onMirrorEnded(viewer);
+  }
+
+  _onMirrorEnded(viewer) {
+    if (!viewer.isOnMirror()) return;
+    viewer.setOnMirror(false);
+    this.kick();
+  }
+
+  _onElementInput(viewer, msg) {
+    if (!viewer.isOnMirror()) return;
+    if (msg.k === 'scroll') { this._mirror.scroll(msg.s); return; }
+    if (msg.k === 'set') { this._mirror.setValue(msg); return; }
+    this._input.enqueueResolved(async () => InputEventMapper.toInputEvents(await this._mirror.resolvePointer(msg), this._inputViewSize()));
   }
 
 

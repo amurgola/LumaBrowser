@@ -61,6 +61,7 @@ class AppContext {
     this.tabPreviewManager = null;
     this.codePreviewManager = null;
     this.onDemandOverlay = null;
+    this.wakeWord = null;
     this.browserService = null;
     this.heavyServices = null;
     this.deferredServices = null;

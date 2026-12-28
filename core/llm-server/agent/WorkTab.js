@@ -19,7 +19,6 @@ class WorkTab {
     this._onWorkTab = options.onWorkTab;
     this._id = null;
     this._created = false;
-    this._announced = false;
   }
 
   get id() {
@@ -48,27 +47,30 @@ class WorkTab {
       const result = await this._browserService.createTab(WorkTab.BLANK_URL, { activate: false });
       this._id = result.tab?.id ?? 0;
       this._created = true;
-      this._announce(this._id);
+      this._announce();
     } catch (_) {
       this._id = 0;
     }
   }
 
   async ensure() {
-    if (this._id != null) return this._id;
+    if (this._id == null) await this._createLazily();
+    this._announce();
+    return this._id;
+  }
+
+  async _createLazily() {
     try {
       const result = await this._browserService.createTab(WorkTab.BLANK_URL, { activate: false });
       if (result && result.tab && result.tab.id != null) {
         this._id = result.tab.id;
         this._created = true;
-        this._announce(this._id);
       } else {
         this._id = 0;
       }
     } catch (_) {
       this._id = 0;
     }
-    return this._id;
   }
 
   async closeIfOwned() {
@@ -76,10 +78,9 @@ class WorkTab {
     try { await this._browserService.closeTab(this._id); } catch (_) {}
   }
 
-  _announce(id) {
-    if (this._announced || id == null || typeof this._onWorkTab !== 'function') return;
-    this._announced = true;
-    try { this._onWorkTab(id); } catch (_) {}
+  _announce() {
+    if (!this._created || typeof this._onWorkTab !== 'function') return;
+    try { this._onWorkTab(this._id); } catch (_) {}
   }
 }
 

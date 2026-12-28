@@ -41,6 +41,7 @@ import ClearBrowsingData from '../settings/general/ClearBrowsingData.js';
 import ChromeExtensionButtons from '../nav/ChromeExtensionButtons.js';
 import ExtensionToolbarGroup from '../nav/ExtensionToolbarGroup.js';
 import ToolbarTips from '../nav/ToolbarTips.js';
+import ThemeToggle from '../theme/ThemeToggle.js';
 import AddressBar from '../omnibox/AddressBar.js';
 import SearchEngineChoice from '../omnibox/SearchEngineChoice.js';
 import UrlAutocomplete from '../omnibox/UrlAutocomplete.js';
@@ -117,6 +118,8 @@ export default class ShellApp {
     this.log.install();
     this.modalDock = new ModalDockRail();
     this.modalDock.install();
+    this.themeToggle = new ThemeToggle();
+    this.themeToggle.install();
     this.bounds = new ViewBoundsReporter(document.querySelector('.webview-container'));
     this.host = new ChromeOverlayHost();
     this.popupMenu = new PopupMenu({ host: this.host });
@@ -152,6 +155,7 @@ export default class ShellApp {
     this.downloads = new Downloads({ host, log: this.log });
     this.extensionGroup = new ExtensionToolbarGroup({ popupMenu, host });
     this.toolbarTips = new ToolbarTips({ host });
+    this.themeTips = this.themeToggle.button ? new ToolbarTips({ host, container: this.themeToggle.button, above: true }) : null;
   }
 
   _buildBrowserData() {
@@ -284,6 +288,7 @@ export default class ShellApp {
     this.chromeExtButtons.install();
     this.extensionGroup.install();
     this.toolbarTips.install();
+    if (this.themeTips) this.themeTips.install();
     this.autocomplete.install();
     UrlSecurityBadge.update('');
     this.nav.updateReloadButton();

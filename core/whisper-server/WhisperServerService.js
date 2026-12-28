@@ -149,7 +149,7 @@ class WhisperServerService {
       return server.getStatus();
     }
     if (server.state !== 'idle' && server.state !== 'error') await WhisperServerService._quietly(() => server.stop());
-    await server.start(await this._whisperLaunch(model.path));
+    await server.startPlanned(() => this._whisperLaunch(model.path));
     server.setIdleTimeout(this.getAutoUnloadMs());
     return server.getStatus();
   }

@@ -156,7 +156,8 @@ export default class Sidebar {
       + '<div class="cm-recents">'
       +   '<div class="cm-chats-list">'
       +     ConversationList.MARKUP
-      +     '<button type="button" class="cm-bg-toggle" data-act="background" hidden res-onclick="res.background" res="backgroundLabel" '
+      +     '<button type="button" class="cm-bg-toggle" data-act="background" hidden res-onclick="res.background" '
+      +       'res-oncontextmenu="res.backgroundMenu" res="backgroundLabel" '
       +       'res-attr="{ hidden: !backgroundLabel, \'aria-pressed\': backgroundPressed }"></button>'
       +   '</div>'
       +   '<div class="cm-arts-list" style="display:none"></div>'
@@ -204,6 +205,7 @@ export default class Sidebar {
       collapse: () => this.toggle(),
       newModes: () => { ctx.state.newModesOpen = !ctx.state.newModesOpen; ctx.sideModes.applyActive(); },
       background: () => ctx.convList.toggleBackground(),
+      backgroundMenu: (item, event) => ctx.backgroundMenu.open(event),
       settingsMenu: () => this._toggleSettingsMenu(),
       setup: () => { this.applySettingsMenu(false); ctx.switchToSetup(); },
       appSettings: () => { this.applySettingsMenu(false); if (ctx.api.openAppSettings) ctx.api.openAppSettings('general'); },

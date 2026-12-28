@@ -1,4 +1,5 @@
 const ContextMenu = require('../../core/shell/ContextMenu');
+const PageMenuRegistry = require('../../core/shell/context-menu/PageMenuRegistry');
 const SessionSetup = require('./SessionSetup');
 const AppMenu = require('./AppMenu');
 const BackgroundStarts = require('./BackgroundStarts');
@@ -67,6 +68,7 @@ class ReadyPhase {
         getTabViewManager: () => this._ctx.tabViewManager,
         db: this._s.db,
         extensionItems: bridge ? (args) => bridge.contextMenus.templateFor(args) : null,
+        pageItems: (context) => PageMenuRegistry.shared.itemsFor(context),
       }).install(this._ctx.app);
     } catch (err) {
       this._log.warn('[main] ContextMenu install failed:', err && err.message);

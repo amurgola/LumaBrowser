@@ -22,14 +22,17 @@ and turn an access key into the request credential the `/sharing` routes carry.
 - `loginLink(id)`: `{ success, key, loginUrl }`. The link is
   `<base>/?apiKey=<key>`, which the web app's
   [PairingGate](../webapp/public/js/web/PairingGate.md) signs in with.
-- `credentialFor(key)`: `{ id, label, peerHint, kind, viaUser: true,
-  overrides }` for a live key, or null.
-- `signIn(key)`: `{ success, token, user }` where the token is the key itself,
-  or `{ success: false, error: 'Unknown or disabled access key.' }`.
+- `credentialFor(key)`: the principal fields `{ id, label, peerHint, kind,
+  user: true, overrides }` for a live key, or null.
+  [AccessKeyVerifier](auth/AccessKeyVerifier.md) hands them to the registry,
+  which makes the [AuthPrincipal](../../shared/auth/AuthPrincipal.md).
+- `SharingUsers.looksLikeKey(secret)`: tells an access key from a PIN.
+- `SharingUsers.UNKNOWN_KEY` (`Unknown or disabled access key.`): the refusal
+  [SharingSignIn](SharingSignIn.md), which does the sign-in, answers with.
 
 ## Why
 
 The key is the bearer token after sign-in, so nothing new is stored on the
 client, and a rotated or removed user is locked out on the next request. Wrong
-keys do not feed the PIN lockout ([PairingThrottle](PairingThrottle.md)): a key
+keys do not feed the PIN lockout ([AttemptThrottle](../../shared/auth/AttemptThrottle.md)): a key
 cannot be guessed, and a stranger trying keys should not lock out PIN pairing.

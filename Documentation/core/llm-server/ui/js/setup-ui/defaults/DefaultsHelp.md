@@ -7,3 +7,7 @@ The "?" help copy of the Setup settings rows (`DefaultsHelp.HELP`, keyed by topi
 ## Globals
 
 None.
+
+## Changes (2026-12-28)
+
+The RAM pin help names macOS (`mlock`, as on Linux) and says that Linux caps locked memory at 8 MiB by default, and that the row then offers a button that raises the cap for the user behind an administrator prompt.

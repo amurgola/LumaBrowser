@@ -1,18 +1,22 @@
 const os = require('os');
+const AvailableMemory = require('../AvailableMemory');
+const MemlockFix = require('./MemlockFix');
 const RamPinFitGate = require('./RamPinFitGate');
 const RamPinWorkerLauncher = require('./RamPinWorkerLauncher');
 
 class RamPinService {
   static GIB = 1024 * 1024 * 1024;
+  static SUPPORTED_PLATFORMS = Object.freeze(['win32', 'linux', 'darwin']);
 
   static _instances = new Set();
 
-  constructor({ name, isEnabled, resolveTarget, fork, memory } = {}) {
+  constructor({ name, isEnabled, resolveTarget, fork, memory, limitFix } = {}) {
     this._name = name || 'luma-ram-pin';
     this._isEnabled = isEnabled || (() => false);
     this._resolveTarget = resolveTarget || (async () => ({ error: 'No pin target resolver configured.' }));
     this._fork = fork || ((workerPath) => RamPinWorkerLauncher.fork(workerPath, this._name));
-    this._memory = memory || { freeBytes: () => os.freemem(), totalBytes: () => os.totalmem() };
+    this._memory = memory || { freeBytes: () => AvailableMemory.bytes(), totalBytes: () => os.totalmem() };
+    this._limitFix = limitFix || new MemlockFix();
     this._worker = null;
     this._chain = Promise.resolve();
     this._resetPinState();
@@ -20,17 +24,18 @@ class RamPinService {
   }
 
   isSupported() {
-    return process.platform === 'win32' || process.platform === 'linux';
+    return RamPinService.SUPPORTED_PLATFORMS.includes(process.platform);
   }
 
   getStatus() {
     const supported = this.isSupported();
     return {
       supported,
-      reason: supported ? null : 'RAM pinning is available on Windows and Linux.',
+      reason: supported ? null : 'RAM pinning is available on Windows, Linux and macOS.',
       enabled: !!this._isEnabled(),
       state: this._state,
       error: this._error,
+      fix: this._blocker ? this._limitFix.offerFor(this._blocker) : null,
       totalBytes: this._totalBytes,
       lockedBytes: this._lockedBytes,
       modelName: this._modelName,
@@ -46,6 +51,13 @@ class RamPinService {
       this._fail((err && err.message) || String(err));
     });
     return this._chain;
+  }
+
+  async resolveBlocker() {
+    if (!this._blocker) return { success: false, error: 'Nothing the app can fix is blocking the pin.' };
+    const result = await this._limitFix.apply(this._blocker);
+    if (result.success) await Promise.all([...RamPinService._instances].filter((pin) => pin._blocker).map((pin) => pin.apply()));
+    return result;
   }
 
   async stop() {
@@ -103,6 +115,7 @@ class RamPinService {
   _beginPin(target) {
     this._state = 'pinning';
     this._error = null;
+    this._blocker = null;
     this._totalBytes = target.totalBytes;
     this._lockedBytes = 0;
     this._key = target.key;
@@ -143,7 +156,7 @@ class RamPinService {
   }
 
   _onWorkerError(message) {
-    this._fail(message.message || 'RAM pin failed.');
+    this._fail(message.message || 'RAM pin failed.', message.blocker || null);
     console.warn(`[${this._name}] worker error:`, this._error);
   }
 
@@ -156,14 +169,16 @@ class RamPinService {
     this._key = null;
   }
 
-  _fail(message) {
+  _fail(message, blocker = null) {
     this._state = 'error';
     this._error = message;
+    this._blocker = blocker;
   }
 
   _resetPinState() {
     this._state = 'idle';
     this._error = null;
+    this._blocker = null;
     this._totalBytes = this._totalBytes || 0;
     this._lockedBytes = 0;
     this._key = null;

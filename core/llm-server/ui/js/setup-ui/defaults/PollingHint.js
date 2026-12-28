@@ -10,8 +10,8 @@ export default class PollingHint {
     const status = await this._safeFetch();
     if (!status) return;
     this._onStatus(status);
-    const { text, delay } = this.describe(status);
-    write(text);
+    const { text, delay, action = null } = this.describe(status);
+    write(text, action);
     if (delay) this._timer = setTimeout(() => this.refresh(write), delay);
   }
 

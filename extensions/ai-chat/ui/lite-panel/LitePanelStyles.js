@@ -5,7 +5,7 @@ export default class LitePanelStyles {
 
   static RULES = [
     '.ai-chat-header-left { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }',
-    '.ai-chat-model { max-width: 200px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--bg-surface-2); color: var(--text-primary); font: inherit; font-size: var(--text-sm); color-scheme: dark; cursor: pointer; transition: border-color var(--dur-fast) var(--ease); }',
+    '.ai-chat-model { max-width: 200px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--bg-surface-2); color: var(--text-primary); font: inherit; font-size: var(--text-sm); cursor: pointer; transition: border-color var(--dur-fast) var(--ease); }',
     '.ai-chat-model:hover:not(:disabled) { border-color: var(--border-strong); }',
     '.ai-chat-model:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }',
     '.ai-chat-model:disabled { opacity: .6; cursor: default; }',
@@ -28,6 +28,7 @@ export default class LitePanelStyles {
     '.ai-lite-jobs { padding: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--border-soft); }',
     '.ai-lite-artifacts { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 2px 0 var(--space-2); }',
     'button.ai-lite-artifact { border: 0; background: transparent; padding: 0; font: inherit; text-align: left; color: var(--accent); cursor: pointer; }',
+    '@media (prefers-color-scheme: light) { button.ai-lite-artifact { color: var(--accent-2); } }',
     'button.ai-lite-artifact:hover { text-decoration: underline; }',
     'button.ai-lite-artifact:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }',
     '.ai-lite-task-notice { color: var(--text-muted); font-size: var(--text-sm); }',

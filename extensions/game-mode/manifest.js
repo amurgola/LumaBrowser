@@ -1,7 +1,7 @@
 module.exports = {
   id: 'game-mode',
   name: 'Game',
-  version: '0.1.4',
+  version: '0.1.5',
   distributable: true,
   description:
     'A game studio in the LLM chat. Describe a game and an agent designs and '

@@ -1,7 +1,11 @@
 import HtmlEscaper from '../../format/HtmlEscaper.js';
 
 export default class PanelDocuments {
-  static APP_BG = '#0b1220';
+  static THEME_STYLE = '<style>'
+    + ':root{--frame-bg:#0b1220;--frame-text:#8a95ad;--frame-shadow:0 8px 32px rgba(0,0,0,0.5)}'
+    + '@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){'
+    + '--frame-bg:#eef1f6;--frame-text:#4c5870;--frame-shadow:0 8px 24px rgba(23,32,51,0.14)}}'
+    + '</style>';
 
   static SCROLLBAR_CSS =
     '::-webkit-scrollbar{width:8px;height:8px}'
@@ -14,24 +18,23 @@ export default class PanelDocuments {
   static SCROLLBAR_STYLE = '<style data-luma-scrollbar>' + PanelDocuments.SCROLLBAR_CSS + '</style>';
 
   static building(type, partial) {
-    return '<!doctype html>' + PanelDocuments.SCROLLBAR_STYLE + '<body style="margin:0;padding:24px;background:'
-      + PanelDocuments.APP_BG + ';'
-      + 'color:#8a95ad;font:13px ui-monospace,Menlo,monospace;white-space:pre-wrap;'
+    return PanelDocuments._head() + '<body style="margin:0;padding:24px;background:var(--frame-bg);'
+      + 'color:var(--frame-text);font:13px ui-monospace,Menlo,monospace;white-space:pre-wrap;'
       + 'word-break:break-word">'
       + (partial ? HtmlEscaper.escape(partial) : 'Generating ' + HtmlEscaper.escape(type) + '…')
       + '</body>';
   }
 
   static svg(markup) {
-    return '<!doctype html>' + PanelDocuments.SCROLLBAR_STYLE + '<body style="margin:0;display:grid;'
-      + 'place-items:center;min-height:100vh;background:' + PanelDocuments.APP_BG + '">' + markup + '</body>';
+    return PanelDocuments._head() + '<body style="margin:0;display:grid;'
+      + 'place-items:center;min-height:100vh;background:var(--frame-bg)">' + markup + '</body>';
   }
 
   static image(b64, mime, loading, errorText) {
     const src = b64 ? 'data:' + mime + ';base64,' + b64 : '';
     const body = PanelDocuments._message(errorText, loading, 'Loading image…') || '<img alt="" src="' + src + '"/>';
     return PanelDocuments._mediaPage('img{max-width:100%;max-height:100%;height:auto;border-radius:10px;'
-      + 'box-shadow:0 8px 32px rgba(0,0,0,0.5);}', body);
+      + 'box-shadow:var(--frame-shadow);}', body);
   }
 
   static video(b64, mime, loading, errorText) {
@@ -41,7 +44,7 @@ export default class PanelDocuments {
       : '<video src="' + src + '" controls autoplay loop muted playsinline></video>';
     const body = PanelDocuments._message(errorText, loading, 'Loading video…') || player;
     return PanelDocuments._mediaPage('video,img{max-width:100%;max-height:100%;height:auto;border-radius:10px;'
-      + 'box-shadow:0 8px 32px rgba(0,0,0,0.5);}', body);
+      + 'box-shadow:var(--frame-shadow);}', body);
   }
 
   static audio(b64, mime, loading, errorText) {
@@ -73,9 +76,15 @@ export default class PanelDocuments {
     return '';
   }
 
+  static _head() {
+    const pin = document.documentElement.dataset.theme === 'dark' ? ' data-theme="dark"' : '';
+    return '<!doctype html><html' + pin + '><head><meta charset="utf-8">' + PanelDocuments.SCROLLBAR_STYLE
+      + PanelDocuments.THEME_STYLE;
+  }
+
   static _mediaPage(mediaCss, body) {
-    return '<!doctype html><html><head><meta charset="utf-8">' + PanelDocuments.SCROLLBAR_STYLE + '<style>'
-      + 'html,body{margin:0;height:100%;background:' + PanelDocuments.APP_BG + ';color:#8a95ad;'
+    return PanelDocuments._head() + '<style>'
+      + 'html,body{margin:0;height:100%;background:var(--frame-bg);color:var(--frame-text);'
       + 'font:13px ui-monospace,Menlo,monospace;}'
       + 'body{display:grid;place-items:center;padding:24px;}'
       + mediaCss

@@ -11,10 +11,11 @@ export default class CodeSurfaceReporter {
     if (id && !state.activeTaskId && state.activeMode && state.activeMode !== 'chat' && probe) {
       try {
         const r = await probe({ conversationId: id });
-        if (state.activeId !== id) return;
+        if (state.activeId !== id) return false;
         if (r && r.success) detail = { conversationId: id, available: true, root: r.root, label: r.label };
       } catch (_) {}
     }
     window.dispatchEvent(new CustomEvent('luma-code-surface', { detail }));
+    return detail.available;
   }
 }

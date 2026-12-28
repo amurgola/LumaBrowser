@@ -23,7 +23,11 @@ class TabInputSink {
   }
 
   enqueue(events) {
-    this._chain = this._chain.then(() => this._send(events)).catch(() => {});
+    return this.enqueueResolved(() => events);
+  }
+
+  enqueueResolved(resolve) {
+    this._chain = this._chain.then(async () => this._send(await resolve())).catch(() => {});
     return this._chain;
   }
 

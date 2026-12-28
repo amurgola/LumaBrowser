@@ -116,13 +116,12 @@ class ChatterboxEngine {
     const rs = this.server;
     if (rs.state === 'ready' && this._configStamp === stamp) { rs.markActive(); return rs.getStatus(); }
     if (rs.state !== 'idle' && rs.state !== 'error') { try { await rs.stop(); } catch (_) {} }
-    const launch = await AudioCppLaunch.resolve({
+    await rs.startPlanned(() => AudioCppLaunch.resolve({
       runtimesRoot: this._runtimesDir(),
       modelsDir: this._modelsDir(),
       voices,
       preferredRuntimeId: this._preferredRuntimeId(),
-    });
-    await rs.start(launch);
+    }));
     rs.setIdleTimeout(this._idleMs());
     this._configStamp = stamp;
     return rs.getStatus();

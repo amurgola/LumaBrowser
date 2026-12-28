@@ -13,4 +13,4 @@ tree shows "This folder is empty. Use “New file” to start." (`treeMessage`).
 - `new FileTree({ layout, client, status, onRoot })`.
 - `listDir(dir)`, `render(activePath)`, `showMessage(text)` (a line in place of the rows), `toggle(dir, activePath)`,
   `reveal(dir)` (expand every folder down to it), `refreshListed()` (the root
-  and every expanded folder), `forget(path)`, `clear()`.
+  and every expanded folder), `forget(path)`, `clear()`, `hasEntries()` (whether the top level, as last listed, has anything in it).

@@ -1,3 +1,5 @@
+const AuthPrincipal = require('../../../shared/auth/AuthPrincipal');
+
 class SharingEventAudience {
   static FLAG = 'shareNotifications';
   static DASHBOARD_FLAG = 'shareDashboard';
@@ -7,7 +9,7 @@ class SharingEventAudience {
   static canSee(event, credential, flags) {
     if (!event || !credential || !flags || flags[SharingEventAudience.FLAG] !== true) return false;
     if (!event.owner) return true;
-    return !credential.viaApiKey && event.owner === credential.id;
+    return !AuthPrincipal.isOwner(credential) && event.owner === credential.id;
   }
 
   static viewFor(event, flags) {

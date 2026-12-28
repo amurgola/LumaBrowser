@@ -61,7 +61,7 @@ class SharedLlmTurn {
     this._req = req;
     this._res = res;
     this._body = req.body || {};
-    this._meter = new TurnUsageMeter(this._service, req.sharingToken);
+    this._meter = new TurnUsageMeter(this._service, req.sharingToken, this._body.model);
     this._handle = null;
     this._ended = false;
     this._cancelled = false;

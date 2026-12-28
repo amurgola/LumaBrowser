@@ -1,5 +1,6 @@
 const path = require('path');
 const AppDependencyLoader = require('./AppDependencyLoader');
+const MirrorFramePage = require('./mirror/MirrorFramePage');
 const TabShareList = require('./TabShareList');
 
 class TabShareWebRouter {
@@ -20,6 +21,7 @@ class TabShareWebRouter {
     router.use('/:token', (req, res, next) => this._gateToken(req, res, next));
     router.get('/:token', (req, res) => this._viewerPage(res));
     router.get('/:token/info', (req, res) => this._info(req, res));
+    router.get('/:token/mirror', (req, res) => this._mirrorFrame(res));
     router.use((req, res) => TabShareWebRouter._notFound(res));
     return router;
   }
@@ -48,6 +50,13 @@ class TabShareWebRouter {
     const s = req.tabShare;
     res.setHeader('Cache-Control', 'no-store');
     res.json({ title: s.title || '', pageUrl: s.url || '', mode: s.mode, live: s.tabId != null });
+  }
+
+  _mirrorFrame(res) {
+    if (!this._service.getSettings().livePageEnabled) return TabShareWebRouter._notFound(res);
+    const page = MirrorFramePage.render();
+    res.set(page.headers);
+    return res.type('html').send(page.html);
   }
 
   _upgrade(wss, req, socket, head) {

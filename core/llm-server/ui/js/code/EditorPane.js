@@ -135,7 +135,7 @@ export default class EditorPane {
     const next = ws.files.paths()[0];
     if (next) { this.activate(next); return; }
     if (ws.editor) ws.editor.setModel(null);
-    ws.showPane('editor');
+    ws.showStart();
     ws.setTitle(ws.folderRoot);
   }
 }

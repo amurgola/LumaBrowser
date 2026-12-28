@@ -13,13 +13,19 @@ class McpResultUnwrapper {
   }
 
   static _fromText(res, text) {
+    const failed = !!(res && res.isError);
+    let data = text;
     try {
-      const parsed = JSON.parse(text);
-      if (parsed && typeof parsed === 'object' && 'success' in parsed) return parsed;
-      return { success: !(res && res.isError), data: parsed };
-    } catch (_) {
-      return { success: !(res && res.isError), data: text };
-    }
+      data = JSON.parse(text);
+      if (data && typeof data === 'object' && 'success' in data) return data;
+    } catch (_) {}
+    const reason = failed ? McpResultUnwrapper._reasonOf(data) : null;
+    return { success: !failed, data, ...(reason ? { error: reason } : {}) };
+  }
+
+  static _reasonOf(data) {
+    if (typeof data === 'string') return data.trim() || null;
+    return data && typeof data === 'object' && typeof data.error === 'string' ? data.error : null;
   }
 }
 

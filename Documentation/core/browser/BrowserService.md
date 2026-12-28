@@ -12,6 +12,9 @@ Tab operations, each a straight delegation to the TabManager (all async):
 - `getTabs(options)` -> `getAllTabs`; `createTab(url, options)`; `closeTab(tabId)`
 - `navigate(tabId, url)`, `refresh(tabId)`, `executeJs(tabId, code)` -> `updateTab`
   with `{ type: 'navigate' | 'refresh' | 'executeJs', payload }`
+- `executeJsNow(tabId, code)` -> `updateTab` with `{ type: 'executeJsNow', payload }`: runs in the document as it
+  is now, where `executeJs` waits for a loading page to finish ([TabControl](tab-manager/TabControl.md)). For a
+  script that must be in a page from its start; the call never answers if the page navigates away first
 - `waitForLoad(tabId, timeoutMs)`; `getSource` -> `getTabSource`; `screenshot` -> `screenshotTab`
 - `click` -> `clickElement`; `clickAt` (trusted click at a viewport point); `fill` -> `fillForm`
 - `clickUntil(tabId, options, run)` (the click loop; `run.shouldStop()` ends it with the caller's run)

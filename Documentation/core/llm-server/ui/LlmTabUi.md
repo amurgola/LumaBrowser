@@ -51,6 +51,10 @@ by these paths (the Dashboard links `base.css`, `luma-components.css` and
 | `code-editor.css` | the Code surface |
 | `live-module.css` | the live-module card, shared with the Dashboard and PWA |
 
+Both themes come from the tokens. Where one token cannot serve both, the light
+rule is written `@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .x { ... } }`,
+never without the `:root` part: the PWA loads these files and pins itself dark.
+
 ## Globals
 
 Read: `window.llmDiagAPI` (the [preload](../llm-tab-preload.md)),

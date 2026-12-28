@@ -25,6 +25,7 @@ class SharingIpcHandlers {
     this._handle('core.sharing.host.clearPin', () => this._withConfig(this._host.clearPin()));
     this._handle('core.sharing.host.setInstanceName', (_e, name) => this._withConfig(this._host.setInstanceName(name)));
     this._handle('core.sharing.host.setBindMode', (_e, mode) => this._withConfig(this._host.setBindMode(mode)));
+    this._handle('core.sharing.host.setUsageLevel', (_e, level) => this._withConfig(this._host.setUsageLevel(level)));
     this._handle('core.sharing.host.setWebEnabled', async (_e, enabled) => this._withConfig(await this._host.setWebEnabled(enabled)));
     this._handle('core.sharing.host.setWebPort', async (_e, port) => this._withConfig(await this._host.setWebPort(port)));
     this._handle('core.sharing.host.setTlsPort', async (_e, port) => this._withConfig(await this._host.setTlsPort(port)));

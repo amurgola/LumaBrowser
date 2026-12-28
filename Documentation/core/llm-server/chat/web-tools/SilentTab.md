@@ -8,8 +8,16 @@ returns its content once settled. Shared by the web lookup and
 
 ## Methods
 
-- `SilentTab.make(browserService, { partition?, isAborted? })` returns the
-  `tabRender(url, opts)` function callers pass around.
+- `SilentTab.make(browserService, { partition?, isAborted?, watcher? })` returns the
+  `tabRender(url, opts)` function callers pass around. `watcher` is
+  `{ opened(tabId), closing(tabId) }` or null: `opened` is called once the tab
+  exists, `closing` before it is closed and is awaited (it may be async). A chat
+  turn uses it to show the page live in its tool card and to take the last frame
+  while the tab still exists
+  ([TabPreviewSession](../bridge/TabPreviewSession.md)). A watcher that throws, or
+  has only one of the two methods, changes nothing about the read; one that never
+  answers is waited for `WATCHER_WAIT_MS` (2 s) per event and no longer, so the
+  read keeps its promise of ending and the tab is still closed.
 - `render(url, opts)` resolves the content or `null` on any failure, always
   within the settle budget (plus at most one poll interval), and the tab is
   always closed exactly once. `opts`: `html: true` (raw page, source type `full`) or `mode`

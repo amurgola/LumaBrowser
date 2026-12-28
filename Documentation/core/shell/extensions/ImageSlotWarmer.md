@@ -16,10 +16,14 @@ server while the generate server is still painting.
   throws. Skipped with fewer than two GPUs or when both image roles share one
   hotswap pool. The model is `modelRef` without `local::`, else the default
   (edit falls back to the generate model). A switch stops the resident server
-  first; then `startServerResolved(model, { role })`.
+  first, unless a render holds it (`idleHeld`), in which case nothing is warmed; then `startServerResolved(model, { role })`.
 
 ## Why
 
 On one card the servers share VRAM, and racing an in-flight load in a shared
 pool wedges the ImageRouter coalesce; the router's coalesce-on-starting path is
 the safety net there.
+
+## Changes (2026-12-28)
+
+A slot that is mid-render with another model is left alone. The warm used to stop it, which killed the render.

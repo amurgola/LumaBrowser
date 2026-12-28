@@ -47,7 +47,7 @@ class SharedVideoJob extends SharedMediaJob {
   }
 
   _usageDelta() {
-    return { videos: this._delivered };
+    return { videos: this._delivered, model: this._model || null };
   }
 
   _defaultError() {

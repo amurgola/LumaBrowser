@@ -1,21 +1,35 @@
+const BaseRuntimeServer = require('../../../shared/runtime/BaseRuntimeServer');
 const FailureInterpreter = require('../FailureInterpreter');
 const LaunchContext = require('./LaunchContext');
 const LaunchOverrides = require('./LaunchOverrides');
 
 class LaunchRun {
   static LENDING_WAIT_MS = 30000;
+  static JOIN_WAIT_MS = 25 * 60 * 1000;
 
   constructor(parts, service, options = {}) {
     this._parts = parts;
     this._ctx = new LaunchContext({ service, planFor: parts.planFor, withVision: options.withVision });
     this._timings = {};
     this._hotswapReclaim = null;
+    this._claim = null;
   }
 
   async execute() {
     const missing = this._refuseMissingDefaults();
     if (missing) return missing;
+    const joined = await this._joinStartInFlight();
+    if (joined) return joined;
     await this._stopLeftoverChild();
+    this._claimServer();
+    try {
+      return await this._launchClaimed();
+    } finally {
+      this._releaseClaim();
+    }
+  }
+
+  async _launchClaimed() {
     this._startHotswapReclaim();
     const refusal = await this._parts.preflight.resolve(this._ctx, this._timings);
     if (refusal) return refusal;
@@ -35,6 +49,27 @@ class LaunchRun {
   _refuseMissingDefaults() {
     if (!this._ctx.defaults.modelPath) return { success: false, error: 'No default model selected.' };
     return null;
+  }
+
+  async _joinStartInFlight() {
+    const server = this._ctx.runtimeServer;
+    if (!server || typeof server.waitUntilSettled !== 'function' || server.getStatus().state !== 'starting') return null;
+    const settled = await server.waitUntilSettled(LaunchRun.JOIN_WAIT_MS);
+    return settled === 'ready' ? this._ctx.succeed(server.getStatus().plan, { joined: true }) : null;
+  }
+
+  _claimServer() {
+    const server = this._ctx.runtimeServer;
+    this._claim = server && typeof server.claimLaunch === 'function' ? server.claimLaunch() : null;
+  }
+
+  _releaseClaim() {
+    if (this._claim) this._ctx.runtimeServer.abandonLaunch(this._claim);
+  }
+
+  _startServer(launch) {
+    const server = this._ctx.runtimeServer;
+    return this._claim ? server.start(launch, { claim: this._claim }) : server.start(launch);
   }
 
   async _stopLeftoverChild() {
@@ -65,7 +100,7 @@ class LaunchRun {
     const launch = ctx.plan();
     await this._hotswapReclaim;
     this._parts.placement.claimCustomLaunch(launch.plan);
-    await ctx.runtimeServer.start(launch);
+    await this._startServer(launch);
     ctx.syncQueue(launch.plan);
     return ctx.succeed(launch.plan);
   }
@@ -115,7 +150,7 @@ class LaunchRun {
   async _startWithRescues() {
     const ctx = this._ctx;
     try {
-      await ctx.runtimeServer.start(ctx.launch);
+      await this._startServer(ctx.launch);
     } catch (err) {
       return this._rescueOrRethrow(err);
     }
@@ -126,6 +161,7 @@ class LaunchRun {
   async _rescueOrRethrow(err) {
     const ctx = this._ctx;
     await this._parts.borrow.release(ctx);
+    if (BaseRuntimeServer.isSuperseded(err)) return this._standDown(err);
     const failure = FailureInterpreter.interpret(err && err.message);
     const flagRescued = await this._parts.flagRescue.attempt(ctx, err, failure);
     if (flagRescued) return flagRescued;
@@ -133,6 +169,12 @@ class LaunchRun {
     if (oomRescued) return oomRescued;
     const openvinoRescued = this._parts.openvinoRescue ? await this._parts.openvinoRescue.attempt(ctx, failure) : null;
     if (openvinoRescued) return openvinoRescued;
+    throw err;
+  }
+
+  _standDown(err) {
+    const server = this._ctx.runtimeServer;
+    if (server.getStatus().state === 'idle' && typeof this._parts.placement.release === 'function') this._parts.placement.release();
     throw err;
   }
 }

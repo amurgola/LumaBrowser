@@ -7,9 +7,10 @@ export default class ToolbarTips {
     + ' background: var(--surface-pop); border: 1px solid var(--border-strong); border-radius: var(--radius-md);'
     + ' color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-xs); line-height: 16px;';
 
-  constructor({ host, container = null }) {
+  constructor({ host, container = null, above = false }) {
     this._host = host;
     this._container = container;
+    this._above = above;
     this._element = null;
     this._text = '';
     this._timer = null;
@@ -65,7 +66,7 @@ export default class ToolbarTips {
     this._host.showTip({
       surface: { kind: 'tip', key: 'tip', text: this._text, rules: ToolbarTips.RULES },
       x: Math.round(rect.left + rect.width / 2 - width / 2),
-      y: Math.round(rect.bottom + ToolbarTips.GAP),
+      y: Math.round(this._above ? rect.top - ToolbarTips.GAP - ToolbarTips.HEIGHT : rect.bottom + ToolbarTips.GAP),
       width,
       estHeight: ToolbarTips.HEIGHT,
     });

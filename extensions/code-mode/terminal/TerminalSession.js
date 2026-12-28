@@ -10,6 +10,7 @@ const CommitMessageDrafter = require('./CommitMessageDrafter');
 const BrowserTabContext = require('./BrowserTabContext');
 
 const IdeContextFormatter = CoreRequire.require('llm-server/chat/IdeContextFormatter');
+const ConversationHolds = CoreRequire.require('llm-server/chat/ConversationHolds');
 
 class TerminalSession {
   static MAX_CLIENT_CHARS = 80;
@@ -34,6 +35,7 @@ class TerminalSession {
     this.suggest = false;
     this.turnSeq = 0;
     this._created = null;
+    this._releaseConversation = () => {};
     this._suggester = new FollowupSuggester(this);
     this._commits = new CommitMessageDrafter(this, runGit);
     this._model = new SessionModel({ getRouter, getAgentManager });
@@ -60,6 +62,7 @@ class TerminalSession {
     this._suggester.stop();
     this._commits.stop();
     this._editorCalls.stop();
+    this._releaseConversation();
     if (!this.turnActive) this._dropIfEmpty();
     if (this.turnActive) {
       this._abortRouter();
@@ -240,6 +243,7 @@ class TerminalSession {
     const target = { cwd: this.cwd, origin: this.origin, client, agent, modelRef: this.modelRef };
     if (resumeId && !problem) {
       this.conversationId = resumeId;
+      this._holdConversation();
       return { resumed: TerminalConversations.resume(store, resumeId, target), resumeMissed: null };
     }
     this._createConversation(store, target);
@@ -250,6 +254,12 @@ class TerminalSession {
     if (!this.turnActive) this._dropIfEmpty();
     this.conversationId = TerminalConversations.create(store, target);
     this._created = { id: this.conversationId, store };
+    this._holdConversation();
+  }
+
+  _holdConversation() {
+    this._releaseConversation();
+    this._releaseConversation = ConversationHolds.shared.hold(this.conversationId);
   }
 
   _dropIfEmpty() {

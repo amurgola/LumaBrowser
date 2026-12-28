@@ -11,11 +11,11 @@ export default class HostApi {
     return res.json();
   }
 
-  async pair(pin) {
+  async pair(secret, username = '') {
     const res = await this._http.fetch('/sharing/pair', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: String(pin || '').trim(), peerHint: 'Web · ' + HostApi.platformHint(this._userAgent) }),
+      body: JSON.stringify({ ...HostApi._signInFields(secret, username), peerHint: 'Web · ' + HostApi.platformHint(this._userAgent) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw HostApi._pairError(res.status, data);
@@ -74,6 +74,11 @@ export default class HostApi {
     if (/windows/i.test(ua)) return 'Windows';
     if (/linux/i.test(ua)) return 'Linux';
     return 'browser';
+  }
+
+  static _signInFields(secret, username) {
+    const name = String(username || '').trim();
+    return name ? { username: name, password: String(secret || '') } : { pin: String(secret || '').trim() };
   }
 
   static _pairError(status, data) {

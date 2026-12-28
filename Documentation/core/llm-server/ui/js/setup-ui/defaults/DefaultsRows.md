@@ -22,3 +22,7 @@ None.
 ## Changes (2026-12-13, ResonantJs view)
 
 The string builders (`select`, `text`, `segmented`, `toggle`, `action` returning HTML) and `handleClick` are gone: the rows are data, the cards are views, and the help toggle is the `settingHelp` handler instead of a branch of [SetupClickRouter](../SetupClickRouter.md). One instance is still shared as `ctx.rows`, so open help survives a redraw of either card.
+
+## Changes (2026-12-28, a hint's button)
+
+A `toggle` entry also has `actionLabel`, `actionTitle` and `actionBusy`: the button a live hint offers on its row (raise the limit that blocks a RAM pin), drawn while `actionLabel` has words. `DefaultsRows.setAction(row, action)` puts `{ label, title }` on a row or takes it off (`null`). `handlers({ ..., onAction })` adds the view handler `settingAction`, which calls `onAction(row)`.

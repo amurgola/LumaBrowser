@@ -43,3 +43,11 @@ server slot, loses its prompt cache to it, so every turn re-evaluates the whole
 prompt. A 4B to 12B helper answers the same call in 3 to 5 s on the other
 card and leaves the narrator's cache intact. It is opt-in because a box that
 cannot hold two models must never start swapping them.
+
+## Changes (2026-12-28, launches claim the server first)
+
+The helper now starts through the supervisor's `startPlanned`. The wanted model path, context size and card are decided
+first and shown as the server's plan while the runtime and port are looked up in `_planLaunch`. The server used to read
+`idle` during that time, so `stop()` at quit did nothing and the spawn followed anyway. Now it reads `starting`, and a stop
+prevents the spawn and leaves `The helper model was stopped while it was loading.` in `getStatus().error`. The plan shown
+while starting has the fields `apply()` compares, so a start in flight for the same settings is recognised as such.

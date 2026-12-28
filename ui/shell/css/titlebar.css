@@ -7,6 +7,8 @@
     -webkit-app-region: drag;
     user-select: none;
 }
+body.popup-menu-open .app-titlebar,
+body.popup-menu-open .app-titlebar * { -webkit-app-region: no-drag; }
 body.browser-fullscreen .app-titlebar,
 body.browser-fullscreen .toolbar,
 body.browser-fullscreen .bookmarks-bar { display: none !important; }
@@ -24,6 +26,9 @@ body.browser-fullscreen .bookmarks-bar { display: none !important; }
 }
 body:not(.private-window) .private-badge { display: none; }
 body.private-window .app-titlebar { background: #120d22; }
+@media (prefers-color-scheme: light) {
+    body.private-window .app-titlebar { background: #ded6f0; }
+}
 
 .app-titlebar-drag {
     flex: 1;

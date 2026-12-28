@@ -59,7 +59,8 @@ treat every server kind alike.
     diagnostics, plans with [MusicLaunchPlanner](server/MusicLaunchPlanner.md)
     (`runtimeRow, model, modelPath, port, extraServeArgs, settingsDb,
     diagnostics`), starts the server and reapplies the idle timeout. Any throw
-    releases the `music` VRAM claim and returns its message.
+    returns its message, and releases the `music` VRAM claim unless another start
+    holds the server.
 - `stopServer()` resolves `{ success: true, status }`.
 - `shutdown()` cancels a download and an install, stops the server and
   unsubscribes the VRAM release hook.
@@ -75,3 +76,16 @@ diagnostics are a cache, so placement overlays what the cards hold now. The
 handling. It shares no base class with TtsServerService or WhisperServerService:
 it is a managed-runtime service over an HTTP supervisor, not a worker or backend
 dispatcher; its natural sibling is ImageServerService (not ported yet).
+
+## Changes (2026-12-28, launches claim the server first)
+
+The launch now goes through the supervisor's `startPlanned`, with the pool eviction, the diagnostics and the planner in
+`_planLaunch`. The server used to read `idle` during that time, so a stop or an uninstall did nothing and the spawn
+followed anyway. Now it reads `starting` with the wanted model id, a stop makes `startServerResolved` resolve
+`The music server was stopped while it was loading.` without a spawn, and a second request is refused before it plans
+anything.
+
+A failed start no longer always releases the `music` VRAM claim. It releases it only when the server is `idle` or
+`error`. While another start holds the server the claim belongs to that start, and releasing it would let other models be
+placed on memory that is about to be used. With nobody on the server the claim is a leftover: a launch stopped during its
+planning reserves its card after the stop has already released it.

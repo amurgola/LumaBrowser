@@ -32,3 +32,10 @@ the engine when it is signalled, so the signal path is kept there.
 
 TtsServerService's graceful worker shutdown (postMessage, then kill after 3 s)
 is a different protocol and does not use this class.
+
+## Changes (2026-12-28)
+
+With `tree` on Windows, a child whose `killsOwnTree` is true gets
+`child.kill(signal)` instead of `killTree(child.pid)`. That child is an
+[AdoptedProcess](AdoptedProcess.md): this app is not its parent, so its pid may have
+been reused, and its own `kill` ends the tree only while the name still matches.

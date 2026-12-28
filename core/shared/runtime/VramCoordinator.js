@@ -42,6 +42,17 @@ class VramCoordinator {
     this._record(serverId, { devices: indexes, bytes: Number(bytes) > 0 ? Number(bytes) : 0, offloadToCpu: false, role, ts: ++this._clock });
   }
 
+  claimOf(serverId) {
+    const claim = this._ledger.get(serverId);
+    return claim ? { ...claim, devices: claim.devices.slice() } : null;
+  }
+
+  restoreClaim(serverId, claim) {
+    if (!serverId || !claim || !Array.isArray(claim.devices)) return false;
+    this._record(serverId, { ...claim, devices: claim.devices.slice(), resident: false, ts: ++this._clock });
+    return true;
+  }
+
   release(serverId) {
     if (serverId) this._ledger.delete(serverId);
   }

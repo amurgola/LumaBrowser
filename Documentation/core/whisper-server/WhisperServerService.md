@@ -71,3 +71,11 @@ two recognizers never sit in RAM. It shares no base class with
 [TtsServerService](../tts-server/TtsServerService.md): that class supervises one
 worker itself, while this one dispatches between two backends that each
 supervise their own.
+
+## Changes (2026-12-28, launches claim the server first)
+
+A whisper model now starts through the supervisor's `startPlanned`, which claims whisper-server before the launcher
+resolves the runtime, port and arguments. The server used to read `idle` during that time, so a `stop()` did nothing and
+whisper-server was spawned afterwards anyway. Now it reads `starting`, a stop makes `ensureRunning` reject with
+`The voice model was stopped while it was loading.` without a spawn, and a launch that cannot be resolved leaves the
+server `idle`. Overlapping `ensureRunning` calls still wait for each other and share one server.

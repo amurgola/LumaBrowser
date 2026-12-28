@@ -138,6 +138,7 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('setAutoUnloadMs', IpcEnvelope.enveloped((_e, ms) => ({ ms: service.setAutoUnloadMs(ms) })));
     ImageIpcHandlers._handle('setDefaults', IpcEnvelope.enveloped((_e, payload) => defaults.update(payload)));
     ImageIpcHandlers._handle('getRamPinStatus', IpcEnvelope.enveloped(() => ({ status: service.ramPin.getStatus() })));
+    ImageIpcHandlers._handle('resolveRamPinBlocker', IpcEnvelope.enveloped(() => service.ramPin.resolveBlocker()));
     ImageIpcHandlers._handle('getServerConfigs', IpcEnvelope.enveloped(() => configs.view()));
     ImageIpcHandlers._handle('saveRemoteServers', IpcEnvelope.enveloped((_e, list) => ({ servers: service.saveRemoteServerConfigs(list || []) })));
     ImageIpcHandlers._handle('removeRemoteServer', IpcEnvelope.enveloped((_e, id) => ({ servers: service.removeRemoteServer(id) })));

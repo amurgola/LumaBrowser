@@ -67,8 +67,13 @@ normalises its output onto the chat router's hooks.
    only), `noBrowser`,
    `ctxPerSlot`, `carryReasoning` (the router's `modelCarriesReasoning(modelRef)`; true when the router has
    no such method), `screenshotVision`, `onEvent`, `onWorkTab` (the
-   [TabPreviewSession](TabPreviewSession.md), none for a pinned tab) and
-   `shouldAbort`.
+   [TabPreviewSession](TabPreviewSession.md)`.start`, none for a pinned tab) and
+   `shouldAbort`. The session is created in `start()`, before the tools, because
+   the tool context's `webTabRender` ([SilentTab](../web-tools/SilentTab.md)) is
+   given a watcher that shows each lookup tab in the card while it is open
+   (`show` when it opens, `release` before it closes). Only a turn a person is
+   watching in the chat gets that watcher (`allowTakeover`, and no pinned tab):
+   a scheduled task's or a guest's turn has no card to show a lookup in.
 6. The preview ends BEFORE any terminal hook, then [TurnFinisher](turn/TurnFinisher.md);
    a lazily created work tab is closed after, off the critical path. When nobody
    can take over (`allowTakeover` false: a scheduled task, a trigger, an eval or a

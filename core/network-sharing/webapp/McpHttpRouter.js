@@ -14,7 +14,7 @@ class McpHttpRouter {
   }
 
   static _requireKey(service, req, res, next) {
-    if (service.isAuthorized(McpHttpService.credentialOf(req))) return next();
+    if (service.isAuthorized(McpHttpService.credentialOf(req), { req })) return next();
     return res.status(401).json({ error: McpHttpRouter.KEY_REFUSED });
   }
 

@@ -49,3 +49,11 @@ equals whole-sentence synthesis time: sub-second on a GPU build, several
 seconds on CPU. The prewarm moves the 2 GB lazy GGUF load off the first real
 sentence. Presets are baked into the server config, so a voice-set change
 relaunches it.
+
+## Changes (2026-12-28, launches claim the server first)
+
+The audio.cpp server now starts through the supervisor's `startPlanned`, which claims it before `AudioCppLaunch.resolve`
+picks the build, port and config. The server used to read `idle` during that time, so `stop()` (or switching the add-on
+off) did nothing and the spawn followed anyway. Now it reads `starting`, a stop makes `ensureRunning` reject with
+`The voice engine was stopped while it was loading.` without a spawn, and a launch that cannot be resolved leaves the
+server `idle`. Overlapping `ensureRunning` calls still wait for each other and share one server.

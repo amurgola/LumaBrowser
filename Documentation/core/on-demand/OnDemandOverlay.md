@@ -28,6 +28,8 @@ Extends `EventEmitter` (`expanded`, `collapsed`).
   `Luma On Demand works on web pages only.`, streams service events to the
   panel as `on-demand:chat-event { requestId, type, payload }`, and turns a
   thrown error into an `error` event plus `{ success: false, error }`.
+- `sendToPanel(channel, payload)` sends to the panel's page, and does nothing once the window is gone. The wake word
+  uses it too ([WakeWordIpc](../wake-word/WakeWordIpc.md)), since its listener shares this window.
 - `pageRect()`, `tileBounds()` (the collapsed tile rect, or `null`),
   `isOwnSender(event)`, `raiseVisible()` (no-op), `destroy()`.
 - Public fields kept from legacy for the e2e test: `mainWindow`, `tvm`, `win`,

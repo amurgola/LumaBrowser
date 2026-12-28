@@ -18,6 +18,7 @@ class RpcLendingService {
   static DESCRIBE_CACHE_MS = 60 * 1000;
   static READY_TIMEOUT_MS = 20 * 1000;
   static DEFAULT_WAIT_FREE_MS = 30000;
+  static TEARDOWN_WAIT_MS = RpcChildTerminator.ESCALATE_MS + RpcChildTerminator.VERIFY_MS;
   static LEND_SERVER_ID = 'gpu-lend';
 
   constructor({
@@ -78,22 +79,23 @@ class RpcLendingService {
   async acquire({ devices, holder, holderId = null, bindAddress } = {}) {
     const grant = this._prepareGrant({ devices, bindAddress });
     if (grant.refusal) return grant.refusal;
-    grant.port = await this._findFreePort();
+    const lend = this._beginLease(grant, holder, holderId);
+    await this._takePort(lend);
+    if (!this._isLive(lend)) return RpcLendingService._endedEarly();
     this._holdCards(grant);
-    const child = this._spawnServer(grant);
-    if (child.error) return child.error;
-    this._beginLease(grant, child.process, holder, holderId);
-    return this._awaitReady(grant, child.process);
+    const spawnFailure = this._spawnServer(grant, lend);
+    if (spawnFailure) return spawnFailure;
+    return this._awaitReady(grant, lend);
   }
 
   heartbeat() {
-    if (!this._lend) return { success: false, gone: true };
+    if (!this._isLive(this._lend)) return { success: false, gone: true };
     this._lend.lastBeatAt = Date.now();
     return { success: true, leaseMs: RpcLendingService.LEASE_TTL_MS };
   }
 
   async release() {
-    if (this._lend) await this._teardown('released by consumer');
+    if (this._lend) await this._teardown(this._lend, 'released by consumer');
     return { success: true };
   }
 
@@ -118,7 +120,7 @@ class RpcLendingService {
   }
 
   async shutdown() {
-    if (this._lend) await this._teardown('host shutting down');
+    if (this._lend) await this._teardown(this._lend, 'host shutting down');
   }
 
   _prepareGrant({ devices, bindAddress }) {
@@ -144,63 +146,83 @@ class RpcLendingService {
     return devices.map((n) => Number(n)).filter((n) => known.has(n));
   }
 
-  _holdCards(grant) {
-    const bytes = grant.lentInfo.reduce((sum, d) => sum + (Number(d.vramTotalMB) || 0) * RpcDeviceInventory.MIB, 0);
-    this._vram.hold(RpcLendingService.LEND_SERVER_ID, { devices: grant.want, bytes, role: 'llm' });
-  }
-
-  _spawnServer(grant) {
-    try {
-      const env = CudaPin.applyCudaDeviceEnv({ ...process.env }, grant.want.join(','));
-      const child = ChildProcessRegistry.track(this._spawn(grant.binary, ['-H', grant.host, '-p', String(grant.port), '-c'], {
-        cwd: path.dirname(grant.binary),
-        env,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true,
-      }));
-      this._watchChild(child);
-      return { process: child };
-    } catch (err) {
-      this._vram.release(RpcLendingService.LEND_SERVER_ID);
-      return { error: { success: false, error: `Could not start rpc-server: ${err && err.message}` } };
-    }
-  }
-
-  _watchChild(child) {
-    child.stdout.on('data', () => {});
-    child.stderr.on('data', () => {});
-    child.on('exit', () => this._endIfCurrent(child, 'rpc-server exited'));
-    child.on('error', () => this._endIfCurrent(child, 'rpc-server spawn error'));
-  }
-
-  _endIfCurrent(child, reason) {
-    if (this._lend && this._lend.child === child) this._teardown(reason);
-  }
-
-  _beginLease(grant, child, holder, holderId) {
+  _beginLease(grant, holder, holderId) {
     const now = Date.now();
     this._lend = {
-      child,
-      port: grant.port,
+      child: null,
+      port: null,
       host: grant.host,
       devices: grant.want,
       holder: String(holder || 'peer'),
       holderId: holderId || null,
       lastBeatAt: now,
       startedAt: now,
+      endReason: null,
     };
     this._startWatchdog();
+    return this._lend;
   }
 
-  async _awaitReady(grant, child) {
-    const stillWanted = () => !!this._lend && this._lend.child === child;
-    const up = await this._waitForPort(grant.host, grant.port, RpcLendingService.READY_TIMEOUT_MS, stillWanted);
+  async _takePort(lend) {
+    try {
+      lend.port = await this._findFreePort();
+    } catch (err) {
+      this._endLease(lend, 'no free port');
+      throw err;
+    }
+  }
+
+  _isLive(lend) {
+    return !!lend && this._lend === lend && !lend.endReason;
+  }
+
+  static _endedEarly() {
+    return { success: false, error: 'The GPU lend was ended before it was ready.' };
+  }
+
+  _holdCards(grant) {
+    const bytes = grant.lentInfo.reduce((sum, d) => sum + (Number(d.vramTotalMB) || 0) * RpcDeviceInventory.MIB, 0);
+    this._vram.hold(RpcLendingService.LEND_SERVER_ID, { devices: grant.want, bytes, role: 'llm' });
+  }
+
+  _spawnServer(grant, lend) {
+    try {
+      const env = CudaPin.applyCudaDeviceEnv({ ...process.env }, grant.want.join(','));
+      lend.child = ChildProcessRegistry.track(this._spawn(grant.binary, ['-H', lend.host, '-p', String(lend.port), '-c'], {
+        cwd: path.dirname(grant.binary),
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      }));
+      this._watchChild(lend);
+      return null;
+    } catch (err) {
+      this._endLease(lend, 'rpc-server could not start');
+      return { success: false, error: `Could not start rpc-server: ${err && err.message}` };
+    }
+  }
+
+  _watchChild(lend) {
+    lend.child.stdout.on('data', () => {});
+    lend.child.stderr.on('data', () => {});
+    lend.child.on('exit', () => this._endLease(lend, 'rpc-server exited'));
+    lend.child.on('error', () => this._onChildError(lend));
+  }
+
+  _onChildError(lend) {
+    if (lend.child.pid === undefined) this._endLease(lend, 'rpc-server spawn error');
+    else this._teardown(lend, 'rpc-server error');
+  }
+
+  async _awaitReady(grant, lend) {
+    const up = await this._waitForPort(lend.host, lend.port, RpcLendingService.READY_TIMEOUT_MS, () => this._isLive(lend));
     if (!up) {
-      await this._teardown('rpc-server never came up');
+      await this._teardown(lend, 'rpc-server never came up');
       return { success: false, error: 'rpc-server started but its port never opened. Check the host firewall.' };
     }
-    console.log(`[sharing] lending GPUs [${grant.want.join(',')}] to ${this._lend.holder} on ${grant.host}:${grant.port}`);
-    return { success: true, port: grant.port, devices: grant.want.slice(), leaseMs: RpcLendingService.LEASE_TTL_MS, devicesInfo: grant.lentInfo };
+    if (!this._isLive(lend)) return RpcLendingService._endedEarly();
+    console.log(`[sharing] lending GPUs [${grant.want.join(',')}] to ${lend.holder} on ${lend.host}:${lend.port}`);
+    return { success: true, port: lend.port, devices: grant.want.slice(), leaseMs: RpcLendingService.LEASE_TTL_MS, devicesInfo: grant.lentInfo };
   }
 
   _startWatchdog() {
@@ -211,17 +233,24 @@ class RpcLendingService {
 
   _reapExpiredLease() {
     const lend = this._lend;
-    if (lend && Date.now() - lend.lastBeatAt > RpcLendingService.LEASE_TTL_MS) this._teardown('lease expired (no heartbeat)');
+    if (lend && Date.now() - lend.lastBeatAt > RpcLendingService.LEASE_TTL_MS) this._teardown(lend, 'lease expired (no heartbeat)');
   }
 
-  async _teardown(reason) {
-    const lend = this._lend;
-    if (!lend) return;
+  async _teardown(lend, reason) {
+    if (this._lend !== lend) return;
+    const freed = this.waitUntilFree(RpcLendingService.TEARDOWN_WAIT_MS);
+    lend.endReason = lend.endReason || reason;
+    if (lend.child) RpcChildTerminator.terminate(lend.child, { platform: this._platform, spawn: this._spawn });
+    else this._endLease(lend, reason);
+    await freed;
+  }
+
+  _endLease(lend, reason) {
+    if (this._lend !== lend) return;
     this._lend = null;
     this._stopWatchdog();
     this._vram.release(RpcLendingService.LEND_SERVER_ID);
-    console.log(`[sharing] GPU lend ended: ${reason}`);
-    RpcChildTerminator.terminate(lend.child, { platform: this._platform, spawn: this._spawn });
+    console.log(`[sharing] GPU lend ended: ${lend.endReason || reason}`);
     this._waiters.wakeAll();
   }
 

@@ -26,7 +26,7 @@ works as it did with legacy's plain object.
 | `getBackend(id)` / `getClient(id)` | The backend descriptor / the registered hooks, or `null`. |
 | `getMerged(id)` | `{ ...backend, ...client, id }`, or `null` until the backend lists the mode. |
 | `list()` / `hasModes()` | Backend descriptors in listing order / whether there are any. |
-| `openSchemaModal(schema, opts)` | Schema form in an overlay. Resolves the collected data, or `null` on Cancel or a backdrop click. `opts: { api?, initial? }`; `api` defaults to `window.llmDiagAPI`, `initial` is deep-copied. |
+| `openSchemaModal(schema, opts)` | Schema form in an overlay. Resolves the collected data, or `null` on Cancel or a backdrop click. `opts: { api?, initial?, resolve? }`; `api` defaults to `window.llmDiagAPI`, `initial` is deep-copied, `resolve(model)` (async) decides what a submit resolves with and keeps the form open with the message of an error it throws ([SchemaCard](SchemaCard.md)). |
 | `openSchemaInline(schema, opts)` | The same form filling `opts.host` (class `luma-modal--inline`; the host's content is replaced, as the chat shell's empty setup view expects); without `host` it is the modal. |
 | `generateImage(api, opts)` | One image over `api.image.generate` / `onImageEvent`. Always resolves `{ b64, mime }` or `{ error }`, never `null`; 20 minute safety timeout. |
 | `attachAssist(input, field, opts)` | The AI-fill button on a standalone `<input>`/`<textarea>` already in the DOM, drawn by [AssistBox](AssistBox.md) where the input stood. `field: { key?, assist, assistClean?, assistTitle? }` (key defaults to `_value`); `opts: { api?, model?, rootModel?, siblingModel? }` (a legacy `statusHost` is ignored: the status line sits right under the box). Returns the model the value is mirrored into. |
@@ -37,9 +37,13 @@ works as it did with legacy's plain object.
 - `openSetup(api, ctx)` resolves the conversation's `meta.data`, or `null` if
   cancelled. `ctx.setupHost()` (when the chat shell provides it) swaps the
   conversation area for an inline setup view and returns its host element:
-  pass it to `openSchemaInline`.
+  pass it to `openSchemaInline`. `ctx.setupSchema` is the schema the mode's
+  descriptor declares (or `null`), for a hook that opens that form with
+  initial values or a `resolve`.
 - `startConversation(api, ctx, data)`: `ctx.sendTurn(text)`, `ctx.refresh()`,
-  `ctx.conversationId`.
+  `ctx.conversationId`; a mode that starts without a turn has
+  `ctx.setTitle(title)` and `ctx.showCode()`
+  ([ModeContext](../chat/modes/ModeContext.md)).
 - `decorateComposer(els, ctx)`: `els.bar`, `els.textarea`.
 - `renderTurnExtras(el, msg, ctx)`, `onChatEvent(evt, ctx)` (mode-scoped `mode:*`
   events), `applyTheme(rootEl, meta)`, `onOpenConversation(meta, ctx)`.

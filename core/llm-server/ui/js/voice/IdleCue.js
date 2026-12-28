@@ -32,11 +32,11 @@ export default class IdleCue {
       const ctx = this._scheduler.ensureContext();
       const t0 = ctx.currentTime + 0.02;
       const base = 470 + Math.random() * 50;
-      [1, 1.335].forEach((ratio, i) => IdleCue._note(ctx, base * ratio, t0 + i * 0.17));
+      [1, 1.335].forEach((ratio, i) => IdleCue.note(ctx, base * ratio, t0 + i * 0.17));
     } catch (_) {}
   }
 
-  static _note(ctx, frequency, at) {
+  static note(ctx, frequency, at) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';

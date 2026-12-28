@@ -15,7 +15,7 @@ and the [FeatureRegistry](FeatureRegistry.md) over the modules
 ## Methods
 
 - `new DesktopIntegrationExtension(overrides?)`: test overrides `{ featuresDir,
-  handshakePath, version, broadcast, handoff, speech, dictation, windows, random, now }`.
+  handshakePath, version, broadcast, handoff, speech, dictation, windows, frontWindow, random, now }`.
 - `activate(context)`: builds the parts, discovers and starts the enabled
   features, registers IPC, resolves the public API. The handshake is not
   written yet: the port is only known once `routes.js` runs.
@@ -67,3 +67,15 @@ Both reach features as `deps.bridge` and `deps.shortcuts`; the hotkeys feature
 starts and stops the bridge, every feature registers its keys on
 `deps.shortcuts`, and `deactivate` disposes the shortcuts and stops the
 bridge. Tests override both (`bridge`, `shortcuts`).
+
+## Front window for the wake assistant
+
+`activate` gives [WakeScreenContext](../../core/wake-word/WakeScreenContext.md) a lookup over
+[FrontWindow](shared/FrontWindow.md) (`useFrontWindow`) where the desktop can be asked, so "Hey Luma, for the game I
+am playing" has an answer; `deactivate` takes it away again. Tests override it (`frontWindow`).
+
+## The wake assistant's picture
+
+Where [FrontWindow](shared/FrontWindow.md) `canCapture`, `_tellFrontWindow` also registers its `capture()` with
+`WakeScreenContext.useScreenshot`, which is what lets the wake assistant's `look_at_screen` tool exist. Deactivating
+takes both registrations away. Both calls are guarded for an app older than the wake word.

@@ -41,9 +41,18 @@ export default class DefaultsRows {
       note: noteText,
       noteWarn: !!(note && note.tone === 'warn'),
       hint,
+      actionLabel: '',
+      actionTitle: '',
+      actionBusy: false,
       fwOption,
       fwValue,
     };
+  }
+
+  static setAction(row, action) {
+    row.actionLabel = action ? action.label : '';
+    row.actionTitle = action ? action.title : '';
+    row.actionBusy = false;
   }
 
   tune({ id, label, tuneRef, help = '' }) {
@@ -58,7 +67,7 @@ export default class DefaultsRows {
     return { key, kind: 'grid', switches };
   }
 
-  handlers({ find, onChange, onTune = () => {} }) {
+  handlers({ find, onChange, onTune = () => {}, onAction = () => {} }) {
     return {
       settingHelp: (row) => this._toggleHelp(row),
       settingChange: (row) => onChange(row),
@@ -69,6 +78,7 @@ export default class DefaultsRows {
         onChange(row);
       },
       settingTune: (row) => onTune(row),
+      settingAction: (row) => onAction(row),
     };
   }
 

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const RevocableEntryStore = require('./RevocableEntryStore');
 const UserOverrides = require('./host/UserOverrides');
+const SecretCompare = require('../shared/auth/SecretCompare');
 
 class UserStore extends RevocableEntryStore {
   static STORAGE_KEY = 'core.sharing.users';
@@ -35,7 +36,7 @@ class UserStore extends RevocableEntryStore {
   verify(key) {
     if (!UserStore.looksLikeKey(key)) return null;
     const list = this._read();
-    const found = list.find((entry) => entry.token === key.trim() && !entry.revoked);
+    const found = list.find((entry) => !entry.revoked && SecretCompare.equal(key.trim(), entry.token));
     if (!found) return null;
     found.lastUsedAt = new Date().toISOString();
     this._write(list);

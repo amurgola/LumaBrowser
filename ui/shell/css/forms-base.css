@@ -42,7 +42,6 @@
     border-color: var(--border-soft);
     cursor: not-allowed;
 }
-select, .form-select { color-scheme: dark; }
 select option { background: var(--surface-pop); color: var(--text-primary); }
 
 .form-row { display: flex; align-items: flex-end; gap: var(--space-2); }
@@ -67,7 +66,7 @@ select option { background: var(--surface-pop); color: var(--text-primary); }
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.btn:hover:not(:disabled) { background: var(--bg-elevated); border-color: var(--border-strong); }
+.btn:hover:not(:disabled) { background: var(--bg-surface-3); border-color: var(--border-strong); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
@@ -84,6 +83,6 @@ select option { background: var(--surface-pop); color: var(--text-primary); }
 .btn-generate:hover:not(:disabled),
 .btn-validate:hover:not(:disabled),
 .btn-add:hover:not(:disabled),
-.btn-pick:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-elevated); border-color: var(--border-strong); }
+.btn-pick:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-surface-3); border-color: var(--border-strong); }
 
 .ai-chat-toggle:disabled { color: var(--text-muted); background: var(--bg-surface); cursor: not-allowed; opacity: 0.5; }

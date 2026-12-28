@@ -14,11 +14,15 @@ Supervises the chat model's llama-server child. Extends
   WSL-hosted runtime only answers there.
 - `markDirty()` flags a `ready` or `starting` server untrustworthy (a cancelled
   turn can wedge llama-server's single slot); the next start path restarts it.
-- `ensureStopped()` back to `idle` whatever the state: reaps any child (even one
-  orphaned in `error`), clears `authKey` and `dirty`, emits `idle` (which
-  releases the VRAM reservation) and, if a child was killed, waits
-  `VRAM_RECLAIM_SETTLE_MS` (600) so the next launch reads reclaimed VRAM.
-  Resolves `getStatus()`.
+- `ensureStopped()` back to `idle` whatever the state: withdraws a start in
+  flight (one caught before its spawn then never spawns; see
+  [BaseRuntimeServer](../../shared/runtime/BaseRuntimeServer.md), "Changes
+  (2026-12-28)"), reaps any child (even one orphaned in `error`), clears
+  `authKey` and `dirty`, emits `idle` (which releases the VRAM reservation) and,
+  if a child was killed, waits `VRAM_RECLAIM_SETTLE_MS` (600) so the next launch
+  reads reclaimed VRAM. Resolves `getStatus()`. When a new start began while
+  the child was dying, it resolves without clearing the key or setting `idle`:
+  the server is that start's. Only the child it reaped is cleared from `child`.
 - `suspend()` the hotswap eviction for a runtime whose launch declares
   `suspend: { paths }` (the Basalt add-on declares `/v1/sleep` then `/v1/unload`
   when a sleep is set up, else `/v1/unload` alone; core names no runtime). On a
@@ -82,3 +86,12 @@ A suspended server stays `ready` and keeps its VRAM ledger claim, which is
 flagged resident and so never debited (the live nvidia-smi reading shows the
 released memory, which is exactly what the incoming pool member may use). It
 takes the card back through `LLMServerService.reclaimCard` before any request.
+
+## Changes (2026-12-28, reconnecting)
+
+`_adoptable(launch)` says which chat servers can be reconnected to after the app was killed and started again
+(see [BaseRuntimeServer](../../shared/runtime/BaseRuntimeServer.md), "Reconnecting after an app kill"): a native
+one can; one inside WSL cannot (it is reached through a `wsl.exe` that died with the app), nor can one started with
+`--rpc` (its peer GPU leases lapsed with the app). Those are ended at the next start instead.
+`ensureStopped` hands a child that never reported its exit to the base class's lingering set
+(`_releaseUnconfirmed`) instead of dropping the reference.

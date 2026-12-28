@@ -31,7 +31,8 @@ class AgentTurnDispatch {
       ...[t.docsGrant, planTool].filter(Boolean).map((source) => source.extraTool),
       ...(taskTools ? taskTools.extraTools : []),
     ];
-    const tools = AgentTurnDispatch._admitting(this._toolAccess(t.modeTurn, t.evalOverrides, t.convId, deps), sessionTools);
+    const modeTools = t.modeTurn && Array.isArray(t.modeTurn.tools) ? t.modeTurn.tools.filter((tool) => tool && tool.name) : [];
+    const tools = AgentTurnDispatch._admitting(this._toolAccess(t.modeTurn, t.evalOverrides, t.convId, deps), [...modeTools, ...sessionTools]);
     return this._bridge.run({
       modelRef: t.modelRef,
       messages: t.messages,

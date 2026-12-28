@@ -1,6 +1,7 @@
 import ResonantView from '../resonant/ResonantView.js';
 import UiParts from '../templates/UiParts.js';
 import CodeIcons from './CodeIcons.js';
+import StartText from './start/StartText.js';
 
 export default class CodeEditorLayout {
   static DIFF_TITLE = 'Compare with the text before the agent last wrote this file';
@@ -31,6 +32,13 @@ export default class CodeEditorLayout {
     + '<span class="ce-foot-item" res="cursorText" res-display="cursorText"></span>'
     + '<span class="ce-foot-item" res="languageText" res-display="languageText"></span></div>';
 
+  static START = '<div class="ce-start" res-attr="{ hidden: shownPane !== \'start\' }"><div class="ce-start-box">'
+    + '<b class="ce-start-title" res="startTitle"></b><p class="ce-start-text" res="startText"></p>'
+    + '<div class="ce-start-actions">'
+    + UiParts.button({ label: StartText.NEW_FILE, on: 'newFile', tone: 'primary' })
+    + UiParts.button({ label: StartText.GO_TO_FILE, on: 'quickOpen', title: 'Go to file (Ctrl+P)', display: 'startHasFiles' })
+    + '</div></div></div>';
+
   static BODY = '<div class="ce-body">'
     + '<div class="ce-tree">' + CodeEditorLayout.TREE_HEAD
     + '<div class="ce-tree-list" res-oncontextmenu="res.treeMenu" res-attr="{ hidden: sideView !== \'files\' }">'
@@ -44,7 +52,8 @@ export default class CodeEditorLayout {
     + '<div class="ce-editor" res-scope res-attr="{ hidden: shownPane !== \'editor\' }"></div>'
     + '<div class="ce-editor ce-diff" res-scope res-attr="{ hidden: shownPane !== \'diff\' }"></div>'
     + '<div class="ce-image" res-attr="{ hidden: shownPane !== \'image\' }"><img res-attr="{ src: imageSrc || null, alt: imagePath }">'
-    + '<div class="ce-image-cap" res="imageCaption"></div></div></div>'
+    + '<div class="ce-image-cap" res="imageCaption"></div></div>'
+    + CodeEditorLayout.START + '</div>'
     + '<div class="ce-preview" res-scope res-attr="{ hidden: !previewOpen }"></div></div>'
     + '<div class="ce-panel" res-scope res-attr="{ hidden: !panelOpen }"></div>'
     + '</div></div>'
@@ -72,6 +81,7 @@ export default class CodeEditorLayout {
     menuOpen: false, menuPlace: '', menuItems: [],
     sideView: 'files', quickShown: false, panelOpen: false, previewOpen: false, previewErrors: '',
     cursorText: '', languageText: '', errorCount: '0', warningCount: '0',
+    startTitle: '', startText: '', startHasFiles: false,
   };
 
   constructor(root, handlers) {

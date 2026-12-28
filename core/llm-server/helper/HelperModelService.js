@@ -127,16 +127,23 @@ class HelperModelService {
   }
 
   async _start() {
+    const wanted = {
+      modelPath: this._settings.modelPath(),
+      contextSize: this._settings.contextSize(),
+      cudaDevice: HelperLaunchPlan.pickDevice(this._settings.cudaDevice(), this._diagnostics()),
+    };
+    const t0 = Date.now();
+    this.lastError = null;
+    await this.runtimeServer.startPlanned(() => this._planLaunch(wanted), wanted);
+    const { cudaDevice } = wanted;
+    console.log(`[helper-model] ${this.ref()} ready on :${this.runtimeServer.getStatus().port} via ${this.runtimeId}${cudaDevice != null ? ' on CUDA ' + cudaDevice : ''} in ${Date.now() - t0} ms`);
+  }
+
+  async _planLaunch(wanted) {
     const runtime = await this._pickRuntime();
     const port = await HelperRuntimeServer.findFreePort();
-    const cudaDevice = HelperLaunchPlan.pickDevice(this._settings.cudaDevice(), this._diagnostics());
     this.runtimeId = runtime.id;
-    this.lastError = null;
-    const t0 = Date.now();
-    await this.runtimeServer.start(HelperLaunchPlan.build({
-      runtime, modelPath: this._settings.modelPath(), port, contextSize: this._settings.contextSize(), cudaDevice,
-    }));
-    console.log(`[helper-model] ${this.ref()} ready on :${port} via ${runtime.id}${cudaDevice != null ? ' on CUDA ' + cudaDevice : ''} in ${Date.now() - t0} ms`);
+    return HelperLaunchPlan.build({ runtime, port, ...wanted });
   }
 
   async _pickRuntime() {

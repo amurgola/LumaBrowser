@@ -4,7 +4,8 @@
 
 Parks a live tab's WebContentsView over a rectangle reserved by another tab's
 renderer, so a page can be watched and driven inline inside a DOM surface. The
-motivating case is the chat agent's browser work tab shown live in its tool card.
+motivating case is the tab the chat agent is on shown live in its tool card: its
+work tab, or the silent tab a web lookup reads a page in.
 
 There are two instances (`app/browser/TabSurfaces.js`), each with one preview
 of its own:
@@ -24,11 +25,14 @@ of its own:
 - `mode()` `'live' | 'off'` from setting `core.chat.tabPreview` (default live);
   `isEnabled()`; `setEnabled(enabled)` persists and, when turning off, detaches at once.
 - `attach({ tabId, hostTabId })` begins a preview. Refused for unknown tabs,
-  self-preview, silent tabs, or when the setting is off. Attaching a different tab
-  detaches the current one. Nothing paints until the host reports a rect.
+  self-preview, or when the setting is off. A silent tab is accepted (see "A silent
+  tab" below). Attaching a different tab detaches the current one. Nothing paints
+  until the host reports a rect.
 - `setRect({ x, y, width, height, visible })` positions it, in the host view's CSS px.
 - `detach()` unparks, restores the user's zoom, and emits `detached`.
-- `focus()` switches to the previewed tab (promotes it to the strip).
+- `focus()` switches to the previewed tab (promotes it to the strip). A silent tab
+  can never join the strip, so its page (`entry.url`) is opened in a new tab of the
+  user's own instead.
 - `previewedTabId()`; `preview` (public state, including the fitted `zoom`).
 - `captureFrame({ maxWidth = 640, quality = 70 })` a JPEG data URL frame, or null
   when nothing painted.
@@ -69,6 +73,37 @@ preview is hidden, and a slow capture that outlives a detach is discarded.
 
 Drag regions need no handling: TabViewManager neutralizes `-webkit-app-region` in
 every tab document.
+
+## A silent tab (2026-12-25)
+
+`attach` used to refuse a silent tab, so with "Watch the browser tab live" on, a
+`web_search` showed nothing: every page it renders is in a silent tab
+([SilentTab](../llm-server/chat/web-tools/SilentTab.md)). A silent tab is now
+previewed like any other, with two differences that follow from how
+[TabLayout](tab-view/TabLayout.md) keeps it:
+
+- The layout lends a silent tab a place behind the tab on screen and puts it back
+  there on every re-fit and after each of its navigations. While the preview has the
+  view painted over its card it sets `entry.previewPainted`, and `TabLayout.applyTo`
+  leaves such a view alone; without that the first navigation of the lookup pulled
+  the view back under the chat.
+- `_park` (the card scrolled away, another tab in front, the preview ended) clears
+  the flag and hands a silent tab back to the layout (`layoutTab`), as it already did
+  for a tab a remote viewer has sized. Hiding it at zero size would leave its page
+  with no viewport for the rest of the lookup.
+
+## One zoom per host name (2026-12-25)
+
+Chromium keeps one zoom per host name within a session, and the port does not
+count. The app serves its own UI from `127.0.0.1`, so fitting a previewed page that
+is also on `127.0.0.1` (a local site the agent was sent to) zoomed the chat page
+with it: the chat shrank to 34%, the card shrank with the chat, and the fit ran to
+its floor. Seen live in the chat-tab-preview e2e suite, whose pages are served from
+loopback. `_fitEntry` now skips the fit for a page that shares the host tab's
+session and host name (`_sharesZoomWithHost`) and clears `preview.zoom`, so detach
+does not write a zoom back to that host either. Such a page is shown at the zoom it
+has, laid out for the card's width. `localhost` and `127.0.0.1` are different host
+names to Chromium, so a page on `localhost` is fitted as before.
 
 ## Capturing a preview that is not on screen (2026-11-14)
 

@@ -21,14 +21,19 @@ export default class ModelPickerTemplates {
   static CONTEXT_CHIP = '<button type="button" res-style="cls" res-attr="{ title: tip }" res-onclick="res.pickContext">'
     + '<span class="cm-ctx-k" res-prop="label"></span><span class="cm-ctx-note" res-prop="note" res-display="note"></span></button>';
 
+  static DETECT_BUTTON = '<button class="cm-detect-btn" type="button" res-display="canDetect" res-style="detecting ? \'is-working\' : \'\'" '
+    + 'res-attr="{ title: detectTitle, \'aria-busy\': detecting ? \'true\' : \'false\' }" res-prop="detectLabel" res-onclick="res.detect"></button>';
+
   static LOCAL = '<div class="cm-local-block">'
     + '<div class="cm-model-opt cm-local-row" res-style="sel ? \'sel\' : \'\'" res-attr="{ title: tip }" res-onclick="res.pickLocal">'
     + '<div class="cm-local-text" res-prop="parts" res-use="localPart" res-use-by="kind"></div>'
     + '<span class="cm-inuse" res-display="sel">In use</span>'
+    + ModelPickerTemplates.DETECT_BUTTON
     + '<button class="cm-ctx-toggle" type="button" res-display="hasContexts" res-onclick="res.toggleContexts" '
     + 'res-attr="{ title: ctxTitle, \'aria-expanded\': ctxOpen ? \'true\' : \'false\' }">'
     + `<span res-prop="ctxLabel"></span><span class="cm-caret">${ChatIcons.chevron}</span></button>`
     + ComposerTemplates.TUNE_BUTTON + '</div>'
+    + '<div class="cm-detect-note" role="status" res-display="detectNote" res-prop="detectNote"></div>'
     + '<div class="cm-ctx-panel" res-display="ctxOpen" res-prop="contexts" res-use="contextChip"></div>'
     + '<div class="cm-profile-list" res-display="hasProfiles" res-prop="profiles" res-use="profileOption"></div>'
     + '</div>';

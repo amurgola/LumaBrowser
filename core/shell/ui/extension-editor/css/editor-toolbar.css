@@ -9,7 +9,7 @@
     flex-shrink: 0;
 }
 .editor-toolbar .ext-name { font-weight: var(--weight-semibold); font-size: var(--text-md); color: var(--text-primary); }
-.editor-toolbar .btn {
+.editor-toolbar .btn, .editor-start .btn {
     height: 28px;
     padding: 0 var(--space-3);
     font: inherit;
@@ -22,10 +22,10 @@
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.editor-toolbar .btn:hover { background: var(--bg-elevated); }
-.editor-toolbar .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.editor-toolbar .btn-save { background: var(--accent); border-color: transparent; color: var(--on-accent); }
-.editor-toolbar .btn-save:hover { background: var(--accent-hover); }
+.editor-toolbar .btn:hover, .editor-start .btn:hover { background: var(--bg-surface-3); }
+.editor-toolbar .btn:focus-visible, .editor-start .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.editor-toolbar .btn-save, .editor-start .btn-save { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.editor-toolbar .btn-save:hover, .editor-start .btn-save:hover { background: var(--accent-hover); }
 .editor-toolbar-spacer { flex: 1; }
 .editor-status-text { font-size: var(--text-xs); color: var(--text-muted); }
 .editor-status-text.error { color: var(--danger); }

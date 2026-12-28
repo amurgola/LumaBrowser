@@ -20,7 +20,8 @@ Implementations: [ChatCompletionTurn](ChatCompletionTurn.md),
      dispatch goes to `_fail`.
 - Hook targets for subclasses: `_complete(summary)` (onDone), `_fail(err)`
   (onError), `_cancel({ socketGone })`, plus `this._meter`
-  ([TurnUsageMeter](TurnUsageMeter.md)) and `this._wantStream`.
+  ([TurnUsageMeter](TurnUsageMeter.md), built with the body's `model`) and
+  `this._wantStream`.
 - Subclass contract (the base throws `<Class> must implement <step>(...)`):
   `_validate`, `_open`, `_startProxy`, `_completedBody(summary)`,
   `_cancelledBody()`, `_errorBody(message)`, `_streamCompleted(summary)`,

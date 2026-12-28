@@ -2,14 +2,21 @@
 
 `core/network-sharing/host/SharingCredentialReader.js`
 
-Reads the credential a request to `/sharing` presents.
+The places a request to `/sharing` may carry its credential, read through the
+shared [CredentialReader](../../shared/auth/CredentialReader.md). Both methods
+return a [PresentedCredential](../../shared/auth/PresentedCredential.md), or
+null when the request carries none.
 
 ## Methods
 
-- `SharingCredentialReader.bearer(req)`: the `Authorization: Bearer <token>`
-  value (case-insensitive scheme, trimmed), else null.
-- `SharingCredentialReader.browser(req)`: the bearer, else `?token=`, else the
-  `luma_share_token` cookie (URL-decoded; the raw value if decoding fails), else null.
+- `SharingCredentialReader.header(req)`: the Authorization header only, as
+  `Bearer <token>` or as Basic auth (a username and password). Reads
+  `HEADER_SOURCES`.
+- `SharingCredentialReader.browser(req)`: the header, else `?token=`, else the
+  `luma_share_token` cookie. Reads `BROWSER_SOURCES`.
+- `SharingCredentialReader.HEADER_SOURCES`, `BROWSER_SOURCES`: the
+  [CredentialSource](../../shared/auth/CredentialSource.md) lists, in the order
+  tried. `COOKIE_NAME` (`luma_share_token`), `QUERY_NAME` (`token`).
 
 ## Why
 

@@ -55,7 +55,7 @@ class SharedImageJob extends SharedMediaJob {
   }
 
   _usageDelta() {
-    return { images: this._delivered };
+    return { images: this._delivered, model: this._model || null };
   }
 
   _isEdit() {

@@ -22,4 +22,8 @@ Every caller that sees a model ref (the turn, the dispatcher, the context window
 
 `applySuggested(modelRef, suggested, source)` fills in settings a model's card
 recommends, only where the model has no value yet, with a note of the source.
+`settingsSource(modelRef)` is that note ("the model card of owner/name"), `''`
+when nothing was ever filled in. `ownOverrides(modelRef)` is the model's own
+overrides as stored, the note included (`{}` for a profile ref); the Setup
+models list shows them on the model's row.
 `ModelSettings.localRef(filePath)` is the `local::` ref of a model file.

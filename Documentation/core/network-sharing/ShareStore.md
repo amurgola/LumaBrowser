@@ -13,7 +13,8 @@ exactly one conversation or artifact. Stored under `core.sharing.shareLinks`.
 - `issueOrGet({ kind, targetId, title })` returns the existing live share for
   that target, refreshing its title, or mints a new one. Returns the full entry
   (token included). Throws on an unknown kind or empty target.
-- `resolve(token)` exact-match lookup of a live share, or null. Read-only.
+- `resolve(token)` exact-match lookup of a live share, or null, compared with
+  [SecretCompare](../shared/auth/SecretCompare.md). Read-only.
 - `revoke(id)`, `revokeAll()` (inherited).
 - `removeForTarget(kind, targetId)` drops every share of a deleted target.
 - `ShareStore.generateToken()` returns 32 lowercase hex chars.

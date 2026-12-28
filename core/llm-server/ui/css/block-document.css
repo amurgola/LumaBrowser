@@ -150,6 +150,10 @@
   cursor: pointer;
 }
 
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .bd-block a { color: var(--accent-2); }
+}
+
 .bd-block a:hover {
   text-decoration: underline;
 }

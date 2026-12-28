@@ -1,5 +1,77 @@
 # Changelog
 
+## 2.3.13
+
+### New features
+- **A light theme.** LumaBrowser can now be light as well as dark. The browser window, chat, Setup, the code editor, the terminal and add-ons all follow.
+  - Switch with the sun or moon button at the right end of the bar along the bottom of the window, or with **Dark theme** in Settings > General (off is the light theme).
+  - Websites that support a color scheme follow the browser. **Dark theme** replaces the old **Force dark mode on websites** switch.
+  - Shared links and the Network Sharing web app stay dark.
+- **"Hey Luma": ask out loud, from anywhere near your computer.** Turn on **Wake on "Hey Luma"** in Settings > General, under **Luma in the browser**. It is off until you do.
+  - Say "Hey Luma" and your question in one go. A chime tells you it heard you, Luma answers in speech, and you can reply without saying "Hey Luma" again.
+  - To end, say "Luma, stop" or "okay, we're good", or stay quiet for 8 seconds. You can talk over an answer: "Luma, stop" ends it, and "Hey Luma" with a new question replaces it.
+  - It can search the web, use your connected tools and open a page in a tab that stays open. It knows which tab you are looking at.
+  - Each conversation is kept as a background conversation named "Hey Luma:" and your question.
+  - **Always on** starts LumaBrowser when you log in and keeps it listening in the tray after you close its window. To stop it, choose Quit on the tray icon. Without **Always on**, "Hey Luma" works while LumaBrowser is open.
+  - It needs voice set up in the LLM tab (speech recognition and a voice) and a language model. A small wake word model (about 32 MB) is downloaded the first time you switch it on.
+  - The microphone is listened to on this computer only. What you say goes to your chat model only after "Hey Luma" is heard.
+  - With the Desktop Integration add-on (1.0.4), Luma also knows which program and window you have in front, so "this app" works (Windows, and Linux with KDE Plasma on Wayland). On KDE Plasma with Spectacle installed, it can look at that window when the answer is on screen, if your chat model reads images.
+- **Site Extensions (new add-on, 1.0.0): change how a website works by saying what you want.**
+  - Right-click a page and choose **Create site extension for** that site, or right-click its tab and choose **Create site extension**. The chat opens beside the page; say what should change.
+  - Your model looks at the page, writes a small script (styles, JavaScript or both), applies it and checks the result. From then on it runs on every visit to that site and its subdomains.
+  - An icon in the address bar shows when a site extension is changing the page you are on. Click it for the **Site Extensions** panel: switch one off, read its code, **Edit code**, **Change in chat** or **Delete**.
+  - Writing one needs a chat model. Running it does not. It works on regular web pages (http and https).
+  - Install it from the optional add-ons in Settings > Extensions. It needs LumaBrowser 2.3.13.
+- **Code mode: start a new project.** The **New Code session** form now has **Create a new project**: give it a name and LumaBrowser makes the folder, in a `LumaProjects` folder in your home folder unless you choose another place.
+  - **What should it do?** is now optional for a project. Leave it empty to go straight to the editor.
+  - The editor opens on the project's main file (the one named in `package.json`, or a file such as `main`, `index` or `app`) instead of showing nothing.
+  - With no file open you get a start page with **New file** and **Go to file**, in place of a blank editor.
+  - A folder that does not exist, or a project name that is already taken, is reported in the form before anything is created.
+- **Tab Share (add-on 1.1.4): Live page (experimental).** Turn on **Live page (experimental)** in Tab Share's settings and your guests get a **Live page** button. In place of a picture of your tab, their browser shows a copy of the page itself, laid out for their own window, with sharp text and their own scrolling.
+  - What a guest clicks or types is still carried out in your tab, and only guests with an interact link can do that.
+  - A copy holds the whole page, not only the part on your screen. Scripts, password values and hidden fields are left out, and nothing from the page can run in the guest's browser.
+  - Videos, canvas drawings and embedded frames do not update in a copy, and some pictures may be missing on pages that need your login. A guest can switch back to the picture at any time.
+- **Models: Detect settings.** A model you downloaded from Hugging Face in LumaBrowser that has no recommended settings filled in gets a **Detect settings** button, in the chat's model picker and in Setup. It reads the model's page and fills in what its makers recommend (temperature, top P, top K and so on).
+  - It never replaces a value you set yourself.
+  - Model pages are also read better on download: where the advice is written as prose, or differs with thinking on and off, your default language model reads it. Only numbers written on the page are used.
+  - Setup now shows a model's own settings under it, and says which were filled in from its page.
+- **Network Sharing: choose how much usage is recorded.** The new **Usage records** setting under **Share my resources** has three levels: **Totals for each caller** (as before), **Totals, and tokens for each model**, and **Everything**, which also writes each sign-in and request to the activity log (switch on **Activity logging** in the Activity Log for that).
+  - With tokens for each model recorded, hover a paired device's usage figure to see it by model.
+- **RAM pin: now on macOS, and a one-click fix on Linux.**
+  - Linux: when the system's limit on locked memory blocks the pin, the row says so and offers **Raise the limit**. It asks for your administrator password, raises the limit and tries the pin again. Hover the button to see the exact command first.
+
+### Changes
+- **Background conversations are now cleared by themselves.** Conversations that were not started in the chat tab, such as terminal and IDE sessions and "Hey Luma" conversations, are deleted 24 hours after their last message. This applies to the ones you already have, too.
+  - Pinned ones, and terminal and IDE sessions that are still connected, are kept.
+  - To change the time, or keep them all (0), open **Advanced > Data > Background conversations** in the LLM tab.
+  - To delete them all now, right-click the **Show background conversations** row under the chat list and choose **Clear**. This also deletes pinned ones.
+- **A chat model left running by a crash is picked up again.** If LumaBrowser crashed or was force-closed while a chat model was loaded, the next start reconnects to that model, with no second load. Image, music, speech and other engines left behind are ended to free their memory.
+  - After an update, a leftover chat model is ended as well, not reconnected.
+- **Chat: "Watch the browser tab live" shows more.** The live view now follows the agent from tab to tab and shows the pages a web search reads. Before, a reply that only searched the web showed nothing.
+- **Linux: "Run on startup" now works.** The switch in Settings > General > Startup did nothing on Linux before. If you later move or rename the AppImage, switch it off and on again.
+- **Linux: hover labels in chat and Setup no longer stay on top of other programs.** They are now drawn inside the page, on every system.
+- **API keys work as a password.** The local API and Network Sharing now accept an API key as the password of a Basic sign-in, with any username, for tools that only have username and password fields.
+- **Extension editor:** it opens on the extension's main file, or on a start page with **New file** when there is nothing to open, and follows the light theme.
+- **Browser engine:** updated to Chromium 156.0.8078.159.
+
+### Fixes
+- Opening a chat mode and leaving without sending a message no longer leaves an empty conversation in the list.
+- A model asked for by several requests while it was starting is now loaded once. Before, a copy could be left running out of sight, holding video memory while LumaBrowser said nothing was loaded.
+- Stopping a chat, image or music model (or quitting) while it is still loading now cancels the load. Before, it loaded anyway.
+- Setup: the **RAM pin** switch takes effect at once. It needed a restart before.
+- Music: a song that takes longer than the auto-unload time is no longer cut off partway.
+- Images: with two or more graphics cards, preparing another image model no longer stops an image that is being made. With one card, asking for an image while the chat model is coming back no longer fails.
+- Voice: speech recognition and voices no longer fail, or stay in memory, after being stopped and started again quickly.
+- Network Sharing: lending graphics cards to another computer no longer leaves their video memory held after two requests overlap, or after a lend is ended while it is starting.
+- Connected tools (MCP): when a tool fails, the chat and the model now get the server's own reason.
+- The live browser view in chat no longer shrinks the chat when it shows a local page on `127.0.0.1`.
+- Repackaged models (Basalt packs included) take their recommended settings from the right source model.
+
+### Add-ons
+- New: Site Extensions 1.0.0.
+- Updated, for the light theme and the changes above: Hub 1.4.2, Desktop Integration 1.0.4, Tab Share 1.1.4, Roleplay Mode 1.3.1, Game 0.1.5, Android 1.0.4 and Chatterbox Voice Cloning 1.0.4.
+- Update LumaBrowser to 2.3.13 before you update them: some of the new versions need it.
+
 ## 2.3.12
 
 ### New features

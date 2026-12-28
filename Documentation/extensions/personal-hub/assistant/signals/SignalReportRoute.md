@@ -26,4 +26,5 @@ The REST door of the reporting entry point: `POST /api/hub/assistant/report`. A 
 ## Methods
 
 - `mount(router)`: adds `POST /assistant/report` to the Hub's router (mounted at `/api/hub`).
-- `static tokenOf(headers)`: the token from either header, or ''.
+- `static tokenOf(headers)`: the token from either header, or '', read by [CredentialReader](../../../../core/shared/auth/CredentialReader.md) from `SOURCES`.
+- `static SOURCES`: `X-Hub-Reporter-Token`, then the Bearer header; the first one present wins.

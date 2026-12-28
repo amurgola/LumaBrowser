@@ -20,7 +20,7 @@ function featureTables() {
 module.exports = {
   id: 'desktop-integration',
   name: 'Desktop Integration',
-  version: '1.0.3',
+  version: '1.0.4',
   description: 'A local API for desktop clients (taskbar and shell mods, AutoHotkey, PowerToys, scripts): push notifications, glance summaries, open links, hand content to the chat',
 
   dependencies: {

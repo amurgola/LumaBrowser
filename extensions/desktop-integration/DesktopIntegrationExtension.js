@@ -10,6 +10,7 @@ const FeatureCatalog = require('./FeatureCatalog');
 const FeatureRegistry = require('./FeatureRegistry');
 const FeatureDeps = require('./FeatureDeps');
 const AppWindows = require('./shared/AppWindows');
+const FrontWindow = require('./shared/FrontWindow');
 const ChatHandoff = require('./shared/ChatHandoff');
 const Speech = require('./shared/Speech');
 const Dictation = require('./shared/Dictation');
@@ -31,6 +32,7 @@ class DesktopIntegrationExtension {
     this._overrides = overrides;
     this._api = null;
     this._parts = null;
+    this._toldFrontWindow = false;
   }
 
   async activate(context) {
@@ -39,11 +41,14 @@ class DesktopIntegrationExtension {
     this._parts = parts;
     this._api = this._buildApi(parts);
     DesktopIpcHandlers.register(context.ipc, this._api);
+    this._tellFrontWindow(context);
     return this._api;
   }
 
   async deactivate() {
     const parts = this._parts;
+    if (this._toldFrontWindow) DesktopIntegrationExtension._forgetFrontWindow();
+    this._toldFrontWindow = false;
     if (parts) {
       parts.registry.disposeAll();
       try { parts.speech.stop(); } catch (_) {}
@@ -59,6 +64,26 @@ class DesktopIntegrationExtension {
 
   getApi() {
     return this._api;
+  }
+
+  _tellFrontWindow(context) {
+    const wakeScreen = DesktopIntegrationExtension._wakeScreen();
+    if (!wakeScreen) return;
+    const frontWindow = this._overrides.frontWindow || new FrontWindow({ log: FeatureDeps.logger(context.logger, 'front-window') });
+    this._toldFrontWindow = !!frontWindow.supported;
+    if (!this._toldFrontWindow) return;
+    wakeScreen.useFrontWindow(() => frontWindow.read());
+    if (frontWindow.canCapture && typeof wakeScreen.useScreenshot === 'function') wakeScreen.useScreenshot(() => frontWindow.capture());
+  }
+
+  static _forgetFrontWindow() {
+    const wakeScreen = DesktopIntegrationExtension._wakeScreen();
+    wakeScreen.useFrontWindow(null);
+    if (typeof wakeScreen.useScreenshot === 'function') wakeScreen.useScreenshot(null);
+  }
+
+  static _wakeScreen() {
+    try { return require('../../core/wake-word/WakeScreenContext'); } catch (_) { return null; }
   }
 
   _buildParts(context) {

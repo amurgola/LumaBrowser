@@ -11,6 +11,9 @@ loader `../../node_modules/monaco-editor/min/vs/loader.js` (classic), the three
 CSS files `css/editor-base.css`, `editor-toolbar.css`, `editor-files.css` (from
 the inline style, same rules) and one module, `ui/extension-editor/entry.js`.
 
+Beside the file list is the code area (`#editorContainer`), or the start page (`#editorStart`,
+[EditorStart](EditorStart.md)) while the folder has no file to start from.
+
 ## Security
 
 The window runs with `contextIsolation: true, sandbox: true,

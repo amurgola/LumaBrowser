@@ -8,6 +8,18 @@
   --accent: #f59034;
   color-scheme: dark;
 }
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #eef1f6;
+    --surface: #f6f7fa;
+    --border: rgba(23, 32, 51, 0.1);
+    --border-strong: rgba(23, 32, 51, 0.22);
+    --text: #172033;
+    --text-dim: #4c5870;
+    --accent: #d66c10;
+    color-scheme: light;
+  }
+}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }

@@ -13,6 +13,7 @@ import LlmModelRow from './LlmModelRow.js';
 import ModelDelete from './ModelDelete.js';
 import ModelFrameHead from './ModelFrameHead.js';
 import ModelFrameworkPin from './ModelFrameworkPin.js';
+import ModelOwnSettings from './ModelOwnSettings.js';
 import ModelRename from './ModelRename.js';
 import ModelSearch from '../../models/ModelSearch.js';
 import ModelTabs from './ModelTabs.js';
@@ -101,12 +102,14 @@ export default class ModelsCard {
     this.tune = new TuneOpener(ctx);
     this.tuned = new TunedVersions(ctx, this.tune);
     this.deletes = new ModelDelete(ctx);
-    this._rows = new LlmModelRow({ ctxFit: ctx.ctxFit });
+    this.ownSettings = new ModelOwnSettings(ctx);
+    this._rows = new LlmModelRow({ ctxFit: ctx.ctxFit, ownSettings: this.ownSettings });
   }
 
   async render() {
     const api = this._ctx.api;
     if (!api || !api.getModelsView) { this.showError('llmDiagAPI.getModelsView is unavailable.'); return; }
+    this.ownSettings.forget();
     const [res] = await Promise.all([api.getModelsView(), this._ctx.ctxFit.load(), this._loadFrameworks()]);
     if (!res || !res.success) { this.showError((res && res.error) || 'Failed to load models view'); return; }
     this._ctx.library.scan = res.scan;
@@ -162,6 +165,11 @@ export default class ModelsCard {
     await this._ctx.ctxFit.load();
     this.renderView(res.config, res.scan);
     this._ctx.cards.defaults.render();
+  }
+
+  redrawRows() {
+    const scan = this._ctx.library.scan;
+    if (this._llmCtl) this._setRows(scan && scan.available ? (scan.models || []) : []);
   }
 
   refreshFitSections() {}
@@ -267,6 +275,7 @@ export default class ModelsCard {
     if (act === LlmModelRow.ACTS.drafter) return this.drafterModal.open(row ? row.key : entry.target);
     if (act === LlmModelRow.ACTS.tune) return this.tune.open(entry.tuneRef, entry.modelLabel);
     if (act === ModelDelete.ACT) return this.deletes.run(entry.target);
+    if (act === ModelOwnSettings.ACT) return this.ownSettings.run(entry);
     if (TunedVersions.owns(act)) return this.tuned.onAction(act, entry);
     return this.drafters.onAction(row, act, entry);
   }

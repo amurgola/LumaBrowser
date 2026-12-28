@@ -71,4 +71,4 @@
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease);
 }
-.gs-guide-close:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+.gs-guide-close:hover { background: var(--bg-surface-3); border-color: var(--border-strong); }

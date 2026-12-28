@@ -63,6 +63,7 @@ class BridgeRun {
   }
 
   start() {
+    this._preview = TabPreviewSession.forRouter(this._router, this._hooks);
     this._setUpTools();
     this._setUpStreaming();
     this._setUpAgent();
@@ -134,13 +135,18 @@ class BridgeRun {
       mediaModels: () => this._mediaModels(),
       kbScope: this._toolSet.kbScope,
       webSession: new WebSession(),
-      webTabRender: (!o.noBrowser && browserService) ? SilentTab.make(browserService, { isAborted: this.control.isAborted }) : null,
+      webTabRender: (!o.noBrowser && browserService) ? SilentTab.make(browserService, { isAborted: this.control.isAborted, watcher: this._lookupWatcher() }) : null,
       allowTakeover: !!o.allowTakeover,
       forGuest: !!o.forGuest,
       approvalOverride: o.approvalOverride == null ? null : o.approvalOverride,
       takeoverWait: this._host.takeoverWait,
       takeoverAttention: this._host.takeoverAttention || null,
     };
+  }
+
+  _lookupWatcher() {
+    if (!this._o.allowTakeover || this._o.pinnedTabId != null) return null;
+    return { opened: (tabId) => this._preview.show(tabId), closing: (tabId) => this._preview.release(tabId) };
   }
 
   _setUpStreaming() {
@@ -186,21 +192,20 @@ class BridgeRun {
   }
 
   async _execute() {
-    const preview = TabPreviewSession.forRouter(this._router, this._hooks);
     let result = null;
     let runError = null;
     try {
-      result = await this._runAgent(preview);
+      result = await this._runAgent();
     } catch (err) {
       runError = err instanceof Error ? err : new Error(String(err));
     }
     this._reportRunResult(result);
     this._endProgress();
-    await preview.end().catch(() => {});
+    await this._preview.end().catch(() => {});
     await this._finisher(result).finish({ result, runError });
   }
 
-  async _runAgent(preview) {
+  async _runAgent() {
     const o = this._o;
     const groups = this._toolSet.groups;
     await new GroupRouting(this._router).route(this._intentText(), (keys) => groups.activate(keys));
@@ -242,7 +247,7 @@ class BridgeRun {
       stepNotices: o.stepNotices,
       screenshotVision: this._toolSet.visionActive,
       onEvent: this._relay.handle,
-      onWorkTab: o.pinnedTabId != null ? null : (tabId) => preview.start(tabId),
+      onWorkTab: o.pinnedTabId != null ? null : (tabId) => this._preview.start(tabId),
       shouldAbort: this.control.isAborted,
     });
   }

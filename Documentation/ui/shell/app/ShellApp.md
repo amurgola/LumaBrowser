@@ -19,3 +19,9 @@ Reads `window.browserDataAPI`, `window.modelStatusAPI` (each `{ message, type, k
 ## Changes (2026-12-24)
 
 `modalDock` is the [ModalDockRail](../modal-dock/ModalDockRail.md), installed right after the notification dock.
+
+## Changes (2026-12-25)
+
+`themeToggle` is the [ThemeToggle](../theme/ThemeToggle.md) at the rail's right end, installed after `modalDock`.
+`themeTips` is a second [ToolbarTips](../nav/ToolbarTips.md) over that one button (`above: true`), installed with
+`toolbarTips`; it is null on a page without the button.

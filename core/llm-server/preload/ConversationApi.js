@@ -6,6 +6,7 @@ class ConversationApi extends PreloadSection {
       conv: {
         ...ConversationApi._history(ipcRenderer),
         ...ConversationApi._options(ipcRenderer),
+        ...ConversationApi._background(ipcRenderer),
         meta: {
           get: (conversationId) => ipcRenderer.invoke('core.llmServer.conv.meta.get', conversationId),
           set: (conversationId, patch) => ipcRenderer.invoke('core.llmServer.conv.meta.set', conversationId, patch),
@@ -44,6 +45,14 @@ class ConversationApi extends PreloadSection {
       search: (q, opts) => ipcRenderer.invoke('core.llmServer.conv.search', q, opts),
       wipeAll: () => ipcRenderer.invoke('core.llmServer.chat.wipeAll'),
       autotitle: (id) => ipcRenderer.invoke('core.llmServer.conv.autotitle', id),
+    };
+  }
+
+  static _background(ipcRenderer) {
+    return {
+      clearBackground: () => ipcRenderer.invoke('core.llmServer.conv.clearBackground'),
+      getBackgroundRetention: () => ipcRenderer.invoke('core.llmServer.conv.getBackgroundRetention'),
+      setBackgroundRetention: (hours) => ipcRenderer.invoke('core.llmServer.conv.setBackgroundRetention', hours),
     };
   }
 

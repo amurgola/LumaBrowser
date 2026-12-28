@@ -13,6 +13,10 @@ class ClientMessageParser {
   static RTC_KINDS = new Set(['want', 'answer', 'cand', 'up', 'down']);
   static BUTTONS = new Set(['left', 'right', 'middle']);
   static NAV_ACTIONS = new Set(['back', 'forward', 'reload']);
+  static DOM_KINDS = new Set(['want', 'stop']);
+  static ELEMENT_POINTER_KINDS = new Set(['move', 'down', 'up', 'click']);
+  static SCROLL_EDGES = new Set(['top', 'bottom']);
+  static MAX_BOX_INDEX = 100000;
   static MOD_MAP = { ctrl: 'control', control: 'control', shift: 'shift', alt: 'alt', meta: 'meta' };
 
   static parse(raw) {
@@ -96,6 +100,51 @@ class ClientMessageParser {
     return out;
   }
 
+  static _parseDom(msg) {
+    return ClientMessageParser.DOM_KINDS.has(msg.k) ? { t: 'dom', k: msg.k } : null;
+  }
+
+  static _parseElement(msg) {
+    if (msg.k === 'scroll') return ClientMessageParser._elementScroll(msg.s);
+    const id = ClientMessageParser._nodeId(msg.i);
+    if (!id) return null;
+    if (msg.k === 'set') return ClientMessageParser._elementValue(id, msg.v);
+    return ClientMessageParser._elementPointer(id, msg);
+  }
+
+  static _elementPointer(id, msg) {
+    if (!ClientMessageParser.ELEMENT_POINTER_KINDS.has(msg.k)) return null;
+    const fx = ClientMessageParser._clamp01(Number(msg.fx));
+    const fy = ClientMessageParser._clamp01(Number(msg.fy));
+    if (fx == null || fy == null) return null;
+    const ri = Number.isInteger(msg.ri) && msg.ri > 0 ? Math.min(msg.ri, ClientMessageParser.MAX_BOX_INDEX) : 0;
+    return { t: 'el', k: msg.k, i: id, ri, fx, fy, ...ClientMessageParser._buttonAndCount(msg) };
+  }
+
+  static _elementValue(id, value) {
+    if (typeof value !== 'string' || value.length > ClientMessageParser.MAX_TEXT_CHARS) return null;
+    return { t: 'el', k: 'set', i: id, v: value };
+  }
+
+  static _elementScroll(raw) {
+    const spot = ClientMessageParser._scrollSpot(raw);
+    return spot ? { t: 'el', k: 'scroll', s: spot } : null;
+  }
+
+  static _scrollSpot(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const fraction = (value) => ClientMessageParser._clamp01(Number(value)) || 0;
+    const id = ClientMessageParser._nodeId(raw.i);
+    if (id) return { i: id, r: fraction(raw.r), q: fraction(raw.q) };
+    if (ClientMessageParser.SCROLL_EDGES.has(raw.e)) return { i: 0, e: raw.e };
+    const anchor = ClientMessageParser._nodeId(raw.a);
+    return anchor ? { i: 0, a: anchor, f: fraction(raw.f) } : { i: 0, r: fraction(raw.r) };
+  }
+
+  static _nodeId(value) {
+    return Number.isSafeInteger(value) && value > 0 ? value : 0;
+  }
+
   static _validSdp(sdp) {
     return typeof sdp === 'string' && !!sdp && sdp.length <= ClientMessageParser.MAX_SDP_CHARS;
   }
@@ -151,6 +200,8 @@ class ClientMessageParser {
     ['nav', ClientMessageParser._parseNav],
     ['size', ClientMessageParser._parseSize],
     ['rtc', ClientMessageParser._parseRtc],
+    ['dom', ClientMessageParser._parseDom],
+    ['el', ClientMessageParser._parseElement],
   ]);
 }
 

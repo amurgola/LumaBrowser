@@ -10,13 +10,19 @@ Express middleware guarding `/sharing`.
 - `originPolicy`: 403 `{ error: 'Origin not allowed by sharing policy' }`
   unless `OriginPolicy.originAllowed(service.getBindMode(), req)`.
 - `requireEnabled`: 503 `{ error: 'Network Sharing is disabled on the host' }`.
-- `requireToken`: 503 when disabled, then the Authorization bearer through
-  `verifyCredential`; 401 `{ error: 'Invalid or missing credential' }` on a
-  miss; sets `req.sharingToken`.
+- `requireToken`: 503 when disabled, then the Authorization header (a bearer or
+  Basic auth), read as a
+  [PresentedCredential](../../../shared/auth/PresentedCredential.md) by
+  [SharingCredentialReader](../SharingCredentialReader.md)`.header`, through
+  `verifyCredential(credential, { req })`; 401 `{ error: 'Invalid or missing
+  credential' }` on a miss. Any credential a sharing verifier accepts passes.
+  Sets the [AuthPrincipal](../../../shared/auth/AuthPrincipal.md) on the request
+  as `req.authPrincipal` and, for the sharing routes that read it,
+  `req.sharingToken` (the same object).
 - `requireBrowserCredential({ as = 'json' })`: the same, but the credential may
-  also come from the `luma_share_token` cookie or `?token=`
-  ([SharingCredentialReader](../SharingCredentialReader.md)); `as: 'text'`
-  sends the same messages as plain text for document routes.
+  also come from `?token=` or the `luma_share_token` cookie
+  (`SharingCredentialReader.browser`); `as: 'text'` sends the same messages as
+  plain text for document routes.
 - `requireShareFlag(flag, message, { as = 'json' })`: after a credential check, 403 `message` unless the
   credential's effective share flags (master plus its user's overrides) include `flag`.
 

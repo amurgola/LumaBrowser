@@ -6,30 +6,34 @@
 <script src="../../../../../core/llm-server/ui/resonant.js"></script>
 <style>
 @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+:root { --rim: rgba(255, 255, 255, .08); --gloss: rgba(255, 255, 255, .05); --shade: rgba(0, 0, 0, .28); --rim-core: #ffe2c2; }
+@media (prefers-color-scheme: light) {
+  :root { --rim: rgba(23, 32, 51, .14); --gloss: transparent; --shade: rgba(23, 32, 51, .16); --rim-core: var(--accent); }
+}
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
 body { display: flex; align-items: center; justify-content: center; }
 .dock {
   all: unset; position: relative; width: 36px; height: 36px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
-  background: rgba(20, 27, 44, .94); color: var(--text-primary, #e6e9f2);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 2px rgba(0, 0, 0, .28), 0 3px 7px rgba(0, 0, 0, .26), 0 0 8px rgba(245, 144, 52, .08);
+  background: color-mix(in srgb, var(--surface-pop, #141b2c) 94%, transparent); color: var(--text-primary, #e6e9f2);
+  box-shadow: 0 0 0 1px var(--rim), inset 0 1px 0 var(--gloss), 0 1px 2px var(--shade), 0 3px 7px var(--shade), 0 0 8px rgba(245, 144, 52, .08);
   transform: scale(.6); opacity: 0;
   transition: transform .32s cubic-bezier(.3, 1.45, .55, 1), opacity .18s ease, box-shadow .2s ease;
 }
 .dock.in { transform: none; opacity: 1; }
-.dock:hover { box-shadow: 0 0 0 1px rgba(255, 176, 107, .32), inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 2px rgba(0, 0, 0, .28), 0 3px 7px rgba(0, 0, 0, .26), 0 0 9px rgba(245, 144, 52, .16); }
+.dock:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-2, #ffb06b) 32%, transparent), inset 0 1px 0 var(--gloss), 0 1px 2px var(--shade), 0 3px 7px var(--shade), 0 0 9px rgba(245, 144, 52, .16); }
 .dock:active { transform: scale(.94); }
 .dock svg { width: 18px; height: 18px; }
 .dock::before {
   content: ''; position: absolute; inset: 0; border-radius: 50%; padding: 1.4px; box-sizing: border-box; pointer-events: none;
-  background: conic-gradient(from var(--spin), rgba(245, 144, 52, .85), rgba(255, 176, 107, .85));
+  background: conic-gradient(from var(--spin), color-mix(in srgb, var(--accent, #f59034) 85%, transparent), color-mix(in srgb, var(--accent-2, #ffb06b) 85%, transparent));
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
   opacity: 0; transition: opacity .2s ease;
 }
 .dock.open::before { opacity: 1; }
 .dock.busy::before {
   opacity: 1; animation: rim 1.4s linear infinite;
-  background: conic-gradient(from var(--spin), transparent 0 50%, rgba(245, 144, 52, .75) 72%, #ffe2c2 82%, transparent 92%);
+  background: conic-gradient(from var(--spin), transparent 0 50%, rgba(245, 144, 52, .75) 72%, var(--rim-core) 82%, transparent 92%);
 }
 @keyframes rim { to { --spin: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .dock, .dock::before { transition: none; animation: none !important; } }

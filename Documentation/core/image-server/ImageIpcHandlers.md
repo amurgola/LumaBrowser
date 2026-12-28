@@ -7,7 +7,7 @@ lives in the services under [ipc/](ipc/) and in [ImageRouter](ImageRouter.md).
 
 ## Methods
 
-- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient?, llmServerService?, siteSetups? })` registers the 60 channels below
+- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient?, llmServerService?, siteSetups? })` registers the 61 channels below
   on `ipcMain`, wires [ImageServerBroadcast](ipc/ImageServerBroadcast.md) to
   `service.runtimeServer`, and returns `{ router }` (the ImageRouter the chat agent
   bridge shares, one queue and one abort). `service` is the ImageServerService;
@@ -37,6 +37,7 @@ check throws) and `getServerStatus`.
 | `getAutoUnloadMs`, `setAutoUnloadMs` | `{ ms }` from the service |
 | `setDefaults` | [ImageDefaultsUpdater](ipc/ImageDefaultsUpdater.md) |
 | `getRamPinStatus` | `{ status: service.ramPin.getStatus() }` |
+| `resolveRamPinBlocker` | `service.ramPin.resolveBlocker()` (`{ success }` or `{ success: false, error }`, 2026-12-28) |
 | `getServerConfigs`, `setActiveServer` | [ImageServerConfigs](ipc/ImageServerConfigs.md) |
 | `saveRemoteServers`, `removeRemoteServer`, `setRemoteServerModel` | the service (`{ servers }` / its own result) |
 | `getServerStatus`, `stopServer` | [ImageSlots](ipc/ImageSlots.md) `status`, `stopAll` (`{ status }`) |

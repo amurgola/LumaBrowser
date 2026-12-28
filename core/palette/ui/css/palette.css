@@ -16,6 +16,7 @@ html, body {
     opacity: 0;
     transition: opacity var(--dur-fast) var(--ease);
 }
+@media (prefers-color-scheme: light) { .pal-scrim { background: var(--scrim); } }
 body.is-open .pal-scrim { opacity: 1; }
 
 .pal-card {

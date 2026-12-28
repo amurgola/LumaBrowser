@@ -40,8 +40,11 @@ wires [SharingAuth](SharingAuth.md) and the route groups to their services.
 | `POST /conversations/invoke`, `GET /conversations/:id/live` | token + shareConversations | [ConversationRoutes](ConversationRoutes.md) |
 | `GET /conversations/events` | browser + shareConversations | ConversationRoutes |
 
-"token" is the Authorization header only (pairing token or core API key);
-"browser" also accepts the `luma_share_token` cookie or `?token=`.
+"token" is the Authorization header only: any credential a sharing verifier
+accepts ([AuthVerifierRegistry](../../../shared/auth/AuthVerifierRegistry.md)),
+as a bearer (a pairing or session token, an access key, a core API key) or as
+Basic auth (a username and password). "browser" also accepts the
+`luma_share_token` cookie or `?token=`.
 
 ## Why
 

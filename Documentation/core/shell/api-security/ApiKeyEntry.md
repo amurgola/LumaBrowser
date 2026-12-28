@@ -2,8 +2,9 @@
 
 `core/shell/api-security/ApiKeyEntry.js`
 
-Builds and edits the stored API key entries of [ApiSecurity](../ApiSecurity.md),
-and reads a presented key from request headers.
+Builds and edits the stored API key entries of [ApiSecurity](../ApiSecurity.md).
+Reading a presented key off a request is
+[CredentialReader](../../shared/auth/CredentialReader.md)'s work.
 
 ## Methods
 
@@ -15,5 +16,3 @@ and reads a presented key from request headers.
 - `ApiKeyEntry.generateValue()` returns `'luma_'` plus 64 hex characters.
 - `ApiKeyEntry.cleanLabel(label)` cuts to 120 characters, trims, and falls
   back to `'Untitled key'`.
-- `ApiKeyEntry.fromHeaders(headers)` returns the key from `Authorization:
-  Bearer <key>` (case-insensitive), else from `X-Api-Key`, trimmed, or `null`.

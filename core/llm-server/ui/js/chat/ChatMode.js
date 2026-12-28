@@ -21,6 +21,7 @@ import ThinkPill from './composer/ThinkPill.js';
 import UsageMeter from './composer/UsageMeter.js';
 import ConversationMenu from './conversation/ConversationMenu.js';
 import ConversationView from './conversation/ConversationView.js';
+import EmptyConversationDiscard from './conversation/EmptyConversationDiscard.js';
 import BackgroundTaskArtifacts from './jobs/BackgroundTaskArtifacts.js';
 import ConversationJobsStrip from './jobs/ConversationJobsStrip.js';
 import PendingMessages from './pending/PendingMessages.js';
@@ -39,6 +40,7 @@ import MediaArtifactCache from './panel/MediaArtifactCache.js';
 import PanelEditor from './panel/PanelEditor.js';
 import RegionStaging from './region/RegionStaging.js';
 import ArtifactsSidebar from './sidebar/ArtifactsSidebar.js';
+import BackgroundConversationsMenu from './sidebar/BackgroundConversationsMenu.js';
 import ConversationList from './sidebar/ConversationList.js';
 import Sidebar from './sidebar/Sidebar.js';
 import SidebarFootAlignment from './sidebar/SidebarFootAlignment.js';
@@ -78,7 +80,8 @@ import ResonantRuntime from '../resonant/ResonantRuntime.js';
 export default class ChatMode {
   static COMPONENTS = {
     popovers: PopoverCloser, shortcuts: ChatShortcuts, share: ShareLinks, mediaCache: MediaArtifactCache,
-    sidebar: Sidebar, sideModes: SidebarModes, convList: ConversationList, artsSidebar: ArtifactsSidebar,
+    sidebar: Sidebar, sideModes: SidebarModes, convList: ConversationList, backgroundMenu: BackgroundConversationsMenu,
+    artsSidebar: ArtifactsSidebar,
     footAlign: SidebarFootAlignment, main: MainColumn, codeBar: CodeBlockBar, fileDrop: FileDrop,
     panel: ArtifactPanel, panelEditor: PanelEditor,
     composer: ComposerView, composerEditor: ComposerEditor, availability: Availability, attachments: AttachmentStrip, paste: ClipboardAttach, regions: RegionStaging, tabs: TabContext, dashboard: DashboardContext,
@@ -89,7 +92,8 @@ export default class ChatMode {
     runtimeFix: RuntimeFixCard, settingLink: SettingLink, errorCard: ErrorCard, turnActions: TurnActions, turnEditor: AssistantTurnEditor, userEditor: UserTurnEditor,
     choiceChips: ReplyChoiceChips,
     voice: VoiceBridge, sender: TurnSender, hostTurns: HostTurns, stream: StreamView, events: ChatEventRouter, finisher: StreamFinisher,
-    conversation: ConversationView, landing: LandingView, convMenu: ConversationMenu, jobsStrip: ConversationJobsStrip,
+    conversation: ConversationView, landing: LandingView, convMenu: ConversationMenu, emptyDiscard: EmptyConversationDiscard,
+    jobsStrip: ConversationJobsStrip,
     taskArtifacts: BackgroundTaskArtifacts,
     plan: PlanPanel, pending: PendingMessages, reactionHold: ReactionHold,
     tasks: ScheduledTaskView, taskMenu: ScheduledTaskMenu, triggers: TriggerView, triggerMenu: TriggerMenu,

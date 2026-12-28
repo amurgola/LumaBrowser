@@ -49,7 +49,7 @@ body.browser-fullscreen .notif-dock { display: none; }
 .notif-dock-btn.is-warning .notif-dock-note { color: var(--warning); }
 .notif-dock-btn.is-failure { background: var(--danger-dim); }
 .notif-dock-btn.is-failure .notif-dock-note { color: var(--danger); }
-.notif-dock-btn.has-unseen:hover { background: var(--bg-elevated); }
+.notif-dock-btn.has-unseen:hover { background: var(--bg-surface-3); }
 
 .notif-dock-btn.is-open,
 .notif-dock-btn.is-open:hover { color: var(--text-primary); background: var(--surface-pop); border-radius: 0 0 var(--radius-md) var(--radius-md); }
@@ -94,11 +94,40 @@ body.browser-fullscreen .notif-dock { display: none; }
 .modal-dock-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .modal-dock-x { flex: 0 0 auto; justify-content: center; width: 18px; padding: 0; color: var(--text-muted); border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 .modal-dock-open:hover,
-.modal-dock-x:hover { color: var(--text-primary); background: var(--bg-elevated); }
+.modal-dock-x:hover { color: var(--text-primary); background: var(--bg-surface-3); }
 .modal-dock-open:focus-visible,
 .modal-dock-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (prefers-reduced-motion: reduce) {
     .modal-dock-open, .modal-dock-x { transition: none; }
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 20px;
+    margin-left: var(--space-1);
+    padding: 0;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover { color: var(--text-primary); background: var(--surface-hover); }
+.theme-toggle:active { background: var(--surface-active); }
+.theme-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.theme-toggle .icon { width: 14px; height: 14px; }
+.theme-toggle-moon { display: none; }
+@media (prefers-color-scheme: light) {
+    .theme-toggle-sun { display: none; }
+    .theme-toggle-moon { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle { transition: none; }
 }
 
 .notif-dock-live {

@@ -1,9 +1,16 @@
 const crypto = require('crypto');
 const IpClass = require('../shared/net/IpClass');
+const SecretCompare = require('../shared/auth/SecretCompare');
+const CredentialReader = require('../shared/auth/CredentialReader');
+const CredentialSource = require('../shared/auth/CredentialSource');
+const AuthRealm = require('../shared/auth/AuthRealm');
+const AuthVerifierRegistry = require('../shared/auth/AuthVerifierRegistry');
 const WebOriginGuard = require('./api-security/WebOriginGuard');
 const ApiSecurityConfig = require('./api-security/ApiSecurityConfig');
 const IpWhitelist = require('./api-security/IpWhitelist');
 const ApiKeyEntry = require('./api-security/ApiKeyEntry');
+const CoreApiKeyVerifier = require('./api-security/CoreApiKeyVerifier');
+const InternalTokenVerifier = require('./api-security/InternalTokenVerifier');
 
 class ApiSecurity {
   static STORAGE_KEY = ApiSecurityConfig.STORAGE_KEY;
@@ -15,22 +22,26 @@ class ApiSecurity {
 
   static FORWARDING_HEADERS = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'via', 'cf-connecting-ip'];
 
-  constructor(db) {
+  static SOURCES = [CredentialSource.bearer(), CredentialSource.header('x-api-key'), CredentialSource.basic()];
+
+  constructor(db, { verifiers = new AuthVerifierRegistry() } = {}) {
     this._db = db;
     this._internalToken = `luma_internal_${crypto.randomBytes(32).toString('hex')}`;
+    this._verifiers = verifiers;
     this.reload();
+    this._registerVerifiers();
   }
 
   reload() {
     this._cfg = this._readConfig();
-    this._keyIndex = new Map(this._cfg.apiKeys.map((entry) => [entry.key, entry]));
     this._whitelist = new IpWhitelist(this._cfg.ipWhitelist);
   }
 
   middleware({ allowNavigation = false } = {}) {
     return (req, res, next) => {
-      const refusal = this._refusalFor(req, { allowNavigation });
+      const { refusal, principal } = this._verdictFor(req, { allowNavigation });
       if (refusal) return res.status(refusal.status).json({ error: refusal.error });
+      req.authPrincipal = principal;
       return next();
     };
   }
@@ -40,8 +51,13 @@ class ApiSecurity {
   }
 
   isValidKey(key) {
-    if (!key || typeof key !== 'string') return false;
-    return this._keyIndex.has(key.trim());
+    return this.keyEntryFor(key) !== null;
+  }
+
+  keyEntryFor(key) {
+    if (!key || typeof key !== 'string') return null;
+    const entry = SecretCompare.find(this._cfg.apiKeys, key.trim(), (candidate) => candidate.key);
+    return entry ? { id: entry.id, label: entry.label } : null;
   }
 
   getConfig() {
@@ -95,27 +111,41 @@ class ApiSecurity {
     return { success: true };
   }
 
-  _refusalFor(req, guardOptions) {
-    if (!this._originAllowed(IpClass.clientIp(req))) return { status: 403, error: ApiSecurity.NETWORK_REFUSED };
-    const presented = ApiKeyEntry.fromHeaders(req.headers);
-    if (this.isValidKey(presented)) return null;
+  _verdictFor(req, guardOptions) {
+    if (!this._originAllowed(IpClass.clientIp(req))) return ApiSecurity._refused(403, ApiSecurity.NETWORK_REFUSED);
+    const principal = this._principalOf(req);
+    if (ApiSecurity._holdsOwnCredential(principal)) return { refusal: null, principal };
     const foreign = WebOriginGuard.refusal(req, guardOptions);
-    if (foreign) return { status: 403, error: foreign };
-    if (this._proxiedPastNetworkRule(req)) return { status: 401, error: ApiSecurity.PROXY_REFUSED };
-    if (this._keyRequiredFor(req) && !this._isInternalToken(presented)) return { status: 401, error: ApiSecurity.KEY_REFUSED };
-    return null;
+    if (foreign) return ApiSecurity._refused(403, foreign);
+    if (this._proxiedPastNetworkRule(req)) return ApiSecurity._refused(401, ApiSecurity.PROXY_REFUSED);
+    if (this._keyRequiredFor(req) && !principal) return ApiSecurity._refused(401, ApiSecurity.KEY_REFUSED);
+    return { refusal: null, principal };
+  }
+
+  _principalOf(req) {
+    const presented = CredentialReader.read(req, ApiSecurity.SOURCES);
+    if (!presented) return null;
+    const quiet = this._keyRequiredFor(req) ? false : AuthVerifierRegistry.QUIET_REFUSALS;
+    return this._verifiers.verify(presented, { realm: AuthRealm.API, req, quiet });
+  }
+
+  static _holdsOwnCredential(principal) {
+    return !!principal && principal.verifier !== InternalTokenVerifier.ID;
+  }
+
+  static _refused(status, error) {
+    return { refusal: { status, error }, principal: null };
+  }
+
+  _registerVerifiers() {
+    this._verifiers.register(new CoreApiKeyVerifier(this));
+    this._verifiers.register(new InternalTokenVerifier(() => this._internalToken));
   }
 
   _proxiedPastNetworkRule(req) {
     if (this._cfg.networkMode === 'any') return false;
     const headers = req.headers || {};
     return ApiSecurity.FORWARDING_HEADERS.some((name) => headers[name] !== undefined);
-  }
-
-  _isInternalToken(key) {
-    const given = Buffer.from(String(key || ''), 'utf8');
-    const expected = Buffer.from(this._internalToken, 'utf8');
-    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
   }
 
   _originAllowed(ip) {

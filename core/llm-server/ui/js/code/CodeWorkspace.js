@@ -9,6 +9,7 @@ import DiffView from './DiffView.js';
 import MonacoEditorHost from './MonacoEditorHost.js';
 import CodeSuggestions from './CodeSuggestions.js';
 import EditorStatus from './status/EditorStatus.js';
+import StartText from './start/StartText.js';
 
 export default class CodeWorkspace {
   constructor(root, layout, handlers, chatKeepsCacheOn = () => false) {
@@ -57,12 +58,19 @@ export default class CodeWorkspace {
     this.layout.set({ shownPane: pane });
   }
 
+  showStart() {
+    const hasFiles = this.tree.hasEntries();
+    const { title, text } = StartText.for(hasFiles);
+    this.layout.set({ shownPane: 'start', startTitle: title, startText: text, startHasFiles: hasFiles });
+  }
+
   renderTabs() {
     EditorTabs.render(this.layout, this.files);
   }
 
   renderTree() {
     this.tree.render(this.files.activePath);
+    if (this.layout.state.shownPane === 'start') this.showStart();
   }
 
   updateButtons() {

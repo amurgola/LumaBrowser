@@ -14,7 +14,8 @@ names to its kind. One per form.
 - `new SchemaFieldRenderer({ api, form, fieldClasses = FIELD_CLASSES })`:
   `form()` returns the FieldForm once mounted.
 - `formField(field, model, siblingModel, rootModel)` returns the FieldForm
-  field: the label (with " *" when `required`), the hint as the help line,
+  field: the label (`SchemaFieldRenderer.label(field, required)`: with " *" when
+  required), the hint as the help line,
   `half` as `cm-x-half`, a plain textarea's `rows` (`field.rows`, else
   `TEXTAREA_ROWS`, 2, as the forms always drew it), the model's value (objects are the kind's business),
   then the kind's own properties. A type no kind handles is drawn by its own

@@ -326,7 +326,7 @@
     border-color: var(--border-soft);
 }
 .setup-wizard__btn--secondary:hover:not(:disabled) {
-    background: var(--bg-elevated);
+    background: var(--bg-surface-3);
     border-color: var(--border-strong);
 }
 .setup-wizard__btn--primary {

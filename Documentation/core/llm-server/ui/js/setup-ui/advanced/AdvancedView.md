@@ -10,7 +10,7 @@ ordered GPU group (fill the first card, overflow to the next), a singularity
 the Automatic tray is placed by the coordinator. Allocation is gated on a test
 render, and lane bars are sized from measured footprints, never estimates. The
 Server Info sub-tab holds the diagnostics cards (filled by the Setup load) and
-the Data sub-tab the chat data wipe.
+the Data sub-tab the background conversations retention and the chat data wipe.
 
 State and arithmetic: [PlacementLayoutModel](PlacementLayoutModel.md),
 [PlacementFit](PlacementFit.md), [LlmSplit](LlmSplit.md), [RemoteRefs](RemoteRefs.md),
@@ -22,7 +22,8 @@ data for it: [PlacementRows](PlacementRows.md), [PlacementLanes](PlacementLanes.
 [SplitEditorPanel](SplitEditorPanel.md), [PlacementControls](PlacementControls.md),
 [TestRenderPanel](TestRenderPanel.md), [TestRenderTables](TestRenderTables.md),
 [PromptPreviewPanel](PromptPreviewPanel.md).
-Sub-tabs: [AdvancedSubtabs](AdvancedSubtabs.md), [ChatDataWipe](ChatDataWipe.md).
+Sub-tabs: [AdvancedSubtabs](AdvancedSubtabs.md), [BackgroundChatRetention](BackgroundChatRetention.md),
+[ChatDataWipe](ChatDataWipe.md).
 Example PC preview: [PlacementPreviewMode](PlacementPreviewMode.md).
 
 ## Methods

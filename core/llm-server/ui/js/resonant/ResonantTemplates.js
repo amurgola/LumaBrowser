@@ -110,7 +110,7 @@ export default class ResonantTemplates {
     + '<span class="ml-contents" res-display="item.renaming">'
     + '<input class="model-rename-input" type="text" placeholder="Display name (blank = auto)" res-prop="renameDraft" '
     + 'res-onkeydown="res.mlRenameKey" style="flex:1;min-width:0;font:inherit;padding:3px 8px;border-radius:6px;'
-    + 'border:1px solid var(--border, #2a3550);background:var(--bg-input, #0b1220);color:inherit;">'
+    + 'border:1px solid var(--border-soft);background:var(--surface-input);color:inherit;">'
     + UiParts.button({
       label: 'Save', on: 'mlRenameSave', tone: 'primary', small: true, data: { 'rename-save': '' },
       attrs: 'disabled: item.renameBusy === true',

@@ -13,7 +13,7 @@ the legacy public API.
   Creates `userExtensionsDir` if missing. `coreServices` is kept by reference
   (main.js sets `coreServices.browser` after construction). Keys read:
   `database`, `llm`, `browser`, `activityLog`, `ttsServer`,
-  `sttServer`, `llmServer`, plus any other key a manifest names as `core:<key>`.
+  `sttServer`, `llmServer`, `authUsageLog`, plus any other key a manifest names as `core:<key>`.
   `registries` (see [ExtensionTeardown](extensions/ExtensionTeardown.md)`.sharedRegistries`)
   and `chat` (a ChatSurface) are test overrides.
 - Public state: `extensionsDir`, `userExtensionsDir`, `coreServices`,
@@ -47,7 +47,7 @@ the legacy public API.
 `core:database` tables declared, or null), `sharedServices`, `ipc`, `logger`,
 `extensions` (APIs of declared, active extension deps) plus a `context['<dep>']`
 shortcut for each, `events`, `expose`, and the surfaces `chat`, `setupTab`,
-`imageCatalog`, `imageTraining`, `llmCatalog`, `voice`, `code`, `siteSetup`, `textEditor`. See
+`imageCatalog`, `imageTraining`, `llmCatalog`, `voice`, `code`, `siteSetup`, `pageMenu`, `textEditor`, `auth`. See
 [ExtensionContextFactory](extensions/ExtensionContextFactory.md).
 
 ## Parts
@@ -65,7 +65,8 @@ shortcut for each, `events`, `expose`, and the surfaces `chat`, `setupTab`,
   [SetupTabSurface](extensions/SetupTabSurface.md), [ImageCatalogSurface](extensions/ImageCatalogSurface.md),
   [LlmCatalogSurface](extensions/LlmCatalogSurface.md), [VoiceSurface](extensions/VoiceSurface.md),
   [CodeSurface](extensions/CodeSurface.md), [SiteSetupSurface](extensions/SiteSetupSurface.md) (`context.siteSetup`,
-  whose `refresh()` reaches `coreServices.siteSetup`), [TextEditorSurface](extensions/TextEditorSurface.md) (`context.textEditor`, backed by `coreServices.textEditor`); chat helpers [ChatImageGenerator](extensions/ChatImageGenerator.md),
+  whose `refresh()` reaches `coreServices.siteSetup`), [PageMenuSurface](extensions/PageMenuSurface.md) (`context.pageMenu`, items in the page's right-click menu), [TextEditorSurface](extensions/TextEditorSurface.md) (`context.textEditor`, backed by `coreServices.textEditor`),
+  [AuthSurface](extensions/AuthSurface.md) (`context.auth`, whose usage reports reach `coreServices.authUsageLog` and whose single sign-on pages and sessions reach `coreServices.sharingHost`); chat helpers [ChatImageGenerator](extensions/ChatImageGenerator.md),
   [ImageGenerationRun](extensions/ImageGenerationRun.md), [ImageVramMediator](extensions/ImageVramMediator.md),
   [ImageSlotWarmer](extensions/ImageSlotWarmer.md), [VisionAvailability](extensions/VisionAvailability.md),
   [ExtensionGlobals](extensions/ExtensionGlobals.md), [ExtensionUrls](extensions/ExtensionUrls.md),

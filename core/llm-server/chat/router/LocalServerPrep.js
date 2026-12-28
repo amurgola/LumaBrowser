@@ -2,28 +2,72 @@ const path = require('path');
 const LocalRestartDecision = require('./LocalRestartDecision');
 const LaunchErrorHints = require('./LaunchErrorHints');
 const LlmDrafterChoices = require('../../service/LlmDrafterChoices');
+const BaseRuntimeServer = require('../../../shared/runtime/BaseRuntimeServer');
 
 class LocalServerPrep {
   static NOT_CONFIGURED = 'No local model configured. Pick a model in Setup.';
+  static JOIN_WAIT_MS = 25 * 60 * 1000;
 
   constructor({ llmServerService, launcher, scanner, imageServerService }) {
     this._service = llmServerService;
     this._launcher = launcher;
     this._scanner = scanner;
     this._imageServerService = imageServerService;
+    this._lastTurn = null;
   }
 
   async prepare(wantBasename, imageCount, hooks, log) {
-    const defaults = this._configuredDefaults();
+    const ahead = this._lastTurn;
+    if (ahead) this._reportWait(hooks, log);
+    const turn = this._takeTurn(ahead, wantBasename, imageCount, hooks, log);
+    this._lastTurn = turn;
+    const failure = await turn;
+    if (this._lastTurn === turn) this._lastTurn = null;
+    if (failure) throw failure.error;
+  }
+
+  _reportWait(hooks, log) {
+    const state = this._service.runtimeServer.getStatus().state;
+    log.line(`waiting for the local request ahead: state=${state}`);
+    if (state !== 'ready') hooks.onStatus({ phase: 'starting-server' });
+  }
+
+  async _takeTurn(ahead, wantBasename, imageCount, hooks, log) {
+    const failedAhead = ahead ? await ahead : null;
+    try {
+      const defaults = this._configuredDefaults();
+      const model = wantBasename || LocalServerPrep._stem(defaults.modelPath);
+      if (failedAhead && failedAhead.model === model) return failedAhead;
+      const launchError = await this._prepareNow(wantBasename, defaults, imageCount, hooks, log);
+      return launchError ? { error: launchError, model } : null;
+    } catch (error) {
+      return { error, model: null };
+    }
+  }
+
+  async _prepareNow(wantBasename, defaults, imageCount, hooks, log) {
     const switched = await this._switchModelIfAsked(wantBasename, defaults, log);
     const server = this._service.runtimeServer;
+    await LocalServerPrep._waitOutStartInFlight(server, log);
     const status = server.getStatus();
     const dirty = !!server.dirty;
     const drafterKey = this._drafterKey(defaults.modelPath);
     const decision = LocalRestartDecision.decide({ switched, defaults, status, dirty, imageCount, drafterKey });
-    if (decision.reason) await this._restart(decision, status, dirty, hooks, log);
-    else await this._useReady(status, decision, log);
+    if (decision.reason) {
+      const launchError = await this._restart(decision, status, dirty, hooks, log);
+      if (launchError) return launchError;
+    } else {
+      await this._useReady(status, decision, log);
+    }
     server.markActive();
+    return null;
+  }
+
+  static async _waitOutStartInFlight(server, log) {
+    if (server.getStatus().state !== 'starting' || typeof server.waitUntilSettled !== 'function') return;
+    const startedAt = Date.now();
+    const settled = await server.waitUntilSettled(LocalServerPrep.JOIN_WAIT_MS);
+    log.line(`waited ${Date.now() - startedAt}ms for a start already in flight: ${settled}`);
   }
 
   async _useReady(status, decision, log) {
@@ -67,8 +111,9 @@ class LocalServerPrep {
     log.line(`RESTART triggered (${decision.reason}): state=${status.state} dirty=${dirty} desiredCtx=${decision.desiredCtx} runningReq=${decision.runningCtx} wantVision=${decision.wantVision} haveVision=${decision.haveVision}`);
     hooks.onStatus({ phase: decision.reason });
     let result = await this._stopThenStart(decision.wantVision, log, 'server (re)start');
-    if (!(result && result.success)) result = await this._retryAfterImageReclaim(result, decision.wantVision, hooks, log);
-    if (!(result && result.success)) throw LaunchErrorHints.errorFrom(result);
+    const superseded = BaseRuntimeServer.isSuperseded(result);
+    if (!(result && result.success) && !superseded) result = await this._retryAfterImageReclaim(result, decision.wantVision, hooks, log);
+    return result && result.success ? null : LaunchErrorHints.errorFrom(result);
   }
 
   async _stopThenStart(withVision, log, label) {

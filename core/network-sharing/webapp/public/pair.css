@@ -40,6 +40,10 @@
 }
 .pair-pin::placeholder { color: var(--text-muted); letter-spacing: normal; font-family: var(--font-sans); font-size: var(--text-md); }
 .pair-pin:focus { border-color: var(--accent); box-shadow: var(--focus-ring); }
+.pair-pin.pair-user { letter-spacing: normal; font-family: var(--font-sans); font-size: var(--text-md); }
 .pair-btn { height: 40px; border-radius: var(--radius-md); font-size: var(--text-md); }
+.pair-options { display: flex; flex-direction: column; gap: var(--space-2); }
+.pair-options:not(:empty) { margin-top: var(--space-3); }
+.pair-option { height: 40px; border-radius: var(--radius-md); font-size: var(--text-md); text-decoration: none; }
 .pair-error { margin-top: var(--space-3); }
 .pair-foot { max-width: 340px; text-align: center; margin-top: 0; font-size: var(--text-sm); }

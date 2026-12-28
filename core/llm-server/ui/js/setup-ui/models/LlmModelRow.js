@@ -4,6 +4,7 @@ import ModelDelete from './ModelDelete.js';
 import ModelFrameHead from './ModelFrameHead.js';
 import ModelFrames from './ModelFrames.js';
 import ModelFrameworkPin from './ModelFrameworkPin.js';
+import ModelOwnSettings from './ModelOwnSettings.js';
 import ModelRowParts from '../../models/ModelRowParts.js';
 import ModelTree from '../../models/ModelTree.js';
 import ModelTreeOptions from '../../models/ModelTreeOptions.js';
@@ -20,8 +21,9 @@ export default class LlmModelRow {
 
   static ACTS = Object.freeze({ tune: 'tune', drafter: 'drafter', hubPage: 'hf-page', drafterDownload: 'drafter-download' });
 
-  constructor({ ctxFit }) {
+  constructor({ ctxFit, ownSettings = null }) {
     this._ctxFit = ctxFit;
+    this._ownSettings = ownSettings;
   }
 
   static weightsPath(m) {
@@ -55,7 +57,8 @@ export default class LlmModelRow {
       tuned: TunedVersions.blocks(m, nameKey),
       meta: [LlmModelRow._path(m, dispName, nameKey)]
         .concat(ModelFrameworkPin.entries(m, frameworks, { path: LlmModelRow.weightsPath(m), key: nameKey }))
-        .concat(LlmModelRow.facts(m), LlmModelRow.notes(m), LlmModelRow._footer(m)),
+        .concat(LlmModelRow.facts(m), ModelOwnSettings.lines(m), LlmModelRow.notes(m), LlmModelRow._footer(m)),
+      dl: this._ownSettings ? this._ownSettings.blocks(nameKey) : [],
       ctxFit: CtxFitMatrix.entries(m, this._ctxFit.forModel(m)),
       fits: LlmModelRow.fitSlots(m),
       shards: LlmModelRow.shards(m),
@@ -160,6 +163,7 @@ export default class LlmModelRow {
         target: key, tuneRef: m.tuneRef, modelLabel: m.displayName || m.name, title: 'This model\'s own settings, and where a tuned version of it is saved',
       }));
     }
+    actions.push(...ModelOwnSettings.actions(m, key));
     if (m.kind === 'weights' && m.role === 'main' && Array.isArray(m.drafter)) {
       actions.push(ModelRowParts.action('drafter', LlmModelRow.ACTS.drafter, 'Drafter', { target: key }));
     }

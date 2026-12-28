@@ -26,3 +26,7 @@ Spacing (`setup.css`): a `.defaults-row` has 6px under it and a switch inside `.
 ## Globals
 
 None.
+
+## Changes (2026-12-28, a hint's button)
+
+`TOGGLE` draws a small button after the switch's label while the row's `actionLabel` has words (`data-hint-action` is the row id, the tooltip is `actionTitle`, `actionBusy` disables it); a click calls `settingAction`.

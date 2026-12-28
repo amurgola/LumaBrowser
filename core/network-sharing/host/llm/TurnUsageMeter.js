@@ -1,7 +1,8 @@
 class TurnUsageMeter {
-  constructor(service, credential) {
+  constructor(service, credential, model = null) {
     this._service = service;
     this._credential = credential;
+    this._model = model || null;
     this._usage = null;
     this._images = 0;
     this._videos = 0;
@@ -16,6 +17,10 @@ class TurnUsageMeter {
     return this._usage;
   }
 
+  setModel(model) {
+    if (model) this._model = model;
+  }
+
   countArtifact(artifact) {
     if (artifact && artifact.type === 'image') this._images += 1;
     else if (artifact && artifact.type === 'video') this._videos += 1;
@@ -28,6 +33,9 @@ class TurnUsageMeter {
       tokens: TurnUsageMeter.totalTokens(this._usage),
       images: this._images,
       videos: this._videos,
+      model: this._model,
+      promptTokens: (this._usage && this._usage.prompt_tokens) || 0,
+      completionTokens: (this._usage && this._usage.completion_tokens) || 0,
     });
   }
 

@@ -29,22 +29,6 @@ class ApiKeyEntry {
   static cleanLabel(label) {
     return String(label || '').slice(0, ApiKeyEntry.MAX_LABEL).trim() || ApiKeyEntry.DEFAULT_LABEL;
   }
-
-  static fromHeaders(headers) {
-    const all = headers || {};
-    return ApiKeyEntry._bearer(all['authorization']) || ApiKeyEntry._xApiKey(all['x-api-key']);
-  }
-
-  static _bearer(auth) {
-    if (typeof auth !== 'string') return null;
-    const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
-    return match ? match[1].trim() : null;
-  }
-
-  static _xApiKey(value) {
-    if (typeof value !== 'string' || !value.trim()) return null;
-    return value.trim();
-  }
 }
 
 module.exports = ApiKeyEntry;

@@ -22,7 +22,11 @@ tab link at once, and turning them back on revives the same URLs.
   `host.getShareLinkStatus()`.
 - `getStatus()` -> `{ available, reason, shares, settings, rtc }`.
 - `getSettings()`, `updateSettings(patch)` -> `{ success, settings, relay }`
-  or `{ success: false, error }`; `turnHost()`, `rtcAvailable()`.
+  or `{ success: false, error }`; `turnHost()`, `rtcAvailable()`. Each
+  streamer is told whether guests may join the Live page feed from the
+  `livePageEnabled` setting, read live, so switching it off ends every copy at
+  the next poll; `updateSettings` also has every streamer `broadcastMeta()`, so
+  guests already watching see the Live page button appear or go at once.
 - `getForTab(tabId)`, `share(tabId, { mode })`, `setMode(shareId, mode)`,
   `stop(shareId)`, `stopAll()`. Public share shape: `{ id, tabId, live, mode,
   url, pageUrl, title, viewers, videoViewers, createdAt }`.

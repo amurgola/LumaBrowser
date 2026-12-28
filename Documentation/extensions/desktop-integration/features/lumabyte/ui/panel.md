@@ -4,7 +4,8 @@
 
 The conversation, in the activity island's identity: Luma's tokens, the
 `--surface-pop` sheet with a hairline rim and ember underglow, the island's rim
-comet while a reply is on the way, its speaking bars beside the status line.
+comet while a reply is on the way, its speaking bars beside the status line. It
+follows the app's light or dark theme.
 
 - Header: the Luma mark, "Lumabyte", the window it is attached to (the title,
   prefixed with the app name when the title does not already say it), and the

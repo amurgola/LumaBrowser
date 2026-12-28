@@ -18,6 +18,7 @@ class AppGlobals {
     '__lumaPlacementService',
     '__lumaTabPreview',
     '__lumaOnDemand',
+    '__lumaWakeWord',
     '__lumaResolutionCache',
     '__lumaVisualGrounding',
     '__lumaDesktop',

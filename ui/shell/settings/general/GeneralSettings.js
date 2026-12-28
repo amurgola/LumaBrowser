@@ -30,6 +30,7 @@ export default class GeneralSettings {
     this._buildParts();
     this._buildViews();
     document.addEventListener('settings:open', () => this.load());
+    document.addEventListener('settings:login-launch-changed', () => this._loadStartup());
     for (const part of [this._telemetry, this._promptApi, this._cliShim, this._terminal, this._jetbrains, this._vscode, this._windhawk, this._llm, this._endpoints]) part.install();
     this._mountViews();
     new FoldGroups().install();

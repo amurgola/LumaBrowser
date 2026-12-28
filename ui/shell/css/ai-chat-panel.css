@@ -75,7 +75,7 @@
 }
 .ai-chat-new:hover,
 .ai-chat-clear:hover,
-.ai-chat-preview-toggle:hover { background: var(--bg-elevated); }
+.ai-chat-preview-toggle:hover { background: var(--bg-surface-3); }
 
 .ai-chat-close {
     display: inline-flex;
@@ -487,7 +487,7 @@
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease);
 }
-.ai-chat-confirm-btn:hover { background: var(--bg-elevated); }
+.ai-chat-confirm-btn:hover { background: var(--bg-surface-3); }
 .ai-chat-confirm-btn.danger {
     border-color: transparent;
     background: var(--danger);

@@ -35,4 +35,26 @@ own browser with no preload. Classic-script exception: the extension is `distrib
   shared tab never toggles it.
 - Optimised stream: when offered and `RTCPeerConnection` exists it asks for a
   peer (two attempts), plays the `<video>` and tells the host to stop JPEG
-  frames; a failed or dropped peer falls back to frames.
+  frames; a failed or dropped peer falls back to frames. It is not asked for
+  while a Live page copy shows.
+- Live page (`#btnLive`, experimental, shown only when `hello.dom` says the
+  host offers it; view and interact links alike): pressing it mounts
+  `<iframe class="ts-mirror" sandbox="allow-scripts" referrerpolicy="no-referrer">`
+  on `/tab/<token>/mirror` ([MirrorFramePage](../mirror/MirrorFramePage.md)).
+  The frame has no same-origin access, so it reaches neither this page nor its
+  socket; the two talk by `postMessage` on the channel `luma-mirror`, each
+  checking the other is the expected window. When the frame says
+  `{ t:'ready' }` this page drops the video peer and sends
+  `{ t:'dom', k:'want' }`; the host's `{ t:'dom', k:'snap'|'ops', d }` are
+  passed to the frame, and the first snapshot sets `body.dom-ready`, which
+  swaps the picture for the copy (the picture shows until then). What the
+  guest does in the copy comes back from the frame and, in interact mode only,
+  goes to the host: `el` and `text` messages as they are, `keydown` through
+  the same key mapping as the picture, `kbd` opens the on-screen keyboard.
+  Pressing the button again sends `{ t:'dom', k:'stop' }` and removes the
+  frame; `{ t:'dom', k:'off' }` from the host, a `hello` or `meta` that no
+  longer offers the feed, or no snapshot within 10 s does the same without a
+  reply. `meta.dom` also shows or hides the button while connected (the tab
+  moved to or from a web page, or the host flipped the setting). A new
+  socket asks for the feed again. Only this guest's view changes; the copy
+  lays out for this window, so Fit is hidden (and given back) while it shows.

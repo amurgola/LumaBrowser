@@ -15,3 +15,7 @@ Template and variables of the Image Defaults card ([ImageDefaultsCard](ImageDefa
 ## Globals
 
 None.
+
+## Changes (2026-12-28, RAM pin fix button)
+
+The RAM pin row has a small button after its label (`#imgRamPinFix`), drawn while the view's `ramPinFixLabel` has words, with `ramPinFixTitle` as its tooltip; a click calls the `fixRamPin` handler.

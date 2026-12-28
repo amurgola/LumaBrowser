@@ -31,3 +31,10 @@ up in the hosting window. No items means no menu. Any error is logged as
 menu items (ReadyPhase passes `ShimBridge.contextMenus.templateFor`). The
 template adds them in their own block above Inspect on browsing pages; a
 provider that throws is logged and the menu is built without it.
+
+## LumaBrowser add-on items
+
+`new ContextMenu({ pageItems })`: an optional `pageItems({ tabId, url, params, zoomFactor })` returning the items
+add-ons registered through `context.pageMenu` (ReadyPhase passes
+[PageMenuRegistry](context-menu/PageMenuRegistry.md)`.shared.itemsFor`). The template adds them in their own block
+above Inspect on browsing pages, after the Chrome extension items.

@@ -1,4 +1,5 @@
 import PollingHint from './PollingHint.js';
+import RamPinBlocker from './RamPinBlocker.js';
 
 export default class RamPinHint extends PollingHint {
   static POLL_MS = 1500;
@@ -16,8 +17,17 @@ export default class RamPinHint extends PollingHint {
     const gb = RamPinHint.gb;
     if (status.state === 'pinning') return { text: `Pinning ${gb(status.lockedBytes)} / ${gb(status.totalBytes)} GB...`, delay: RamPinHint.POLL_MS };
     if (status.state === 'pinned') return { text: `Pinned ${gb(status.totalBytes)} GB.`, delay: 0 };
-    if (status.state === 'error') return { text: status.error || 'Pin failed.', delay: 0 };
+    if (status.state === 'error') return RamPinHint._failure(status);
     return { text: '', delay: status.enabled ? RamPinHint.POLL_MS : 0 };
+  }
+
+  runFix() {
+    return RamPinBlocker.resolve(this._ctx.api);
+  }
+
+  static _failure(status) {
+    const { text, action } = RamPinBlocker.describe(status);
+    return action ? { text, delay: 0, action } : { text, delay: 0 };
   }
 
   _available() {

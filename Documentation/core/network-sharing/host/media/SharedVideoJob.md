@@ -23,7 +23,9 @@ own local video slot and streams its events as NDJSON. A
    width, height, steps, cfgScale, seed, sampler, scheduler, videoFrames,
    durationSec, fps, flowShift, firstFrame, lastFrame, forceLocal: true, send })`;
    no `model` means the host default. Frames arrive base64.
-4. Usage banks one `videos` per `done` event that carried a `video.b64`.
+4. Usage banks one `videos` per `done` event that carried a `video.b64`, with
+   the model the client named (null when it named none), for the per-model
+   usage lines.
 
 Wire format, one JSON object per line: exactly what
 [VideoRouter](../../../image-server/VideoRouter.md) passes to `send` (`meta`,

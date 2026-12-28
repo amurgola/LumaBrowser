@@ -9,7 +9,12 @@ them (a throwing hook is swallowed).
 
 - `forHooks()`: `{ api, conversationId, modeId, meta (getters), rootEl,
   sendTurn(text), setMeta({ data }) (merges and persists meta.data),
-  applyBackground(b64OrUrl, mime), clearBackground(), refresh(), busy() }`. `busy()` is `ChatState.busy()`: a
+  applyBackground(b64OrUrl, mime), clearBackground(), refresh(), busy(), setTitle(title), showCode() }`.
+  `setTitle` names the open conversation (store, sidebar and header), for a mode that starts without a first
+  turn and so has no exchange to title it from; an empty title is ignored. `showCode` switches the LLM tab to the
+  Code editor over the conversation's folder: it runs the Code-surface report first
+  ([CodeSurfaceReporter](CodeSurfaceReporter.md)), because the mode switch only offers Code for a conversation
+  that report has named, and resolves `false` (staying in the chat) when there is no folder. `busy()` is `ChatState.busy()`: a
   turn streams or the conversation is held for its reaction ([ReactionHold](ReactionHold.md)); mode actions such as
   removing a turn check it.
 - `forEvents()`: adds `turnElForMessage(id)` and `streamingTurnEl()`. `turnElForMessage` falls back to the live

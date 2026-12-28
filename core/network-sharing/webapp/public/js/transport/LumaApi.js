@@ -35,7 +35,7 @@ export default class LumaApi {
 
   info() { return this._host.info(); }
 
-  pair(pin) { return this._host.pair(pin); }
+  pair(pin, username) { return this._host.pair(pin, username); }
 
   listModels() { return this._host.listModels(); }
 

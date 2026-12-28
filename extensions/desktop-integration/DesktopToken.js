@@ -1,10 +1,14 @@
 const crypto = require('crypto');
+const CredentialReader = require('../../core/shared/auth/CredentialReader');
+const CredentialSource = require('../../core/shared/auth/CredentialSource');
+const SecretCompare = require('../../core/shared/auth/SecretCompare');
 
 class DesktopToken {
   static KEY = 'token';
   static PREFIX = 'dsk_';
   static BYTES = 24;
   static HEADER = 'x-luma-desktop-token';
+  static SOURCES = [CredentialSource.header(DesktopToken.HEADER), CredentialSource.bearer()];
 
   constructor(db, { random = () => crypto.randomBytes(DesktopToken.BYTES).toString('hex') } = {}) {
     this._db = db;
@@ -24,19 +28,12 @@ class DesktopToken {
   }
 
   matches(headers) {
-    const presented = DesktopToken.presented(headers || {});
-    if (!presented) return false;
-    const expected = Buffer.from(this.get());
-    const given = Buffer.from(presented);
-    return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+    const presented = DesktopToken.presented(headers);
+    return !!presented && SecretCompare.equal(presented, this.get());
   }
 
   static presented(headers) {
-    const explicit = headers[DesktopToken.HEADER];
-    if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
-    const auth = headers['authorization'];
-    const match = typeof auth === 'string' ? /^Bearer\s+(.+)$/i.exec(auth.trim()) : null;
-    return match ? match[1].trim() : null;
+    return CredentialReader.secretFromHeaders(headers, DesktopToken.SOURCES);
   }
 }
 

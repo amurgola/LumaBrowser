@@ -56,3 +56,22 @@ session's router llama-server stayed running).
 Checked live on this PC 2026-12-09: the running Basalt (under the live app) was
 not named; a throwaway server and two engines started from a scratch runtime
 folder and orphaned to `systemd --user` were all ended.
+
+## Changes (2026-12-28)
+
+Two methods for [RuntimeRecovery](RuntimeRecovery.md), which starts from one pid
+that the [RuntimeLedger](RuntimeLedger.md) recorded instead of searching the table:
+
+- `OrphanedRuntimeProcesses.locate(binaryPath, pid, { wholeFolder, platform, readProcesses, isRunning })`
+  resolves `{ state, name }`, matching the runtime as `find` does:
+  - `'orphan'`: still that runtime, and its parent is gone, PID 1 or a reaper. It
+    may be reconnected to or ended, by `name`.
+  - `'owned'`: its parent is alive, or the table cannot be read (macOS, a failed or
+    empty read) while the pid runs. It is left alone.
+  - `'gone'`: no such process, the pid is another program now, or nothing can be
+    read and the pid does not run. `name` is `''`.
+- `OrphanedRuntimeProcesses.end(leftovers, { platform, killAll })` ends each
+  `{ pid, name }` with its subtree through the platform's tree kill, which checks
+  the name again. An empty list ends nothing. Resolves nothing.
+
+`isRunning` and `killAll` are test seams.

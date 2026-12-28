@@ -6,12 +6,13 @@ class ContextMenuTemplate {
   static SEARCH_LABEL_MAX = 32;
   static MAX_SUGGESTIONS = 5;
 
-  constructor({ webContents, params, tab, db, extensionItems = null }) {
+  constructor({ webContents, params, tab, db, extensionItems = null, pageItems = null }) {
     this._webContents = webContents;
     this._params = params || {};
     this._tab = tab;
     this._db = db;
     this._extensionItems = extensionItems;
+    this._pageItems = pageItems;
     this._items = [];
   }
 
@@ -24,6 +25,7 @@ class ContextMenuTemplate {
     this._addEditing();
     this._addSearch();
     this._addExtensions();
+    this._addAddons();
     this._addInspect();
     return ContextMenuTemplate.cleanSeparators(this._items);
   }
@@ -159,6 +161,25 @@ class ContextMenuTemplate {
       console.warn('[ContextMenu] extension items failed:', err && err.message);
     }
     if (items.length) this._push(ContextMenuTemplate.SEPARATOR, ...items);
+  }
+
+  _addAddons() {
+    if (!this._isBrowsingPage || typeof this._pageItems !== 'function') return;
+    let items = [];
+    try {
+      items = this._pageItems({ tabId: this._tab.id, url: this._tab.url, params: this._params, zoomFactor: this._zoomFactor() }) || [];
+    } catch (err) {
+      console.warn('[ContextMenu] add-on items failed:', err && err.message);
+    }
+    if (items.length) this._push(ContextMenuTemplate.SEPARATOR, ...items);
+  }
+
+  _zoomFactor() {
+    try {
+      return Number(this._webContents.getZoomFactor()) || 1;
+    } catch {
+      return 1;
+    }
   }
 
   _addInspect() {

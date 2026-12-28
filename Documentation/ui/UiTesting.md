@@ -102,6 +102,11 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 LUMA_E2E_API_PORT=3250 \
 ```
 
 - Give each instance its own port with `LUMA_E2E_API_PORT`. Send long output to a file.
+- Look in both themes. An instance opens in the theme its profile stores (dark on a fresh one); switch it as a
+  user does, with a click on `#themeToggle` in the shell page or
+  `window.browserSettingsAPI.setDarkMode(false)` there, and every page of the instance follows at once.
+  `import -window root shot.png` (ImageMagick) captures the whole virtual screen, tab content and overlay
+  popups included, which a page screenshot cannot.
 - The seed profile is a copy of a real one. Before the instance starts, take out what a look at the UI must
   not carry: the persisted and session tabs, the default model (a chat turn or a feature that asks the default
   model would load it, on the main graphics card), and the bookmarks and history (they show up in the address

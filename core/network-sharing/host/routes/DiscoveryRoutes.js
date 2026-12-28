@@ -16,8 +16,9 @@ class DiscoveryRoutes {
   }
 
   _pair(req, res) {
-    const { pin, apiKey, peerHint } = req.body || {};
-    const result = this._service.pair(apiKey || pin, { ip: IpClass.clientIp(req), peerHint });
+    const { pin, apiKey, username, password, peerHint } = req.body || {};
+    const secret = username ? password : (apiKey || pin);
+    const result = this._service.pair(secret, { ip: IpClass.clientIp(req), peerHint, username, req });
     return RouteReply.send(res, PinPairing.toReply(result));
   }
 }

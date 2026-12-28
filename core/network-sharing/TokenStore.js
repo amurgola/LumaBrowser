@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const RevocableEntryStore = require('./RevocableEntryStore');
+const SecretCompare = require('../shared/auth/SecretCompare');
 
 class TokenStore extends RevocableEntryStore {
   static STORAGE_KEY = 'core.sharing.tokens';
@@ -20,8 +21,8 @@ class TokenStore extends RevocableEntryStore {
     return this._read().map((entry) => TokenStore._publicView(entry));
   }
 
-  issue({ label, peerHint } = {}) {
-    const entry = TokenStore._newEntry(label, peerHint);
+  issue({ label, peerHint, subject = null } = {}) {
+    const entry = { ...TokenStore._newEntry(label, peerHint), ...TokenStore._subjectField(subject) };
     this._write([...this._read(), entry]);
     return entry;
   }
@@ -43,6 +44,8 @@ class TokenStore extends RevocableEntryStore {
       createdAt: entry.createdAt,
       lastUsedAt: entry.lastUsedAt || null,
       revoked: !!entry.revoked,
+      session: !!entry.subject,
+      usageId: entry.subject ? entry.subject.id : entry.id,
       tokenPreview: RevocableEntryStore._maskToken(entry.token, TokenStore.TOKEN_PREVIEW_CHARS),
     };
   }
@@ -59,9 +62,14 @@ class TokenStore extends RevocableEntryStore {
     };
   }
 
+  static _subjectField(subject) {
+    if (!subject || !subject.verifier || !subject.id) return {};
+    return { subject: { verifier: String(subject.verifier), id: String(subject.id) } };
+  }
+
   _touchLastUsed(token) {
     const list = this._read();
-    const found = list.find((entry) => entry.token === token && !entry.revoked);
+    const found = list.find((entry) => !entry.revoked && SecretCompare.equal(token, entry.token));
     if (!found) return null;
     found.lastUsedAt = new Date().toISOString();
     this._write(list);

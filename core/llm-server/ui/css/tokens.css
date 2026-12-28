@@ -23,6 +23,13 @@
     --surface-active: rgba(255, 255, 255, 0.07);
     --surface-sunken: rgba(0, 0, 0, 0.22);
     --code-bg: #161a23;
+    --bg-surface-3: #1a2340;
+
+    --syntax-keyword: #c792ea;
+    --syntax-string: #c3e88d;
+    --syntax-number: #f78c6c;
+    --syntax-function: #82aaff;
+    --syntax-punctuation: #89ddff;
 
     --border-soft: rgba(255, 255, 255, 0.07);
     --border-strong: rgba(255, 255, 255, 0.14);
@@ -43,6 +50,7 @@
     --success-dim: rgba(110, 196, 156, 0.12);
     --warning-dim: rgba(251, 191, 36, 0.12);
     --danger-dim: rgba(248, 113, 113, 0.12);
+    --on-danger: #1a1206;
 
     --font-sans: "Luma UI", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
     --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -109,4 +117,54 @@
 
     --cm-live-bg: #f6f7f9;
     --cm-live-fg: #1a2230;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+        color-scheme: light;
+
+        --bg-root: #eef1f6;
+        --bg-surface: #f6f7fa;
+        --bg-canvas: #f6f7fa;
+        --bg-surface-2: #e3e7ee;
+        --surface-pop: #ffffff;
+        --bg-elevated: #eceff4;
+        --surface-input: #ffffff;
+        --surface-hover: rgba(23, 32, 51, 0.05);
+        --surface-active: rgba(23, 32, 51, 0.09);
+        --surface-sunken: rgba(23, 32, 51, 0.04);
+        --code-bg: #eef1f6;
+        --bg-surface-3: #d6dce6;
+
+        --syntax-keyword: #7c3aad;
+        --syntax-string: #3d6b14;
+        --syntax-number: #a8420f;
+        --syntax-function: #2457b8;
+        --syntax-punctuation: #0c6577;
+
+        --border-soft: rgba(23, 32, 51, 0.1);
+        --border-strong: rgba(23, 32, 51, 0.22);
+
+        --text-primary: #172033;
+        --text-secondary: #4c5870;
+        --text-muted: #5b677e;
+
+        --accent: #d66c10;
+        --accent-hover: #c8640e;
+        --accent-2: #a64f0a;
+        --accent-dim: rgba(214, 108, 16, 0.14);
+
+        --success: #17734b;
+        --warning: #8f5a00;
+        --danger: #c02e38;
+        --success-dim: rgba(23, 115, 75, 0.12);
+        --warning-dim: rgba(190, 125, 0, 0.16);
+        --danger-dim: rgba(192, 46, 56, 0.1);
+        --on-danger: #ffffff;
+
+        --shadow-sm: 0 1px 2px rgba(23, 32, 51, 0.1);
+        --shadow-md: 0 8px 24px rgba(23, 32, 51, 0.14);
+        --shadow-pop: 0 12px 32px rgba(23, 32, 51, 0.18), 0 0 0 1px rgba(23, 32, 51, 0.1);
+        --scrim: rgba(23, 32, 51, 0.32);
+    }
 }

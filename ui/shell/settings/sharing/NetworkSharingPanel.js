@@ -14,7 +14,7 @@ export default class NetworkSharingPanel {
     shareConversations: 'gsShareConversations',
   };
 
-  static HOSTS = ['gsShareHead', 'gsShareEnableRow', 'gsShareHostRows', 'gsShareCallersRow', 'gsShareFlagsRow'];
+  static HOSTS = ['gsShareHead', 'gsShareEnableRow', 'gsShareHostRows', 'gsShareCallersRow', 'gsShareUsageRow', 'gsShareFlagsRow'];
 
   static TYPED = { instanceName: 'gsShareName', webPort: 'gsShareWebPort', webPublicUrl: 'gsSharePublicUrl' };
 
@@ -74,6 +74,7 @@ export default class NetworkSharingPanel {
       instanceName: cfg.instanceName || '',
       hasPin: !!cfg.hasPin,
       bindMode: cfg.bindMode || 'lan',
+      usageLevel: cfg.usageLevel || 'counts',
       webEnabled: !!cfg.webEnabled,
       webPort: cfg.webPort || 80,
       webPublicUrl: cfg.webPublicUrl || '',
@@ -105,7 +106,8 @@ export default class NetworkSharingPanel {
       savePublicUrl: (_, event) => this._saveField(event.target, () => this._api.setWebPublicUrl(share().webPublicUrl), 'Invalid URL.'),
       setPin: () => this._setPin(share().pin),
       clearPin: () => this._clearPin(),
-      setBindMode: (_, event) => this._saveBindMode(event.target, share().bindMode),
+      setBindMode: (_, event) => this._saveChoice(event.target, () => this._api.setBindMode(share().bindMode)),
+      setUsageLevel: (_, event) => this._saveChoice(event.target, () => this._api.setUsageLevel(share().usageLevel)),
     };
     for (const flag of Object.keys(NetworkSharingPanel.SHARE_FLAGS)) handlers[flag] = (_, event) => this._saveFlag(flag, share()[flag], event.target);
     return handlers;
@@ -201,10 +203,10 @@ export default class NetworkSharingPanel {
     this._feedback.markSaved(document.getElementById('gsSharePin'), true);
   }
 
-  async _saveBindMode(radio, mode) {
+  async _saveChoice(radio, save) {
     if (!radio.checked) return;
     try {
-      const r = await this._api.setBindMode(mode);
+      const r = await save();
       this._feedback.markSaved(radio, !(r && r.success === false), r && r.error);
     } catch (e) { this._feedback.markSaved(radio, false, e.message); }
   }

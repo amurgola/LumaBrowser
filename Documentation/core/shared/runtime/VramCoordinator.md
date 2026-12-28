@@ -70,3 +70,13 @@ had 12 GB free. A resident claim stops debiting because nvidia-smi already shows
 it; counting it twice made both cards look full. A missed release is silent and
 debits a card for the rest of the session, so ending a claim on `idle` and
 `error` is the coordinator's job, not each caller's.
+
+## Changes (2026-12-28)
+
+- `claimOf(serverId)` returns a copy of the claim, or null. It is what the chat server's on-disk record keeps beside
+  its launch.
+- `restoreClaim(serverId, claim)` puts that claim back when the app reconnects to a server an earlier session left
+  running. The claim gets a fresh `ts` and is not resident: it debits its cards until the server's `ready` event flags
+  it, as after a launch. False for a missing id, a missing claim or a claim without a `devices` array.
+
+Without it a reconnected server would hold its cards with no claim in the ledger.

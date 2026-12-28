@@ -16,7 +16,7 @@ export default class ImageDefaultsCard {
     this._panel = panel;
     this._view = null;
     this._head = null;
-    this._ramPinHint = new RamPinHint(panel.store, () => panel.api(), (text) => { if (this._view) this._view.state.ramPinHint = text; });
+    this._ramPinHint = new RamPinHint(panel.store, () => panel.api(), (text, action) => this._showRamPinHint(text, action));
   }
 
   paint() {
@@ -46,6 +46,8 @@ export default class ImageDefaultsCard {
         ...ImageDefaultsMarkup.state(this._readView()),
         moreOpen: FoldMemory.isOpen('image.more'),
         ramPinHint: '',
+        ramPinFixLabel: '',
+        ramPinFixTitle: '',
         starting: false,
         stopping: false,
         startLabel: ImageDefaultsCard.START_LABEL,
@@ -66,10 +68,16 @@ export default class ImageDefaultsCard {
       editModelIdPicked: pick('editModelId', ['defaults']),
       videoModelIdPicked: pick('videoModelId', ['defaults']),
       toggleRamPin: () => this._save(() => api().setDefaults({ pinModelRam: !!state().ramPin }), ['defaults']),
+      fixRamPin: () => this._ramPinHint.runFix(),
       toggleAutoUnload: () => this._setAutoUnload(!!state().autoUnload),
       start: () => { this._view.set({ starting: true, startLabel: 'Starting…' }); return this._save(() => api().startServer(), ['server']); },
       stop: () => { this._view.set({ stopping: true, stopLabel: 'Stopping…' }); return this._save(() => api().stopServer(), ['server']); },
     };
+  }
+
+  _showRamPinHint(text, action) {
+    if (!this._view) return;
+    this._view.set({ ramPinHint: text, ramPinFixLabel: action ? action.label : '', ramPinFixTitle: action ? action.title : '' });
   }
 
   _readView() {

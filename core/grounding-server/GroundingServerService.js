@@ -178,21 +178,26 @@ class GroundingServerService {
   async _startServer() {
     const modelPath = this.getModelPath();
     const mmprojPath = this.getMmprojPath();
+    const planned = {};
     try {
-      const runtime = await GroundingLaunch.pickRuntime(this.llmServerService);
-      const reservation = await this._reserveCard(modelPath, mmprojPath);
-      const port = await this._findFreePort();
-      const startedAt = Date.now();
-      await this.runtimeServer.start(GroundingServerService._launch({ runtime, reservation, port, modelPath, mmprojPath }));
+      await this.runtimeServer.startPlanned(() => this._planLaunch(planned, modelPath, mmprojPath), { modelPath });
       this.runtimeServer.setIdleTimeout(this.getAutoUnloadMs());
-      GroundingServerService._logReady(port, runtime, reservation, Date.now() - startedAt);
+      GroundingServerService._logReady(planned.port, planned.runtime, planned.reservation, Date.now() - planned.startedAt);
       this.lastError = null;
       return { success: true, status: this.runtimeServer.getStatus() };
     } catch (e) {
-      this._vram.release(GroundingServerService.SERVER_ID);
+      if (['idle', 'error'].includes(this.runtimeServer.getStatus().state)) this._vram.release(GroundingServerService.SERVER_ID);
       this.lastError = e.message;
       return { success: false, error: `Grounding server failed to start: ${e.message}` };
     }
+  }
+
+  async _planLaunch(planned, modelPath, mmprojPath) {
+    planned.runtime = await GroundingLaunch.pickRuntime(this.llmServerService);
+    planned.reservation = await this._reserveCard(modelPath, mmprojPath);
+    planned.port = await this._findFreePort();
+    planned.startedAt = Date.now();
+    return GroundingServerService._launch({ ...planned, modelPath, mmprojPath });
   }
 
   async _reserveCard(modelPath, mmprojPath) {

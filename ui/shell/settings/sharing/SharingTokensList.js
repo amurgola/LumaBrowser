@@ -53,10 +53,15 @@ export default class SharingTokensList {
     return parts.join(', ');
   }
 
+  static usageTitle(u) {
+    const lines = Object.entries((u && u.models) || {}).map(([model, line]) => `${model}: ${SharingTokensList.usageLine(line) || 'nothing yet'}`);
+    return lines.length ? lines.join('\n') : SharingTokensList.USAGE_TITLE;
+  }
+
   static _row(token) {
     const usage = SharingTokensList.usageLine(token.usage);
     const metas = [];
-    if (usage) metas.push(SettingsListTemplates.meta(usage, SharingTokensList.USAGE_TITLE));
+    if (usage) metas.push(SettingsListTemplates.meta(usage, SharingTokensList.usageTitle(token.usage)));
     metas.push(SettingsListTemplates.meta(token.lastUsedAt ? `used ${new Date(token.lastUsedAt).toLocaleDateString()}` : 'never used'));
     const actions = [];
     if (!token.revoked) actions.push(SettingsListTemplates.action('revoke', 'Revoke', token.id));

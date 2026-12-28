@@ -1,9 +1,19 @@
 export default class TerminalView {
-  static PALETTE = {
-    background: '#0b1220', foreground: '#e6e9f2', cursor: '#f59034', cursorAccent: '#0b1220', selectionBackground: '#2a3142',
-    black: '#172038', red: '#f87171', green: '#6ec49c', yellow: '#fbbf24', blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#67d4e0', white: '#c5cbdb',
-    brightBlack: '#76819b', brightRed: '#fca5a5', brightGreen: '#9bd9ba', brightYellow: '#ffb06b', brightBlue: '#a5c0ff', brightMagenta: '#d4bfff', brightCyan: '#a5e8f0', brightWhite: '#f4f6fb',
+  static PALETTES = {
+    dark: {
+      background: '#0b1220', foreground: '#e6e9f2', cursor: '#f59034', cursorAccent: '#0b1220', selectionBackground: '#2a3142',
+      black: '#172038', red: '#f87171', green: '#6ec49c', yellow: '#fbbf24', blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#67d4e0', white: '#c5cbdb',
+      brightBlack: '#76819b', brightRed: '#fca5a5', brightGreen: '#9bd9ba', brightYellow: '#ffb06b', brightBlue: '#a5c0ff', brightMagenta: '#d4bfff', brightCyan: '#a5e8f0', brightWhite: '#f4f6fb',
+    },
+    light: {
+      background: '#eef1f6', foreground: '#172033', cursor: '#d66c10', cursorAccent: '#eef1f6', selectionBackground: '#dfe5ef',
+      black: '#172033', red: '#c02e38', green: '#17734b', yellow: '#8f5a00', blue: '#2f5fd0', magenta: '#7c3fc4', cyan: '#0f7285', white: '#4c5870',
+      brightBlack: '#6e7789', brightRed: '#a3222c', brightGreen: '#125f3d', brightYellow: '#a64f0a', brightBlue: '#2149ab', brightMagenta: '#6330a3', brightCyan: '#0a5a6a', brightWhite: '#0b1220',
+    },
   };
+
+  static LIGHT_QUERY = '(prefers-color-scheme: light)';
+  static MINIMUM_CONTRAST = { dark: 1, light: 4.5 };
 
   static EXITED = (code) => `\r\n\x1b[2m[Process exited${code == null ? '' : ` with code ${code}`}. Press Enter to start it again.]\x1b[0m\r\n`;
   static FAILED = '\r\n\x1b[31mThe shell could not be started.\x1b[0m \x1b[2mPress Enter to try again.\x1b[0m\r\n';
@@ -19,11 +29,14 @@ export default class TerminalView {
     this._live = false;
     this._exited = false;
     this._fitFrame = 0;
+    this._lightScheme = window.matchMedia(TerminalView.LIGHT_QUERY);
+    this._onThemeChange = () => Object.assign(this._term.options, this._themeOptions());
   }
 
   async start() {
     this._createTerminal();
     this._watchSize();
+    this._lightScheme.addEventListener('change', this._onThemeChange);
     this._transport.onEvent((event) => this._onEvent(event));
     await this._join(() => this._transport.attach(this._size()));
   }
@@ -33,6 +46,7 @@ export default class TerminalView {
   }
 
   dispose() {
+    this._lightScheme.removeEventListener('change', this._onThemeChange);
     if (this._resizeObserver) this._resizeObserver.disconnect();
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
     if (this._term) this._term.dispose();
@@ -43,7 +57,7 @@ export default class TerminalView {
     const { Terminal, FitAddon } = this._xterm;
     this._term = new Terminal({
       fontSize: this._settings.fontSize || 13, fontFamily: this._settings.fontFamily || 'monospace', cursorBlink: true,
-      scrollback: 5000, allowProposedApi: true, theme: this._theme(), rightClickSelectsWord: true,
+      scrollback: 5000, allowProposedApi: true, rightClickSelectsWord: true, ...this._themeOptions(),
     });
     this._fit = new FitAddon();
     this._term.loadAddon(this._fit);
@@ -54,9 +68,14 @@ export default class TerminalView {
     this._term.onResize(({ cols, rows }) => this._transport.resize(cols, rows));
   }
 
-  _theme() {
-    const surface = this._settings.background;
-    return surface ? { ...TerminalView.PALETTE, background: surface, cursorAccent: surface } : TerminalView.PALETTE;
+  _themeOptions() {
+    const scheme = this._lightScheme.matches ? 'light' : 'dark';
+    const palette = TerminalView.PALETTES[scheme];
+    const surface = this._settings.background ? this._settings.background() : null;
+    return {
+      theme: surface ? { ...palette, background: surface, cursorAccent: surface } : palette,
+      minimumContrastRatio: TerminalView.MINIMUM_CONTRAST[scheme],
+    };
   }
 
   _watchSize() {

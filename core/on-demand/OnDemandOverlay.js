@@ -127,7 +127,7 @@ class OnDemandOverlay extends EventEmitter {
   async sendTurn({ requestId, text, spoken } = {}) {
     const tabId = this._lookup.activeTabId();
     if (!OnDemandTabLookup.isWebPage(this._lookup.entry(tabId))) return { success: false, error: OnDemandOverlay.PAGE_ONLY_ERROR };
-    const send = (type, payload) => this._sendToPanel('on-demand:chat-event', { requestId, type, payload });
+    const send = (type, payload) => this.sendToPanel('on-demand:chat-event', { requestId, type, payload });
     try {
       const result = await this.service.send({ tabId, text, spoken: Boolean(spoken), send });
       this._activeConv = this.service.trackedConversation(tabId);
@@ -308,10 +308,10 @@ class OnDemandOverlay extends EventEmitter {
 
   _pushState() {
     if (!this.ready || this._disposed) return;
-    this._sendToPanel('on-demand:state', this.state());
+    this.sendToPanel('on-demand:state', this.state());
   }
 
-  _sendToPanel(channel, payload) {
+  sendToPanel(channel, payload) {
     this._safely(() => {
       const wc = this.win.webContents;
       if (!wc.isDestroyed()) wc.send(channel, payload);

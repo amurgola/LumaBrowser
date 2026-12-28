@@ -45,7 +45,7 @@ export default class FocusStyles {
 .hub-fx-input-row { display: flex; gap: var(--space-2); align-items: center; }
 .hub-fx-input-row .hub-fx-field { flex: 1 1 auto; width: auto; max-width: 420px; }
 .hub-fx-field { height: 36px; min-width: 0; flex: none; width: 420px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--border-soft); background: var(--bg-surface-2); color: var(--text-primary);
-  border-radius: var(--radius-md); padding: 0 var(--space-3); font: inherit; font-size: var(--text-lg); color-scheme: dark; }
+  border-radius: var(--radius-md); padding: 0 var(--space-3); font: inherit; font-size: var(--text-lg); }
 .hub-fx-input-row .hub-fx-field[type="time"], .hub-fx-input-row .hub-fx-field[type="number"] { flex: 0 0 auto; width: 140px; font-variant-numeric: tabular-nums; }
 .hub-fx-field::placeholder { color: var(--text-muted); }
 .hub-fx-field:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }

@@ -1,9 +1,12 @@
 const SignalIntake = require('./SignalIntake');
 const ReportValidator = require('./ReportValidator');
+const CredentialReader = require('../../../../core/shared/auth/CredentialReader');
+const CredentialSource = require('../../../../core/shared/auth/CredentialSource');
 
 class SignalReportRoute {
   static PATH = '/assistant/report';
   static TOKEN_HEADER = 'x-hub-reporter-token';
+  static SOURCES = [CredentialSource.header(SignalReportRoute.TOKEN_HEADER), CredentialSource.bearer()];
   static STATUS_BY_CODE = { [SignalIntake.UNREGISTERED]: 401, [ReportValidator.INVALID]: 400 };
   static FAILED = 'The report could not be filed';
 
@@ -27,10 +30,7 @@ class SignalReportRoute {
   }
 
   static tokenOf(headers = {}) {
-    const explicit = headers[SignalReportRoute.TOKEN_HEADER];
-    if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
-    const match = typeof headers.authorization === 'string' ? /^Bearer\s+(.+)$/i.exec(headers.authorization.trim()) : null;
-    return match ? match[1].trim() : '';
+    return CredentialReader.secretFromHeaders(headers, SignalReportRoute.SOURCES) || '';
   }
 }
 

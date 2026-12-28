@@ -13,7 +13,11 @@ The model picker's ResonantJs templates, drawn by `kind` from the rows
 - `pickerRow:local`: a local model's block: the one-line row (`localPart`
   pieces by kind: quant badge, name, "estimated"), "In use", the context button
   (`aria-expanded`), the Tune button, the `.cm-ctx-panel` of `contextChip` rows
-  when unfolded, and its `profileOption` rows.
+  when unfolded, and its `profileOption` rows. Before the context button sits
+  `DETECT_BUTTON` (`.cm-detect-btn`, a text button shown while `canDetect`,
+  `is-working` and `aria-busy` while `detecting`; a click calls the view's
+  `detect`), and under the row `.cm-detect-note` (`role="status"`) shows
+  `detectNote` ([ModelSettingsDetect](ModelSettingsDetect.md)).
 - `pickerRow:remote`: a provider's model (`.cm-model-opt` with the ready dot,
   its label and Tune button) and its profiles.
 - `contextChip`: one context size (`cls`, the size, a note).

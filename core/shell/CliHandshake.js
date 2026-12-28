@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const SecretCompare = require('../shared/auth/SecretCompare');
 
 class CliHandshake {
   static FILE_NAME = 'cli.json';
@@ -37,10 +38,7 @@ class CliHandshake {
   }
 
   verify(candidate) {
-    const given = Buffer.from(String(candidate || ''), 'utf8');
-    const expected = Buffer.from(this.token, 'utf8');
-    if (given.length !== expected.length) return false;
-    try { return crypto.timingSafeEqual(given, expected); } catch (_) { return false; }
+    return SecretCompare.equal(String(candidate || ''), this.token);
   }
 
   write(port) {

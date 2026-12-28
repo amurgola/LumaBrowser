@@ -10,7 +10,7 @@
     padding-left: 32px;
 }
 .url-bar-wrap .url-bar:hover:not(:focus) {
-    background: var(--bg-elevated);
+    background: var(--bg-surface-3);
 }
 .url-bar-security {
     position: absolute;
@@ -76,3 +76,10 @@
 .url-bar-wrap:has(.url-bar-popups:not([hidden])) .url-bar-key { right: 30px; }
 .url-bar-wrap:has(.url-bar-key:not([hidden])) .url-bar { padding-right: 32px; }
 .url-bar-wrap:has(.url-bar-key:not([hidden])):has(.url-bar-popups:not([hidden])) .url-bar { padding-right: 56px; }
+
+.url-bar-badges { display: inline-flex; align-items: center; gap: var(--space-1); }
+.url-bar-badges .slot-content { display: contents; }
+.url-bar-badges:not(:has(button:not([hidden]))) { display: none; }
+.toolbar .url-bar-badge { color: var(--accent); }
+.toolbar .url-bar-badge[hidden] { display: none; }
+.toolbar .url-bar-badge[data-tone="warn"] { color: var(--warning); }

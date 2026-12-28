@@ -5,6 +5,7 @@ class TabViewer {
   constructor(ws) {
     this._ws = ws;
     this._onVideo = false;
+    this._onMirror = false;
     this._peer = null;
     this._rate = { sec: 0, n: 0 };
   }
@@ -26,7 +27,11 @@ class TabViewer {
   }
 
   isBackedUp(frameBytes) {
-    return this._ws.bufferedAmount > frameBytes * TabViewer.BACKLOG_FRAMES;
+    return this.backlogBytes() > frameBytes * TabViewer.BACKLOG_FRAMES;
+  }
+
+  backlogBytes() {
+    return this._ws.bufferedAmount || 0;
   }
 
   close(code, reason) {
@@ -39,6 +44,18 @@ class TabViewer {
 
   setOnVideo(on) {
     this._onVideo = !!on;
+  }
+
+  isOnMirror() {
+    return this._onMirror;
+  }
+
+  setOnMirror(on) {
+    this._onMirror = !!on;
+  }
+
+  takesFrames() {
+    return !this._onVideo && !this._onMirror;
   }
 
   hasPeer() {

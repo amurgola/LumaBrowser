@@ -9,7 +9,8 @@ the running app answers on and which token its WebSocket handlers accept.
 
 - `new CliHandshake({ filePath?, version? })` generates a fresh 32-byte hex
   token. Public fields: `filePath`, `version`, `token`, `port`, `written`.
-- `verify(candidate)` constant-time compares against this launch's token.
+- `verify(candidate)` compares against this launch's token in constant time
+  ([SecretCompare](../shared/auth/SecretCompare.md)).
 - `write(port)` writes `{ port, token, pid, version, writtenAt }` atomically
   (temp file then rename) with mode 0600. Returns false for a falsy port or a
   failed write; never throws.

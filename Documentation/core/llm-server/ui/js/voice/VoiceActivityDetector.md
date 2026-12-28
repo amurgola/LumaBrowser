@@ -17,5 +17,7 @@ threshold for `silenceMs` (800) or 30 s of capture ends it.
 ## Methods
 
 - `process(samples, now, { speaking, lastAudioStart })` returns `'start'`, `'end'` or `null`.
+- `begin(frames, now)` starts a capture of an utterance already under way, whose opening something else heard (the
+  wake word); `frames` is what was heard of it so far.
 - `takeUtterance()` returns `{ frames, startedAt }` and clears the capture; field `capture`.
 - `reset()`; `VoiceActivityDetector.durationMs(frames)` (2048-sample frames at 16 kHz).

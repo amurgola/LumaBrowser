@@ -68,7 +68,7 @@ export default class ChatExtStyles {
         background:var(--bg-surface-2);border:1px solid var(--border-soft);color:var(--text-primary);
         border-radius:var(--radius-md);cursor:pointer;font:inherit;font-size:var(--text-md);font-weight:var(--weight-medium);
         transition:background-color var(--dur-fast) var(--ease);}
-      .cm-xrep-add:hover{background:var(--bg-elevated);}
+      .cm-xrep-add:hover{background:var(--bg-surface-3);}
       .cm-xrep-add > svg{width:14px;height:14px;flex:0 0 auto;}
       .cm-xrep-add:disabled{opacity:.6;cursor:default;}
       .cm-xrep-add:focus-visible,.cm-xrep-rm:focus-visible,.cm-xassist:focus-visible,.cm-charart-re:focus-visible{

@@ -39,6 +39,7 @@ class LlmModelsView {
       model.hubRepo = hubRepos[model.nameKey] || null;
       model.tuneRef = LlmModelsView.TUNABLE_ROLES.includes(model.role || 'main') ? InstalledLlmModelRemover.tuneRef(model) : null;
       model.profiles = model.tuneRef ? profiles.filter((profile) => profile.baseRef === model.tuneRef).map(LlmModelsView._profileView) : [];
+      model.ownSettings = model.tuneRef ? LlmModelsView._ownSettings(this._svc, model.tuneRef) : null;
       model.deletes = InstalledLlmModelRemover.targets(model).map(({ name, sizeBytes, part }) => ({ name, sizeBytes, part }));
     }
     ModelGrouping.attach(scan.models, LlmModelsView._overrides(this._svc));
@@ -49,6 +50,15 @@ class LlmModelsView {
 
   static _profiles(svc) {
     try { return (svc && svc.modelSettings && svc.modelSettings.listProfiles()) || []; } catch (_) { return []; }
+  }
+
+  static _ownSettings(svc, tuneRef) {
+    try {
+      const settings = svc && svc.modelSettings;
+      return (settings && typeof settings.ownOverrides === 'function' && settings.ownOverrides(tuneRef)) || {};
+    } catch (_) {
+      return {};
+    }
   }
 
   static _profileView(profile) {

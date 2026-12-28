@@ -6,6 +6,7 @@ import FrameworksTemplates from '../frameworks/FrameworksTemplates.js';
 import FrameworkOptionRows from '../frameworks/FrameworkOptionRows.js';
 import DefaultsRows from '../defaults/DefaultsRows.js';
 import PeerGpusHint from '../defaults/PeerGpusHint.js';
+import RamPinBlocker from '../defaults/RamPinBlocker.js';
 import RamPinHint from '../defaults/RamPinHint.js';
 import SaveNote from '../defaults/SaveNote.js';
 import HostRuntimeAdvice from './HostRuntimeAdvice.js';
@@ -130,7 +131,11 @@ export default class RuntimesCard {
       },
       handlers: {
         ...this.rows.handlers(),
-        ...this._ctx.rows.handlers({ find: (id) => this._findSetting(id), onChange: (row) => this._controls.change(row) }),
+        ...this._ctx.rows.handlers({
+          find: (id) => this._findSetting(id),
+          onChange: (row) => this._controls.change(row),
+          onAction: (row) => this._fixRamPin(row),
+        }),
         activeBuild: (frame) => this._controls.activeBuild(frame),
         optionsToggled: (frame, event) => { frame.optionsOpen = event.target.open; },
         buildsToggled: (frame, event) => { frame.buildsOpen = event.target.open; },
@@ -170,18 +175,29 @@ export default class RuntimesCard {
       const optionId = RuntimesCard.HINT_OPTIONS[name];
       return frameworkId && this._findSetting(FrameworkOptionRows.controlId(frameworkId, optionId)) ? optionId : null;
     };
-    const write = (name) => (servingRow(name) ? (text) => this._writeHint(name, text) : null);
+    const write = (name) => (servingRow(name) ? (text, action) => this._writeHint(name, text, action) : null);
     this._ramPinHint.refresh(write('ramPin'));
     const peers = write('peerGpus');
     if (peers) PeerGpusHint.fill(this._ctx.api, peers);
   }
 
-  _writeHint(name, text) {
+  _writeHint(name, text, action = null) {
     this._hintText[name] = text;
     const current = this._ctx.frameworks.current();
     if (!current || !current.frameworkId) return;
     const row = this._findSetting(FrameworkOptionRows.controlId(current.frameworkId, RuntimesCard.HINT_OPTIONS[name]));
-    if (row) row.hint = text;
+    if (!row) return;
+    row.hint = text;
+    DefaultsRows.setAction(row, action);
+  }
+
+  async _fixRamPin(row) {
+    row.actionBusy = true;
+    row.hint = RamPinBlocker.WAITING;
+    const failure = await this._ramPinHint.runFix();
+    row.actionBusy = false;
+    if (failure) row.hint = failure;
+    else this._refreshHints();
   }
 
   showLoading() {

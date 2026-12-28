@@ -31,15 +31,18 @@ readDevices?, waitForPort?, findFreePort?, platform? })`
   port, host, devices }`), `getPortRange()` (a copy).
 - `acquire({ devices?, holder?, holderId?, bindAddress? })` in order (`holderId`
   is the paired credential id that owns the lease):
-  1. refuses while a lend is live: `{ success: false, busy: true, error: 'GPUs are already lent to another consumer.' }`;
+  1. refuses while a lend is live, still starting or still ending: `{ success: false, busy: true, error: 'GPUs are already lent to another consumer.' }`;
   2. `No llama.cpp rpc-server binary is installed on this host.`;
   3. probes free VRAM now (not the cache): `This host has no CUDA devices to lend.`;
   4. grants the requested indexes that exist (all cards when none are asked):
      `None of the requested devices exist on this host.`;
   5. picks the bind address ([RpcBindAddress](rpc/RpcBindAddress.md)):
      `Could not determine a LAN address to bind the RPC listener to.`;
-  6. takes a free port, then holds `gpu-lend` in the VRAM ledger on the granted
+  6. records the lease (before any await, so an overlapping `acquire` gets
+     `busy`), takes a free port, then holds `gpu-lend` in the VRAM ledger on the granted
      cards with their full total VRAM (role `llm`) before spawning;
+     A `release` or `shutdown` that lands during the port search ends the lease
+     and nothing is spawned: `The GPU lend was ended before it was ready.`;
   7. spawns `<binary> -H <host> -p <port> -c` from the binary's folder with
      `CUDA_VISIBLE_DEVICES` set to the granted cards, tracked in
      ChildProcessRegistry; a throwing spawn releases the hold
@@ -50,20 +53,25 @@ readDevices?, waitForPort?, findFreePort?, platform? })`
   9. returns `{ success: true, port, devices, leaseMs: 75000, devicesInfo }`
      (`devicesInfo` the acquire-time inventory rows, in lent order).
 - `heartbeat()` `{ success: true, leaseMs }`, or `{ success: false, gone: true }`.
-- `release()` ends the lease (`released by consumer`); `{ success: true }` either way.
+- `release()` ends the lease (`released by consumer`) and waits up to 6 s for the
+  rpc-server to exit; `{ success: true }` either way.
   The host itself uses it (sharing turned off, shutdown).
 - `heartbeatFor(holderId)` / `releaseFor(holderId)`: the peer-facing versions.
   They answer `{ success: false, notHolder: true }` unless `holderId` matches the
   credential that acquired the lease (a lease acquired without an id accepts any).
-- `waitUntilFree(timeoutMs = 30000)` true at once when idle, true when the lend
-  ends, false on timeout ([LendWaiters](rpc/LendWaiters.md)).
+- `waitUntilFree(timeoutMs = 30000)` true at once when idle, true when the lend's
+  rpc-server has exited, false on timeout ([LendWaiters](rpc/LendWaiters.md)).
 - `shutdown()` ends a live lease (`host shutting down`).
-- Teardown releases the ledger hold, stops the watchdog, logs
-  `[sharing] GPU lend ended: <reason>`, terminates the child
-  ([RpcChildTerminator](rpc/RpcChildTerminator.md)) and wakes the waiters. A
-  watchdog every 15 s ends a lease with no heartbeat for 75 s.
+- Teardown acts only on the lease it was called for. It terminates the child
+  ([RpcChildTerminator](rpc/RpcChildTerminator.md)) and waits up to
+  `TEARDOWN_WAIT_MS` (6 s, the terminator's whole escalation). The lease ends when
+  the child exits: the reference is dropped, the ledger hold released, the
+  watchdog stopped, `[sharing] GPU lend ended: <reason>` logged and the waiters
+  woken. Until then `isActive()` is true, `acquire` answers `busy` and
+  `heartbeat` answers `gone`; a survivor therefore stays tracked with its cards
+  held. A watchdog every 15 s ends a lease with no heartbeat for 75 s.
 - Statics: `RPC_PORT_RANGE`, `LEASE_TTL_MS`, `WATCHDOG_TICK_MS`,
-  `DESCRIBE_CACHE_MS`, `READY_TIMEOUT_MS`, `DEFAULT_WAIT_FREE_MS`, `LEND_SERVER_ID`.
+  `DESCRIBE_CACHE_MS`, `READY_TIMEOUT_MS`, `DEFAULT_WAIT_FREE_MS`, `TEARDOWN_WAIT_MS`, `LEND_SERVER_ID`.
 
 ## Security
 
@@ -98,3 +106,13 @@ The free VRAM in `devicesInfo` is probed at acquire time because rpc-server's
 own memory report is fabricated (total minus a fixed margin) and the consumer
 sizes its `--tensor-split` against it. The ledger hold is taken before the
 child spawns so a local launch racing the lend sees the cards as busy.
+
+## Changes (2026-12-28)
+
+Overlapping calls could leave an rpc-server running that nothing referenced, with
+the lent VRAM. Two `acquire` calls both passed the busy check and both spawned
+after the port search; a `release` or `shutdown` during that search did nothing; a
+failed port wait tore down whichever lease was current; and teardown forgot the
+child before it had exited. The lease is now recorded before the first await, every
+later step and failure path checks that it is still the same lease, and the lease
+is kept until its child has exited.

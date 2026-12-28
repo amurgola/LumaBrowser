@@ -1,4 +1,5 @@
 import AdvancedSubtabs from './AdvancedSubtabs.js';
+import BackgroundChatRetention from './BackgroundChatRetention.js';
 import ChatDataWipe from './ChatDataWipe.js';
 import DropTargets from './DropTargets.js';
 import LlmSplit from './LlmSplit.js';
@@ -24,6 +25,7 @@ export default class AdvancedView {
     this.fit = new PlacementFit(this.model);
     this._subtabs = new AdvancedSubtabs(doc, { onAutoArrange: () => this._controls.autoArrange() });
     this._wipe = new ChatDataWipe({ api, doc, reload });
+    this._retention = new BackgroundChatRetention({ api, doc });
     this._rows = new PlacementRows(this);
     this._lanes = new PlacementLanes(this);
     this._chips = new PlacementChips(this);
@@ -39,7 +41,7 @@ export default class AdvancedView {
   }
 
   init() {
-    this._subtabs.wire(() => this._wipe.wire());
+    this._subtabs.wire(() => { this._wipe.wire(); this._retention.wire(); });
   }
 
   async open() {
@@ -105,7 +107,7 @@ export default class AdvancedView {
   }
 
   settled() {
-    return Promise.all([this._canvas.settled(), this._test.settled(), this._prompt.settled(), this._subtabs.settled()]);
+    return Promise.all([this._canvas.settled(), this._test.settled(), this._prompt.settled(), this._subtabs.settled(), this._retention.settled()]);
   }
 
   drop(itemKey, target) {

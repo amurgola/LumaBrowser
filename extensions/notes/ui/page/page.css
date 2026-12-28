@@ -223,6 +223,10 @@ body {
   border-bottom: 1px solid var(--accent-dim);
 }
 
+@media (prefers-color-scheme: light) {
+  .bd-block a.nt-link { color: var(--accent-2); }
+}
+
 .bd-block a.nt-link.is-missing {
   color: var(--text-secondary);
   border-bottom-style: dashed;

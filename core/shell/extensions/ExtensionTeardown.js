@@ -10,6 +10,9 @@ const TtsEngineRegistry = require('../../tts-server/TtsEngineRegistry');
 const TerminalProfileContributions = require('../../terminal/shells/TerminalProfileContributions');
 const SiteSetupRegistry = require('../../site-setup/SiteSetupRegistry');
 const EditorFeatureRegistry = require('../../text-editor/EditorFeatureRegistry');
+const AuthVerifierRegistry = require('../../shared/auth/AuthVerifierRegistry');
+const ExtensionWebMounts = require('./ExtensionWebMounts');
+const PageMenuRegistry = require('../context-menu/PageMenuRegistry');
 
 class ExtensionTeardown {
   static sharedRegistries() {
@@ -24,6 +27,9 @@ class ExtensionTeardown {
       terminalProfiles: TerminalProfileContributions.shared,
       siteSetups: SiteSetupRegistry.shared,
       editorFeatures: EditorFeatureRegistry.shared,
+      authVerifiers: AuthVerifierRegistry.shared,
+      webMounts: ExtensionWebMounts.shared,
+      pageMenus: PageMenuRegistry.shared,
     };
   }
 
@@ -77,6 +83,9 @@ class ExtensionTeardown {
     if (r.terminalProfiles) r.terminalProfiles.unregisterByExtension(id);
     if (r.siteSetups) r.siteSetups.unregisterByExtension(id);
     if (r.editorFeatures) r.editorFeatures.unregisterByExtension(id);
+    if (r.authVerifiers) r.authVerifiers.unregisterByExtension(id);
+    if (r.webMounts) r.webMounts.unregisterByExtension(id);
+    if (r.pageMenus) r.pageMenus.unregisterByExtension(id);
   }
 
   _disableRoutes(id) {

@@ -17,6 +17,9 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `conv.rename(id, title)` | invoke `core.llmServer.conv.rename` |
 | `conv.delete(id)` | invoke `core.llmServer.conv.delete` |
 | `conv.deleteMany(ids)` | invoke `core.llmServer.conv.deleteMany`; `{ success, deleted, failed }` |
+| `conv.clearBackground()` | invoke `core.llmServer.conv.clearBackground`; deletes every background conversation, `{ success, deleted, failed }` |
+| `conv.getBackgroundRetention()` | invoke `core.llmServer.conv.getBackgroundRetention`; `{ success, hours }` (0 keeps them) |
+| `conv.setBackgroundRetention(hours)` | invoke `core.llmServer.conv.setBackgroundRetention`; `{ success, hours }` as stored |
 | `conv.archive(id, archived)` | invoke `core.llmServer.conv.archive` |
 | `conv.pin(id, pinned)` | invoke `core.llmServer.conv.pin` |
 | `conv.messages(conversationId)` | invoke `core.llmServer.conv.messages` |

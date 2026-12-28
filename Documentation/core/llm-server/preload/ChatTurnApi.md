@@ -15,7 +15,8 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `modelSettings.get(ref)` | invoke `core.llmServer.modelSettings.get` |
 | `modelSettings.setModel(ref, payload)` | invoke `core.llmServer.modelSettings.setModel` |
 | `modelSettings.saveProfile(input)` | invoke `core.llmServer.modelSettings.saveProfile` |
-| `modelSettings.deleteProfile(id)` | invoke `core.llmServer.modelSettings.deleteProfile` (all four absent on the web client) |
+| `modelSettings.deleteProfile(id)` | invoke `core.llmServer.modelSettings.deleteProfile` |
+| `modelSettings.detect(ref)` | invoke `core.llmServer.modelSettings.detect` (all five absent on the web client) |
 | `chat2(args)` | invoke `core.llmServer.chat2` |
 | `pickChatAttachment()` | invoke `core.llmServer.chat.pickAttachment` |
 | `readDroppedAttachments(files)` | invoke `core.llmServer.chat.readAttachments` |

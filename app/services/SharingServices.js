@@ -47,7 +47,8 @@ class SharingServices {
       voiceServices: { stt: this._s.whisperServerService, tts: this._s.ttsServerService },
       notifier: this._s.sharingNotices.newClientNotifier(),
       mcpAggregator: this._s.mcpAggregator,
-      apiSecurity: this._s.apiSecurity,
+      verifiers: this._s.authVerifiers,
+      usageLog: this._s.authUsageLog,
     });
   }
 

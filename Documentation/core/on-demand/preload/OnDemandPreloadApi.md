@@ -21,6 +21,9 @@ The On Demand panel's `window.onDemandAPI`. The view is unsandboxed
   `core.voiceServer.*` handlers) and `onTtsEvent(cb)` on
   `VoiceChannels.TTS_STREAM_CHANNEL` (required from core/shared/ipc, so the
   channel can no longer drift).
+- `wake` (`wake-word:*`, see [WakeWordIpc](../../wake-word/WakeWordIpc.md)): `getState()`, `listen()`, `send(args)`,
+  `abort()`, `judge(args)` (invokes); `pause()`, `microphoneFailed(reason)`, `audio(samples, sampleRate)` (sends); `onState(cb)`, `onDetected(cb)`,
+  `onChatEvent(cb)`.
 
 ## Packaging
 

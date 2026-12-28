@@ -5,6 +5,9 @@ export default class VoiceStyles {
 
   static CSS = `
       .cm-mic.cm-mic-on { color: var(--accent); }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) .cm-mic.cm-mic-on:not([data-voice-state="speaking"]) { color: var(--accent-2); }
+      }
       .cm-mic[data-voice-state="listening"] svg,
       .cm-mic[data-voice-state="capturing"] svg { animation: cmVoicePulse 1.6s ease-in-out infinite; }
       .cm-mic[data-voice-state="speaking"] { color: var(--success); }
@@ -121,7 +124,7 @@ export default class VoiceStyles {
       .cm-live-end {
         position: absolute; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
         min-width: 132px; padding: 14px 28px; border: none; border-radius: 999px; cursor: pointer;
-        background: var(--danger); color: var(--on-accent); font: inherit; font-size: var(--text-lg); font-weight: var(--weight-semibold);
+        background: var(--danger); color: var(--on-danger); font: inherit; font-size: var(--text-lg); font-weight: var(--weight-semibold);
       }
       @keyframes cmLiveIn { from { opacity: 0; } to { opacity: 1; } }
       @keyframes cmLiveBreathe { 0%,100% { opacity: .45; } 50% { opacity: .9; } }

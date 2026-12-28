@@ -32,7 +32,9 @@ export default class ImageDefaultsMarkup {
     + ImageDefaultsMarkup.switchInput('imgRamPin', 'ramPin', 'toggleRamPin')
     + '<span class="defaults-opt-text"><span class="defaults-opt-name">RAM pin</span>'
     + '<span class="defaults-opt-cap">Keep the generation + edit models locked in RAM '
-    + '<span id="imgRamPinHint" class="defaults-caption-hint" res="ramPinHint"></span></span></span></label></div>'
+    + '<span id="imgRamPinHint" class="defaults-caption-hint" res="ramPinHint"></span></span></span></label>'
+    + '<button id="imgRamPinFix" type="button" class="luma-btn luma-btn--sm" res="ramPinFixLabel" res-display="ramPinFixLabel" '
+    + 'res-onclick="res.fixRamPin" res-attr="{ title: ramPinFixTitle || null }"></button></div>'
     + '<div class="defaults-opt"><label class="defaults-opt-main" for="imgAutoUnload">'
     + ImageDefaultsMarkup.switchInput('imgAutoUnload', 'autoUnload', 'toggleAutoUnload')
     + '<span class="defaults-opt-text"><span class="defaults-opt-name">Auto-unload</span>'

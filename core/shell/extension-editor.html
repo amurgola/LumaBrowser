@@ -21,6 +21,11 @@
   </div>
   <div class="editor-body">
     <div class="file-tree" id="fileTree"></div>
+    <div class="editor-start" id="editorStart" hidden res-attr="{ hidden: !shown }">
+      <b class="editor-start-title" res="title"></b>
+      <p class="editor-start-text" res="text"></p>
+      <button class="btn btn-save" id="newFileBtn" res-onclick="res.newFile">New file</button>
+    </div>
     <div class="editor-container" id="editorContainer"></div>
   </div>
 

@@ -3,7 +3,9 @@
 `core/network-sharing/host/PinPairing.js`
 
 Exchanges the host PIN for a paired-client bearer token, refusing callers that
-[PairingThrottle](PairingThrottle.md) has locked out.
+[AttemptThrottle](../../shared/auth/AttemptThrottle.md) has locked out.
+[SharingSignIn](SharingSignIn.md) calls it for everything that is neither an
+access key nor a username and password.
 
 ## Methods
 
@@ -24,11 +26,12 @@ Exchanges the host PIN for a paired-client bearer token, refusing callers that
      token, name }`.
 - `reset()`: forgets every lockout, per IP and global (called when the PIN
   changes).
-- `PinPairing.pinMatches(given, stored)`: `crypto.timingSafeEqual`; a length
-  mismatch still burns one comparison before failing.
+- `PinPairing.pinMatches(given, stored)`: the constant-time
+  [SecretCompare](../../shared/auth/SecretCompare.md)`.equal`.
 - `PinPairing.toReply(result)`: `{ status: 200, body: { token, name, user } }`
-  (`user` is the user's name after an access-key sign-in, else null), or
-  429 (locked) / 401 with `{ error, retryAfterMs }`.
+  (`user` is the user's name after a sign-in as a named user, else null), or
+  429 (locked) / 401 with `{ error, retryAfterMs }`. It answers every
+  SharingSignIn result, not only a PIN's.
 
 ## Why
 

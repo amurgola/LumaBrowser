@@ -10,6 +10,16 @@ class LlmSupervisorHooks {
     runtimeServer.on('state-change', (e) => LlmSupervisorHooks._followWithWatchdog(e, vramWatchdog));
     runtimeServer.on('state-change', (e) => LlmSupervisorHooks._rememberCaps(e, runningCaps));
     if (residentVram) runtimeServer.on('state-change', (e) => LlmSupervisorHooks._measureResidentVram(e, residentVram));
+    LlmSupervisorHooks._recordForRecovery(runtimeServer, vramCoordinator);
+  }
+
+  static _recordForRecovery(runtimeServer, vramCoordinator) {
+    if (typeof runtimeServer.enableRecovery !== 'function') return;
+    runtimeServer.enableRecovery({
+      key: LlmSupervisorHooks.SERVER_ID,
+      snapshot: () => vramCoordinator.claimOf(LlmSupervisorHooks.SERVER_ID),
+      restore: (claim) => vramCoordinator.restoreClaim(LlmSupervisorHooks.SERVER_ID, claim),
+    });
   }
 
   static _measureResidentVram(e, residentVram) {

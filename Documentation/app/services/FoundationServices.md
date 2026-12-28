@@ -23,10 +23,23 @@ Builds the services everything else leans on, over the one settings database.
     [SessionSetup](../ready/SessionSetup.md)); `webPushService`
     ([WebPushService](../../core/web-push/WebPushService.md)`.create` over the db, Web Push for the sites in
     tabs; `mayNotify` asks the installed PermissionManager per request, and tab sessions reach it the same way);
-  - `apiSecurity`, after [OpenAccessMigration](../../core/shell/api-security/OpenAccessMigration.md)
-    ran once over the stored policy (`apiAccessNarrowed` is true on the launch it changed something);
+  - `apiAccessNarrowed`: [OpenAccessMigration](../../core/shell/api-security/OpenAccessMigration.md)
+    runs over the stored policy before it is read (true on the launch it changed something);
   - `activityLogService` over its own `<dataDir>/activity-log.db`, with the
-    callers `core.browser`, `core.llm`, `core.shell` registered.
+    callers `core.browser`, `core.llm`, `core.shell` registered;
+  - `authVerifiers`, `apiSecurity` and `authUsageLog` (see Authentication).
+
+## Authentication
+
+`_buildAuthentication()` runs after the activity log is built, because the usage log writes to it:
+
+- `authVerifiers` is `AuthVerifierRegistry.shared` ([AuthVerifierRegistry](../../core/shared/auth/AuthVerifierRegistry.md)),
+  the one verifier list of the API, Network Sharing, the remote MCP endpoint and extensions;
+- `apiSecurity` ([ApiSecurity](../../core/shell/ApiSecurity.md)) is built over the db with that registry and registers
+  its two verifiers in it;
+- `authUsageLog` ([AuthUsageLog](../../core/shared/auth/AuthUsageLog.md)) is built over the db (the usage level), a
+  [UsageStore](../../core/network-sharing/UsageStore.md) and `activityLogService`, and follows the registry's
+  verifications, which it logs at the Verbose level only.
 
 ## Chrome extension bridge
 

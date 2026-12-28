@@ -7,8 +7,9 @@ const CudaDeviceProbe = require('../../shared/runtime/CudaDeviceProbe');
 class LocalModelOptions {
   constructor({
     llmServerService, scanner = LlmModelsScanner.shared, estimator = ContextEstimator.shared,
-    liveMemory = (diagnostics) => CudaDeviceProbe.withLiveMemory(diagnostics),
+    liveMemory = (diagnostics) => CudaDeviceProbe.withLiveMemory(diagnostics), cardSettings = null,
   }) {
+    this._cardSettings = cardSettings;
     this._svc = llmServerService;
     this._scanner = scanner;
     this._estimator = estimator;
@@ -33,6 +34,7 @@ class LocalModelOptions {
     for (const entry of models) {
       const source = byPath.get(entry.path) || entry;
       entry.grouping = ModelGrouping.of(source, { customName: overrides[entry.nameKey] || null });
+      if (this._cardSettings) entry.settingsPending = this._cardSettings.pending(entry.ref);
     }
     return {
       models,

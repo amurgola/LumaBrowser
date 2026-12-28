@@ -18,4 +18,9 @@ The agent's working browser tab.
   tab uses tab 0 without owning it.
 - `closeIfOwned()`: closes a tab this run created.
 
-`onWorkTab(id)` fires once, when the run first owns a tab; a throwing hook is ignored.
+`onWorkTab(id)` fires when the run opens its tab, and again each time `ensure()`
+is called for a tool that is about to act on it, so a caller that follows the
+agent from tab to tab (the chat's live preview) hears when it comes back from a
+tab it opened itself ([AgentToolExecutor](AgentToolExecutor.md) announces those).
+Only a tab the run created is announced, never a caller's tab or the tab 0
+fallback. A throwing hook is ignored.

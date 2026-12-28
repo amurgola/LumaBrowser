@@ -1,8 +1,9 @@
 export default class EditorMonaco {
   static VS_PATH = '../../node_modules/monaco-editor/min/vs';
 
+  static LIGHT_QUERY = '(prefers-color-scheme: light)';
+
   static EDITOR_OPTIONS = {
-    theme: 'vs-dark',
     fontSize: 13,
     minimap: { enabled: false },
     automaticLayout: true,
@@ -22,8 +23,14 @@ export default class EditorMonaco {
     return new Promise((resolve, reject) => amdRequire(['vs/editor/editor.main'], (main) => resolve(win.monaco || main), reject));
   }
 
-  static createEditor(monaco, container) {
-    return monaco.editor.create(container, { ...EditorMonaco.EDITOR_OPTIONS });
+  static createEditor(monaco, container, win) {
+    const lightScheme = win.matchMedia(EditorMonaco.LIGHT_QUERY);
+    lightScheme.addEventListener('change', () => monaco.editor.setTheme(EditorMonaco._themeFor(lightScheme)));
+    return monaco.editor.create(container, { ...EditorMonaco.EDITOR_OPTIONS, theme: EditorMonaco._themeFor(lightScheme) });
+  }
+
+  static _themeFor(lightScheme) {
+    return lightScheme.matches ? 'vs' : 'vs-dark';
   }
 
   static languageFor(fileName) {

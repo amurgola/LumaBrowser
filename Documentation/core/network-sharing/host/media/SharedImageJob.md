@@ -23,7 +23,8 @@ the host's own local image slot and streams its events as NDJSON. A
    cfgScale, seed, sampler, scheduler, initImage, strength, refImages, mask,
    snapNative, palette, opaqueBackground, slot, forceLocal: true, send })`; no `model` means the host default.
 4. A thrown run sends an `error` line. Finally the images of `done` events are
-   banked as usage and the response ends.
+   banked as usage, with the model the client named (`{ images, model }`; null
+   when it named none and the host default ran), and the response ends.
 5. A client disconnect before the end aborts the image router once the job has
    started; a still-queued job only resolves `{ success: false, aborted: true }`
    without running (and without aborting someone else's render).

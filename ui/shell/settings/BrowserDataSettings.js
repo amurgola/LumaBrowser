@@ -1,8 +1,12 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SearchEngineChoice from '../omnibox/SearchEngineChoice.js';
+import ThemeToggle from '../theme/ThemeToggle.js';
+import WakeWordStatus from './WakeWordStatus.js';
 
 export default class BrowserDataSettings {
   static ENGINE_KEY = 'bd.searchEngine';
+
+  static LOGIN_LAUNCH_EVENT = 'settings:login-launch-changed';
 
   static LEGACY_BAR_KEY = 'bd.showBookmarksBar';
 
@@ -26,8 +30,10 @@ export default class BrowserDataSettings {
       },
     });
     this._lumaLive = new ResonantView({
-      state: { onDemand: true, autoListen: true },
+      state: { onDemand: true, autoListen: true, wakeWord: false, wakeAlwaysOn: false, wakeHelp: WakeWordStatus.OFF },
       handlers: {
+        saveWakeWord: this._toggleHandler(() => this._lumaLive, 'wakeWord', (on) => this._saveWakeWord('wake-word:set-enabled', on)),
+        saveWakeAlwaysOn: this._toggleHandler(() => this._lumaLive, 'wakeAlwaysOn', (on) => this._saveWakeWord('wake-word:set-always-on', on)),
         saveOnDemand: this._toggleHandler(() => this._lumaLive, 'onDemand', (on) => window.ipcBridge.invoke('on-demand:set-enabled', on)),
         saveAutoListen: this._toggleHandler(() => this._lumaLive, 'autoListen', (on) => window.ipcBridge.invoke('on-demand:set-auto-listen', on)),
       },
@@ -44,6 +50,7 @@ export default class BrowserDataSettings {
     await this._loadStartPage();
     await this._loadSearchEngine();
     await this._loadOnDemand();
+    await this._loadWakeWord();
     await this._loadBookmarksBar();
     await this._loadDarkMode();
   }
@@ -118,6 +125,21 @@ export default class BrowserDataSettings {
     try { state.autoListen = (await window.ipcBridge.invoke('on-demand:get-auto-listen')) !== false; } catch (_) { state.autoListen = true; }
   }
 
+  async _loadWakeWord() {
+    if (!this._lumaLive.isMounted) return;
+    window.ipcBridge.on('wake-word:state', (state) => this._showWakeWord(state));
+    try { this._showWakeWord(await window.ipcBridge.invoke('wake-word:get-state')); } catch (_) {}
+  }
+
+  async _saveWakeWord(channel, on) {
+    this._showWakeWord(await window.ipcBridge.invoke(channel, on));
+    document.dispatchEvent(new CustomEvent(BrowserDataSettings.LOGIN_LAUNCH_EVENT));
+  }
+
+  _showWakeWord(state) {
+    this._lumaLive.set({ wakeWord: !!(state && state.enabled), wakeAlwaysOn: !!(state && state.alwaysOn), wakeHelp: WakeWordStatus.textFor(state) });
+  }
+
   async _loadBookmarksBar() {
     const show = await BrowserDataSettings.bookmarksBarPreference();
     if (this._browsing.isMounted) this._browsing.state.showBookmarksBar = show;
@@ -155,6 +177,12 @@ export default class BrowserDataSettings {
     const api = window.browserSettingsAPI;
     if (!this._browsing.isMounted || !api || !api.getDarkMode) return;
     try { this._browsing.state.darkMode = await api.getDarkMode(); } catch (_) {}
+    this._followTheme();
+  }
+
+  _followTheme() {
+    if (typeof window.matchMedia !== 'function') return;
+    window.matchMedia(ThemeToggle.LIGHT_QUERY).addEventListener('change', (event) => { this._browsing.state.darkMode = !event.matches; });
   }
 
   _saveDarkMode(control) {

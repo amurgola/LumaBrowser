@@ -9,8 +9,12 @@ Builds Network Sharing.
 - `new SharingServices(ctx)`; `build()` adds:
   - `sharingNotices` ([SharingNotices](../sharing/SharingNotices.md));
   - `sharingHostService` with the gateway port, the LLM and image servers, the
-    voice servers (`{ stt, tts }`), the new-client notifier, the MCP catalog and
-    `apiSecurity` (a core API key may stand in for a pairing token);
+    voice servers (`{ stt, tts }`), the new-client notifier, the MCP catalog,
+    `verifiers` (the shared [AuthVerifierRegistry](../../core/shared/auth/AuthVerifierRegistry.md),
+    `services.authVerifiers`, which already holds the core API keys, so a key may
+    stand in for a pairing token) and `usageLog` (`services.authUsageLog`,
+    [AuthUsageLog](../../core/shared/auth/AuthUsageLog.md)); both come from
+    [FoundationServices](FoundationServices.md);
   - `sharingWebServer` (the PWA backend, with the `/hooks` router),
     `sharingTlsServer`, `rpcLendingService` (published `__lumaRpcLending`), each
     attached to the host;

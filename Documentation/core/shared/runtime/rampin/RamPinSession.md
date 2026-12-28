@@ -15,7 +15,8 @@ each file into the OS cache and locks it chunk by chunk behind the reader.
   handled. `pin` runs the pin (only the first pin of a lifetime; later ones are
   ignored, the service restarts the worker to repin). `unpin` calls `exit(0)`.
   Anything else is ignored. Never rejects: failures post
-  `{ type: 'error', message }` and call `exit(0)` after `ERROR_EXIT_DELAY_MS`.
+  `{ type: 'error', message, blocker }` (the error's own `blocker`, or null) and call `exit(0)` after
+  `ERROR_EXIT_DELAY_MS`.
 - Statics: `LOCK_CHUNK_BYTES` (128 MiB), `READ_BUFFER_BYTES` (32 MiB),
   `LOCK_CONCURRENCY` (3), `PROGRESS_STEP_BYTES` (1 GiB),
   `ERROR_EXIT_DELAY_MS` (250), `GIB`.

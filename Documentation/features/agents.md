@@ -6,6 +6,15 @@
 
 - Browsing, page reading, file and image tools. The agent opens its own tabs;
   yours stay yours.
+- With "Watch the browser tab live" on (the gear in the reply box), the page the
+  agent is on shows live inside its tool card: the tab it is driving, a tab it
+  opened itself, and each page a web search reads, which otherwise loads in a
+  tab you never see. When that tab closes its last picture stays in the card.
+- When a page needs you (a sign-in, a CAPTCHA, a verification code), the agent
+  stops and a "Needs you" card asks for it. Do the step in the live tab in the
+  card or with Open tab, then press "I did it, continue", or skip the step. The
+  run waits four minutes for an answer. A web search does not stop for this: a
+  result behind a bot check or a sign-in is skipped for another source.
 - A knowledge base over your PDFs and documents (BM25 plus optional
   embeddings), filled one file at a time or from a whole folder.
 - Connect outside MCP servers over stdio, streamable HTTP or SSE.
@@ -48,12 +57,25 @@ agents as a nested sub-conversation.
 - The chat sidebar and the side panel's history follow conversations created,
   renamed or deleted anywhere (a terminal session, an agent, another window),
   including the "Show N background conversations" count, without reloading.
+- Background conversations (terminal and IDE sessions and the like) are
+  cleared by the app 24 hours after their last message. Pinned ones and
+  sessions that are still connected are kept. Change the hours, or set 0 to
+  keep them all, in Setup, Advanced, Data. To delete them all at once,
+  right-click the background conversations row under the chat list and choose
+  Clear.
 
 ## Code mode
 
 A coding agent that also powers the `luma` CLI (see
 [cli/README.md](../../cli/README.md)) and the VS Code and JetBrains plugins,
 and can build and hot-install LumaBrowser extensions.
+
+Starting a Code session asks what you want to do: **open a project folder**,
+**create a new project** (a name and where to put it; the folder is made for
+you) or build an extension. For a project the "what should it do" box is
+optional: leave it empty and the folder opens straight in the editor, with no
+prompt sent, and you ask the agent whenever you want from the conversation
+docked beside it.
 
 A conversation that works in a folder also has a **Code** position on the LLM
 tab's Setup / Chat / Code switch: an editor over that folder with the

@@ -1,5 +1,5 @@
 .bd-setup { padding: 10px 14px 16px; }
-.bd-setup-surface { background: var(--surface-pop); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06); color: var(--text-primary); }
+.bd-setup-surface { background: var(--surface-pop); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border-soft); color: var(--text-primary); }
 .bd-setup-pill { display: flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 6px 0 14px; border-radius: 22px; box-sizing: border-box; }
 .bd-setup-mark { flex: none; width: 16px; height: 16px; color: var(--accent); }
 .bd-setup-mark svg { width: 16px; height: 16px; display: block; }

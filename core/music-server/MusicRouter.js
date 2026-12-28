@@ -63,6 +63,7 @@ class MusicRouter {
     const handle = SglOmniAdapter.generate(call);
     const heartbeat = this._startHeartbeat(request);
     const tracker = this._trackActive(handle);
+    const releaseIdleHold = this._svc.server.holdIdle();
     try {
       const result = await handle.promise;
       return this._onDone(request, serving.cold, result);
@@ -70,6 +71,7 @@ class MusicRouter {
       return this._onFailed(request, tracker.aborted, err);
     } finally {
       clearInterval(heartbeat);
+      releaseIdleHold();
       this._active = null;
     }
   }

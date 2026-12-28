@@ -14,7 +14,9 @@ case, the accent only for focus rings, the primary button, the drop target
 lane, the drop marks, the agenda's now line and the focus view's current event time. Third-party colours (source chips, calendars,
 tracker statuses, chat apps) show as small dots, never as stripes or filled
 tags. `.cm-live-root.hub-widget` overrides the light live-module card surface
-so the board, agenda and activity feed sit on the dark page. Every class
+so the board, agenda and activity feed sit on the page. In the light theme three
+aliases change role: `--hub-card` and `--hub-input` are white (the raised fill
+would sink a card into its lane) and `--hub-now-text` is the accent's text shade. Every class
 is prefixed `hub-`, apart from the settings page's `ext-*` and `luma-*`
 helpers restyled inside the settings panel.
 

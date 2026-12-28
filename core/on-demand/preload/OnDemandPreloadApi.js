@@ -13,6 +13,7 @@ class OnDemandPreloadApi {
       ...OnDemandPreloadApi._lifecycle(ipcRenderer),
       ...OnDemandPreloadApi._conversation(ipcRenderer),
       voice: OnDemandPreloadApi._voice(ipcRenderer),
+      wake: OnDemandPreloadApi._wake(ipcRenderer),
     };
   }
 
@@ -33,6 +34,22 @@ class OnDemandPreloadApi {
       abort: () => ipcRenderer.invoke('on-demand:abort'),
       history: () => ipcRenderer.invoke('on-demand:history'),
       onChatEvent: IpcSubscription.of(ipcRenderer, 'on-demand:chat-event'),
+    };
+  }
+
+  static _wake(ipcRenderer) {
+    return {
+      getState: () => ipcRenderer.invoke('wake-word:get-state'),
+      listen: () => ipcRenderer.invoke('wake-word:listen'),
+      pause: () => ipcRenderer.send('wake-word:pause'),
+      microphoneFailed: (reason) => ipcRenderer.send('wake-word:microphone-failed', String(reason || '')),
+      audio: (samples, sampleRate) => ipcRenderer.send('wake-word:audio', { samples, sampleRate }),
+      send: (args) => ipcRenderer.invoke('wake-word:send', args || {}),
+      abort: () => ipcRenderer.invoke('wake-word:abort'),
+      judge: (args) => ipcRenderer.invoke('wake-word:judge', args || {}),
+      onState: IpcSubscription.of(ipcRenderer, 'wake-word:state'),
+      onDetected: IpcSubscription.of(ipcRenderer, 'wake-word:detected'),
+      onChatEvent: IpcSubscription.of(ipcRenderer, 'wake-word:chat-event'),
     };
   }
 

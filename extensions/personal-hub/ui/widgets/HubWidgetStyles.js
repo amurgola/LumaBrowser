@@ -8,10 +8,15 @@ export default class HubWidgetStyles {
   --hub-text: var(--text-primary); --hub-dim: var(--text-secondary); --hub-muted: var(--text-muted);
   --hub-border: var(--border-soft); --hub-border-strong: var(--border-strong);
   --hub-sunken: var(--surface-sunken); --hub-hover: var(--surface-hover); --hub-active: var(--surface-active);
-  --hub-input: var(--bg-surface-2); --hub-pop: var(--surface-pop); --hub-raised: var(--bg-surface-2); --hub-selected: var(--bg-elevated);
+  --hub-input: var(--bg-surface-2); --hub-pop: var(--surface-pop); --hub-raised: var(--bg-surface-2); --hub-selected: var(--bg-surface-3, var(--bg-elevated));
   --hub-accent: var(--accent); --hub-accent-soft: var(--accent-dim); --hub-on-accent: var(--on-accent);
   --hub-good: var(--success); --hub-warn: var(--warning); --hub-bad: var(--danger);
+  --hub-card: var(--hub-raised); --hub-now-text: var(--hub-accent);
   --hub-fast: var(--dur-fast) var(--ease); }
+/* Light: a card and a field are white on the lane, where the raised fill would sink them, and small accent text takes
+   the text shade of the accent. */
+@media (prefers-color-scheme: light) {
+  .hub-widget, .hub-settings-backdrop { --hub-card: var(--surface-pop); --hub-input: var(--surface-input); --hub-now-text: var(--accent-2); } }
 .hub-widget {
   position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0;
   font-family: var(--font-sans); font-size: var(--text-md); line-height: var(--leading); color: var(--hub-text); box-sizing: border-box; }
@@ -118,7 +123,7 @@ export default class HubWidgetStyles {
 .hub-target option, .hub-target optgroup { background: var(--hub-pop); color: var(--hub-text); }
 .hub-lane-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-2) var(--space-2); display: flex; flex-direction: column; gap: 6px; }
 .hub-lane-empty { color: var(--hub-muted); font-size: var(--text-sm); text-align: center; padding: var(--space-3) 6px; }
-.hub-card { flex: 0 0 auto; position: relative; background: var(--hub-raised); border: 1px solid var(--hub-border); border-radius: var(--radius-lg);
+.hub-card { flex: 0 0 auto; position: relative; background: var(--hub-card); border: 1px solid var(--hub-border); border-radius: var(--radius-lg);
   padding: var(--space-2) var(--space-3); cursor: pointer; transition: border-color var(--hub-fast); overflow: hidden; }
 .hub-card:hover { border-color: var(--hub-border-strong); }
 .hub-card.is-dragging { opacity: 0.45; }
@@ -213,7 +218,7 @@ export default class HubWidgetStyles {
 .hub-event-title { font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-event-sub { color: var(--hub-dim); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The current-time marker: the one live indicator in the agenda. */
-.hub-now { display: flex; align-items: center; gap: 6px; color: var(--hub-accent); font-size: var(--text-xs); font-weight: var(--weight-medium); margin: 2px 0; }
+.hub-now { display: flex; align-items: center; gap: 6px; color: var(--hub-now-text); font-size: var(--text-xs); font-weight: var(--weight-medium); margin: 2px 0; }
 .hub-now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--hub-accent); }
 .hub-now::after { content: ''; flex: 1; height: 1px; background: var(--hub-accent); }
 
@@ -263,7 +268,7 @@ export default class HubWidgetStyles {
 /* focus */
 .hub-focus { padding: var(--space-3) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
 .hub-focus-label { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--hub-dim); margin-bottom: var(--space-1); }
-.hub-focus-now { border: 1px solid var(--hub-border); border-radius: var(--radius-lg); background: var(--hub-raised); padding: var(--space-3) var(--space-4); }
+.hub-focus-now { border: 1px solid var(--hub-border); border-radius: var(--radius-lg); background: var(--hub-card); padding: var(--space-3) var(--space-4); }
 .hub-focus-now.is-empty { background: transparent; border-style: dashed; }
 .hub-focus-title { font-size: var(--text-lg); font-weight: var(--weight-semibold); line-height: var(--leading-tight); color: var(--hub-text); overflow-wrap: anywhere; }
 .hub-focus-meta { margin-top: 2px; color: var(--hub-dim); font-size: var(--text-xs); }
@@ -286,7 +291,7 @@ export default class HubWidgetStyles {
 .hub-focus-cal.has-url { cursor: pointer; }
 .hub-focus-cal-when { flex: 0 0 auto; color: var(--hub-dim); font-variant-numeric: tabular-nums; font-size: var(--text-xs); min-width: 78px; }
 .hub-focus-cal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hub-focus-cal.is-now .hub-focus-cal-when { color: var(--hub-accent); font-weight: var(--weight-medium); }
+.hub-focus-cal.is-now .hub-focus-cal-when { color: var(--hub-now-text); font-weight: var(--weight-medium); }
 
 /* the conversation read from an item's tab */
 .hub-snapshot { margin-top: 6px; border: 1px solid var(--hub-border); border-radius: var(--radius-md); background: var(--hub-sunken); padding: var(--space-2) var(--space-3); }

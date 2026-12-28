@@ -9,9 +9,11 @@
   asar), loads `vs/editor/editor.main` and resolves `window.monaco` (or the
   module). Rejects `Monaco loader.js is not loaded` without the loader, and with
   the loader's error when the load fails.
-- `EditorMonaco.createEditor(monaco, container)` with `EDITOR_OPTIONS` (vs-dark,
-  13 px, no minimap, automatic layout, tab size 2, quick suggestions outside
-  comments and strings).
+- `EditorMonaco.createEditor(monaco, container, win)` with `EDITOR_OPTIONS`
+  (13 px, no minimap, automatic layout, tab size 2, quick suggestions outside
+  comments and strings) and Monaco's `vs-dark` or `vs` theme, following the
+  app's theme through `win.matchMedia('(prefers-color-scheme: light)')`: a
+  change while the window is open repaints the editor (`setTheme`).
 - `EditorMonaco.languageFor(fileName)`: js, json, html, css, md, else plaintext.
 
 This window does not use the shared MonacoLoader: it loads from `file://`, not

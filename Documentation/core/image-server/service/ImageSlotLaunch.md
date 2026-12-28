@@ -13,7 +13,7 @@ One launch of a model on an image slot. A new instance per launch, created by
   ([ImageSlotPlacement](ImageSlotPlacement.md)), `vramCoordinator`, `hotswap`,
   `capabilities`, `launchPlanner`, `findFreePort(role, opts)`, `log`).
 - `run(modelIdOverride?, { role? })` resolves `{ success, status, plan }` or
-  `{ success: false, error }` (rejects only if the planner or supervisor throws):
+  `{ success: false, error }` (rejects only if the planner or supervisor throws, a slot already taken included):
   1. Role (normalised), its supervisor, the defaults; the model is the override
      or the slot's default (an override never touches settings).
   2. Refuse a missing default runtime or model; read diagnostics with live VRAM
@@ -62,7 +62,7 @@ One launch of a model on an image slot. A new instance per launch, created by
      Same rule for all three slots (generate, edit, video), which share this
      launch and planner.
   7. Log the [ImageLaunchLog](ImageLaunchLog.md) line (with the runtime swap,
-     INT8 weights and SageAttention notes) and `server.start(launch)`. The line's
+     INT8 weights and SageAttention notes) and `server.start(launch, { claim })`. The line's
      offload posture is the planned launch's own (`plan.offloadToCpu`), so a pooled
      slot reads "CPU weight-offload on", not "resident".
 - `ImageSlotLaunch.existingLoraDir(modelsDir, { existsSync? })` `<modelsDir>/loras`
@@ -81,3 +81,16 @@ INT8 weights run the linear layers on INT8 tensor cores, which only a CUDA build
 of sd.cpp has (measured 2026-11-22 on Anima: 5.6 steps/s against 3.4 on an RTX
 5090, 2.4 against 1.25 on an RTX 3090). Placement still sizes the model by its
 16-bit files, which overstates the need of an INT8 launch.
+
+## Changes (2026-12-28, launches claim the server first)
+
+`run` now calls `claimLaunch({ modelId })` on the slot's supervisor before it looks anything up, passes the claim to
+`start(launch, { claim })`, and gives the slot back with `abandonLaunch` when the launch is refused or fails before the
+spawn. The slot used to read `idle` through the runtime and model lookups, the eviction and the placement. A stop, a
+quit or an eviction in that time did nothing, and sd-server was spawned afterwards anyway. Now the slot reads `starting`
+with the wanted model, a stop makes `run` reject with `The image server was stopped while it was loading.` and nothing
+is spawned, and a second launch rejects with `Cannot start: server is starting.`
+
+A launch stopped during its planning still reaches the placement step, which reserves VRAM after the stop has already
+released it. `run` therefore releases the slot's ledger claim at the end when the slot is `idle` or `error`. While
+another launch holds the slot the claim is left alone, because it belongs to that launch.

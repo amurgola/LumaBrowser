@@ -11,7 +11,7 @@ variables.
 
 - `new CodeWorkspace(root, layout, handlers, chatKeepsCacheOn?)`: `chatKeepsCacheOn(modelRef)` goes to the suggestions, which wait while that model holds the docked chat's prompt cache (never, by default).
 - `isShowing()`, `uriFor(path)` (`file://` URI under the root so TS/JS see one
-  project), `setTitle(text)`, `showPane(name)` (`editor`, `diff` or `image`), `renderTabs()`, `renderTree()`, `updateButtons()`
+  project), `setTitle(text)`, `showPane(name)` (`editor`, `diff`, `image` or `start`), `showStart()` (the start page in the editor's place, worded by [StartText](start/StartText.md) for a folder with files or an empty one), `renderTabs()`, `renderTree()` (a start page that is showing is worded again, so it follows the folder), `updateButtons()`
   (Save / "Save all (n)", Diff live while the active file differs from its
   snapshot), `reset()`, `hideDiff()`; getters `editor`, `monaco`.
 - Field `suggestions`: the [CodeSuggestions](CodeSuggestions.md) mounted over the editor once

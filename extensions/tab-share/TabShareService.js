@@ -76,6 +76,7 @@ class TabShareService extends EventEmitter {
     const result = this._settings.update(patch);
     if (result.error) return { success: false, error: result.error };
     const relay = result.relayChanged ? await this._transport.applyRelay() : { success: true };
+    for (const streamer of this._streamers.values()) streamer.broadcastMeta();
     this._changed('settings', null);
     return { success: true, settings: this.getSettings(), relay };
   }
@@ -214,6 +215,7 @@ class TabShareService extends EventEmitter {
       getMeta: () => ({ title: s.title, url: s.url }),
       log: this._log,
       rtc: this._transport.hooksFor(s),
+      mirror: { available: () => !!this._settings.get().livePageEnabled },
       setViewSize: (size) => { if (typeof tvm.setTabViewSize === 'function') tvm.setTabViewSize(s.tabId, size); },
     });
     streamer.on('viewers', () => this._changed('viewers', s.id));

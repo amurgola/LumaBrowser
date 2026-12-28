@@ -26,6 +26,11 @@ class ChatStore {
       ORDER BY pinned DESC, updated_at DESC
       LIMIT @limit OFFSET @offset`,
     countBackground: 'SELECT COUNT(*) AS total FROM llm_conversations WHERE background = 1 AND hidden = 0 AND archived = 0',
+    listBackground: `
+      SELECT * FROM llm_conversations
+      WHERE background = 1 AND hidden = 0 AND archived = 0
+        AND (@updated_before IS NULL OR updated_at < @updated_before)
+      ORDER BY updated_at ASC, rowid ASC`,
     searchConversations: `
       SELECT DISTINCT c.* FROM llm_conversations c
       LEFT JOIN llm_messages m ON m.conversation_id = c.id
@@ -134,6 +139,10 @@ class ChatStore {
 
   countBackgroundConversations() {
     return this._statements.countBackground.get().total;
+  }
+
+  listBackgroundConversations({ updatedBefore = null } = {}) {
+    return this._statements.listBackground.all({ updated_before: updatedBefore || null }).map(ChatStore._hydrateConversation);
   }
 
   searchConversations(query, { limit = 50, includeArchived = false, includeBackground = false } = {}) {

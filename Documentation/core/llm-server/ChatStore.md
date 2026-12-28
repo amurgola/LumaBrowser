@@ -43,6 +43,10 @@ Conversations:
   pinned first, then newest `updated_at`; limit capped at 1000.
 - `countBackgroundConversations()` how many rows `includeBackground` adds to
   the default list (background, not hidden, not archived).
+- `listBackgroundConversations({ updatedBefore = null })` every row that count
+  covers, with no list limit, longest quiet first; `updatedBefore` (an ISO
+  time) keeps only the ones last written before it. Read by
+  [BackgroundConversationCleanup](ipc/BackgroundConversationCleanup.md).
 - `searchConversations(q, { limit = 50, includeArchived = false, includeBackground = false })`
   matches the title or any message content (`LIKE %q%`), one row per
   conversation, never hidden rows; limit capped at 200; blank `q` returns `[]`.

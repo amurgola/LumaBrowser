@@ -14,7 +14,8 @@ The Tab Share settings page: a ResonantView bound in place over
   `tsShare` row per share keyed by id (title, address, dot, the watcher line
   from [ShareText](ShareText.md) or `Tab not running (link resumes when it is
   restored)`, the link-type select, Copy link, Open tab, Stop) or the
-  `tsNoShares` empty text, and the streaming settings with their status lines.
+  `tsNoShares` empty text, and the streaming settings with their status lines
+  and the Live page (experimental) switch.
   A streaming field that has focus keeps what the user typed.
 
 Handlers: Stop all confirms (`Stop sharing every tab? Everyone watching is

@@ -69,3 +69,11 @@ checks those selectors against a frame built to the DOM contract instead of the 
 
 `image.civitai` ("Browse CivitAI") now targets the search button in the Image models card head
 (`[data-open-image-search]`); the button it used to point at in the Catalogue fold is gone.
+
+## Background conversations retention (2026-12-25)
+
+`advanced.background-retention` ("Clear background conversations after (hours)", a `number` keyed
+`core.llmServer.chat.backgroundRetentionHours`) targets `#backgroundRetentionHours` on the Advanced page's `data`
+sub-tab, the field of the Background conversations card
+([BackgroundChatRetention](../../llm-server/ui/js/setup-ui/advanced/BackgroundChatRetention.md)). The
+`setup.advanced.data` page entry names it in its description and keywords.

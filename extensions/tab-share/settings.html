@@ -55,6 +55,18 @@
     <div class="luma-field-help" id="ext-ts-turnStatus" res="turnStatusText"></div>
   </div>
 
+  <div class="luma-field">
+    <label class="luma-check">
+      <span class="luma-switch"><input type="checkbox" id="ext-ts-livePageEnabled" res="livePageEnabled" res-onchange="res.saveLivePage"><span class="luma-switch-track"></span></span>
+      <span>Live page (experimental)</span>
+    </label>
+    <div class="luma-field-help">
+      Offers guests a Live page button on tabs that show a web page. Instead of a picture, their browser gets a copy of the page itself, laid out for their own window, with sharp text and their own smooth scrolling; what they click or type is still carried out in your tab, and everyone's copy follows.
+      A copy holds the whole page, not only the part on your screen. Scripts, password values and hidden fields are left out, and nothing from the page can run in the guest's browser.
+      Pictures, styles and fonts are loaded by the guest's browser straight from the site, so some may be missing on pages that need your login. Canvas drawings, videos and embedded frames do not update in a copy; the guest can switch back to the picture at any time.
+    </div>
+  </div>
+
   <hr class="ext-divider">
 
   <div class="luma-field">

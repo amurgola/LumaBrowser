@@ -7,6 +7,7 @@ const ChatCompletionStream = require('./ChatCompletionStream');
 const LlmModelGate = require('./LlmModelGate');
 const WebChatTurnFlags = require('./WebChatTurnFlags');
 const HostAlertEvents = require('../events/HostAlertEvents');
+const AuthPrincipal = require('../../../shared/auth/AuthPrincipal');
 
 class ChatCompletionTurn extends SharedLlmTurn {
   constructor(service, turns, agents) {
@@ -30,6 +31,7 @@ class ChatCompletionTurn extends SharedLlmTurn {
     this._agentTurn = agentTurn;
     this._model = body.model;
     this._effectiveModel = (agentTurn && agentTurn.modelRef) || body.model;
+    this._meter.setModel(this._effectiveModel);
     this._wantStream = body.stream !== false;
     this._wantAgent = ChatTurnInputs.wantsAgent(body, agentTurn);
     this._images = ChatTurnInputs.images(body.attachments);
@@ -138,7 +140,7 @@ class ChatCompletionTurn extends SharedLlmTurn {
 
   _announceReply() {
     const credential = this._req.sharingToken;
-    if (!this._webChat.isWebChat || !credential || credential.viaApiKey) return;
+    if (!this._webChat.isWebChat || !credential || AuthPrincipal.isOwner(credential)) return;
     const fields = HostAlertEvents.chatReply({ conversationId: this._webChat.clientConversationId, content: this._content, owner: credential.id });
     if (fields) this._service.publishEvent(fields);
   }

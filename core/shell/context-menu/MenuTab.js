@@ -26,6 +26,10 @@ class MenuTab {
     return !!(kinds && kinds.has(this._entry.kind));
   }
 
+  get id() { return this._entry ? this._entry.id : null; }
+
+  get url() { return this._entry ? (this._entry.url || '') : null; }
+
   get canGoBack() { return !!(this._entry && this._entry.canGoBack); }
 
   get canGoForward() { return !!(this._entry && this._entry.canGoForward); }

@@ -31,7 +31,8 @@ agentic path passes `clientConversationId`, `plan`, `choicesOn`, `voiceOn`,
 `mediaModels` (through `service.mediaPicksFor`, so a user's image model list
 holds) and drops the chat's switched-off tools from `allowedTools`.
 An agent's pinned `modelRef` replaces the client's model for the proxy call
-(the wire `model` stays the client's).
+(the wire `model` stays the client's). That effective model is also the one the
+turn's usage is counted under ([TurnUsageMeter](TurnUsageMeter.md)`.setModel`).
 
 Dispatch: `proxyStream({ modelRef, messages, temperature, hooks, images,
 extra })` (persona prepended for a tool-less agent), or `proxyAgent({ ...,
@@ -68,5 +69,6 @@ The proxy extra also takes what [ClientRequestKnobs](ClientRequestKnobs.md) read
 
 A web chat turn (one that names `luma_conversation_id`) that completes publishes a `chat.reply` event
 ([HostAlertEvents](../events/HostAlertEvents.md)`.chatReply`) owned by the credential that ran it, so only that
-client's notification stream carries it. Paired desktop clients, the core API key and cancelled or failed turns
+client's notification stream carries it. Paired desktop clients, owner principals
+([AuthPrincipal](../../../shared/auth/AuthPrincipal.md)`.isOwner`: a core API key) and cancelled or failed turns
 publish nothing.

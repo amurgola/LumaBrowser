@@ -235,6 +235,16 @@
 
         <div data-subtab-pane="data" hidden res-attr="{ hidden: current !== 'data' }">
             <div class="grid adv-server-grid adv-pane-grid">
+                <section class="card adv-wide" id="cardBackgroundChats" data-card-group="data" res-scope>
+                    <div class="card-head">
+                        <h2 class="card-title">Background conversations</h2>
+                    </div>
+                    <p class="luma-muted adv-text">Conversations that were not started in the chat tab, such as terminal and IDE sessions, are deleted once this many hours have passed since their last message. Pinned ones and sessions that are still connected are kept. To delete them all now, right-click the background conversations row under the chat list and choose Clear.</p>
+                    <div class="adv-actions">
+                        <label class="luma-check">Clear after <input type="number" class="luma-field-input" id="backgroundRetentionHours" min="0" max="8760" step="1" res="hours" res-onchange="res.save" res-attr="{ disabled: !ready }"> hours (0 = never)</label>
+                        <span class="adv-status" id="backgroundRetentionStatus" res="status"></span>
+                    </div>
+                </section>
                 <section class="card adv-wide" id="cardChatData" data-card-group="data" res-scope>
                     <div class="card-head">
                         <h2 class="card-title">Conversations &amp; artifacts</h2>

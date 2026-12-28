@@ -33,7 +33,19 @@ launch settings for you.
   be linked without downloading them again.
 - Downloads are pinned to one commit, checked by SHA-256 and size, resumed
   after a network error, and refused when the disk is too full.
-- A downloaded model takes the sampler settings its model card recommends.
+- A downloaded model takes the sampler settings its model card recommends
+  (temperature, top P, top K, min P, repeat and presence penalty) as its own
+  base settings; where the card recommends nothing, or only some of them, the
+  app's defaults stand for the rest. The card
+  and the repo's `generation_config.json` are read directly first; where a
+  card is not that plain (one temperature for thinking mode and another
+  without, or advice written as prose) your set language model reads the
+  passages about sampling, and only values written there are taken. In Setup,
+  a model's row in the Models directory shows what the model itself is set to
+  and where those values came from. A model that got nothing from its card
+  (the Hub could not be reached, or it was downloaded before the app did this)
+  shows "Detect settings" next to Tune there, and on its row in the chat's
+  model picker, to read the card again.
 
 ## Runtimes
 

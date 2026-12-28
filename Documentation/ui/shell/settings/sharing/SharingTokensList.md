@@ -10,6 +10,7 @@ A [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md) mad
 
 - `install()` binds the pane, `render(tokens)` shows a host config's tokens and sets the fold summary.
 - `compact(n)`, `usageLine(u)`, `countText(tokens)` (static).
+- `usageTitle(u)` (static): what the usage line says on hover. One line per model (`<model>: <usage>`) when the host keeps them (`u.models`, from the `models` [usage level](../../../../core/shared/auth/UsageLevel.md) up), else "Total consumed by this client".
 
 ## Globals
 

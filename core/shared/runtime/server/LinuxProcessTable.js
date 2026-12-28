@@ -13,6 +13,11 @@ class LinuxProcessTable {
       .filter(Boolean);
   }
 
+  static nameOf(pid, { procDir = LinuxProcessTable.PROC_DIR, fsOps = fs } = {}) {
+    const stat = LinuxProcessTable._stat(LinuxProcessTable._readText(fsOps, path.join(procDir, String(pid), 'stat')));
+    return stat ? stat.name : null;
+  }
+
   static _row(dir, pid, fsOps) {
     const stat = LinuxProcessTable._stat(LinuxProcessTable._readText(fsOps, path.join(dir, 'stat')));
     if (!stat) return null;

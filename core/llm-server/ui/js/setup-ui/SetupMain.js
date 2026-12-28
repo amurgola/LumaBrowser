@@ -109,7 +109,7 @@ export default class SetupMain {
       });
     }
     if (api.onModelEvent) {
-      api.onModelEvent((evt) => { if (evt && evt.type === 'done') this._library.request(); });
+      api.onModelEvent((evt) => { if (evt && (evt.type === 'done' || evt.type === 'settings')) this._library.request(); });
     }
   }
 }

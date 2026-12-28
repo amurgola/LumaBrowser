@@ -79,6 +79,8 @@ class TabPreviewManager extends EventEmitter {
 
   focus() {
     if (!this.preview) return { success: false };
+    const entry = this.tabViewManager.getEntry(this.preview.tabId);
+    if (entry && entry.silent) return this.tabViewManager.createTab(entry.url);
     return this.tabViewManager.switchToTab(this.preview.tabId);
   }
 
@@ -140,8 +142,9 @@ class TabPreviewManager extends EventEmitter {
   }
 
   _park(entry) {
+    entry.previewPainted = false;
     try {
-      if (entry.viewSize) { this.tabViewManager.layoutTab(entry.id); return; }
+      if (entry.viewSize || entry.silent) { this.tabViewManager.layoutTab(entry.id); return; }
       entry.view.setVisible(false);
       entry.view.setBounds(TabPreviewManager.HIDDEN_BOUNDS);
     } catch (_) {}
@@ -170,7 +173,6 @@ class TabPreviewManager extends EventEmitter {
   _attachRefusal(entry, tabId, hostTabId) {
     if (!entry || !this.tabViewManager.getEntry(hostTabId)) return 'Unknown tab';
     if (tabId === hostTabId) return 'A tab cannot preview itself';
-    if (entry.silent) return 'Silent tabs cannot be previewed';
     return null;
   }
 
@@ -232,6 +234,7 @@ class TabPreviewManager extends EventEmitter {
   _paint(entry, p, bounds, forceRaise) {
     try {
       if (!p.shown || forceRaise) this._raise(entry, p.tabId);
+      entry.previewPainted = true;
       entry.view.setVisible(true);
       entry.view.setBounds(bounds);
       p.shown = true;
@@ -259,8 +262,9 @@ class TabPreviewManager extends EventEmitter {
   }
 
   _unpaint(entry, tabId) {
-    if (this.tabViewManager.activeTabId === tabId) return this._handBackPromotedZoom(entry);
-    return this._park(entry);
+    if (this.tabViewManager.activeTabId !== tabId) return this._park(entry);
+    entry.previewPainted = false;
+    return this._handBackPromotedZoom(entry);
   }
 
   _handBackPromotedZoom(entry) {
@@ -294,6 +298,7 @@ class TabPreviewManager extends EventEmitter {
 
   async _fitEntry(entry, tabId, bounds) {
     const wc = entry.webContents;
+    if (this._sharesZoomWithHost(entry)) { this.preview.zoom = null; return; }
     const base = TabPreviewGeometry.widthZoom(bounds.width);
     this._setZoom(wc, base);
     const docHeight = await TabPreviewManager._measureDocHeight(wc);
@@ -301,6 +306,13 @@ class TabPreviewManager extends EventEmitter {
     const zoom = TabPreviewGeometry.fittedZoom(base, bounds.height, docHeight);
     if (zoom !== base) this._setZoom(wc, zoom);
     this.preview.zoom = zoom;
+  }
+
+  _sharesZoomWithHost(entry) {
+    const host = this.tabViewManager.getEntry(this.preview.hostTabId);
+    if (!host || host.webContents.session !== entry.webContents.session) return false;
+    const hostName = TabPreviewManager._hostNameOf(host.webContents);
+    return hostName !== null && hostName === TabPreviewManager._hostNameOf(entry.webContents);
   }
 
   _watchNavigation(entry) {
@@ -395,6 +407,10 @@ class TabPreviewManager extends EventEmitter {
 
   static _zoomOf(entry) {
     try { return entry.webContents.getZoomFactor() || 1; } catch (_) { return 1; }
+  }
+
+  static _hostNameOf(wc) {
+    try { return new URL(wc.getURL()).hostname || null; } catch (_) { return null; }
   }
 
   static async _measureDocHeight(wc) {

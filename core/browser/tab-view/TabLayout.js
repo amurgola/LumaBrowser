@@ -30,6 +30,7 @@ class TabLayout {
   }
 
   applyTo(entry) {
+    if (entry.previewPainted && !this._registry.isActive(entry.id)) return;
     try {
       if (this._registry.isActive(entry.id)) this._placeOnScreen(entry);
       else this._placeInBackground(entry);

@@ -18,15 +18,16 @@ nothing else.
 
 ## Methods
 
-- `new CodeEditor({ chatMode?, toolLoaders? })`; `setChatMode(chatMode)`. `toolLoaders` replaces
-  `CodeTools.LOADERS` in tests.
+- `new CodeEditor({ chatMode?, toolLoaders?, findMainFile? })`; `setChatMode(chatMode)`. `toolLoaders` replaces
+  `CodeTools.LOADERS` in tests. `findMainFile(folder)` answers the file a folder opens on, or null
+  ([MainFileDetector](start/MainFileDetector.md)`.find` by default).
 - `mount(rootEl, api)`: builds the DOM once (`#codeRoot`) and makes the root focusable (`tabindex="-1"`), so a
   press anywhere in the surface puts the keyboard in it. `api.codeSurface`
   ([CodeSurfaceApi](../../../preload/CodeSurfaceApi.md)) is optional: without it there is no preview and the
   browser keeps its own shortcuts.
 - `show(conversationId)`: a new conversation resets and loads its folder
-  (`workspace.info`, then the root listing and the editor); the same one
-  refreshes from disk (the agent has likely written meanwhile).
+  (`workspace.info`, then the root listing and the editor), then opens what the folder starts on (below); the
+  same one refreshes from disk (the agent has likely written meanwhile) and opens nothing.
 - `hide()`, `hasUnsaved()`.
 - `wantsChatDock()`: the Chat button's choice ([ChatDock](ChatDock.md)).
 - `isDocked()`: showing, with `body.code-split` (set by the mode toggle).
@@ -34,6 +35,22 @@ nothing else.
   folder says so.
 - `insertAtCaret(text)`.
 - The text editor's suggestions over Monaco wait while the writing model holds the docked chat's prompt cache: the workspace is given `chatMode.keepsPromptCacheOn(modelRef)` ([ChatMode](../chat/ChatMode.md)); without the chat they are never held.
+
+## What a folder opens on
+
+A folder opens on its main file when one is found: the detector is given the top level as just listed, and may
+list one more folder and read one small file through the workspace IPC ([MainFileDetector](start/MainFileDetector.md)).
+The tree is opened down to the file. This is the same for every folder the surface shows: a Code mode project, a
+game, a site extension's two files.
+
+When no main file is found, when it cannot be opened, and whenever the last open file is closed, the editor's
+place is taken by the start page: a title and a line saying what to do next
+([StartText](start/StartText.md)), **New file** (the explorer's New file) and, in a folder that has files,
+**Go to file** (quick open). It follows the folder while it shows: an empty folder that gets its first entry
+changes its words.
+
+Nothing is opened over a file the user picked while the folder was being looked at, nor into a folder the user
+left meanwhile.
 
 ## Keyboard
 

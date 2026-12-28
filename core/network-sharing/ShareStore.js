@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const RevocableEntryStore = require('./RevocableEntryStore');
+const SecretCompare = require('../shared/auth/SecretCompare');
 
 class ShareStore extends RevocableEntryStore {
   static STORAGE_KEY = 'core.sharing.shareLinks';
@@ -31,7 +32,7 @@ class ShareStore extends RevocableEntryStore {
 
   resolve(token) {
     if (!ShareStore._isWellFormedToken(token)) return null;
-    return this._findLive((share) => share.token === token);
+    return this._findLive((share) => SecretCompare.equal(token, share.token));
   }
 
   removeForTarget(kind, targetId) {

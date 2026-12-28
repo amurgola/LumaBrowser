@@ -338,6 +338,12 @@ class LLMServerService {
     if (released && released.helper) this.helperModel.apply();
   }
 
+  async recoverRuntime() {
+    const outcome = await this.runtimeServer.recover();
+    if (outcome === 'adopted') this.syncQueueConcurrency((this.runtimeServer.plan || {}).maxConcurrent);
+    return outcome;
+  }
+
   async shutdown() {
     try {
       await this.runtimeServer.stop();

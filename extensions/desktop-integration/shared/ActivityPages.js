@@ -16,7 +16,7 @@ class ActivityPages {
 
   static ringHtml(tokensCss) {
     const pad = ActivityPages.RING_PAD;
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${tokensCss || ''}
+    return `<!DOCTYPE html><html data-theme="dark"><head><meta charset="utf-8"><style>${tokensCss || ''}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;pointer-events:none}
 .ring{position:fixed;inset:0;opacity:0;transition:opacity .45s ease}
 .ring.on{opacity:1}
@@ -154,12 +154,16 @@ r.className=cls;return true;}};})();
     const icons = JSON.stringify(ActivityPages.ICONS);
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${tokensCss || ''}
 @property --spin{syntax:'<angle>';inherits:false;initial-value:0deg}
+/* The edge and shadow of the floating surface, per theme (the shadow has to fit the window's margin, so no --shadow-*).
+   The pill's clip-path cuts off what is outside it, so in light, white over a white window, --edge draws a line inside. */
+:root{--edge:0 0 transparent;--rim:rgba(255,255,255,.08);--gloss:rgba(255,255,255,.05);--shade:rgba(0,0,0,.28);--key-edge:rgba(0,0,0,.35);--rim-core:#ffe2c2}
+@media (prefers-color-scheme:light){:root{--edge:inset 0 0 0 1px var(--border-strong);--rim:rgba(23,32,51,.14);--gloss:transparent;--shade:rgba(23,32,51,.16);--key-edge:rgba(23,32,51,.14);--rim-core:var(--accent)}}
 html,body{margin:0;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
 body{font-family:var(--font-sans,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif);color:var(--text-primary,#e6e9f2);
   display:flex;flex-direction:column;align-items:center;padding:10px 18px 22px}
 .pill{position:relative;display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 13px;box-sizing:border-box;
-  border-radius:22px;background:rgba(20,27,44,.96);
-  box-shadow:0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.28),0 0 10px rgba(245,144,52,.12);
+  border-radius:22px;background:color-mix(in srgb,var(--surface-pop,#141b2c) 96%,transparent);
+  box-shadow:var(--edge),0 0 0 1px var(--rim),inset 0 1px 0 var(--gloss),0 1px 2px var(--shade),0 4px 12px var(--shade),0 0 10px rgba(245,144,52,.12);
   clip-path:inset(0 calc(50% - 22px) round 22px);opacity:0;transition:clip-path .32s cubic-bezier(.2,.9,.2,1),opacity .18s ease}
 .pill.in{clip-path:inset(0 0 round 22px);opacity:1}
 .mark{flex:none;width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:var(--accent,#f59034)}
@@ -183,7 +187,7 @@ button{all:unset;width:32px;height:32px;border-radius:16px;display:flex;align-it
   color:var(--text-secondary,#8a95ad);transition:background .12s ease,color .12s ease}
 button:hover{background:var(--surface-active,rgba(255,255,255,.07));color:var(--text-primary,#e6e9f2)}
 button.primary:hover{color:var(--accent-2,#ffb06b)}
-button:active{background:rgba(255,255,255,.11)}
+button:active{background:color-mix(in srgb,var(--text-primary,#e6e9f2) 12%,transparent)}
 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 svg .fill{fill:currentColor;stroke:none}
 .keys{display:flex;align-items:center;gap:4px;padding-right:6px}
@@ -201,27 +205,27 @@ svg .fill{fill:currentColor;stroke:none}
 kbd{min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;
   font:600 var(--text-sm,12px)/1 var(--font-sans,"Segoe UI Variable Text","Segoe UI",sans-serif);color:var(--text-primary,#e6e9f2);
   background:var(--bg-surface-2,#172038);border-radius:var(--radius-sm,4px);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.35)}
-.chip:not(.off):hover kbd{box-shadow:inset 0 0 0 1px var(--accent,#f59034),inset 0 -2px 0 rgba(0,0,0,.35);color:var(--accent-2,#ffb06b)}
+  box-shadow:inset 0 0 0 1px var(--border-strong,rgba(255,255,255,.14)),inset 0 -2px 0 var(--key-edge)}
+.chip:not(.off):hover kbd{box-shadow:inset 0 0 0 1px var(--accent,#f59034),inset 0 -2px 0 var(--key-edge);color:var(--accent-2,#ffb06b)}
 .keys-mode .text{display:none}
 .keys-mode{padding-right:4px}
 /* The shortcut hint: a brighter underglow, a light running round the pill's rim (the ring's comets in small),
    a springy open and the keys arriving one after another. */
-.pill.keys-mode{box-shadow:0 0 0 1px rgba(255,176,107,.16),inset 0 1px 0 rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.28),0 0 12px rgba(245,144,52,.22)}
+.pill.keys-mode{box-shadow:var(--edge),0 0 0 1px color-mix(in srgb,var(--accent-2,#ffb06b) 16%,transparent),inset 0 1px 0 var(--gloss),0 1px 2px var(--shade),0 4px 12px var(--shade),0 0 12px rgba(245,144,52,.22)}
 .pill.keys-mode::before{content:'';position:absolute;inset:0;border-radius:22px;padding:1.2px;box-sizing:border-box;pointer-events:none;
-  background:conic-gradient(from var(--spin),transparent 0 55%,rgba(245,144,52,.7) 72%,#ffe2c2 80%,transparent 88%);
+  background:conic-gradient(from var(--spin),transparent 0 55%,rgba(245,144,52,.7) 72%,var(--rim-core) 80%,transparent 88%);
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:rim 3.2s linear infinite}
 .pill.keys-mode.in{animation:pop .45s cubic-bezier(.3,1.45,.55,1) both}
 @keyframes rim{to{--spin:360deg}}
 @keyframes pop{from{transform:scale(.88)}to{transform:none}}
 /* What the pointed-at key will do (or why it cannot), under the pill. */
-.caption{margin-top:6px;box-sizing:border-box;padding:4px 11px;border-radius:11px;background:rgba(20,27,44,.94);
-  box-shadow:0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.25);font-size:var(--text-sm,12px);line-height:16px;
+.caption{margin-top:6px;box-sizing:border-box;padding:4px 11px;border-radius:11px;background:color-mix(in srgb,var(--surface-pop,#141b2c) 94%,transparent);
+  box-shadow:0 0 0 1px var(--rim),0 1px 2px var(--shade),0 3px 8px var(--shade);font-size:var(--text-sm,12px);line-height:16px;
   color:var(--text-secondary,#8a95ad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   opacity:0;transform:translateY(-4px);transition:opacity .18s ease,transform .18s ease}
 .caption.on{opacity:1;transform:none;transition-delay:.2s}
 .caption[hidden]{display:none}
-.progress{position:absolute;left:18px;right:18px;bottom:0;height:2px;border-radius:1px;background:rgba(255,255,255,.06);overflow:hidden}
+.progress{position:absolute;left:18px;right:18px;bottom:0;height:2px;border-radius:1px;background:var(--border-soft,rgba(255,255,255,.07));overflow:hidden}
 .progress[hidden]{display:none}
 .progress span{display:block;height:100%;width:0;background:var(--accent,#f59034);transition:width .5s ease}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.pill{clip-path:none}}

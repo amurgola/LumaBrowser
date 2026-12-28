@@ -11,7 +11,7 @@ are bindings to the view's variables (`OnDemandPanel.initialState()`), and their
 ## Methods
 
 - `new OnDemandPanel(win, doc)`; `start()`: mounts the view, creates the voice
-  (when the API has one), subscribes to chat events and state, wires drag (tile:
+  (when the API has one) and the wake word listener, subscribes to chat events and state, wires drag (tile:
   click opens; header: drag only, [PointerDrag](PointerDrag.md)) and Escape
   (collapse), shows the empty log, sends `ready` and applies `getState()`.
 - `settled()`: a promise for the moment the page shows every change.
@@ -31,3 +31,9 @@ it shares the conversation, as a tab the page opened does) drops the running
 turn and clears the log. Opening loads history, focuses the input once the panel
 is drawn, and starts the mic when auto-voice is on. Status words come from
 [PanelStatus](PanelStatus.md).
+
+## Wake word
+
+The panel's window also listens for "Hey Luma", open or not, through a [WakeController](wake/WakeController.md). The
+panel tells it when its own voice loop is on (`setPanelListening`), so the two never hold the microphone at once,
+refreshes it in `applyState`, and keeps its phase in the view variable `wakePhase` (`off | armed | session`).

@@ -20,3 +20,9 @@ spawns here.
   setting `core.llm.slots.visual-grounding.provider` already names a provider.
 - Publishes `__lumaLlmServerService`, `__lumaImageServerService` and
   `__lumaGroundingServer`.
+
+## Changes (2026-12-28)
+
+`build()` creates a [LeftoverServers](LeftoverServers.md), opens its ledger before any supervisor is built (so every
+launch is recorded) and calls `settle()` after publishing, when all the supervisors exist. `settle()` is not awaited:
+boot does not wait for it.

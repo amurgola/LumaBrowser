@@ -60,7 +60,9 @@ class LlmRuntimeServer extends BaseRuntimeServer {
 
   async ensureStopped() {
     this._disarmIdleTimer();
+    this._withdrawStart();
     const hadChild = await this._reapAnyChild();
+    if (this._activeStart) return this.getStatus();
     this.authKey = null;
     this.dirty = false;
     this._setState('idle');
@@ -78,6 +80,12 @@ class LlmRuntimeServer extends BaseRuntimeServer {
       logTag: this._logTag(),
       onHostChange: (host) => { if (this.plan) this.plan.host = host; },
     });
+  }
+
+  _adoptable(launch) {
+    const plan = (launch && launch.plan) || {};
+    const borrowsPeers = Array.isArray(launch && launch.args) && launch.args.includes('--rpc');
+    return plan.mode !== 'wsl' && !borrowsPeers;
   }
 
   async _healthCheck() {
@@ -177,10 +185,11 @@ class LlmRuntimeServer extends BaseRuntimeServer {
   }
 
   async _reapAnyChild() {
-    if (!this.child) return false;
+    const child = this.child;
+    if (!child) return false;
     if (this.state !== 'stopping') this._setState('stopping');
-    await this._forceKill();
-    this.child = null;
+    await this._forceKill(child);
+    this._releaseUnconfirmed(child);
     return true;
   }
 

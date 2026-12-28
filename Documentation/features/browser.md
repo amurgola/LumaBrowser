@@ -26,6 +26,9 @@ logins and files you already have in it.
   browsing data" (Ctrl+Shift+Del) by time range.
 - A switch to make LumaBrowser the default browser. Links and local HTML files
   passed on the command line open in a tab of the running window.
+- A dark and a light theme, switched from the button at the right end of the
+  bottom rail or from Settings > General > Dark theme. Websites that support a
+  color scheme follow the browser.
 
 ## Ad blocking and Chrome extensions
 
@@ -72,6 +75,28 @@ Tap Shift twice anywhere to search:
 
 A floating voice or text panel on any page that acts on the current tab. It listens as soon as it opens; Settings,
 General, "Listen when Luma Live opens" makes it wait for a click on the microphone instead.
+
+It can also wake on a phrase: say "Hey Luma" and your request ("Hey Luma, turn off my office lights") and Luma answers
+out loud, then keeps listening so you can reply without the phrase. "Luma, stop", "okay, we're good" or a few seconds
+of silence ends it. This is off by default. Turn it on in Settings, General, "Wake on "Hey Luma""; the first time
+downloads a 32 MB model. It needs voice set up (speech recognition and a voice) and a chat model. The microphone stays
+open while it is listening for the phrase, and the audio is processed on this computer; the text of your request goes
+to the chat model you have selected. Each wake is its own conversation, kept with the background conversations in the
+chat sidebar and cleared with them.
+
+Under that switch, "Always on" keeps it listening all the time: LumaBrowser starts when you log in to the computer
+(hidden in the tray, unless "Start hidden at login" is off), and closing its window leaves it running in the tray
+instead of quitting. Choose Quit on the tray icon to stop it. It turns "Run on startup" on for you, and turns it
+back off with the switch unless you had it on yourself.
+
+It knows what is in front on your screen: the tab when LumaBrowser is, otherwise the front window's title, so "this
+game" has a meaning. With the Desktop Integration add-on on KDE, and a chat model that takes pictures, it can also look
+at that window when the answer is on the screen ("what quest am I on?"); the picture goes to the chat model you have
+selected. Ask it to open or find a page and it opens a tab in LumaBrowser.
+
+While it is thinking or speaking, a sound in the room does not cut it off. Say "Luma, stop" or "never mind" to end
+it, or "Hey Luma" and a new request to replace the answer. Anything else said over an answer is transcribed and
+interrupts only when a model reads it as you speaking to Luma, not as its own voice, a game or a video.
 
 ## Dashboard and the Hub
 
@@ -166,6 +191,31 @@ and Outlook calendar offers with 1.3.0; the island itself is
 part of the browser. Add-ons register their own offers with `context.siteSetup`; see
 [SiteSetupSurface](../core/shell/extensions/SiteSetupSurface.md) and
 [SiteSetupService](../core/site-setup/SiteSetupService.md).
+
+## Site extensions (add-on)
+
+Change how a site looks or behaves, for good, by saying what you want. A site extension is a small script of
+your own that LumaBrowser adds to every page of one site on every visit.
+
+- **Make one:** right-click anywhere on a page, or on its tab, and choose **Create site extension**. A chat
+  opens beside the page. Say what should change: "remove this banner", "hide the sidebar", "press Submit when I
+  hit Enter". Right-clicking the thing itself tells the model which element you mean.
+- The model reads the page, writes the script, switches it on and checks the page. You watch it happen in your
+  own tab. Ask for changes in the same chat until it is right.
+- **See what is running:** a `<>` icon appears beside the address bar whenever a site extension is changing the
+  page you are on. Click it for the list: what runs here, what you have for other sites, each with a switch, its
+  code, **Change in chat** and **Delete**.
+- **Edit the code yourself:** **Edit code** on a row opens the script in the Code editor as two files,
+  `style.css` and `script.js`, with the chat that wrote it beside them. Saving a file changes the site (a style
+  at once, a script after the page reloads). A script that does not compile is not applied: the site keeps the
+  last working one and the row says why.
+- A site extension covers one site and its subdomains, in every tab. It can restyle or hide things (applied
+  before the page is drawn, so nothing flashes) and add behaviour with JavaScript.
+- Switching one off takes its styling out at once. Behaviour a script already added stays until the page is
+  reloaded; the panel says so and offers the reload.
+- A script that fails shows its error on its row, and the icon turns to the warning colour.
+
+It needs a chat model to write the scripts. Once written they run without one.
 
 ## Text Editor
 

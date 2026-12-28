@@ -77,6 +77,15 @@ class ModelSettings {
     return { applied, kept };
   }
 
+  ownOverrides(modelRef) {
+    if (!modelRef || ChatModelRef.isProfile(modelRef)) return {};
+    return this._overrides.get(modelRef);
+  }
+
+  settingsSource(modelRef) {
+    return this.ownOverrides(modelRef).settingsSource || '';
+  }
+
   saveProfile(input = {}) {
     const saved = input.id
       ? this._profiles.update(input.id, { name: input.name, overrides: input.overrides })

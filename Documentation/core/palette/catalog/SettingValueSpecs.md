@@ -21,3 +21,15 @@ The specs of the framework options (`llm.openvino-device`, `llm.kv-cache`, `llm.
 effective value of the framework that serves the default model, which
 [SettingValueReader](../SettingValueReader.md) reads for an entry with a `defaultsField`. `llm.runtime` formats
 the build that serves the default model.
+
+## Usage records (2026-12-25)
+
+`sharing.usage-records` (`core.auth.usageLevel`) is a `labels` spec with `default: 'counts'`, the level
+[UsageLevel](../../shared/auth/UsageLevel.md) falls back to. The labels are the radio texts of the Network Sharing
+settings, `verbose` shortened to "Everything".
+
+## Background conversations retention (2026-12-25)
+
+`advanced.background-retention` (`core.llmServer.chat.backgroundRetentionHours`) is a `count` with `default: 24`, the
+hours [BackgroundRetentionSetting](../../llm-server/ipc/BackgroundRetentionSetting.md) uses while the key is unset.
+0 means the conversations are kept.

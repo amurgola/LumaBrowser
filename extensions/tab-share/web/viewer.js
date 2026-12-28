@@ -8,6 +8,7 @@
   const video = $('video');
   const kbd = $('kbd');
   const btnFit = $('btnFit');
+  const btnLive = $('btnLive');
   const titleEl = $('title');
   const statusText = $('statusText');
   const modeBadge = $('modeBadge');
@@ -23,6 +24,7 @@
     ws: null, mode: 'view', ended: false, retry: 0, timer: null, ping: null,
     meta: { w: 0, h: 0, vw: 0, vh: 0 }, lastUrl: null, frames: 0, sizeTimer: null, fit: false,
     rtc: { pc: null, up: false, attempts: 0, offered: false, retryTimer: null },
+    dom: { offered: false, on: false, frame: null, timer: null },
   };
   const canRtc = typeof RTCPeerConnection === 'function';
 
@@ -39,6 +41,7 @@
     body.classList.toggle('is-view', state.mode !== 'interact');
     modeBadge.textContent = state.mode === 'interact' ? 'Interacting' : 'Viewing';
     if (state.mode !== 'interact') closeKeyboard();
+    toMirror({ k: 'mode', interact: state.mode === 'interact' });
   }
   function setTitle(t) { const s = t || 'Shared tab'; titleEl.textContent = s; document.title = `${s} - Shared tab`; }
 
@@ -120,13 +123,15 @@
           state.rtc.attempts = 0;
           if (msg.rtc && canRtc) rtcWant();
           setFit(false);
+          onMirrorOffer(!!msg.dom);
           break;
         case 'rtc': onRtcMessage(msg); break;
+        case 'dom': onMirrorMessage(msg); break;
         case 'frame':
           state.meta = { w: msg.w, h: msg.h, vw: msg.vw, vh: msg.vh };
           fit();
           break;
-        case 'meta': setTitle(msg.title); state.lastUrl = msg.url || null; break;
+        case 'meta': setTitle(msg.title); state.lastUrl = msg.url || null; setMirrorOffered(!!msg.dom); break;
         case 'mode': setMode(msg.mode); break;
         case 'fit': setFit(msg.on); break;
         case 'ended':
@@ -176,7 +181,7 @@
   const RTC_RETRY_MS = 10000;
 
   function rtcWant() {
-    if (!canRtc || state.rtc.pc || state.ended) return;
+    if (!canRtc || state.rtc.pc || state.ended || state.dom.on) return;
     if (state.rtc.attempts >= RTC_MAX_ATTEMPTS) return;
     state.rtc.attempts++;
     send({ t: 'rtc', k: 'want' });
@@ -244,6 +249,86 @@
 
   video.addEventListener('playing', () => { if (state.rtc.pc && video.videoWidth) rtcUp(); });
   video.addEventListener('loadedmetadata', () => { if (state.rtc.pc && video.videoWidth && !video.paused) rtcUp(); });
+
+
+  const MIRROR_CHANNEL = 'luma-mirror';
+  const MIRROR_WAIT_MS = 10000;
+
+  function toMirror(message) {
+    const target = state.dom.frame && state.dom.frame.contentWindow;
+    if (target) target.postMessage(Object.assign({ luma: MIRROR_CHANNEL }, message), '*');
+  }
+
+  function mountMirror() {
+    const el = document.createElement('iframe');
+    el.className = 'ts-mirror';
+    el.setAttribute('sandbox', 'allow-scripts');
+    el.setAttribute('referrerpolicy', 'no-referrer');
+    el.title = 'Live copy of the shared page';
+    el.src = `/tab/${token}/mirror`;
+    stage.insertBefore(el, $('overlay'));
+    state.dom.frame = el;
+  }
+
+  function startMirror() {
+    if (state.dom.on || !state.dom.offered) return;
+    state.dom.on = true;
+    body.classList.add('dom-on');
+    btnLive.setAttribute('aria-pressed', 'true');
+    if (state.fit) send({ t: 'size', off: true });
+    mountMirror();
+    state.dom.timer = setTimeout(() => { if (!body.classList.contains('dom-ready')) stopMirror(); }, MIRROR_WAIT_MS);
+  }
+
+  function stopMirror({ tell = true } = {}) {
+    if (!state.dom.on) return;
+    state.dom.on = false;
+    clearTimeout(state.dom.timer);
+    body.classList.remove('dom-on', 'dom-ready');
+    btnLive.setAttribute('aria-pressed', 'false');
+    if (state.dom.frame) state.dom.frame.remove();
+    state.dom.frame = null;
+    if (tell) send({ t: 'dom', k: 'stop' });
+    if (state.rtc.offered) { state.rtc.attempts = 0; rtcWant(); }
+  }
+
+  function setMirrorOffered(offered) {
+    state.dom.offered = offered;
+    body.classList.toggle('dom-offered', offered);
+    if (!offered) stopMirror({ tell: false });
+  }
+
+  function onMirrorOffer(offered) {
+    setMirrorOffered(offered);
+    if (state.dom.on) send({ t: 'dom', k: 'want' });
+  }
+
+  function onMirrorMessage(msg) {
+    if (!state.dom.on) return;
+    if (msg.k === 'off') { stopMirror({ tell: false }); return; }
+    if (msg.k !== 'snap' && msg.k !== 'ops') return;
+    toMirror({ k: msg.k, d: msg.d });
+    if (msg.k === 'snap') body.classList.add('dom-ready');
+  }
+
+  function onMirrorFrameMessage(m) {
+    if (m.t === 'ready') {
+      toMirror({ k: 'mode', interact: state.mode === 'interact' });
+      rtcTeardown();
+      send({ t: 'dom', k: 'want' });
+      return;
+    }
+    if (state.mode !== 'interact') return;
+    if (m.t === 'el' || m.t === 'text') send(m);
+    else if (m.t === 'keydown') forwardKey(m);
+    else if (m.t === 'kbd') openKeyboard();
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!state.dom.frame || e.source !== state.dom.frame.contentWindow) return;
+    const data = e.data;
+    if (data && data.luma === MIRROR_CHANNEL && data.m) onMirrorFrameMessage(data.m);
+  });
 
 
   const TAP_MAX_MS = 600;
@@ -371,6 +456,7 @@
   $('btnForward').addEventListener('click', () => send({ t: 'nav', a: 'forward' }));
   $('btnReload').addEventListener('click', () => send({ t: 'nav', a: 'reload' }));
   btnFit.addEventListener('click', () => { toggleFit(); btnFit.blur(); });
+  btnLive.addEventListener('click', () => { if (state.dom.on) stopMirror(); else startMirror(); btnLive.blur(); });
 
   if (!token) {
     setStatus('Invalid link', 'is-error');

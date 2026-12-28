@@ -1,0 +1,45 @@
+<div class="luma-dockpanel sext-panel" id="ext-sext-panel">
+  <div class="luma-dockpanel-head">
+    <span class="luma-dockpanel-title">Site Extensions</span>
+    <span class="luma-dockpanel-count" id="ext-sext-count" res="countText"></span>
+    <div class="luma-dockpanel-actions">
+      <button class="luma-btn luma-btn--sm primary" id="ext-sext-new" res-attr="{ disabled: !site }" res-onclick="res.create">New for this site</button>
+    </div>
+    <div class="luma-dockpanel-sub" id="ext-sext-status" res="statusText"></div>
+  </div>
+
+  <div class="luma-callout warn sext-stale" id="ext-sext-stale" res-display="stale">
+    <span>This page still runs a script that was changed, switched off or deleted. Reload it to finish.</span>
+    <button class="luma-btn luma-btn--sm" id="ext-sext-reload" res-onclick="res.reload">Reload page</button>
+  </div>
+
+  <div class="luma-empty" id="ext-sext-empty" res-display="empty">No site extensions yet. Right-click a page, or its tab, and choose Create site extension, then say what should change.</div>
+
+  <div class="luma-dockpanel-formlabel" id="ext-sext-hereLabel" res-display="hereLabel" res="hereLabel"></div>
+  <div class="luma-dockpanel-body" id="ext-sext-here" res="here" res-use="sextRow" res-container></div>
+
+  <div class="luma-dockpanel-formlabel" id="ext-sext-othersLabel" res-display="hasOthers">Other sites</div>
+  <div class="luma-dockpanel-body" id="ext-sext-others" res="others" res-use="sextRow" res-container></div>
+</div>
+
+<style>
+  .sext-panel .sext-stale { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .sext-panel .sext-row-badges { display: contents; }
+  .sext-panel .luma-dockpanel-rowmeta.sext-description { font-family: inherit; white-space: normal; }
+  .sext-panel .sext-code {
+    margin: 0;
+    padding: var(--space-2);
+    max-height: 220px;
+    overflow: auto;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    white-space: pre-wrap;
+    word-break: break-word;
+    cursor: text;
+    user-select: text;
+  }
+</style>

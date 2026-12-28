@@ -30,6 +30,13 @@ versa.
   its first message has made it the configured one. Fills the picker; paints `getState()` (or a
   state derived from the list when it fails). Resolves whether any model is
   listed; a throw paints an error state and resolves false.
+- `showConversation(conversationId, { placeholder }?)`: opens the panel on one stored conversation, for an
+  add-on that started a chat of its own (Site Extensions' builder, from a page or a tab). It reloads the history,
+  opens the conversation, shows `placeholder` in the empty input (reset when another conversation or a new one
+  opens) and opens the panel or focuses its input. With no model set up it opens Setup instead, as the toolbar
+  button does, and resolves true. Resolves false when neither happened: no id, a turn is running here, or the
+  conversation could not be read. The conversation's mode comes from its stored meta, so the turn it runs is the
+  add-on's.
 - `destroy()`: unsubscribes.
 - Public fields read elsewhere: `api` (Export All), `state`, `thread`,
   `modelRef`, `disabledTools`, `serverState`, `reqId`.

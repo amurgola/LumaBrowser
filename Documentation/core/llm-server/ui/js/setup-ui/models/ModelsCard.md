@@ -27,6 +27,9 @@ The card body is one view (`MARKUP`, `ModelsCardHtml` deleted): no string scaffo
 - Fields `tune` ([TuneOpener](../TuneOpener.md)), `tuned` ([TunedVersions](TunedVersions.md)) and `deletes`
   ([ModelDelete](ModelDelete.md)); the LLM list's `onAction` routes `tune`, `delete-model`, `tuned-edit` and
   `tuned-delete` to them.
+- Field `ownSettings` ([ModelOwnSettings](ModelOwnSettings.md)): the list's `onAction` routes `detect-settings` to
+  it, the row builder shows its line, `render()` drops its finished outcomes (`forget`), and `redrawRows()` builds
+  the rows again from the scan on hand, without reading it again, when what a row says about itself changed.
 - `showView(res)`: shows a models view the main process answered a change with (`{ config, scan }`), re-fetching the
   fit ladders and repainting Chat defaults. `applyDirChange` and the model delete both end in it.
 

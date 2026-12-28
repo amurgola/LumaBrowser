@@ -1,4 +1,5 @@
 const MainWindowOptions = require('./MainWindowOptions');
+const WindowTheme = require('./WindowTheme');
 const WindowKeys = require('./WindowKeys');
 const WindowStateRelay = require('./WindowStateRelay');
 const ChromeOverlay = require('../../core/browser/ChromeOverlay');
@@ -139,11 +140,13 @@ class TabWindows {
   }
 
   _create(bounds, hostOptions = {}) {
-    const { BrowserWindow } = this._ctx.electron;
+    const { BrowserWindow, nativeTheme } = this._ctx.electron;
     const options = MainWindowOptions.build({
       platform: this._ctx.proc.platform, iconPath: this._ctx.iconPath(), preloadPath: this._ctx.path('preload.js'),
+      dark: WindowTheme.isDark(nativeTheme),
     });
     const win = new BrowserWindow({ ...options, ...bounds, show: false });
+    WindowTheme.attach(win, { nativeTheme, platform: this._ctx.proc.platform });
     const windowId = this._tvm().addWindow(win, hostOptions);
     const overlay = new ChromeOverlay(win);
     this._windows.set(windowId, { win, overlay });

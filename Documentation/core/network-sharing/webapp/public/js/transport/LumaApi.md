@@ -16,7 +16,7 @@ of the desktop preload, on `fetch` against the host's same-origin, PIN-gated
   overridden. Syncs the token cookie once. Every method in `PUBLIC_METHODS` is
   bound (callers may call them detached, as with legacy's plain object).
 - Token: `getToken()`, `setToken(t)`, `getHostName()`, `setHostName(n)`.
-- Host: `info()`, `pair(pin)`, `listModels()`, `hostCapabilities()`,
+- Host: `info()`, `pair(pin, username)` (the username only with a password), `listModels()`, `hostCapabilities()`,
   `listAgents()`, `listChatModes()`, `fetchArtifact(id)`.
 - Streams: `chat(opts)`, `generateImage(opts)`.
 - Voice: `voiceStatus()`, `voicePrewarm()`, `voiceTranscribe(wav, opts)`,

@@ -50,13 +50,7 @@ class SharingUsers {
   credentialFor(key) {
     const entry = this._users.verify(key);
     if (!entry) return null;
-    return { id: entry.id, label: entry.name, peerHint: entry.name, kind: entry.kind, viaUser: true, overrides: entry.overrides };
-  }
-
-  signIn(key) {
-    const credential = this.credentialFor(key);
-    if (!credential) return { success: false, error: SharingUsers.UNKNOWN_KEY };
-    return { success: true, token: key.trim(), user: credential.label };
+    return { id: entry.id, label: entry.name, peerHint: entry.name, kind: entry.kind, user: true, overrides: entry.overrides };
   }
 
   static looksLikeKey(secret) {

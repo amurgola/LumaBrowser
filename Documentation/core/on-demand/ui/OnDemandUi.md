@@ -3,7 +3,8 @@
 `core/on-demand/ui/` (page: `on-demand.html`, loaded from `file://` by OnDemandWindowFactory)
 
 The Luma On Demand view: the floating tile and the Live panel. Start with
-[OnDemandPanel](OnDemandPanel.md); voice lives in `voice/` ([OnDemandVoice](voice/OnDemandVoice.md)).
+[OnDemandPanel](OnDemandPanel.md); voice lives in `voice/` ([OnDemandVoice](voice/OnDemandVoice.md)),
+and the "Hey Luma" listener in `wake/` ([WakeController](wake/WakeController.md)).
 
 ## Loading
 
@@ -24,7 +25,9 @@ faint ember glow. The tile is still when idle; its only badge is a warning dot
 when no model is set up (`.od-tile-dot.bad`). In the panel the Live badge is the
 mark, with the island's speaking bars while listening (`.od-live.on`); while a
 turn is in flight (`.od-live.busy`) the island's light runs round the panel's
-rim. Listening uses the ember accent, not a status green.
+rim. Listening uses the ember accent, not a status green. While a "Hey Luma"
+session is talking (body class `wake-session`) the tile gets an accent ring,
+since nothing else on screen says so.
 
 ## Globals
 

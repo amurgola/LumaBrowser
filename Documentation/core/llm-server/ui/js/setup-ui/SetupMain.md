@@ -71,7 +71,7 @@ refreshes the library on it.
 
 Listens to `window` `luma-models-changed`, and through the preload
 `onRuntimeEvent` (row progress through `ctx.cards.runtimes.rows.applyEvent` ([RuntimeRows](runtimes/RuntimeRows.md)); `finalize` refreshes the library with runtimes),
-`onModelEvent` (`done` refreshes the library), `onServerEvent`, `onAddonEvent`,
+`onModelEvent` (`done` refreshes the library, and so does `settings`, which follows a download's `done` once its model card's recommended settings were filled in), `onServerEvent`, `onAddonEvent`,
 `onFitTestEvent`. A [ShowModelEvent](../models/ShowModelEvent.md) calls `cards.models.reveal(path)`, after the first
 load: that load repaints every card body, so a row revealed earlier would be thrown away.
 

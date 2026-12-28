@@ -8,3 +8,5 @@ The "still with you" blip while waiting: two sine notes a fourth apart every
 ## Methods
 
 - `new IdleCue(scheduler, isWaiting)`; `start()`, `stop()`.
+- `IdleCue.note(ctx, frequency, at)`: one soft sine note at a context time; also what
+  [WakeChime](../../../../on-demand/ui/wake/WakeChime.md) plays.

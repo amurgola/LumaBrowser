@@ -16,7 +16,9 @@ const CapabilitiesSnapshot = require('./extensions/CapabilitiesSnapshot');
 const ChatSurface = require('./extensions/ChatSurface');
 const SetupTabSurface = require('./extensions/SetupTabSurface');
 const SiteSetupSurface = require('./extensions/SiteSetupSurface');
+const PageMenuSurface = require('./extensions/PageMenuSurface');
 const TextEditorSurface = require('./extensions/TextEditorSurface');
+const AuthSurface = require('./extensions/AuthSurface');
 const ImageCatalogSurface = require('./extensions/ImageCatalogSurface');
 const ImageTrainingSurface = require('./extensions/ImageTrainingSurface');
 const LlmCatalogSurface = require('./extensions/LlmCatalogSurface');
@@ -193,7 +195,12 @@ class ExtensionManager {
       chat || new ChatSurface({ registry: r.chatModes }),
       new SetupTabSurface({ registry: r.setupTabs }),
       new SiteSetupSurface({ registry: r.siteSetups, getService: () => this.coreServices.siteSetup || null }),
+      new PageMenuSurface({ registry: r.pageMenus }),
       new TextEditorSurface({ registry: r.editorFeatures, getService: () => this.coreServices.textEditor || null }),
+      new AuthSurface({
+        registry: r.authVerifiers, mounts: r.webMounts,
+        getUsageLog: () => this.coreServices.authUsageLog || null, getSharingHost: () => this.coreServices.sharingHost || null,
+      }),
       new ImageCatalogSurface({ registry: r.imageCatalog }),
       new ImageTrainingSurface({ registry: r.imageTraining }),
       new LlmCatalogSurface({ runtimes: r.runtimeCatalog, models: r.modelCatalog, coreServices: this.coreServices }),

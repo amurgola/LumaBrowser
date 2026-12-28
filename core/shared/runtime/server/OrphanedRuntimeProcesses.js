@@ -19,6 +19,46 @@ class OrphanedRuntimeProcesses {
     }
   }
 
+  static async locate(binaryPath, pid, { wholeFolder = true, platform = process.platform, readProcesses = OrphanedRuntimeProcesses.READERS[platform], isRunning = OrphanedRuntimeProcesses._pidRuns } = {}) {
+    const matches = OrphanedRuntimeProcesses._matcher(binaryPath, wholeFolder);
+    const rows = matches && OrphanedRuntimeProcesses.READERS[platform] ? await OrphanedRuntimeProcesses._rows(readProcesses) : [];
+    if (!rows.length) return { state: isRunning(pid) ? 'owned' : 'gone', name: '' };
+    const row = rows.find((candidate) => Number(candidate && candidate.ProcessId) === pid);
+    if (!row || !matches(row) || !row.Name) return { state: 'gone', name: '' };
+    const byPid = new Map(rows.map((candidate) => [Number(candidate && candidate.ProcessId), candidate]));
+    const orphaned = OrphanedRuntimeProcesses._parentGone(byPid, Number(row.ParentProcessId));
+    return { state: orphaned ? 'orphan' : 'owned', name: String(row.Name) };
+  }
+
+  static async end(leftovers, { platform = process.platform, killAll = OrphanedRuntimeProcesses.KILLERS[platform] } = {}) {
+    if (Array.isArray(leftovers) && leftovers.length && typeof killAll === 'function') await killAll(leftovers);
+  }
+
+  static _matcher(binaryPath, wholeFolder) {
+    const folder = OrphanedRuntimeProcesses.runtimeFolder(binaryPath);
+    if (!folder) return null;
+    if (wholeFolder) return (row) => OrphanedRuntimeProcesses._fromFolder(row, folder.toLowerCase());
+    return (row) => OrphanedRuntimeProcesses._isBinary(row, OrphanedRuntimeProcesses._samePathForm(binaryPath));
+  }
+
+  static async _rows(readProcesses) {
+    try {
+      const rows = typeof readProcesses === 'function' ? await readProcesses() : [];
+      return Array.isArray(rows) ? rows : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static _pidRuns(pid) {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (err) {
+      return !!err && err.code === 'EPERM';
+    }
+  }
+
   static orphansIn(rows, folder) {
     const needle = folder.toLowerCase();
     return OrphanedRuntimeProcesses._orphans(rows, (row) => OrphanedRuntimeProcesses._fromFolder(row, needle));
@@ -26,8 +66,12 @@ class OrphanedRuntimeProcesses {
 
   static binaryOrphansIn(rows, binaryPath) {
     const wanted = OrphanedRuntimeProcesses._samePathForm(binaryPath);
-    return OrphanedRuntimeProcesses._orphans(rows, (row) => !!row && [row.ExecutablePath, row.Program]
-      .some((value) => typeof value === 'string' && value && OrphanedRuntimeProcesses._samePathForm(value) === wanted));
+    return OrphanedRuntimeProcesses._orphans(rows, (row) => OrphanedRuntimeProcesses._isBinary(row, wanted));
+  }
+
+  static _isBinary(row, wanted) {
+    return !!row && [row.ExecutablePath, row.Program]
+      .some((value) => typeof value === 'string' && value && OrphanedRuntimeProcesses._samePathForm(value) === wanted);
   }
 
   static _orphans(rows, matches) {

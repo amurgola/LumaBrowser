@@ -43,3 +43,7 @@ once the app is ready.
 `ShimBridge.contextMenus.templateFor`, and calls
 `bridge.installNavigation(app, () => tabViewManager)` so tab navigations reach
 extension workers as `chrome.webNavigation` events.
+
+`_installMenus()` also hands the ContextMenu a `pageItems` provider,
+[PageMenuRegistry](../../core/shell/context-menu/PageMenuRegistry.md)`.shared.itemsFor`: the items LumaBrowser
+add-ons registered through `context.pageMenu`.

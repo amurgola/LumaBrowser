@@ -5,6 +5,8 @@ export default class ChromeOverlayHost {
 
   static BLUR_DISMISS_MS = 150;
 
+  static MENU_OPEN_CLASS = 'popup-menu-open';
+
   constructor() {
     this.mode = null;
     this._placement = null;
@@ -30,6 +32,7 @@ export default class ChromeOverlayHost {
   show(mode, { surface, x, y, width, estHeight }) {
     if (!window.chromeOverlayAPI) return;
     this.mode = mode;
+    this._syncDragHandle();
     this._tipShown = false;
     this._placement = ChromeOverlayHost.place({ x, y, width, estHeight });
     window.chromeOverlayAPI.show({ id: 'popup', surface, ...this._placement });
@@ -70,6 +73,7 @@ export default class ChromeOverlayHost {
   hide() {
     this.cancelBlurHide();
     this.mode = null;
+    this._syncDragHandle();
     this._placement = null;
     this._tipShown = false;
     for (const fn of this._hideHooks) fn();
@@ -98,6 +102,10 @@ export default class ChromeOverlayHost {
     if (this.mode !== 'folder' && this.mode !== 'context') return;
     this.cancelBlurHide();
     this._blurTimer = setTimeout(() => { this._blurTimer = null; this.hide(); }, ChromeOverlayHost.BLUR_DISMISS_MS);
+  }
+
+  _syncDragHandle() {
+    document.body.classList.toggle(ChromeOverlayHost.MENU_OPEN_CLASS, this.isMenuOpen());
   }
 
   _outsideMousedown(e) {

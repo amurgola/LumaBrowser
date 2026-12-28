@@ -15,7 +15,8 @@ sharing host, e2e harnesses).
   `__lumaVideoRouter`, `__lumaMusicRouter`, `__lumaRpcLending`,
   `__lumaSharingHostService`, `__lumaSharingClientService`,
   `__lumaLocalApiServer`, `__lumaPlacementService`, and at window time
-  `__lumaTabPreview`, `__lumaOnDemand`, `__lumaResolutionCache`,
+  `__lumaTabPreview`, `__lumaOnDemand`, `__lumaWakeWord`
+  ([WakeWordService](../core/wake-word/WakeWordService.md)), `__lumaResolutionCache`,
   `__lumaVisualGrounding`, `__lumaDesktop`, `__lumaGames`, and on first use
   `__lumaRuntimeTracer`.
 - `AppGlobals.publish(name, value, target = global)` sets and returns the value;

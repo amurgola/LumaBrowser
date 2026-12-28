@@ -22,3 +22,10 @@ Wires the chat model's supervisor to the things that follow its state.
 Borrowed peer GPUs go back when the run ends; the peer's lease TTL is the
 backstop if the call is lost. The watchdog polls only while a model is resident,
 so it costs nothing otherwise.
+
+## Changes (2026-12-28)
+
+`wire` also calls `runtimeServer.enableRecovery({ key: 'llm', snapshot, restore })` when the server has that method.
+`snapshot` is `vramCoordinator.claimOf('llm')` and `restore` is `vramCoordinator.restoreClaim('llm', claim)`. The
+running chat server is recorded on disk with its card claim, so an app that starts after this one was killed can
+reconnect to it with the model still loaded and its cards shown as taken.

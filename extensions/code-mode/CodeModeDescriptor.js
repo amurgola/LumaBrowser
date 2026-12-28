@@ -10,7 +10,7 @@ class CodeModeDescriptor {
 
   static SETUP_SCHEMA = {
     title: 'New Code session',
-    subtitle: 'Work on a project folder on disk, or build a brand-new LumaBrowser extension.',
+    subtitle: 'Open a folder on disk, create a new project, or build a brand-new LumaBrowser extension.',
     submitLabel: 'Start',
     fields: [
       {
@@ -18,7 +18,8 @@ class CodeModeDescriptor {
         label: 'What do you want to do?',
         type: 'select',
         options: [
-          { value: 'project', label: 'Work on a project folder' },
+          { value: 'project', label: 'Open a project folder' },
+          { value: 'new', label: 'Create a new project' },
           { value: 'build', label: 'Build a new LumaBrowser extension' },
         ],
       },
@@ -32,11 +33,21 @@ class CodeModeDescriptor {
         showIf: { key: 'kind', equals: 'project' },
       },
       {
-        key: 'task',
-        label: 'What should it do?',
-        type: 'textarea',
+        key: 'projectName',
+        label: 'Project name',
+        type: 'text',
         required: true,
-        placeholder: 'e.g. Add input validation to the signup form, or an extension that adds a "Reading time" badge.',
+        hint: 'The name of the new folder.',
+        placeholder: 'my-app',
+        showIf: { key: 'kind', equals: 'new' },
+      },
+      {
+        key: 'location',
+        label: 'Create in',
+        type: 'text',
+        browse: 'directory',
+        required: true,
+        showIf: { key: 'kind', equals: 'new' },
       },
       {
         key: 'name',
@@ -45,6 +56,14 @@ class CodeModeDescriptor {
         hint: '(optional)',
         placeholder: 'Reading Time',
         showIf: { key: 'kind', equals: 'build' },
+      },
+      {
+        key: 'task',
+        label: 'What should it do?',
+        type: 'textarea',
+        requiredIf: { key: 'kind', equals: 'build' },
+        hint: 'Optional for a project: leave it empty to go straight to the editor.',
+        placeholder: 'e.g. Add input validation to the signup form, or an extension that adds a "Reading time" badge.',
       },
     ],
   };

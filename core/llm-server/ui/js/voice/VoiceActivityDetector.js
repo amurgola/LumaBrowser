@@ -45,6 +45,13 @@ export default class VoiceActivityDetector {
     return this.capture ? this._continue(frame, rms, threshold, now) : this._listen(frame, rms, threshold, now, speaking);
   }
 
+  begin(frames, now) {
+    this.capture = { frames: frames.slice(), startedAt: now };
+    this._speechRun = 0;
+    this._recentVoiced = [];
+    this._silenceStart = 0;
+  }
+
   takeUtterance() {
     const utterance = this.capture;
     this.capture = null;

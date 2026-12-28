@@ -26,6 +26,7 @@ export default class DefaultsTemplates {
     + '<span class="defaults-opt-text"><span class="defaults-opt-name" res-prop="label"></span><span class="defaults-opt-cap">'
     + '<span res-prop="caption"></span><span class="fw-option-note" res-prop="note" res-display="note" res-style="noteWarn ? \'is-warn\' : \'\'"></span> '
     + '<span class="defaults-caption-hint" res-prop="hint"></span></span></span></label>'
+    + UiParts.button({ labelProp: 'actionLabel', on: 'settingAction', small: true, display: 'actionLabel', attrs: "title: actionTitle || null, disabled: actionBusy, 'data-hint-action': id" })
     + DefaultsTemplates.HELP_BUTTON + DefaultsTemplates.HELP + '</div>';
 
   static TUNE = '<div class="defaults-row"><label res-prop="label"></label>'

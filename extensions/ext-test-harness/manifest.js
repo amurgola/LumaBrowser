@@ -1,7 +1,7 @@
 module.exports = {
   id: 'ext-test-harness',
   name: 'Test Harness',
-  version: '1.0.3',
+  version: '1.0.4',
   description: 'In-app test runner for extension integration tests with full logging and result analysis',
   debugOnly: true,
   loadPriority: 200,

@@ -10,6 +10,7 @@ class AgentToolExecutor {
   constructor(options) {
     this._browserTools = options.browserTools;
     this._browserService = options.browserService;
+    this._onWorkTab = options.onWorkTab;
     this._screenshotVision = !!options.screenshotVision;
     this._wait = options.wait || AgentToolExecutor._sleep;
     this._tabLookup = new TabLookup(options.browserService);
@@ -24,11 +25,17 @@ class AgentToolExecutor {
 
   async execute(tool, params, defaultTabId) {
     const call = AgentToolExecutor._resolveCall(params, defaultTabId);
+    this._announceOpenedTab(tool, call.tabId);
     try {
       return await this._dispatch(tool, call.params, call.tabId);
     } catch (err) {
       return { success: false, error: err.message };
     }
+  }
+
+  _announceOpenedTab(tool, tabId) {
+    if (typeof this._onWorkTab !== 'function' || !WorkTab.ON_TAB_TOOLS.has(tool) || !this._openedTabIds.includes(tabId)) return;
+    try { this._onWorkTab(tabId); } catch (_) {}
   }
 
   static _resolveCall(params, defaultTabId) {

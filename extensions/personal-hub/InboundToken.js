@@ -1,9 +1,13 @@
 const crypto = require('crypto');
+const CredentialReader = require('../../core/shared/auth/CredentialReader');
+const CredentialSource = require('../../core/shared/auth/CredentialSource');
+const SecretCompare = require('../../core/shared/auth/SecretCompare');
 
 class InboundToken {
   static KEY = 'inboundToken';
   static PREFIX = 'hub_';
   static BYTES = 24;
+  static SOURCES = [CredentialSource.header('x-hub-token'), CredentialSource.bearer()];
 
   constructor(db, { random = () => crypto.randomBytes(InboundToken.BYTES).toString('hex') } = {}) {
     this._db = db;
@@ -23,19 +27,8 @@ class InboundToken {
   }
 
   matches(headers) {
-    const presented = InboundToken._presented(headers || {});
-    if (!presented) return false;
-    const expected = Buffer.from(this.get());
-    const given = Buffer.from(presented);
-    return expected.length === given.length && crypto.timingSafeEqual(expected, given);
-  }
-
-  static _presented(headers) {
-    const explicit = headers['x-hub-token'];
-    if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
-    const auth = headers['authorization'];
-    const match = typeof auth === 'string' ? /^Bearer\s+(.+)$/i.exec(auth.trim()) : null;
-    return match ? match[1].trim() : null;
+    const presented = CredentialReader.secretFromHeaders(headers, InboundToken.SOURCES);
+    return !!presented && SecretCompare.equal(presented, this.get());
   }
 }
 

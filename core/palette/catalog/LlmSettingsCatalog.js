@@ -60,8 +60,8 @@ const ENTRIES = [
   {
     id: 'setup.advanced.data',
     label: 'Data',
-    description: 'Maintenance for the chat database: clearing every conversation and artifact.',
-    keywords: ['chat data', 'database', 'delete chats', 'maintenance'],
+    description: 'Maintenance for the chat database: how long background conversations are kept, and clearing every conversation and artifact.',
+    keywords: ['chat data', 'database', 'delete chats', 'maintenance', 'background conversations'],
     path: ['Advanced', 'Data'],
     kind: 'page',
     target: setup('advanced', '#advSubtabs [data-subtab="data"]', 'data'),
@@ -710,6 +710,16 @@ const ENTRIES = [
     path: ['Advanced', 'Server info', 'API security'],
     kind: 'section',
     target: setup('advanced', '#cardApiSecurity', 'server'),
+  },
+  {
+    id: 'advanced.background-retention',
+    label: 'Clear background conversations after (hours)',
+    description: 'How many hours a background conversation (one not started in the chat tab, such as a terminal or IDE session) is kept after its last message before it is deleted. Pinned ones and sessions that are still connected are kept. 0 keeps them all.',
+    keywords: ['background conversations', 'auto clear', 'auto delete', 'retention', 'terminal sessions', 'ide sessions', 'clean up chats'],
+    path: ['Advanced', 'Data', 'Background conversations'],
+    kind: 'number',
+    key: 'core.llmServer.chat.backgroundRetentionHours',
+    target: setup('advanced', '#backgroundRetentionHours', 'data'),
   },
   {
     id: 'advanced.clear-chats',

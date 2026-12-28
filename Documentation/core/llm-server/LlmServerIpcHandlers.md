@@ -13,7 +13,7 @@ IPC controller for the LLM server and the chat (`core.llmServer.*`, plus
   [UnifiedChatRouter](chat/UnifiedChatRouter.md) (which publishes itself as
   `global.__lumaChatRouter`), wires [LlmServerBroadcast](ipc/LlmServerBroadcast.md)
   and [LlmAvailability](ipc/LlmAvailability.md) to the supervisor, registers the
-  198 channels below on `ipcMain` (196 without `deps.artifactDataStore`) and
+  199 channels below on `ipcMain` (197 without `deps.artifactDataStore`) and
   returns `{ router, conversationDeletion }` (the cascading [ConversationDeletion](ipc/ConversationDeletion.md),
   which CoreIpcRegistrar hands to Network Sharing's conversation mirror).
 - `deps` is what main.js passes, wrapped in [LlmIpcDeps](ipc/LlmIpcDeps.md):
@@ -59,6 +59,7 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `getFrameworksView`, `setActiveBuild`, `setFormatFramework`, `setModelFramework`, `setFrameworkOption` | [LlmFrameworks](ipc/LlmFrameworks.md); the setters resolve `{ view, serverStopped }` |
 | `getRuntimesView`, `checkRuntimeUpdates`, `getRuntimePrerelease`, `pickRuntimeBinary`, `registerRuntimeBinary`, `locateRuntime`, `installRuntime`, `uninstallRuntime` | [LlmRuntimeSetup](ipc/LlmRuntimeSetup.md); install progress on `core.llmServer.runtimeEvent` `{ id, type, payload }` |
 | `getDefaults`, `getAutoUnloadMs`, `setAutoUnloadMs`, `getRamPinStatus`, `getGroupRouterStatus` | the service (`{ ms }`, `{ status }`) |
+| `resolveRamPinBlocker` | `svc.ramPin.resolveBlocker()`: runs the host's fix for a pin the locked-memory limit refused (2026-12-28, 203 channels) |
 | `setDefaults` | [LlmDefaultsUpdater](ipc/LlmDefaultsUpdater.md) |
 | `getState` | [LlmAvailability](ipc/LlmAvailability.md) `safeState` |
 | `getServerStatus`, `getModelCaps`, `stopServer` | the service and its supervisor |
@@ -75,11 +76,14 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 
 `_registerConversations` also wires `LlmServerBroadcast.relayConversationChanges(router.chatStore)`: every ChatStore write is pushed, gathered, on `core.llmServer.conv.changed` (a push channel, not an invoke).
 | `modelSettings.get(ref)`, `modelSettings.setModel(ref, payload)`, `modelSettings.saveProfile(input)`, `modelSettings.deleteProfile(id)` | the service's [ModelSettings](service/ModelSettings.md): `{ view }`, `{ view }`, `{ profile }`, `{ deleted }` (the Tune panel) |
+| `modelSettings.detect(ref)` | [ModelCardSettingsApplier](service/ModelCardSettingsApplier.md) `detect`: reads a downloaded model's card again (plainly, then with the [ModelCardReader](models/ModelCardReader.md)) and fills in what it recommends: `{ found, applied, kept, source, repoId }` (the picker's "Detect settings") |
 | `core.debug.getLogs` | [DebugLogsView](ipc/DebugLogsView.md) |
 | `schedTasks.*` | [ScheduledTaskActions](ipc/ScheduledTaskActions.md) |
 | `triggers.*` | [TriggerActions](ipc/TriggerActions.md) ([TriggerDetails](ipc/TriggerDetails.md) for `get`) |
 | `conv.reacting(id)` | `{ success, reacting }` from the router's `isReacting` ([ModeReaction](chat/router/ModeReaction.md)); a page opened mid-reaction holds its composer ([ReactionHold](ui/js/chat/modes/ReactionHold.md)) |
-| `conv.*` except delete, deleteMany, export, autotitle, artifacts and reacting | [ConversationActions](ipc/ConversationActions.md) |
+| `conv.*` except delete, deleteMany, clearBackground, the background retention pair, export, autotitle, artifacts and reacting | [ConversationActions](ipc/ConversationActions.md) |
+| `conv.clearBackground` (`{ deleted, failed }`, the sidebar's Clear on the background conversations row); registering it also starts the hourly clean-up (`watch()`) | [BackgroundConversationCleanup](ipc/BackgroundConversationCleanup.md) |
+| `conv.getBackgroundRetention`, `conv.setBackgroundRetention(hours)` (`{ hours }`) | [BackgroundRetentionSetting](ipc/BackgroundRetentionSetting.md) |
 | `conv.delete`, `conv.deleteMany(ids)` (`{ deleted, failed }`, the sidebar's "Delete group" in one call) | [ConversationDeletion](ipc/ConversationDeletion.md) |
 | `conv.export` | [ConversationExporter](ipc/ConversationExporter.md) |
 | `chat.wipeAll` | [ChatDataReset](ipc/ChatDataReset.md) |

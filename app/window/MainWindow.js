@@ -3,6 +3,7 @@ const MainWindowOptions = require('./MainWindowOptions');
 const BackgroundWindows = require('./BackgroundWindows');
 const WindowKeys = require('./WindowKeys');
 const WindowStateRelay = require('./WindowStateRelay');
+const WindowTheme = require('./WindowTheme');
 const StartupTabs = require('./StartupTabs');
 const AppTray = require('./AppTray');
 
@@ -33,6 +34,7 @@ class MainWindow {
     this._wireClosed(win);
     WindowStateRelay.attach(win);
     this._wireMinimizeToTray(win);
+    this._wireCloseToTray(win);
     this._windowServices.wire(win);
     return win;
   }
@@ -61,8 +63,13 @@ class MainWindow {
     const preloadPath = this._ctx.path('preload.js');
     this._log.log('Preload path:', preloadPath);
     const background = BackgroundWindows.enabled(this._ctx.env);
-    const options = MainWindowOptions.build({ platform: this._ctx.proc.platform, startHidden: this._ctx.startHidden || background, iconPath: this._ctx.iconPath(), preloadPath });
+    const { nativeTheme } = this._ctx.electron;
+    const options = MainWindowOptions.build({
+      platform: this._ctx.proc.platform, startHidden: this._ctx.startHidden || background, iconPath: this._ctx.iconPath(), preloadPath,
+      dark: WindowTheme.isDark(nativeTheme),
+    });
     const win = new BrowserWindow(options);
+    WindowTheme.attach(win, { nativeTheme, platform: this._ctx.proc.platform });
     if (background && !this._ctx.startHidden) win.show();
     this._ctx.mainWindow = win;
     this._ctx.boot.log('BrowserWindow created');
@@ -149,6 +156,19 @@ class MainWindow {
       event.preventDefault();
       win.hide();
     });
+  }
+
+  _wireCloseToTray(win) {
+    win.on('close', (event) => {
+      if (!this._staysListening()) return;
+      event.preventDefault();
+      win.hide();
+    });
+  }
+
+  _staysListening() {
+    if (this._ctx.quitController && this._ctx.quitController.isQuitting) return false;
+    return Boolean(this._ctx.wakeWord && this._ctx.wakeWord.isAlwaysOn());
   }
 }
 

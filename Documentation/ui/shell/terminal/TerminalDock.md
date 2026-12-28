@@ -18,7 +18,8 @@ page: the session's `LUMA_TAB_ID` never goes stale, and `luma` started there wor
 - The dock learns which tab is in front and which closed from `tabEvents` (`window.tabAPI.onSwitched` / `onClosed`).
 - The panel is in `ViewBoundsReporter.OVERLAY_SELECTORS` and `PanelResizer.PANELS`, so the page view makes room, the
   top edge drags, and the terminal and its shell are resized with it. The wheel scrolls the terminal's history.
-- The terminal is drawn on the dock's own surface colour instead of the palette's page background.
+- The terminal is drawn on the dock's own surface colour instead of the palette's page background. The colour is read
+  from the panel again when the theme switches, so an open terminal follows the dock between dark and light.
 - `keepsKey(event, action)`: inside the dock the shell owns unshifted chords (Ctrl+R, Ctrl+W, Escape...), except the
   dock's own, tab switching, zoom, fullscreen and devtools. `ChromeKeyboard` asks before running a shortcut.
 

@@ -29,6 +29,7 @@ class LlmServerApi extends PreloadSection {
       openSetup: (opts) => ipcRenderer.invoke('core.llmServer.openSetup', opts),
       getPeerGpus: () => ipcRenderer.invoke('core.llmServer.getPeerGpus'),
       getRamPinStatus: () => ipcRenderer.invoke('core.llmServer.getRamPinStatus'),
+      resolveRamPinBlocker: () => ipcRenderer.invoke('core.llmServer.resolveRamPinBlocker'),
       getGroupRouterStatus: () => ipcRenderer.invoke('core.llmServer.getGroupRouterStatus'),
       getHelperModelStatus: () => ipcRenderer.invoke('core.llmServer.getHelperModelStatus'),
       startServer: () => ipcRenderer.invoke('core.llmServer.startServer'),

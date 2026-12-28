@@ -29,6 +29,8 @@ carrying the page context, scoped to the session.
   `The chat backend is not ready yet.`, `Nothing to send.`, `MODE_MISSING`, `NO_MODEL`.
 - `abort()` aborts the router's turn.
 - `history(tabId)` returns user and assistant text only (`{ role, content, error }`).
+- `OnDemandService.transcriptOf(store, convId)` is the same reading for any conversation; `history` uses it, and so do
+  the wake word's turns ([WakeConversations](../wake-word/WakeConversations.md)).
 - `tabsFor(convId)` lists tabs sharing a conversation.
 - `adoptTab(newTabId, openerTabId)` lets a tab the page opened join the opener's
   conversation.

@@ -48,7 +48,7 @@ runtimeServer?, vramCoordinator?, hotswap?, findFreePort?, gpuReady? })`
     sibling (`hotswap.acquire('grounding')`, errors ignored), reserves
     `{ serverId: 'grounding', role: 'grounding', requiredBytes, allowSplit: false }`,
     takes a free port and starts with a 3 minute health timeout and the
-    reservation's `cudaDevice`. Any failure releases the claim, sets
+    reservation's `cudaDevice`. Any failure releases the claim (unless another start holds the server), sets
     `lastError` and returns `Grounding server failed to start: <reason>`.
 - `stop()` / `shutdown()` stop the child and release the claim.
 - `getStatus()` the runtime server's status.
@@ -73,3 +73,14 @@ chat server untouched: no projector restarts, no KV-cache loss, no port change
 under a running turn. `PROVIDER_ID` is read by
 [ManagedServers](../llm-service/service/ManagedServers.md) so the two can never
 disagree; the download module is loaded lazily to keep that require light.
+
+## Changes (2026-12-28, launches claim the server first)
+
+The launch now goes through the supervisor's `startPlanned`, with the runtime pick, the eviction, the card reservation and
+the port in `_planLaunch`. The server used to read `idle` during that time, so a stop or a quit did nothing and the spawn
+followed anyway. Now it reads `starting` with the wanted model path, and a stop makes `ensureRunning` resolve a failure
+that says `The grounding model was stopped while it was loading.` without a spawn.
+
+A failed start no longer always releases the `grounding` VRAM claim. It releases it only when the server is `idle` or
+`error`. While another start holds the server the claim belongs to that start. With nobody on the server the claim is a
+leftover: a launch stopped during its planning reserves its card after the stop has already released it.

@@ -1,4 +1,6 @@
-const ApiKeyEntry = require('../../shell/api-security/ApiKeyEntry');
+const CredentialReader = require('../auth/CredentialReader');
+const CredentialSource = require('../auth/CredentialSource');
+const PresentedCredential = require('../auth/PresentedCredential');
 const LoopbackRequestGuard = require('./LoopbackRequestGuard');
 
 class ExposedServerKeyGuard {
@@ -9,6 +11,18 @@ class ExposedServerKeyGuard {
   static SOURCE_BASIC = 'basic';
 
   static SOURCE_QUERY = 'query';
+
+  static SOURCES = [
+    CredentialSource.bearer(),
+    CredentialSource.header('x-api-key'),
+    CredentialSource.basic(),
+    CredentialSource.query(ExposedServerKeyGuard.QUERY_PARAMETER),
+  ];
+
+  static SOURCE_BY_SCHEME = {
+    [PresentedCredential.BASIC]: ExposedServerKeyGuard.SOURCE_BASIC,
+    [PresentedCredential.QUERY]: ExposedServerKeyGuard.SOURCE_QUERY,
+  };
 
   static UNAUTHORIZED = 401;
 
@@ -37,13 +51,10 @@ class ExposedServerKeyGuard {
   }
 
   static presentedKey(req) {
-    const headers = (req && req.headers) || {};
-    const fromHeader = ApiKeyEntry.fromHeaders(headers);
-    if (fromHeader) return { key: fromHeader, source: ExposedServerKeyGuard.SOURCE_HEADER };
-    const fromBasic = ExposedServerKeyGuard._basicPassword(headers.authorization);
-    if (fromBasic) return { key: fromBasic, source: ExposedServerKeyGuard.SOURCE_BASIC };
-    const fromQuery = ExposedServerKeyGuard._queryToken(req && req.url);
-    return fromQuery ? { key: fromQuery, source: ExposedServerKeyGuard.SOURCE_QUERY } : null;
+    const presented = CredentialReader.read(req || {}, ExposedServerKeyGuard.SOURCES);
+    if (!presented) return null;
+    const key = presented.secret.trim();
+    return key ? { key, source: ExposedServerKeyGuard.SOURCE_BY_SCHEME[presented.scheme] || ExposedServerKeyGuard.SOURCE_HEADER } : null;
   }
 
   static queryKeyToCarry(req, bindHost) {
@@ -75,25 +86,6 @@ class ExposedServerKeyGuard {
     if (!apiSecurity || typeof apiSecurity.getConfig !== 'function') return false;
     const keys = apiSecurity.getConfig().apiKeys;
     return Array.isArray(keys) && keys.length > 0;
-  }
-
-  static _basicPassword(authorization) {
-    if (typeof authorization !== 'string') return null;
-    const match = /^Basic\s+(\S+)$/i.exec(authorization.trim());
-    if (!match) return null;
-    const decoded = Buffer.from(match[1], 'base64').toString('utf8');
-    const separator = decoded.indexOf(':');
-    const password = separator < 0 ? '' : decoded.slice(separator + 1).trim();
-    return password || null;
-  }
-
-  static _queryToken(url) {
-    try {
-      const token = new URL(String(url || ''), 'http://localhost').searchParams.get(ExposedServerKeyGuard.QUERY_PARAMETER);
-      return token ? String(token) : null;
-    } catch (_) {
-      return null;
-    }
   }
 
   static _isTokenPart(part) {

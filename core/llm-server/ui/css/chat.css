@@ -33,7 +33,7 @@
         .mode-slider button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
         .mode-slider button.active {
             color: var(--text-primary);
-            background: var(--bg-elevated);
+            background: var(--bg-surface-3);
         }
         .mode-slider { transition: right var(--dur) var(--ease); }
         body.chat-mode.cm-panel-open .mode-slider { right: calc(var(--cm-panel-w, 46%) + 16px); }
@@ -1082,7 +1082,7 @@
             color: var(--text-secondary);
             cursor: pointer;
         }
-        .cm-start-tool:hover { background: var(--bg-elevated); color: var(--text-primary); }
+        .cm-start-tool:hover { background: var(--bg-surface-3); color: var(--text-primary); }
         .cm-start-tool:focus-visible { outline: none; box-shadow: var(--focus-ring); }
         .cm-start-tool svg { width: 13px; height: 13px; display: block; }
         .cm-start-cell:hover .cm-start-title,
@@ -1134,7 +1134,7 @@
             cursor: pointer;
             transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
         }
-        .cm-chip:hover { color: var(--text-primary); background: var(--bg-elevated); }
+        .cm-chip:hover { color: var(--text-primary); background: var(--bg-surface-3); }
         .cm-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
         .cm-chip svg { width: 14px; height: 14px; }
 
@@ -1261,7 +1261,7 @@
         }
         .cm-effort-seg.unavailable:hover { color: var(--text-muted); }
         .cm-effort-seg.on {
-            background: var(--bg-elevated);
+            background: var(--bg-surface-3);
             color: var(--text-primary);
         }
         .cm-effort-inherited .cm-effort-seg.on {
@@ -1313,7 +1313,7 @@
             cursor: pointer;
             transition: background-color var(--dur-fast) var(--ease);
         }
-        .cm-takeover-btn:hover { background: var(--bg-elevated); }
+        .cm-takeover-btn:hover { background: var(--bg-surface-3); }
         .cm-takeover-btn.primary {
             border-color: transparent;
             background: var(--accent);
@@ -1713,7 +1713,7 @@
         .cm-send.cm-send-ready { background: var(--accent); color: var(--on-accent); }
         .cm-send.cm-send-ready:hover { background: var(--accent-hover); }
         .cm-send:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-        .cm-send.cm-stop { background: var(--bg-elevated); color: var(--text-primary); }
+        .cm-send.cm-stop { background: var(--bg-surface-3); color: var(--text-primary); }
         .cm-send.cm-stop:hover { background: var(--danger-dim); color: var(--danger); }
         .cm-send.cm-stop svg { width: 12px; height: 12px; }
         .cm-jump-latest {
@@ -1894,6 +1894,18 @@
         .cm-ctx-toggle .cm-caret svg { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
         .cm-ctx-toggle[aria-expanded="true"] .cm-caret svg { transform: rotate(180deg); }
         .cm-model-opt.sel .cm-ctx-toggle { color: var(--text-primary); }
+        .cm-detect-btn {
+            flex: none; height: 24px; padding: 0 6px; border: 0; border-radius: var(--radius-md);
+            background: transparent; color: var(--text-secondary);
+            font: inherit; font-size: var(--text-xs); font-weight: 500; white-space: nowrap; cursor: pointer;
+            transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+        }
+        .cm-detect-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+        .cm-detect-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+        .cm-detect-btn.is-working { color: var(--text-primary); cursor: default; animation: cmpulse 1.4s var(--ease) infinite; }
+        .cm-detect-btn.is-working:hover { background: transparent; }
+        @media (prefers-reduced-motion: reduce) { .cm-detect-btn.is-working { animation: none; } }
+        .cm-detect-note { padding: 0 10px var(--space-1); color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.4; }
         .cm-ctx-panel {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--space-1);
             padding: var(--space-1) 10px var(--space-2);
@@ -2169,7 +2181,7 @@
             cursor: pointer;
             transition: background-color var(--dur-fast) var(--ease);
         }
-        .cm-tp-open:hover { background: var(--bg-elevated); }
+        .cm-tp-open:hover { background: var(--bg-surface-3); }
         .cm-tp-slot {
             aspect-ratio: 16 / 10;
             width: 100%;
@@ -2844,12 +2856,12 @@
             text-align: left;
         }
         .cm-asst-body th { color: var(--text-secondary); font-weight: 500; border-bottom-color: var(--border-strong); }
-        .cm-tk-kw  { color: #c792ea; }
-        .cm-tk-str { color: #c3e88d; }
-        .cm-tk-num { color: #f78c6c; }
+        .cm-tk-kw  { color: var(--syntax-keyword); }
+        .cm-tk-str { color: var(--syntax-string); }
+        .cm-tk-num { color: var(--syntax-number); }
         .cm-tk-com { color: var(--text-muted); font-style: italic; }
-        .cm-tk-fn  { color: #82aaff; }
-        .cm-tk-pun { color: #89ddff; }
+        .cm-tk-fn  { color: var(--syntax-function); }
+        .cm-tk-pun { color: var(--syntax-punctuation); }
 
         .cm-think {
             margin: 0 0 var(--space-3);
@@ -3079,7 +3091,7 @@
             cursor: pointer;
             transition: background-color var(--dur-fast) var(--ease);
         }
-        .cm-error-btn:hover { background: var(--bg-elevated); }
+        .cm-error-btn:hover { background: var(--bg-surface-3); }
         .cm-error-btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
         .cm-error-btn.primary:hover { background: var(--accent-hover); }
         .cm-error-btn svg { width: 14px; height: 14px; }
@@ -3101,11 +3113,11 @@
             border-radius: 2px; background: var(--accent);
             animation: cm-palette-bar 2.4s var(--ease) forwards;
         }
-        @keyframes cm-palette-wash { 0%, 55% { background-color: rgba(255, 255, 255, 0.06); } 100% { background-color: rgba(255, 255, 255, 0); } }
+        @keyframes cm-palette-wash { 0%, 55% { background-color: var(--surface-active); } 100% { background-color: transparent; } }
         @keyframes cm-palette-bar { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
         @media (prefers-reduced-motion: reduce) {
             .cm-palette-hl, .cm-palette-hl::before { animation: none; }
-            .cm-palette-hl { background-color: rgba(255, 255, 255, 0.06); }
+            .cm-palette-hl { background-color: var(--surface-active); }
         }
         @keyframes cm-setting-pulse { 50% { box-shadow: 0 0 0 6px transparent; } }
 
@@ -3282,7 +3294,7 @@
             cursor: pointer;
             transition: background-color var(--dur-fast) var(--ease);
         }
-        .cm-modal-btn:hover { background: var(--bg-elevated); }
+        .cm-modal-btn:hover { background: var(--bg-surface-3); }
         .cm-modal-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
         .cm-modal-btn.primary {
             border-color: transparent;
@@ -3292,7 +3304,7 @@
         .cm-modal-btn.primary:hover { background: var(--accent-hover); }
         .cm-modal-btn.danger {
             border-color: transparent;
-            color: var(--on-accent);
+            color: var(--on-danger);
             background: var(--danger);
         }
         .cm-modal-btn.danger:hover { background: color-mix(in srgb, var(--danger) 88%, var(--bg-root)); }
@@ -3340,7 +3352,7 @@
             cursor: pointer;
             transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
         }
-        .cm-mode-card:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+        .cm-mode-card:hover { background: var(--bg-surface-3); border-color: var(--border-strong); }
         .cm-mode-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
         .cm-mode-ic { display: inline-flex; color: var(--text-secondary); font-size: var(--text-lg); line-height: 1; }
         .cm-mode-ic svg { width: 16px; height: 16px; }
@@ -3391,3 +3403,14 @@
         .cm-nomodel .luma-btn { flex: none; }
         .cm-chip:disabled { opacity: 0.45; cursor: not-allowed; }
         .cm-chip:disabled:hover { color: var(--text-secondary); background: var(--bg-surface-2); }
+
+        @media (prefers-color-scheme: light) {
+            :root:not([data-theme="dark"]) :is(.cm-modal-back, .cm-region-overlay) { background: var(--scrim); }
+            :root:not([data-theme="dark"]) :is(.cm-modal-input, .cm-search-box input, .cm-gear-field select, .cm-gear-field input[type="text"]) {
+                background: var(--surface-input);
+            }
+            :root:not([data-theme="dark"]) :is(.cm-jobs-ready, .cm-task-notice-back, .cm-att-region-btn.has-region, .cm-ap-btn.is-on, .cm-mv-btn.is-on, .cm-mv-txt.is-on) {
+                color: var(--accent-2);
+            }
+            :root:not([data-theme="dark"]) .cm-mv-media { box-shadow: var(--shadow-md); }
+        }

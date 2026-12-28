@@ -1,7 +1,7 @@
 module.exports = {
   id: 'chatterbox-voice',
   name: 'Chatterbox Voice Cloning',
-  version: '1.0.3',
+  version: '1.0.4',
   description:
     'Clone a voice from a short recording and have voice conversations and '
     + 'read-aloud speak with it. Adds Resemble AI’s open Chatterbox models '

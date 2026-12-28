@@ -70,6 +70,10 @@ export default class FileTree {
     this._listing.clear();
   }
 
+  hasEntries() {
+    return (this._listing.get('') || []).length > 0;
+  }
+
   _walk(dir, depth, activePath, rows) {
     for (const entry of (this._listing.get(dir) || [])) {
       const open = entry.type === 'dir' && this._expanded.has(entry.path);

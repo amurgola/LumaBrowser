@@ -18,7 +18,20 @@ export default class SchemaCard {
   static _forms = 0;
 
   static isVisible(field, model) {
-    const cond = field && field.showIf;
+    return SchemaCard._holds(field && field.showIf, model);
+  }
+
+  static isRequired(field, model) {
+    return !!field.required || (!!field.requiredIf && SchemaCard._holds(field.requiredIf, model));
+  }
+
+  static missingFields(schema, model) {
+    return (schema.fields || []).filter(
+      (f) => SchemaCard.isRequired(f, model) && SchemaCard.isVisible(f, model) && (model[f.key] == null || model[f.key] === ''),
+    );
+  }
+
+  static _holds(cond, model) {
     if (!cond || !cond.key) return true;
     const value = model[cond.key];
     if (Array.isArray(cond.in)) return cond.in.includes(value);
@@ -26,16 +39,12 @@ export default class SchemaCard {
     return !!value;
   }
 
-  static missingFields(schema, model) {
-    return (schema.fields || []).filter(
-      (f) => f.required && SchemaCard.isVisible(f, model) && (model[f.key] == null || model[f.key] === ''),
-    );
-  }
-
   constructor(schema, opts, close, { inline = false } = {}) {
     this._schema = schema;
     this._api = opts.api || window.llmDiagAPI;
     this._model = opts.initial ? JSON.parse(JSON.stringify(opts.initial)) : {};
+    this._resolve = typeof opts.resolve === 'function' ? opts.resolve : null;
+    this._resolving = false;
     this._close = close;
     this._inline = inline;
     this._view = null;
@@ -83,23 +92,43 @@ export default class SchemaCard {
       fields,
       idPrefix: 'cm-schema-' + (SchemaCard._forms += 1),
       handlers: renderer.handlers(),
-      onCommit: (_key, _value, row) => { renderer.commit(row); this._refreshVisibility(); },
+      onCommit: (_key, _value, row) => { renderer.commit(row); this._refreshConditions(); },
     }).mount(body);
-    this._refreshVisibility();
+    this._refreshConditions();
   }
 
-  _refreshVisibility() {
+  _refreshConditions() {
     for (const field of this._schema.fields || []) {
-      if (!field.showIf) continue;
-      const row = this._form.rowOf(field.key);
-      if (row) row.hidden = !SchemaCard.isVisible(field, this._model);
+      const row = (field.showIf || field.requiredIf) && this._form.rowOf(field.key);
+      if (!row) continue;
+      if (field.showIf) row.hidden = !SchemaCard.isVisible(field, this._model);
+      if (field.requiredIf) row.label = SchemaFieldRenderer.label(field, SchemaCard.isRequired(field, this._model));
     }
   }
 
   _submit() {
     const missing = SchemaCard.missingFields(this._schema, this._model);
-    if (!missing.length) { this._finish(this._model); return; }
-    this._view.state.error = 'Please fill in: ' + missing.map((f) => f.label || f.key).join(', ');
+    if (missing.length) {
+      this._view.state.error = 'Please fill in: ' + missing.map((f) => f.label || f.key).join(', ');
+    } else if (this._resolve) {
+      this._resolveThenFinish();
+    } else {
+      this._finish(this._model);
+    }
+  }
+
+  async _resolveThenFinish() {
+    if (this._resolving) return;
+    this._resolving = true;
+    this._view.state.error = '';
+    try {
+      const value = await this._resolve(this._model);
+      if (this._view) this._finish(value);
+    } catch (err) {
+      if (this._view) this._view.state.error = (err && err.message) || 'That did not work. Try again.';
+    } finally {
+      this._resolving = false;
+    }
   }
 
   _finish(value) {

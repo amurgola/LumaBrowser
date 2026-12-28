@@ -20,6 +20,9 @@ const ChromeExtensionService = require('../../core/chrome-extensions/ChromeExten
 const ShimBridge = require('../../core/chrome-extensions/bridge/ShimBridge');
 const AdblockerService = require('../../core/adblocker/AdblockerService');
 const ApiSecurity = require('../../core/shell/ApiSecurity');
+const AuthVerifierRegistry = require('../../core/shared/auth/AuthVerifierRegistry');
+const AuthUsageLog = require('../../core/shared/auth/AuthUsageLog');
+const UsageStore = require('../../core/network-sharing/UsageStore');
 const OpenAccessMigration = require('../../core/shell/api-security/OpenAccessMigration');
 const ActivityLogStore = require('../../core/activity-log/ActivityLogStore');
 const ActivityLogService = require('../../core/activity-log/ActivityLogService');
@@ -57,8 +60,8 @@ class FoundationServices {
     this._buildBrowserAddOns();
     this._buildSiteSetup();
     this._s.apiAccessNarrowed = OpenAccessMigration.run(this._db, this._ctx.env);
-    this._s.apiSecurity = new ApiSecurity(this._db);
     this._buildActivityLog();
+    this._buildAuthentication();
     this._wireVault();
     return this._s;
   }
@@ -130,6 +133,13 @@ class FoundationServices {
       result: row.ok ? 'ok' : 'error',
       details: { reason: row.reason || undefined },
     }));
+  }
+
+  _buildAuthentication() {
+    this._s.authVerifiers = AuthVerifierRegistry.shared;
+    this._s.apiSecurity = new ApiSecurity(this._db, { verifiers: this._s.authVerifiers });
+    this._s.authUsageLog = new AuthUsageLog({ db: this._db, store: new UsageStore(this._db), activityLog: this._s.activityLogService });
+    this._s.authUsageLog.follow(this._s.authVerifiers);
   }
 
   _buildActivityLog() {

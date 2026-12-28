@@ -82,6 +82,7 @@ class ImageApi extends PreloadSection {
       getServerConfigs: () => ipcRenderer.invoke('core.imageServer.getServerConfigs'),
       setDefaults: (payload) => ipcRenderer.invoke('core.imageServer.setDefaults', payload),
       getRamPinStatus: () => ipcRenderer.invoke('core.imageServer.getRamPinStatus'),
+      resolveRamPinBlocker: () => ipcRenderer.invoke('core.imageServer.resolveRamPinBlocker'),
       getAutoUnloadMs: () => ipcRenderer.invoke('core.imageServer.getAutoUnloadMs'),
       setAutoUnloadMs: (ms) => ipcRenderer.invoke('core.imageServer.setAutoUnloadMs', ms),
       getServerStatus: () => ipcRenderer.invoke('core.imageServer.getServerStatus'),

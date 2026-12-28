@@ -10,7 +10,7 @@
     static CSS = `
 .lm-overlay {
   position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim, rgba(0, 0, 0, 0.5));
   backdrop-filter: blur(4px);
   display: flex; align-items: center; justify-content: center;
   z-index: 2147483640;
@@ -70,7 +70,7 @@
   cursor: pointer;
   transition: background-color var(--dur-fast, 120ms) var(--ease, ease-out), border-color var(--dur-fast, 120ms) var(--ease, ease-out);
 }
-.lm-btn:hover { background: var(--bg-elevated, #1a2340); border-color: var(--border-strong, rgba(255, 255, 255, 0.14)); }
+.lm-btn:hover { background: var(--bg-surface-3, #1a2340); border-color: var(--border-strong, rgba(255, 255, 255, 0.14)); }
 .lm-btn:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 1px #f59034); }
 .lm-btn.is-primary {
   background: var(--accent, #f59034);

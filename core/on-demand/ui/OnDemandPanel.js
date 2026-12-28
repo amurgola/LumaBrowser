@@ -5,6 +5,7 @@ import PointerDrag from './PointerDrag.js';
 import ReplyStream from './ReplyStream.js';
 import Transcript from './Transcript.js';
 import OnDemandVoice from './voice/OnDemandVoice.js';
+import WakeController from './wake/WakeController.js';
 
 export default class OnDemandPanel {
   static ABORT_WAIT_TRIES = 80;
@@ -29,13 +30,14 @@ export default class OnDemandPanel {
     this._reqId = null;
     this._reply = null;
     this._voice = null;
+    this._wake = null;
   }
 
   static initialState() {
     return {
       expanded: false, tileLive: false, tileDot: '', pageTitle: 'This page', pageUrl: '', modelLabel: '', messages: [],
       draft: '', streaming: false, hint: '', hintWarn: false, micState: 'unavailable', micTitle: 'Voice', liveClass: '',
-      speakPressed: 'false', speakShown: false,
+      speakPressed: 'false', speakShown: false, wakePhase: 'off',
     };
   }
 
@@ -47,6 +49,7 @@ export default class OnDemandPanel {
   start() {
     this._view.mount(this._doc.body);
     this._createVoice();
+    this._createWake();
     this._api.onChatEvent((evt) => this.handleChatEvent(evt));
     this._api.onState((st) => this.applyState(st));
     this._wireDrag();
@@ -105,6 +108,7 @@ export default class OnDemandPanel {
     const wasExpanded = !!(prev && prev.expanded);
     if (expanded && (!wasExpanded || tabChanged)) this._onOpened(st);
     if (!expanded && wasExpanded && this._voice && this._voice.isOn()) this._voice.stop();
+    if (this._wake) this._wake.refresh();
     this._paint();
   }
 
@@ -120,9 +124,19 @@ export default class OnDemandPanel {
     if (this._voice) this._voice.setSpeak(this._prefs.speak);
   }
 
+  _createWake() {
+    this._wake = WakeController.create({ api: this._api, win: this._win, hooks: { onChange: (phase) => this._view.set({ wakePhase: phase }) } });
+    if (this._wake) this._wake.start();
+  }
+
+  _onVoiceState() {
+    if (this._wake) this._wake.setPanelListening(this._voice.isOn());
+    this._paint();
+  }
+
   _voiceHooks() {
     return {
-      onState: () => this._paint(),
+      onState: () => this._onVoiceState(),
       onPartial: (text) => this._transcript.showPartial(text),
       onUtterance: (text) => this.submit(text),
       onSetupNeeded: () => { this._state = { ...(this._state || {}), stt: false }; this._paint(); },

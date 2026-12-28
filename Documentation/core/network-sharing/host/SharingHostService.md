@@ -12,14 +12,21 @@ the collaborators linked below.
 
 `new SharingHostService({ db, getPort, getChatRouter, getImageRouter,
 getVideoRouter, llmServerService, imageServerService, voiceServices, notifier,
-mcpAggregator, apiSecurity, discovery, getAgentManager, getAppVersion })`
+mcpAggregator, verifiers, usageLog, discovery, getAgentManager, getAppVersion })`
 
 - `db` (required): the SettingsDatabase; throws `SharingHostService requires a SettingsDatabase` without it.
 - `getChatRouter` / `getImageRouter` / `getVideoRouter` default to
   `global.__lumaChatRouter` / `global.__lumaImageRouter` /
   `global.__lumaVideoRouter`; `getAgentManager` to `global.__lumaAgentManager`.
-- `apiSecurity.isValidKey(key)` lets a configured core API key stand in for a
-  pairing token. `notifier(info)` is called once per newly paired client.
+- `verifiers`: the [AuthVerifierRegistry](../../shared/auth/AuthVerifierRegistry.md)
+  credentials are verified in (a new, empty one by default). The service registers its own
+  [PairingTokenVerifier](auth/PairingTokenVerifier.md) and
+  [AccessKeyVerifier](auth/AccessKeyVerifier.md) in it. The app passes the shared registry, which already holds the
+  [CoreApiKeyVerifier](../../shell/api-security/CoreApiKeyVerifier.md), so a core API key stands in for a pairing
+  token.
+- `usageLog`: the app's [AuthUsageLog](../../shared/auth/AuthUsageLog.md); without one the service makes its own over
+  `usage`, with no activity log.
+- `notifier(info)` is called once per newly paired client.
 - New injection points: `discovery` (NetworkDiscovery shape, for tests),
   `getAgentManager`, `getAppVersion` (defaults to `electron.app.getVersion()`, null outside Electron).
 - Public fields kept from legacy: `enabled` (the in-memory flag; tests and
@@ -33,9 +40,16 @@ Config and lifecycle:
   `getBindMode()`, `getShareFlags(credential?)` (the master flags, or one
   credential's once its user's overrides apply: [AccessPolicy](AccessPolicy.md)),
   `getAppVersion()`.
-- `getInfo()`: the `/sharing/info` body `{ name, id, proto: 1, requiresPin: true, enabled, version, tls }`.
-- `getConfig()`: everything the settings UI shows, including `users`; never
-  the raw PIN or a user's key.
+- `getInfo()`: the `/sharing/info` body `{ name, id, proto: 1, requiresPin: true, signIn, signInOptions, enabled, version, tls }`.
+  `signInOptions` lists the sign-ins a person starts by opening a page (single sign-on) as `{ type, label, url }`
+  ([SharingSignIn](SharingSignIn.md) `options`).
+  `signIn` lists the kinds of sign-in the host takes ([SharingSignIn](SharingSignIn.md) `methods`): `pin`, then the type
+  of each sharing verifier a person can sign in with (`api-key`, and `password` or `custom` once an extension adds one).
+- `getConfig()`: everything the settings UI shows, including `users` and
+  `usageLevel`; never the raw PIN or a user's key.
+- `getUsageLevel()`, `setUsageLevel(level)`: how much is kept about what callers use
+  ([UsageLevel](../../shared/auth/UsageLevel.md): `counts`, `models` or `verbose`); an unknown level replies
+  `{ success: false, error }`.
 - `setEnabled(enabled)`: enabling needs a PIN (else reverts and returns
   `Set a PIN before enabling Network Sharing.`), then advertises over mDNS and
   starts TLS and (if on) the web backend; a failed bind only warns. Disabling
@@ -58,16 +72,30 @@ Config and lifecycle:
 - `getWebAllowedTools(credential?)`, `setWebAllowedTools(tools)`, `getSharedTurnTools(credential?)` ([WebToolAllowList](WebToolAllowList.md)); a user with their own tool list gets that list instead of the master one. `getWebConfig()` also carries `webDefaultTools`, what applies while nothing was chosen.
 
 Tokens, pairing and usage:
-- `listTokens()` (usage joined), `revokeToken(id)`, `removeToken(id)` (drops
-  its usage), `revokeAllTokens()`, `verifyToken(token)`.
-- `verifyCredential(token)`: a pairing-token entry, a user's credential
-  (`{ id, label, peerHint, kind, viaUser: true, overrides }`, from
-  [SharingUsers](SharingUsers.md)), or `{ id: 'api-key', label: 'Core API key',
-  viaApiKey: true }` for a valid API key, else null.
-- `recordUsage(entry, delta)`: skips API-key and id-less entries.
-- `pair(secret, { ip, peerHint })`: a PIN pairs a new device
-  ([PinPairing](PinPairing.md)); a user's access key (`lumauser_...`) signs in
-  as that user and answers `{ success, token: <the key>, name, user }`.
+- `listTokens()` (usage joined by each token's `usageId`, so a session row
+  shows its user's totals), `revokeToken(id)`, `removeToken(id)` (drops a
+  device's usage; a user's totals stay with the user), `revokeAllTokens()`, `verifyToken(token)`.
+- `verifyCredential(credential, { realm, req, quiet })`: the
+  [AuthPrincipal](../../shared/auth/AuthPrincipal.md) of a
+  [PresentedCredential](../../shared/auth/PresentedCredential.md) (or of a bare secret, read as a bearer), else null: a
+  paired device, a sign-in session (the principal it was signed in as), a named user (`user: true`, with its
+  `overrides`), a core API key (`owner: true`), or whatever an extension's verifier accepts. `realm` is the
+  [AuthRealm](../../shared/auth/AuthRealm.md) to verify in, `sharing` by default; [McpHttpService](../webapp/McpHttpService.md)
+  passes `mcp`. `req` tells the verifiers and the usage log where the request came from. `quiet` is for re-checking a
+  credential that was already verified, so it is not logged again.
+- `recordUsage(principal, delta)`: banks a request's use through the usage log, at the chosen level. `delta` is `{ tokens,
+  images, videos, model, promptTokens, completionTokens }`. API-key callers are banked under their key's id; a
+  principal without an id is skipped.
+- `issueSession(subject, { peerHint })`: single sign-on. [SharingSignIn](SharingSignIn.md)`.sessionFor`: a session token
+  for the principal a verifier vouches for, refused with `Network Sharing is disabled on the host` while sharing is off.
+  Add-ons reach it as `context.auth.issueSession` ([AuthSurface](../../shell/extensions/AuthSurface.md)), only for
+  their own verifier.
+- `getWebBaseUrl()`: where a browser reaches the web backend (the configured public URL, else this computer's LAN
+  address): the start of the callback address an identity provider is given.
+- `pair(secret, { ip, peerHint, username, req })`: [SharingSignIn](SharingSignIn.md)`.signIn`. A PIN pairs a new device
+  ([PinPairing](PinPairing.md)); a user's access key (`lumauser_...`) signs in as that user and answers
+  `{ success, token: <the key>, name, user }`; with a `username`, `secret` is that user's password, checked by whichever
+  sharing verifier takes it, and the token is a new session token.
   `setNotifier(fn)`.
 
 - `mediaPicksFor(credential, picks)`: the image, edit and video models a shared agent turn's media tools run on:
@@ -118,6 +146,7 @@ Manifest and proxy targets:
 
 [HostSettings](HostSettings.md) (persisted keys), [HostListeners](HostListeners.md),
 [HostAdvertiser](HostAdvertiser.md), [PinPairing](PinPairing.md),
+[SharingSignIn](SharingSignIn.md), [SharingUsers](SharingUsers.md),
 [ShareLinkPublisher](ShareLinkPublisher.md), [LanAddress](LanAddress.md),
 [WebToolAllowList](WebToolAllowList.md), [HostManifestBuilder](HostManifestBuilder.md),
 [HostModelInventory](HostModelInventory.md), [HostDialPosition](HostDialPosition.md).
@@ -126,5 +155,5 @@ Manifest and proxy targets:
 
 The router stays mounted and every handler checks `isEnabled()`, so toggling
 sharing never rebinds a port. Sharing with no PIN is never allowed; the
-[PairingThrottle](PairingThrottle.md) lockouts are what keep a short PIN from
+[AttemptThrottle](../../shared/auth/AttemptThrottle.md) lockouts are what keep a short PIN from
 being guessed, even behind a proxy that hides callers' addresses.

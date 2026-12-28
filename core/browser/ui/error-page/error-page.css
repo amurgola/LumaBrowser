@@ -30,7 +30,7 @@ button {
   border: 1px solid var(--border-soft); background: var(--bg-surface-2); color: var(--text-primary);
   transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-button:hover { background: var(--bg-elevated); }
+button:hover { background: var(--bg-surface-3); }
 button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }

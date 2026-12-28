@@ -16,10 +16,20 @@ with your other devices.
   and video clips on its image and video models. The host keeps nothing.
 - A host's helper model is listed too, so a client can use it for bookkeeping
   while its main model runs elsewhere.
+- **Usage records** under **Settings > Network Sharing** sets what is kept about
+  what paired devices, users and API keys use: **Totals for each caller** (the
+  default), **Totals, and tokens for each model**, or **Everything: also each
+  sign-in and request, in the activity log**.
 
 ## Web app
 
 An optional web app (PWA) for phones and tablets on your network.
+
+The sign-in card takes the PIN or an access key. When an add-on provides
+password sign-in, the card also has a username field: type your username there
+and your password where the PIN goes. When an add-on provides single sign-on
+(Microsoft 365, Google or another provider), the card has a button for it under
+Connect.
 
 **Copy link** on a user gives a login link (the web address with
 `?apiKey=<key>`) that signs them straight in. The key is in the link, so treat
@@ -68,6 +78,36 @@ Only the page is resized, never the LumaBrowser window, and it goes back when
 that visitor presses Fit again or leaves. The page can shrink to a smaller
 screen but does not grow past your own tab area. For a window tab the app's
 window is resized to fit and put back afterwards.
+
+### Live page (experimental)
+
+Switch on **Live page** under **Settings > Extensions > Tab Share** and every
+visitor gets a **Live page** button. Instead of a picture of your tab, their
+browser gets a copy of the page itself: real text and links, laid out for
+their own window, with their own smooth scrolling, text they can select and
+copy, and far less data than video. Five people can each have the page at
+their own size at once, and your tab never changes size.
+
+What a visitor clicks or types is still carried out in your tab. A click is
+sent as a place inside an element of the page, not a point on a picture, so
+it lands on the same button or link even though the page is arranged
+differently on your side. Scrolling works the same way: your tab and every
+other copy follow to the same part of the page.
+
+Good to know:
+
+- A copy holds the whole page, not only the part on your screen. Scripts,
+  password values and hidden fields are left out, and nothing from the page
+  can run in the visitor's browser.
+- Pictures, styles and fonts are loaded by the visitor's browser straight from
+  the site. On pages that need your login some may be missing, and some sites
+  refuse their fonts or icons to a copy.
+- A site that follows the system's light or dark setting follows the
+  visitor's, and space your ad blocker hides can show as an empty band.
+- Canvas drawings, videos, embedded frames and pages that draw themselves
+  from the window size (maps, some web apps) do not carry over. The visitor
+  can press Live page again to go back to the picture at any time.
+- A window tab has no page to copy, so it always uses the picture.
 
 ## Security
 

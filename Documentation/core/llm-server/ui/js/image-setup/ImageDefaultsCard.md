@@ -11,3 +11,7 @@ The Image Defaults card, a view of the [ImageDefaultsMarkup](ImageDefaultsMarkup
 ## Globals
 
 Reads `window.localStorage` through FoldMemory.
+
+## Changes (2026-12-28, RAM pin fix button)
+
+The hint callback is `_showRamPinHint(text, action)`: it sets the caption and the fix button's words and tooltip (`ramPinFixLabel`, `ramPinFixTitle`; empty hides the button). The `fixRamPin` handler calls [RamPinHint](RamPinHint.md) `runFix()`.

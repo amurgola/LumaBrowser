@@ -16,7 +16,8 @@ Stored under `core.sharing.users`.
   its full key in `token`. A blank name becomes `Guest`; `kind` is `person`
   (the default) or `group`; names are capped at 80 characters.
 - `verify(key)` returns the live entry for a key and stamps `lastUsedAt`, or
-  null for an unknown, revoked or non-key value.
+  null for an unknown, revoked or non-key value. Keys are compared with
+  [SecretCompare](../shared/auth/SecretCompare.md).
 - `keyOf(id)` returns the full key, for the host's login-link button.
 - `update(id, { name, kind })`, `setOverrides(id, overrides)` and
   `rotateKey(id)` return the public view, or null for an unknown id.

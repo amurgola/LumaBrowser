@@ -122,7 +122,7 @@ export default class TerminalDock {
     });
     this._terminals.set(tabId, terminal);
     this._showFront();
-    await terminal.start(xterm, { ...settings, ...this._look() }, profileId);
+    await terminal.start(xterm, { ...settings, background: () => this._surfaceColour() }, profileId);
   }
 
   async _remove(tabId, { closeSession }) {
@@ -133,10 +133,10 @@ export default class TerminalDock {
     await terminal.end({ closeSession });
   }
 
-  _look() {
+  _surfaceColour() {
     const view = this._doc.defaultView;
     const surface = view ? view.getComputedStyle(this._panel).backgroundColor : '';
-    return { background: /^rgb/.test(surface) ? surface : undefined };
+    return /^rgb/.test(surface) ? surface : null;
   }
 
   _showTitle(session) {

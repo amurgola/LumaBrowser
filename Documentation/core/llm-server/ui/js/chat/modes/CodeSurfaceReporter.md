@@ -11,4 +11,5 @@ a folder report unavailable; a late answer for a closed conversation is dropped.
 
 - `report()`: dispatches window `luma-code-surface` with
   `{ conversationId, available, root, label }` (probing
-  `api.chat.workspace.info`).
+  `api.chat.workspace.info`). Resolves whether the open conversation has a
+  folder (`false` too for an answer that came after it was left).

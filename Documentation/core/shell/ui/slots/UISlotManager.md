@@ -63,6 +63,7 @@ Start here; the parts are:
 | `right-sidebar` | Tabbed: only the active extension shows; the first registered is active; unregistering the active one activates the next. |
 | `right-panel`, `bottom-bar` | Toggle slots: each wrapper starts `ext-hidden` and is toggled by its toolbar button; the container is visible while any wrapper is ([DockPanel](DockPanel.md)). |
 | `toolbar-button`, `toolbar-buttons-right` | Also gets a [ToolbarButton](ToolbarButton.md). In the main window the buttons of `toolbar-button` are grouped: hidden unless pinned, and listed by the extensions group button. |
+| `url-bar-badge` | A plain slot in the toolbar, between the address bar and the bookmark star: the wrapper is the add-on's own place for a badge about the active page. A button in it takes the classes `icon-btn url-bar-badge` (accent colour, `data-tone="warn"` for the warning colour) and stays `hidden` while it has nothing to say; the slot takes no room until a button shows. Site Extensions uses it. |
 | `settings-tab` | Not a container: the content becomes the extension's Configure page in Settings > Extensions, or, with `config.placement: 'tab'`, a top-level Settings tab of its own named `config.tabId` ([SettingsScreens](../settings/SettingsScreens.md)`.registerPage`); returns null before `initSettingsTabs()`. |
 
 `register` wraps content (HTML string or element) in

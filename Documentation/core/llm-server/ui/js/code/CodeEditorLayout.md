@@ -58,8 +58,12 @@ chat folded away it is the end of the tab strip, which keeps
 row's center line, as the slider's buttons are.
 
 Monaco draws inside the editor and diff panes, which carry `res-scope` so the
-view never looks inside them; the view only shows one of the three panes
-(`shownPane`).
+view never looks inside them; the view only shows one of the four panes
+(`shownPane`: `editor`, `diff`, `image` or `start`).
+
+The start pane (`.ce-start`) is what shows while no file is open: `startTitle`, `startText`, a New file button
+(`res.newFile`) and a Go to file button (`res.quickOpen`, shown while `startHasFiles`). These are the surface's
+only labelled buttons, and they sit in the editor's place, not in a bar.
 
 The other parts of the surface write its variables: `titleLabel`,
 `titlePath`, `statusText`, `statusKind`, `diffEnabled`, `diffActive`,
@@ -69,7 +73,8 @@ The other parts of the surface write its variables: `titleLabel`,
 `imageCaption`, `menuOpen`, `menuPlace`, `menuItems` ([TreeMenu](TreeMenu.md)),
 `sideView`, `quickShown`, `panelOpen`, `previewOpen`, `previewErrors`
 ([CodeTools](CodeTools.md)), `cursorText`, `languageText`, `errorCount`,
-`warningCount` ([EditorStatus](status/EditorStatus.md)).
+`warningCount` ([EditorStatus](status/EditorStatus.md)), `startTitle`, `startText`, `startHasFiles`
+([CodeWorkspace](CodeWorkspace.md)`.showStart`).
 Rows keep `data-path` / `data-type` and tabs `data-path` / `data-close`.
 
 ## Methods

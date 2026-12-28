@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const SecretCompare = require('../../../shared/auth/SecretCompare');
 
 class WebhookPresets {
   static PRESETS = ['generic', 'slack', 'github'];
@@ -114,9 +115,7 @@ class WebhookPresets {
   }
 
   static _safeEqual(a, b) {
-    const left = Buffer.from(String(a || ''), 'utf8');
-    const right = Buffer.from(String(b || ''), 'utf8');
-    return left.length === right.length && crypto.timingSafeEqual(left, right);
+    return SecretCompare.equal(String(a || ''), String(b || ''));
   }
 
   static _firstHeader(headers, name) {

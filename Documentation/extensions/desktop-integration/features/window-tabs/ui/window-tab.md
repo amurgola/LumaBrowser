@@ -8,7 +8,8 @@ program in a slim header (island identity: navy surfaces, ember accent, Luma's
 tokens linked from `core/llm-server/ui/css/tokens.css`), a text panel, the
 Control switch and a picker. The window handle and its program come in the URL
 (`?hwnd=<handle>&app=<exe>`); everything goes through the preload's
-`windowTab.call(name, data)` ([preload](preload.md)).
+`windowTab.call(name, data)` ([preload](preload.md)). The page follows the app's
+light or dark theme; the stage around the video and its overlay stay dark in both.
 
 ## What it does
 

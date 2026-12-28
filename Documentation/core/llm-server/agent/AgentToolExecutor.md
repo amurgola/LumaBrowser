@@ -7,7 +7,12 @@ Executes one agent tool call on the working tab.
 ## Methods
 
 - `new AgentToolExecutor({ browserTools, browserService, screenshotVision,
-  wait })`. `wait(ms)` defaults to a real timer (tests pass a no-op).
+  wait, onWorkTab })`. `wait(ms)` defaults to a real timer (tests pass a no-op).
+  `onWorkTab(tabId)` (the run's own hook, see [WorkTab](WorkTab.md)) is called
+  when a browser tool (one that takes a `tabId`) acts on a tab the model opened
+  with `create_tab` in this run, so the chat's live preview follows the agent
+  there. Opening the tab announces nothing, and neither does a call on a tab the
+  run did not open. A throwing hook is ignored.
 - `execute(tool, params, defaultTabId)` never throws; a failure is
   `{ success: false, error }`.
 

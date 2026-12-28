@@ -53,6 +53,10 @@ class LlmPlacement {
     }
   }
 
+  release() {
+    try { this._vram.release(LlmPlacement.SERVER_ID); } catch (_) {}
+  }
+
   _reserve(ctx, requiredBytes) {
     return this._vram.reserve(LlmPlacement._request(ctx, requiredBytes));
   }

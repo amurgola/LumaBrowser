@@ -17,7 +17,11 @@ the window sizes no page (minimised, in the tray, nothing on screen) its page is
 - `applyTo(entry)`: zero width or height hides the view (an overlay such as
   Settings has the window; some GPU paths paint a 0x0 rect as a 1px artifact);
   otherwise shows it only if active and sets its window's bounds. A sized tab
-  and a silent tab are placed by the rules below.
+  and a silent tab are placed by the rules below. A background view the tab
+  preview has painted over its card (`entry.previewPainted`, set and cleared by
+  [TabPreviewManager](../TabPreviewManager.md)) is left where it is: the preview
+  places it until it parks it again, and a silent tab would otherwise be pulled
+  back under the tab on screen by the next re-fit or by its own next navigation.
 - `setViewSize(entry, size)`: `{ width, height }` (rounded) sizes the tab's view
   for a remote viewer's window, null or an empty size fills the content area
   again. Kept on `entry.viewSize`.

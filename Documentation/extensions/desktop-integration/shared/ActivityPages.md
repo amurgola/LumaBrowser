@@ -5,7 +5,11 @@
 The two self-contained pages of [ActivityOverlay](ActivityOverlay.md), loaded
 as data URLs with Luma's design tokens inlined (`tokens.css`), so they follow
 the app's palette (navy surfaces, the `--accent` ember) and type (Segoe UI
-Variable).
+Variable). The island follows the app's light or dark theme like any other
+floating panel (its rim and shadow come from the `--rim`, `--gloss` and
+`--shade` variables set per theme at the top of its styles). The ring is light
+on the user's screen rather than a surface, so it keeps the dark theme's ember
+in both (`data-theme="dark"` on its root).
 
 ## Pages
 

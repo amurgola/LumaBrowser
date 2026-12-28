@@ -4,6 +4,7 @@ const TabManager = require('../../core/browser/TabManager');
 const ChromeOverlay = require('../../core/browser/ChromeOverlay');
 const TabPreviewManager = require('../../core/browser/TabPreviewManager');
 const OnDemandOverlay = require('../../core/on-demand/OnDemandOverlay');
+const WakeWordFeature = require('../../core/wake-word/WakeWordFeature');
 const ChatModeRegistry = require('../../core/llm-server/chat/ChatModeRegistry');
 const PreloadBundle = require('../../core/browser/tab-preload/PreloadBundle');
 const AppGlobals = require('../AppGlobals');
@@ -83,6 +84,18 @@ class TabSurfaces {
       log: (m) => this._log.log('[on-demand]', m),
     });
     this._ctx.onDemandOverlay = AppGlobals.publish('__lumaOnDemand', onDemand);
+    this._buildWakeWord(win, onDemand, voice);
+  }
+
+  _buildWakeWord(win, onDemand, voice) {
+    this._ctx.wakeWord = AppGlobals.publish('__lumaWakeWord', WakeWordFeature.build({
+      mainWindow: win,
+      overlay: onDemand,
+      db: this._s.db,
+      voice,
+      getRouter: () => global.__lumaChatRouter || null,
+      log: (m) => this._log.log('[wake-word]', m),
+    }));
   }
 }
 

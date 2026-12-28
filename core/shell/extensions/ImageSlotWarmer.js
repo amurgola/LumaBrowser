@@ -43,6 +43,7 @@ class ImageSlotWarmer {
     const server = service.serverForRole(role);
     const action = ImageSlotWarmer.warmAction(server && server.getStatus && server.getStatus(), wantId);
     if (action === 'coalesce') return;
+    if (action === 'switch' && server.idleHeld) return;
     if (action === 'switch' && server && typeof server.stop === 'function') {
       try { await server.stop(); } catch (_) {}
     }

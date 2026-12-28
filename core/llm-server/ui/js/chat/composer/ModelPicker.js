@@ -2,6 +2,7 @@ import ComposerView from './ComposerView.js';
 import ContextOptionText from './ContextOptionText.js';
 import LocalModelRows from './LocalModelRows.js';
 import ModelPickerTemplates from './ModelPickerTemplates.js';
+import ModelSettingsDetect from './ModelSettingsDetect.js';
 import ModelTunePanel from './ModelTunePanel.js';
 import ChatIcons from '../ChatIcons.js';
 import PeerRouteText from './PeerRouteText.js';
@@ -25,8 +26,10 @@ export default class ModelPicker {
   constructor(ctx) {
     this._ctx = ctx;
     this._view = null;
+    this._pop = null;
     this._openRef = null;
     this._landingViews = new WeakMap();
+    this._detect = new ModelSettingsDetect(ctx, () => this._redrawRows());
   }
 
   async refresh() {
@@ -174,6 +177,7 @@ export default class ModelPicker {
   openPicker(anchor, refresh, opts = {}) {
     this._ctx.popovers.closeAll();
     this._openRef = null;
+    this._detect.forget();
     const rows = this._rows();
     if (!rows.some((row) => row.kind === 'local' || row.kind === 'remote')) return;
     const pop = this._mountPicker(anchor, rows, opts.down);
@@ -190,6 +194,7 @@ export default class ModelPicker {
     pop.className = 'cm-model-pop' + (down ? ' cm-model-pop--down' : '');
     pop.setAttribute('res-onclick', 'res.swallow');
     anchor.appendChild(pop);
+    this._pop = pop;
     this._view = new ResonantView({
       markup: ModelPicker.LIST,
       templates: ModelPickerTemplates.TEMPLATES,
@@ -211,12 +216,23 @@ export default class ModelPicker {
       pickProfile: (row, event) => { event.stopPropagation(); const p = listed(row.ref); if (p) this.selectProfile(p); },
       pickContext: (chip, event) => { event.stopPropagation(); const m = local(chip.ref); if (m) this.pickContext(m, chip.tokens); },
       toggleContexts: (row, event) => { event.stopPropagation(); this._toggleContexts(row, event.currentTarget); },
+      detect: (row, event) => { event.stopPropagation(); const m = local(row.ref); if (m) this._detectSettings(m, event.currentTarget.closest('.cm-local-block')); },
       tune: (row, event) => {
         event.stopPropagation();
         this._ctx.popovers.closeAll();
         new ModelTunePanel(this._ctx).open(row.tuneRef, row.tuneLabel);
       },
     };
+  }
+
+  async _detectSettings(model, block) {
+    await this._detect.run(model);
+    const note = block && block.isConnected ? block.querySelector('.cm-detect-note') : null;
+    if (note && typeof note.scrollIntoView === 'function') note.scrollIntoView({ block: 'nearest' });
+  }
+
+  _redrawRows() {
+    if (this._pop && this._pop.isConnected) this._view.set({ rows: this._rows() }).flush();
   }
 
   _toggleContexts(row, toggle) {
@@ -266,6 +282,10 @@ export default class ModelPicker {
 
   tuneFields(ref, label) {
     return { canTune: ModelTunePanel.available(this._ctx.api), tuneTitle: 'Tune settings for ' + label, tuneRef: ref, tuneLabel: label };
+  }
+
+  detectFields(model) {
+    return this._detect.fields(model);
   }
 
   _remoteRows() {

@@ -105,7 +105,7 @@ class RamPinSession {
   }
 
   _fail(err) {
-    this._post({ type: 'error', message: (err && err.message) || String(err) });
+    this._post({ type: 'error', message: (err && err.message) || String(err), blocker: (err && err.blocker) || null });
     setTimeout(() => this._exit(0), RamPinSession.ERROR_EXIT_DELAY_MS);
   }
 }

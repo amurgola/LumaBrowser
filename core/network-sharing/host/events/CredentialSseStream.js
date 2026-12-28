@@ -49,7 +49,7 @@ class CredentialSseStream {
   _setupSharedVariablesFromParameters(req, res) {
     this._req = req;
     this._res = res;
-    this._secret = SharingCredentialReader.browser(req);
+    this._presented = SharingCredentialReader.browser(req);
     this._channel = new SseChannel(res);
     this._unsubscribe = () => {};
     this._heartbeat = null;
@@ -58,7 +58,7 @@ class CredentialSseStream {
 
   _currentAudience() {
     if (!this._service.isEnabled()) return null;
-    const credential = this._secret ? this._service.verifyCredential(this._secret) : null;
+    const credential = this._presented ? this._service.verifyCredential(this._presented, { req: this._req, quiet: true }) : null;
     if (!credential) return null;
     const flags = this._service.getShareFlags(credential);
     return flags[this._flag()] === true ? { credential, flags } : null;

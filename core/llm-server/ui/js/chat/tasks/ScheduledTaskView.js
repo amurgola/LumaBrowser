@@ -46,6 +46,7 @@ export default class ScheduledTaskView {
     ctx.liveArtifacts.dispose();
     ctx.theme.clear();
     if (leaveMode) ctx.launcher.leaveActive();
+    else ctx.emptyDiscard.onLeave();
     ctx.state.activeId = null;
     ctx.state.activeTaskId = null;
     ctx.state.activeTriggerId = null;

@@ -21,3 +21,7 @@ The RAM pin row moved to the Frameworks card; [RuntimesCard](../runtimes/Runtime
 ## Changes (2026-12-13, ResonantJs view)
 
 `paint(hint, status)` and the `#ramPinHint` span are gone. [RuntimesCard](../runtimes/RuntimesCard.md) hands `refresh` a `write` that puts the words on the RAM pin switch row of the frame serving the default model (its `.defaults-caption-hint`), and `null` when no such row is drawn.
+
+## Changes (2026-12-28, the fix button)
+
+`describe(status)` gives a failed pin's words through [RamPinBlocker](RamPinBlocker.md): the error, or, when the status carries a `fix`, a short "Blocked by the system limit on locked memory." plus `action: { label, title }` for the row's button. `runFix()` runs that fix through the API (`resolveRamPinBlocker`) and resolves `''` or the reason it did not work. [RuntimesCard](../runtimes/RuntimesCard.md) puts the button on the row and calls `runFix` when it is clicked.

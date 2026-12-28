@@ -57,6 +57,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `image.getServerConfigs()` | invoke `core.imageServer.getServerConfigs` |
 | `image.setDefaults(payload)` | invoke `core.imageServer.setDefaults` |
 | `image.getRamPinStatus()` | invoke `core.imageServer.getRamPinStatus` |
+| `image.resolveRamPinBlocker()` | invoke `core.imageServer.resolveRamPinBlocker` |
 | `image.getAutoUnloadMs()` | invoke `core.imageServer.getAutoUnloadMs` |
 | `image.setAutoUnloadMs(ms)` | invoke `core.imageServer.setAutoUnloadMs` |
 | `image.getServerStatus()` | invoke `core.imageServer.getServerStatus` |

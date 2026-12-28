@@ -59,6 +59,7 @@ export default class LocalModelRows {
       hasProfiles: profiles.length > 0,
       profiles,
       ...this._picker.tuneFields(m.ref, name),
+      ...this._picker.detectFields(m),
     };
   }
 

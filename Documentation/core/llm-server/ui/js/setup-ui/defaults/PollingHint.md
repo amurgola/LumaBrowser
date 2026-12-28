@@ -7,8 +7,8 @@ Base class of the live caption hints of the Setup switch rows (RAM pin, tool rou
 ## Methods
 
 - `new PollingHint(ctx)`.
-- `refresh(write)`: stops any pending poll; with no `write` (the card draws no such row) it stops there. Otherwise it fetches the status, calls `write(text)` with the words and polls again after the delay `describe` gives.
-- Subclasses implement `_available()`, `_fetch()` and `describe(status)` -> `{ text, delay }` (delay 0 stops), and may override `_onStatus(status)`; an unimplemented hook throws "<Class> must implement <hook>()".
+- `refresh(write)`: stops any pending poll; with no `write` (the card draws no such row) it stops there. Otherwise it fetches the status, calls `write(text, action)` with the words and the button the status offers (`{ label, title }` or null) and polls again after the delay `describe` gives.
+- Subclasses implement `_available()`, `_fetch()` and `describe(status)` -> `{ text, delay, action? }` (delay 0 stops), and may override `_onStatus(status)`; an unimplemented hook throws "<Class> must implement <hook>()".
 
 ## Globals
 

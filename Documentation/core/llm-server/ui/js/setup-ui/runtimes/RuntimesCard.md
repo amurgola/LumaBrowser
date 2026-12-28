@@ -37,3 +37,7 @@ Reinstalling a build (seen with Basalt, whose install starts at once with no cho
 ## Changes (2026-12-13, the whole card a view)
 
 The body is no longer a string from FrameworksCardHtml and FrameworkFrameHtml (deleted) with RuntimeRows filling `.runtime-slot` lists (RuntimeRowHtml, deleted): it is one view, and the pill, the error line, the stopped notice, the Builds fold lines and the live hints are view state. "Saved." is `#runtimesSaveNote` in llm-tab.html, shown by CardHead. The source links call the view's `openLink` instead of the click router's `data-runtime-action` branch.
+
+## Changes (2026-12-28, RAM pin fix button)
+
+The RAM pin hint may come with an action: `_writeHint(name, text, action)` puts it on the row ([DefaultsRows](../defaults/DefaultsRows.md) `setAction`). The row's button calls `_fixRamPin(row)`: the caption reads "Waiting for the administrator prompt...", [RamPinHint](../defaults/RamPinHint.md) `runFix()` runs the host's fix, and then either the hints are read again (the pin is under way) or the reason stays on the row with the button to try again.

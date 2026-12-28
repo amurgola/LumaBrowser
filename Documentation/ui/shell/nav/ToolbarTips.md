@@ -4,7 +4,9 @@
 
 Hover labels for everything in `.toolbar` that has a `title`, drawn in the
 chrome overlay in the app's own style in place of the operating system's
-tooltip (a white box on Linux).
+tooltip (a white box on Linux). A second instance gives the same label to the
+bottom rail's theme button ([ThemeToggle](../theme/ThemeToggle.md)), standing
+over it.
 
 ## Behaviour
 
@@ -30,8 +32,9 @@ tooltip (a white box on Linux).
 
 ## Methods
 
-- `new ToolbarTips({ host, container })` (`container` defaults to `.toolbar`),
-  `install()`.
+- `new ToolbarTips({ host, container, above })` (`container` defaults to `.toolbar`
+  and may be a single button; `above` puts the label `GAP` over the element
+  instead of under it, for a strip at the window's bottom edge), `install()`.
 
 Built and installed by [ShellApp](../app/ShellApp.md) (field `toolbarTips`).
 Titles elsewhere in the window (tabs, Settings) still use the system tooltip.

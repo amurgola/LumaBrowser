@@ -362,6 +362,7 @@ try {
     clearPin: () => ipcRenderer.invoke('core.sharing.host.clearPin'),
     setInstanceName: (name) => ipcRenderer.invoke('core.sharing.host.setInstanceName', name),
     setBindMode: (mode) => ipcRenderer.invoke('core.sharing.host.setBindMode', mode),
+    setUsageLevel: (level) => ipcRenderer.invoke('core.sharing.host.setUsageLevel', level),
     setShareFlag: (flag, value) => ipcRenderer.invoke('core.sharing.host.setShareFlag', flag, value),
     setWebEnabled: (enabled) => ipcRenderer.invoke('core.sharing.host.setWebEnabled', enabled),
     setWebPort: (port) => ipcRenderer.invoke('core.sharing.host.setWebPort', port),

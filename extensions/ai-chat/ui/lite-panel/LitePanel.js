@@ -45,6 +45,21 @@ export default class LitePanel {
     }
   }
 
+  async showConversation(conversationId, { placeholder } = {}) {
+    if (!conversationId || this.state.running) return false;
+    if (this.serverState && this.serverState.configured === false) {
+      this._openSetup();
+      return true;
+    }
+    await this._loadConversations();
+    await this._openConversation(conversationId);
+    if (this.state.conversationId !== conversationId) return false;
+    if (placeholder) this._view.set({ placeholder }).flush();
+    if (!this._view.state.open) this._togglePanel();
+    else this._focusInput();
+    return true;
+  }
+
   destroy() {
     for (const key of ['_unsubChat', '_unsubState', '_unsubJobs', '_unsubConversations']) {
       if (!this[key]) continue;
@@ -295,6 +310,7 @@ export default class LitePanel {
       const messages = (res && res.messages) || (Array.isArray(res) ? res : []);
       this.thread = messages.map(LitePanel._threadEntry).filter(Boolean);
       this.state = { ...LiteChatReducer.createInitialState(), conversationId };
+      this._view.set({ placeholder: AiChatMarkup.INPUT_PLACEHOLDER });
       this._taskLine.refresh(conversationId);
       const conv = this._conversations.find((c) => c.id === conversationId);
       this.disabledTools = (conv && Array.isArray(conv.disabledTools)) ? conv.disabledTools.slice() : [];
@@ -318,6 +334,7 @@ export default class LitePanel {
     this.thread = [];
     this._taskLine.refresh(null);
     this.state = LiteChatReducer.createInitialState();
+    this._view.set({ placeholder: AiChatMarkup.INPUT_PLACEHOLDER });
     this.disabledTools = [];
     this._showConversation();
     this._focusInput();

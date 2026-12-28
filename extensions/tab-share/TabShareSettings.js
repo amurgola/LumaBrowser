@@ -2,7 +2,7 @@ const TurnRelay = require('./TurnRelay');
 
 class TabShareSettings {
   static KEY = 'settings';
-  static DEFAULTS = Object.freeze({ rtcEnabled: true, turnEnabled: false, turnPort: TurnRelay.DEFAULT_PORT, turnHost: '' });
+  static DEFAULTS = Object.freeze({ rtcEnabled: true, turnEnabled: false, turnPort: TurnRelay.DEFAULT_PORT, turnHost: '', livePageEnabled: false });
   static PORT_ERROR = 'Relay port must be between 1 and 65535.';
 
   constructor({ db = null, log } = {}) {
@@ -37,6 +37,7 @@ class TabShareSettings {
     const values = { ...current };
     if (typeof patch.rtcEnabled === 'boolean') values.rtcEnabled = patch.rtcEnabled;
     if (typeof patch.turnEnabled === 'boolean') values.turnEnabled = patch.turnEnabled;
+    if (typeof patch.livePageEnabled === 'boolean') values.livePageEnabled = patch.livePageEnabled;
     if (patch.turnPort != null) {
       const port = Number(patch.turnPort);
       if (!TabShareSettings._validPort(port)) return { error: TabShareSettings.PORT_ERROR };
@@ -51,6 +52,7 @@ class TabShareSettings {
     if (!raw || typeof raw !== 'object') return values;
     if (typeof raw.rtcEnabled === 'boolean') values.rtcEnabled = raw.rtcEnabled;
     if (typeof raw.turnEnabled === 'boolean') values.turnEnabled = raw.turnEnabled;
+    if (typeof raw.livePageEnabled === 'boolean') values.livePageEnabled = raw.livePageEnabled;
     if (TabShareSettings._validPort(raw.turnPort)) values.turnPort = raw.turnPort;
     if (typeof raw.turnHost === 'string') values.turnHost = raw.turnHost;
     return values;

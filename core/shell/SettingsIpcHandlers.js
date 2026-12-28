@@ -27,7 +27,7 @@ class SettingsIpcHandlers {
     this._integrations = { cliShim, idePlugin, vscodeExtension, windhawkMods };
     this._api = new ApiServerSettings({ db, restGateway });
     this._preferences = new AppPreferences(db);
-    this._startup = new StartupSettings({ db, app });
+    this._startup = StartupSettings.forApp({ db, app });
     this._harness = new AgentHarnessSettings({ db, mcpEntry: () => this._mcpEntry(), acpEntry: () => AcpAgentEntry.build({ cliShim }) });
     this._guides = new SettingsGuides();
     this._endpoints = new EndpointSettings({ db, restGateway, mcpAggregator });

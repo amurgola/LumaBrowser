@@ -50,3 +50,8 @@ ask at local room keeps the coordinator's RAM-fallback rule from pinning one car
 plus CPU, since remote VRAM is the fallback. A layout-derived split must not
 suppress the planner's own split: under MoE expert fill it lands every heavy
 layer on the last card (a live 36 GB ask of a 24 GB 3090).
+
+## Changes (2026-12-28)
+
+`release()` returns the chat model's card claim to the ledger; [LaunchRun](LaunchRun.md) calls it when a launch was
+stopped during its planning and reserved after the stop had already released. It never throws.

@@ -23,6 +23,20 @@ class ImageSlotLaunch {
 
   async run(modelIdOverride, opts = {}) {
     this._setupFromRequest(modelIdOverride, opts);
+    const claim = this._server.claimLaunch({ modelId: this._modelId });
+    try {
+      return await this._launchClaimed(claim);
+    } finally {
+      this._server.abandonLaunch(claim);
+      this._releaseLeftoverClaim();
+    }
+  }
+
+  _releaseLeftoverClaim() {
+    if (['idle', 'error'].includes(this._server.state)) this._deps.vramCoordinator.release(this._role);
+  }
+
+  async _launchClaimed(claim) {
     const refusal = ImageLaunchInputs.defaultsRefusal(this._defaults.runtimeId, this._modelId)
       || await this._resolveRuntime()
       || await this._resolveModel()
@@ -35,7 +49,7 @@ class ImageSlotLaunch {
     if (await this._swapOutCrowdingChat()) await this._placeOnGpus();
     const launch = await this._planLaunch();
     this._logLaunch(launch.plan);
-    await this._server.start(launch);
+    await this._server.start(launch, { claim });
     return { success: true, status: this._server.getStatus(), plan: launch.plan };
   }
 

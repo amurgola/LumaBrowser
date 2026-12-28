@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../../llm-server/ui/css/tokens.css">
 <link rel="stylesheet" href="on-demand.css">
 </head>
-<body class="collapsed" res-style="(expanded ? 'expanded' : 'collapsed') + (tileLive ? ' tile-live' : '')">
+<body class="collapsed" res-style="(expanded ? 'expanded' : 'collapsed') + (tileLive ? ' tile-live' : '') + (wakePhase === 'session' ? ' wake-session' : '')">
   <button id="tile" class="od-tile" type="button" title="Luma Live: talk to this page" aria-label="Open Luma Live">
     <svg class="od-mark od-tile-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.4" y="2.4" width="19.2" height="19.2" rx="5.2" stroke="currentColor" stroke-width="1.8"/><path d="M8.4 7H10.7V14.7H16.8V17H8.4Z" fill="currentColor"/><path class="od-mark-light" d="M12.6 7H16.8V11.2Z"/></svg>
     <span class="od-tile-dot" id="tileDot" res-style="tileDot"></span>

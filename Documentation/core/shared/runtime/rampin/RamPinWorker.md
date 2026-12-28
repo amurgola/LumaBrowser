@@ -11,9 +11,9 @@ it; fork it.
 
 - `RamPinWorker.main()` runs at load. With no parent port (run directly) the
   process exits with code 1.
-- `RamPinWorker._createLock(platform)` picks `WindowsMemoryLock` on `win32`,
-  otherwise `LinuxMemoryLock` (macOS therefore fails at library load and
-  reports an error message, as in legacy).
+- `RamPinWorker._createLock(platform)` picks the lock by `LOCK_MODULES`: `WindowsMemoryLock` on `win32`,
+  `LinuxMemoryLock` on `linux`, `MacMemoryLock` on `darwin` (any other platform gets the Linux one and reports its
+  library load failure as an error message).
 
 ## Protocol
 
@@ -25,7 +25,8 @@ under a plain `child_process.fork` (tests):
 - out: `{ type: 'progress', lockedBytes, totalBytes }` about every 1 GiB and at
   completion
 - out: `{ type: 'pinned', totalBytes, seconds }`
-- out: `{ type: 'error', message }`, then the process exits after 250 ms
+- out: `{ type: 'error', message, blocker }`, then the process exits after 250 ms (`blocker` is null, or what
+  the lock said stands in the way, see [PosixMemoryLock](PosixMemoryLock.md))
 - in: `{ type: 'unpin' }` exits the process immediately
 
 ## Why it works

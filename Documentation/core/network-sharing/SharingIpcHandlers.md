@@ -13,7 +13,7 @@ arrays, getters stay plain objects), and a throw rejects the invoke.
 - `register()` registers:
   - Host settings. `core.sharing.host.getConfig` -> `getConfig()`. Each setter
     replies `{ ...setterResult, config: getConfig() }`: `setEnabled`, `setPin`,
-    `clearPin`, `setInstanceName`, `setBindMode`, `setWebEnabled`,
+    `clearPin`, `setInstanceName`, `setBindMode`, `setUsageLevel`, `setWebEnabled`,
     `setWebPort`, `setTlsPort`, `setWebAllowedTools`, `setShareFlag(flag, value)`,
     `setWebPublicUrl` (all `core.sharing.host.<name>`).
   - Firewall. `core.sharing.host.firewall.getStatus` -> `Firewall.detect()`;

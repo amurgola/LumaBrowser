@@ -37,7 +37,7 @@ export default class SchemaFieldRenderer {
     const drawn = {
       key: field.key,
       type: field.type,
-      label: (field.label || field.key) + (field.required ? ' *' : ''),
+      label: SchemaFieldRenderer.label(field, !!field.required),
       help: field.hint || '',
       placeholder: field.placeholder || '',
       value: SchemaFieldRenderer._scalar(model[field.key]),
@@ -48,6 +48,10 @@ export default class SchemaFieldRenderer {
       ...(kind ? kind.field(spec) : {}),
     };
     return this._withAssist(drawn, field);
+  }
+
+  static label(field, required) {
+    return (field.label || field.key) + (required ? ' *' : '');
   }
 
   handlers() {

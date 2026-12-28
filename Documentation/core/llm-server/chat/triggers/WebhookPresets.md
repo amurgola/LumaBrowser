@@ -20,7 +20,7 @@ acknowledgement shape.
   - github: `X-Hub-Signature-256` = `sha256=` + HMAC-SHA256 of the raw body.
   - generic: passes unless `source.authHeader` is set, then that header must
     equal the secret.
-  Comparisons are constant-time.
+  Comparisons are constant-time ([SecretCompare](../../../shared/auth/SecretCompare.md)).
 - `dedupeKeyFor(preset, { body, headers, source })`: `slack:<body.event_id>`,
   `github:<X-GitHub-Delivery>`, or `hdr:<value>` of `source.dedupeHeader`; else `null`.
 - `loopGuard(preset, body)` returns `{ skip: false }` or `{ skip: true, reason }`:

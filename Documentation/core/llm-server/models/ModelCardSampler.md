@@ -18,5 +18,13 @@ Face repo publishes. Pure.
 - `baseModels(card)`: the repos named in the frontmatter's `base_model`.
 - `isRepackaging(card, repoId)`: true when the repo is a quantisation of its
   base (`base_model_relation: quantized`, or no relation and a repo name such
-  as `-GGUF`). A fine-tune, merge or adapter is a different model.
+  as `-GGUF` or `-Basalt`). A fine-tune, merge or adapter is a different model.
 - `plain(card)`: the card as plain text.
+- `unsettled(card)`: the fields the card mentions (the setting's name with a
+  number within `MENTION_REACH` characters after it) without a usable
+  recommendation: a setting given two values, or advice `fromCard` does not
+  read ("a temperature of around 0.7"). These are what
+  [ModelCardReader](ModelCardReader.md) asks the language model about.
+- `passages(card)`: the parts of the card around those mentions as plain text
+  (`PASSAGE_BEFORE` and `PASSAGE_AFTER` characters each side, overlapping ones
+  merged, `MAX_PASSAGE_CHARS` in all), `''` when the card mentions none.

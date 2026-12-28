@@ -28,7 +28,7 @@ Supervises one sd-server child and, once it is ready, fronts it with an
 ## Hooks
 
 - `_initLaunchState(launch)` `privatePort` = `plan.privatePort` when numeric,
-  else `plan.port` (single-port mode).
+  else `plan.port` (single-port mode). Stops a proxy left by a child that crashed.
 - `_healthCheck()` any HTTP status on `GET <privatePort>/sdcpp/v1/jobs` (1.5 s):
   sd-server has no `/health`, and probing the private port reflects the child
   regardless of the proxy.
@@ -39,3 +39,10 @@ Supervises one sd-server child and, once it is ready, fronts it with an
   clean 502 instead of outliving the child.
 - `_logTag` `[image-server]`, `_processNoun` `sd-server`, `_loadingLabel`
   `image server`; settle window is the base 180 s.
+
+## Changes (2026-12-28)
+
+- When a ready child died on its own, its proxy kept listening and the next launch overwrote the only reference to it.
+  `_initLaunchState` now stops it. Until that launch it still answers 502 on the old port.
+- A stop lets go of the proxy reference before it waits for the proxy to close, so it never clears one a newer launch
+  put there. `VideoRuntimeServer` inherits both.

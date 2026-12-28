@@ -135,14 +135,18 @@ class GroupRouterService {
   }
 
   async _start() {
+    this.lastError = null;
+    const t0 = Date.now();
+    await this.runtimeServer.startPlanned(() => this._planLaunch());
+    console.log(`[group-router] ready on :${this.runtimeServer.getStatus().port} via ${this.runtimeId} in ${Date.now() - t0} ms`);
+    await this.classify('hello', { timeoutMs: GroupRouterService.PRIME_TIMEOUT_MS }).catch(() => {});
+  }
+
+  async _planLaunch() {
     const runtime = await this._pickRuntime();
     const port = await RouterRuntimeServer.findFreePort();
     this.runtimeId = runtime.id;
-    this.lastError = null;
-    const t0 = Date.now();
-    await this.runtimeServer.start(RouterLaunchPlan.build({ runtime, modelPath: this.getModelPath(), port, cpuCount: this._cpuCount }));
-    console.log(`[group-router] ready on :${port} via ${runtime.id} in ${Date.now() - t0} ms`);
-    await this.classify('hello', { timeoutMs: GroupRouterService.PRIME_TIMEOUT_MS }).catch(() => {});
+    return RouterLaunchPlan.build({ runtime, modelPath: this.getModelPath(), port, cpuCount: this._cpuCount });
   }
 
   async _pickRuntime() {

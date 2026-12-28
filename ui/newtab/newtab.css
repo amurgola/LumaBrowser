@@ -10,12 +10,13 @@
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f6f7fa;
+    --bg: #eef1f6;
     --surface: #ffffff;
-    --surface-hover: #eef1f6;
+    --surface-hover: #f6f7fa;
     --border: #d9dfe9;
     --text: #172033;
-    --text-dim: #5b6680;
+    --text-dim: #4c5870;
+    --accent: #d66c10;
     color-scheme: light;
   }
 }

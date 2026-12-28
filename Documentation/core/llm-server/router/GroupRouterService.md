@@ -61,3 +61,10 @@ F1 0.93 against the GROUP_INTENT regex's 0.51 on the blind 220-message set, abou
 only add groups (the bridge unions its answer with the regex), so an unavailable
 or slow router degrades to the behaviour without it. The server is never
 idle-unloaded while enabled.
+
+## Changes (2026-12-28, launches claim the server first)
+
+The router now starts through the supervisor's `startPlanned`, with the runtime and port lookups in `_planLaunch`. The
+server used to read `idle` during that time, so `stop()` at quit did nothing and the spawn followed anyway. Now it reads
+`starting`, and a stop prevents the spawn, skips the prompt cache priming and leaves
+`The router model was stopped while it was loading.` in `getStatus().error`. A lookup that fails leaves the server `idle`.

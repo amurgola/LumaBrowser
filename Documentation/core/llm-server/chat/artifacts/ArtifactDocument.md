@@ -27,4 +27,6 @@ for [ArtifactStore](../ArtifactStore.md) (the `<id>.html` file and
 
 Everything except a full html document is wrapped in
 [ArtifactDocumentShell](ArtifactDocumentShell.md). Media is embedded as data
-URLs so a saved file still works after the side panel is closed.
+URLs so a saved file still works after the side panel is closed. The page
+follows the reader's light or dark theme, except when `opts.webBase` is set: that
+marks a remote viewer (share link, web app), whose pages stay dark.

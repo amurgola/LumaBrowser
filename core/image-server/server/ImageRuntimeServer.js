@@ -28,6 +28,7 @@ class ImageRuntimeServer extends BaseRuntimeServer {
   }
 
   _initLaunchState(launch) {
+    this._stopProxy();
     this.privatePort = typeof launch.plan.privatePort === 'number' ? launch.plan.privatePort : launch.plan.port;
   }
 
@@ -50,9 +51,14 @@ class ImageRuntimeServer extends BaseRuntimeServer {
   }
 
   async _beforeForceKill() {
-    if (!this.authProxy) return;
-    try { await this.authProxy.stop(); } catch (_) {}
+    await this._stopProxy();
+  }
+
+  async _stopProxy() {
+    const proxy = this.authProxy;
+    if (!proxy) return;
     this.authProxy = null;
+    try { await proxy.stop(); } catch (_) {}
   }
 
   _extraStatus() {

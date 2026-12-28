@@ -30,6 +30,8 @@ Builds the window's tab layer and the views stacked over it.
   - `onDemandOverlay` ([OnDemandOverlay](../../core/on-demand/OnDemandOverlay.md),
     published `__lumaOnDemand`) with the chat router, `ChatModeRegistry.shared`,
     the preview and [VoiceReadiness](VoiceReadiness.md) for its mic and speaker;
+  - `wakeWord`, the wake word ([WakeWordFeature](../../core/wake-word/WakeWordFeature.md), published
+    `__lumaWakeWord`) on that overlay, with the same voice readiness;
   - and attaches the LLM server and the dashboard to the tab manager.
 
 ## Downloads list (2026-12-23)

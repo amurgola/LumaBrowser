@@ -70,3 +70,9 @@ Without a plan tool these are null and the hooks are passed through untouched.
 ## Pre-approved tools
 
 A mode turn may carry `preApprovedTools` (tool names). They are added to the grants the run starts with (`approvedTools`), beside any carried in through `runApprovals` or the conversation's family grants, so the approval gate lets those calls through without a card. The one user is the Scheduled Task setup form ([SetupFormConsent](../scheduled-task/SetupFormConsent.md)). With neither source the value stays null.
+
+## A mode's own tools
+
+The names of a mode turn's `tools` are admitted into a restricted allow-list together with the turn's session tools:
+a user denylist of catalog tools must not hide a tool the mode itself supplies (the wake mode's `look_at_screen`). An
+unrestricted run (null) stays unrestricted.

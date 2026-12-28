@@ -9,11 +9,11 @@ websites: version, User-Agent string, client-hint values and UA metadata.
 
 - `ChromeIdentity.CHROME_FULL_VERSION`: the engine's own Chromium build,
   `engineVersion()`; `CHROME_VERSION` is its major, `CHROME_REDUCED_VERSION`
-  the `<major>.0.0.0` form the UA string uses. Under Electron 45 that is
-  `156.0.8078.100` / `156` / `156.0.0.0`.
+  the `<major>.0.0.0` form the UA string uses. Under Electron 45.8.2 that is
+  `156.0.8078.159` / `156` / `156.0.0.0`.
 - `ChromeIdentity.engineVersion(versions = process.versions)`:
   `versions.chrome` when it is a four-part version, else
-  `ENGINE_FALLBACK_VERSION` (`'156.0.8078.100'`, for code outside Electron
+  `ENGINE_FALLBACK_VERSION` (`'156.0.8078.159'`, for code outside Electron
   such as unit tests).
 - `ChromeIdentity.USER_AGENT`: the Windows Chrome UA string with the reduced version.
 - `ChromeIdentity.BRANDS` / `FULL_VERSION_BRANDS`: brand lists from
@@ -45,7 +45,7 @@ feature-detect the engine (new globals, CSS, APIs), and a claim that is ahead of
 or behind it is a classic bot tell. Until 2026-11-29 the version was a pinned
 constant (Chrome 154) that the Electron 45 upgrade (Chromium 156) left behind;
 deriving it from `process.versions.chrome` keeps the two together across
-upgrades. Electron's Chromium builds are real Chrome releases (156.0.8078.100 is
+upgrades. Electron's Chromium builds are real Chrome releases (156.0.8078.159 is
 a Windows Extended Stable build), so the claim is a version real users run.
 
 Electron reports its real version in both the UA string and the client hints. `setUserAgent()` only
@@ -54,3 +54,14 @@ Sec-CH-UA flag a mismatch as automation. So the string, the headers
 ([ClientHintHeaders](identity/ClientHintHeaders.md)) and the native
 navigator values ([IdentityOverride](identity/IdentityOverride.md)) all derive
 from the values here.
+
+## After an Electron upgrade
+
+Nothing here needs editing for the claim to move: it follows the engine. Bring
+`ENGINE_FALLBACK_VERSION` (and the build named above) up to the new Chromium build,
+and run `npm run test:e2e -- web-platform`: its identity test opens a loopback site
+in a tab and checks that the request headers and the navigator values all name the
+engine's build. To judge whether the build is one real Chrome users run, compare it
+with the live channels at `versionhistory.googleapis.com` (on 2026-12-28 Electron
+45.8.2 carried 156.0.8078.159, the Windows Extended Stable build of that day, while
+regular Stable was 159).

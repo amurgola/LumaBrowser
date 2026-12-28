@@ -26,7 +26,10 @@ Creates and manages the main window.
   8. on `closed`: destroy every tab, forget the window, stop the gateway;
   9. `window:state` `{ maximized }` through [WindowStateRelay](WindowStateRelay.md);
   10. minimize hides to the tray;
-  11. [WindowServices](../browser/WindowServices.md)`.wire(win)`.
+  11. close hides to the tray instead of closing while the wake word is always on (`ctx.wakeWord.isAlwaysOn()`,
+      [WakeWordService](../../core/wake-word/WakeWordService.md)), so the app keeps listening. Quit in the tray
+      menu ends it; while a quit is under way the window closes as usual;
+  12. [WindowServices](../browser/WindowServices.md)`.wire(win)`.
 - `show()` restores, renews a suspended renderer, shows and focuses; false
   without a window.
 - In background mode ([BackgroundWindows](BackgroundWindows.md)) the window is built hidden and then shown, which

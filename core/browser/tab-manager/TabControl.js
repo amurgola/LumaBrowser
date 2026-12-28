@@ -5,6 +5,7 @@ class TabControl {
       navigate: (page, action) => this._tabViewManager.navigate(page.tabId, action.payload),
       refresh: (page) => this._tabViewManager.reload(page.tabId),
       executeJs: (page, action) => TabControl._executeJs(page, action.payload),
+      executeJsNow: (page, action) => TabControl._executeJsNow(page, action.payload),
       activate: (page) => this._activate(page),
     };
   }
@@ -32,6 +33,11 @@ class TabControl {
 
   static async _executeJs(page, code) {
     const result = await page.webContents.executeJavaScript(code, false);
+    return { success: true, data: { result } };
+  }
+
+  static async _executeJsNow(page, code) {
+    const result = await page.webContents.mainFrame.executeJavaScript(code, false);
     return { success: true, data: { result } };
   }
 

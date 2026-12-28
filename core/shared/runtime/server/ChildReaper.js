@@ -28,7 +28,7 @@ class ChildReaper {
 
   static _signal(child, signal, { tree = false, platform = process.platform, killTree = ChildProcessRegistry.killTree } = {}) {
     try {
-      if (tree && platform === 'win32') killTree(child.pid);
+      if (tree && platform === 'win32' && !child.killsOwnTree) killTree(child.pid);
       else child.kill(signal);
     } catch (_) {}
   }

@@ -21,6 +21,7 @@ const SettingValueSpecs = {
   'llm.unload-on-vram-pressure': ON_OFF,
   'llm.vram-warning': { format: 'onoff', default: true },
   'llm.models-dir': { format: 'path', default: null, unsetText: 'Default folder' },
+  'advanced.background-retention': { format: 'count', default: 24 },
 
   'image.enabled': ON_OFF,
   'image.runtime': { format: 'runtime' },
@@ -34,6 +35,8 @@ const SettingValueSpecs = {
 
   'general.on-demand': { format: 'onoff', default: true },
   'general.on-demand-auto-listen': { format: 'onoff', default: true },
+  'general.wake-word': { format: 'onoff', default: false },
+  'general.wake-always-on': { format: 'onoff', default: false },
   'general.palette-shift': { format: 'onoff', default: true },
   'general.start-hidden': { format: 'onoff', default: true },
   'general.restore-tabs': ON_OFF,
@@ -66,6 +69,7 @@ const SettingValueSpecs = {
   'sharing.web-port': { format: 'count', default: 80 },
   'sharing.public-url': { format: 'text' },
   'sharing.allowed-callers': { format: 'labels', default: 'lan', labels: { lan: 'Local network only', any: 'Any address' } },
+  'sharing.usage-records': { format: 'labels', default: 'counts', labels: { counts: 'Totals for each caller', models: 'Totals, and tokens for each model', verbose: 'Everything' } },
   'sharing.share-local-llm': { format: 'onoff', default: true },
   'sharing.share-remote-llms': { format: 'onoff', default: true },
   'sharing.share-image-gen': { format: 'onoff', default: true },

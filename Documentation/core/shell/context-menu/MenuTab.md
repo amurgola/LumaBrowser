@@ -12,6 +12,7 @@ actions the [ContextMenu](../ContextMenu.md) needs.
   MenuTab with no tab.
 - `isTabPage`, `isInternal` (entry kind in the manager class's
   `INTERNAL_KINDS`), `canGoBack`, `canGoForward`.
+- `id`, `url`: the tab's id and address, handed to the add-on items; null outside a tab page.
 - `goBack()`, `goForward()`, `reload()` act on the entry's tab.
 - `openInNewTab(url, activate = false)` creates a tab right after the current
   one, in the same partition.

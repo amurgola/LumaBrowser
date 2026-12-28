@@ -146,6 +146,7 @@
   background: var(--surface-sunken);
   text-align: center;
 }
+@media (prefers-color-scheme: light) { .rp-scene-loading.has-stage .rp-scene-loading-t { background: var(--bg-surface); } }
 .rp-scene-cancel {
   height: 28px;
   border: 1px solid var(--border-strong);

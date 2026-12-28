@@ -12,6 +12,8 @@ The chat's compact, language-agnostic code highlighter.
   strings), `num`, `kw` (a cross-language keyword list) and `fn` (a name before
   `(`). At each position the first rule in `RULES` that matches exactly there
   wins; unmatched characters pass through. Output never contains raw input.
+  `chat.css` colours the classes with the `--syntax-*` tokens of `tokens.css`,
+  one set per theme.
 - `CodeHighlighter.RULES` is the ordered `[regex, class]` table (global regexes,
   positioned with `lastIndex`).
 - Results are remembered per code string (`CACHE_MAX` 64 entries, nothing over

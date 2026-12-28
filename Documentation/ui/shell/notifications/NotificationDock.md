@@ -26,3 +26,10 @@ The rail (`#notifDock` in `index.html`) also holds `#modalDock`, to the right of
 that pages of this window minimised, drawn by [ModalDockRail](../modal-dock/ModalDockRail.md). Their styles
 (`.modal-dock*`) are in the same `notification-dock.css`. A click on a chip counts as a click outside the list, so an
 open notification list is minimised.
+
+## The theme button on the rail (2026-12-25)
+
+At the rail's right end sits `#themeToggle`, the button that switches the app between its dark and light themes
+([ThemeToggle](../theme/ThemeToggle.md); styles `.theme-toggle*` in the same `notification-dock.css`). The list
+itself needs nothing for the light theme: the overlay document reads the same tokens and hears the same
+`prefers-color-scheme`.

@@ -2,7 +2,7 @@ const ChromeBrandList = require('./identity/ChromeBrandList');
 const WindowsPlatformVersion = require('./identity/WindowsPlatformVersion');
 
 class ChromeIdentity {
-  static ENGINE_FALLBACK_VERSION = '156.0.8078.100';
+  static ENGINE_FALLBACK_VERSION = '156.0.8078.159';
   static CHROME_FULL_VERSION = ChromeIdentity.engineVersion();
   static CHROME_VERSION = ChromeIdentity.CHROME_FULL_VERSION.split('.')[0];
   static CHROME_REDUCED_VERSION = `${ChromeIdentity.CHROME_VERSION}.0.0.0`;

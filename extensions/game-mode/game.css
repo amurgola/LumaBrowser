@@ -132,7 +132,7 @@
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.gm-btn:hover:not(:disabled) { background: var(--bg-elevated); }
+.gm-btn:hover:not(:disabled) { background: var(--bg-surface-3, var(--bg-elevated)); }
 .gm-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .gm-btn:disabled { opacity: 0.45; cursor: default; }
 

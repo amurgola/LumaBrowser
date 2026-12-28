@@ -7,16 +7,18 @@ class SilentTab {
   static POLL_INTERVAL_MS = 400;
   static STABLE_MIN_CHARS = 500;
   static OUT_OF_TIME = Symbol('out of time');
+  static WATCHER_WAIT_MS = 2000;
 
   static make(browserService, options) {
     const tab = new SilentTab(browserService, options);
     return (url, opts) => tab.render(url, opts);
   }
 
-  constructor(browserService, { partition = SilentTab.PARTITION, isAborted = () => false } = {}) {
+  constructor(browserService, { partition = SilentTab.PARTITION, isAborted = () => false, watcher = null } = {}) {
     this._browser = browserService;
     this._partition = partition;
     this._isAborted = isAborted;
+    this._watcher = watcher;
   }
 
   async render(url, opts = {}) {
@@ -44,6 +46,7 @@ class SilentTab {
     const tab = created && created.tab;
     opened.tabId = tab ? (tab.id != null ? tab.id : tab.tabId) : null;
     opened.done = true;
+    if (opened.tabId != null) await this._tellWatcher('opened', opened.tabId);
     return opened.tabId;
   }
 
@@ -104,9 +107,22 @@ class SilentTab {
 
   async _close(tabId) {
     if (tabId == null) return;
+    await this._tellWatcher('closing', tabId);
     try {
       await this._browser.closeTab(tabId);
     } catch (_) {}
+  }
+
+  async _tellWatcher(event, tabId) {
+    if (!this._watcher || typeof this._watcher[event] !== 'function') return;
+    let timer = null;
+    const waitedEnough = new Promise((resolve) => { timer = setTimeout(resolve, SilentTab.WATCHER_WAIT_MS); });
+    try {
+      await Promise.race([Promise.resolve().then(() => this._watcher[event](tabId)), waitedEnough]);
+    } catch (_) {
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 

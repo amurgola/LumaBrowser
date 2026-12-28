@@ -16,3 +16,8 @@
 .file-item:hover { background: var(--surface-hover); color: var(--text-primary); }
 .file-item.active { background: var(--bg-surface-2); color: var(--text-primary); }
 .editor-container { flex: 1; overflow: hidden; }
+.editor-start { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-5); text-align: center; }
+.editor-start[hidden] { display: none; }
+.editor-start:not([hidden]) ~ .editor-container { display: none; }
+.editor-start-title { font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.editor-start-text { max-width: 360px; margin-bottom: var(--space-3); font-size: var(--text-sm); line-height: var(--leading); color: var(--text-secondary); }

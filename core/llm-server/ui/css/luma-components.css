@@ -18,7 +18,7 @@
   cursor: pointer; white-space: nowrap;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-.luma-btn:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+.luma-btn:hover { background: var(--bg-surface-3); border-color: var(--border-strong); }
 .luma-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .luma-btn:disabled { opacity: 0.45; cursor: default; }
 .luma-btn:disabled:hover { background: var(--bg-surface-2); border-color: var(--border-soft); }
@@ -128,7 +128,7 @@
   font-size: var(--text-sm); border: 1px solid var(--border-soft); border-radius: var(--radius-md); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
-.luma-chip.action:hover { color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-elevated); }
+.luma-chip.action:hover { color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-surface-3); }
 .luma-badge {
   display: inline-flex; align-items: center;
   font-size: var(--text-xs); font-weight: var(--weight-medium); line-height: 1.45;
@@ -205,7 +205,7 @@
 }
 .luma-segmented button:hover { color: var(--text-primary); }
 .luma-segmented button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.luma-segmented button.active { background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.luma-segmented button.active { background: var(--bg-surface-3); color: var(--text-primary); box-shadow: var(--shadow-sm); }
 .luma-segmented button:disabled { color: var(--text-muted); cursor: not-allowed; }
 .luma-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border-soft); }
 .luma-tabs button {
@@ -335,7 +335,6 @@ details[open] > summary .luma-caret::before, .luma-caret.open::before { transfor
 .luma-dockpanel .luma-empty { padding: var(--space-4) var(--space-3); }
 
 .luma-interval { display: flex; gap: var(--space-2); align-items: center; min-width: 0; }
-.luma-field-select { color-scheme: dark; }
 .luma-field-select option { background: var(--surface-pop); color: var(--text-primary); }
 .luma-interval .luma-field-select { flex: 1; min-width: 0; }
 .luma-interval-custom { display: none; align-items: center; gap: var(--space-1); flex: 0 0 auto; }
@@ -374,6 +373,11 @@ details[open] > summary .luma-caret::before, .luma-caret.open::before { transfor
   background: conic-gradient(from var(--luma-rim-spin), transparent 0 55%, rgba(245, 144, 52, .7) 72%, #ffe2c2 80%, transparent 88%);
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
   opacity: 0; transition: opacity .3s var(--ease);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .luma-rim::before {
+    background: conic-gradient(from var(--luma-rim-spin), transparent 0 55%, rgba(214, 108, 16, .55) 72%, var(--accent) 80%, transparent 88%);
+  }
 }
 .luma-rim.is-working::before { opacity: 1; animation: luma-rim 3.2s linear infinite; }
 @keyframes luma-rim { to { --luma-rim-spin: 360deg; } }

@@ -15,6 +15,13 @@ const WebToolAllowList = require('./WebToolAllowList');
 const LanAddress = require('./LanAddress');
 const PublicUrlProbe = require('./PublicUrlProbe');
 const SharingUsers = require('./SharingUsers');
+const SharingSignIn = require('./SharingSignIn');
+const PairingTokenVerifier = require('./auth/PairingTokenVerifier');
+const AccessKeyVerifier = require('./auth/AccessKeyVerifier');
+const AuthPrincipal = require('../../shared/auth/AuthPrincipal');
+const AuthRealm = require('../../shared/auth/AuthRealm');
+const AuthUsageLog = require('../../shared/auth/AuthUsageLog');
+const AuthVerifierRegistry = require('../../shared/auth/AuthVerifierRegistry');
 const AccessPolicy = require('./AccessPolicy');
 const SharingEventLog = require('./events/SharingEventLog');
 const LiveConversationTurns = require('./conversations/LiveConversationTurns');
@@ -24,26 +31,30 @@ class SharingHostService {
   static DEFAULT_PORT = 3000;
   static IMAGE_QUEUE_KEY = 'image';
   static VIDEO_QUEUE_KEY = 'video';
+  static DISABLED = 'Network Sharing is disabled on the host';
   static CATALOG_FLAGS = { shareLocalLlm: true, shareRemoteLlms: true, shareImageGen: true, shareImageEdit: true, shareVideoGen: true };
 
-  constructor({ db, getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, notifier, mcpAggregator, apiSecurity, discovery, getAgentManager, getAppVersion } = {}) {
+  constructor({ db, getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, notifier, mcpAggregator, verifiers, usageLog, discovery, getAgentManager, getAppVersion } = {}) {
     if (!db) throw new Error('SharingHostService requires a SettingsDatabase');
     this._settings = new HostSettings(db);
     this.tokens = new TokenStore(db);
     this.shares = new ShareStore(db);
     this.users = new UserStore(db);
     this.usage = new UsageStore(db);
+    this._usageLog = usageLog || new AuthUsageLog({ db, store: this.usage });
+    this._verifiers = verifiers || new AuthVerifierRegistry();
     this.events = new SharingEventLog();
     this.conversationTurns = new LiveConversationTurns();
     this._dashboard = null;
     this._conversations = null;
     this.enabled = this._settings.readEnabled();
     this.instanceId = this._settings.instanceId();
-    this._wireDependencies({ getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, apiSecurity, getAgentManager, getAppVersion });
+    this._wireDependencies({ getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, getAgentManager, getAppVersion });
     this._wireCollaborators({ notifier, mcpAggregator, discovery });
+    this._registerVerifiers();
   }
 
-  _wireDependencies({ getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, apiSecurity, getAgentManager, getAppVersion }) {
+  _wireDependencies({ getPort, getChatRouter, getImageRouter, getVideoRouter, llmServerService, imageServerService, voiceServices, getAgentManager, getAppVersion }) {
     this._getPort = typeof getPort === 'function' ? getPort : () => SharingHostService.DEFAULT_PORT;
     this._getChatRouter = getChatRouter || (() => global.__lumaChatRouter);
     this._getImageRouter = getImageRouter || (() => global.__lumaImageRouter);
@@ -53,7 +64,6 @@ class SharingHostService {
     this._llm = llmServerService || null;
     this._image = imageServerService || null;
     this._voiceServices = voiceServices || null;
-    this._apiSecurity = apiSecurity || null;
   }
 
   _wireCollaborators({ notifier, mcpAggregator, discovery }) {
@@ -71,6 +81,12 @@ class SharingHostService {
       getInstanceName: () => this.getInstanceName(),
       notify: (info) => { if (this._notifier) this._notifier(info); },
     });
+    this._signIn = new SharingSignIn({ pairing: this._pairing, verifiers: this._verifiers, tokens: this.tokens, getInstanceName: () => this.getInstanceName() });
+  }
+
+  _registerVerifiers() {
+    this._verifiers.register(new PairingTokenVerifier(this.tokens));
+    this._verifiers.register(new AccessKeyVerifier(this._users));
   }
 
 
@@ -108,6 +124,8 @@ class SharingHostService {
       id: this.instanceId,
       proto: HostManifestBuilder.PROTO,
       requiresPin: true,
+      signIn: this._signIn.methods(),
+      signInOptions: this._signIn.options(),
       enabled: this.isEnabled(),
       version: this.getAppVersion(),
       tls: this.getTlsInfo(),
@@ -121,6 +139,7 @@ class SharingHostService {
       instanceName: this.getInstanceName(),
       instanceId: this.instanceId,
       bindMode: this.getBindMode(),
+      usageLevel: this.getUsageLevel(),
       port: this.getPort(),
       tlsPort: this.getTlsPort(),
       tlsRunning: this._listeners.isTlsRunning(),
@@ -181,6 +200,14 @@ class SharingHostService {
   setBindMode(mode) {
     this._settings.setBindMode(mode);
     return { success: true, bindMode: this.getBindMode() };
+  }
+
+  getUsageLevel() {
+    return this._usageLog.level();
+  }
+
+  setUsageLevel(level) {
+    return this._usageLog.setLevel(level);
   }
 
   setShareFlag(flag, value) {
@@ -321,7 +348,7 @@ class SharingHostService {
 
 
   listTokens() {
-    return this.tokens.list().map((token) => ({ ...token, usage: this.usage.get(token.id) }));
+    return this.tokens.list().map((token) => ({ ...token, usage: this.usage.get(token.usageId) }));
   }
 
   revokeToken(id) {
@@ -343,26 +370,26 @@ class SharingHostService {
     return this.tokens.verify(token);
   }
 
-  verifyCredential(token) {
-    if (!token) return null;
-    const entry = this.tokens.verify(token) || this._users.credentialFor(token);
-    if (entry) return entry;
-    if (this._apiSecurity && typeof this._apiSecurity.isValidKey === 'function' && this._apiSecurity.isValidKey(token)) {
-      return { id: 'api-key', label: 'Core API key', viaApiKey: true };
-    }
-    return null;
+  verifyCredential(credential, { realm = AuthRealm.SHARING, req = null, quiet = false } = {}) {
+    return this._verifiers.verify(credential, { realm, req, quiet });
   }
 
-  recordUsage(entry, delta) {
-    if (!entry || entry.viaApiKey || !entry.id) return;
-    this.usage.record(entry.id, delta || {});
+  recordUsage(principal, delta) {
+    this._usageLog.record(principal, delta || {});
   }
 
 
   pair(secret, options = {}) {
-    if (!SharingUsers.looksLikeKey(secret)) return this._pairing.pair(secret, options);
-    const result = this._users.signIn(secret);
-    return result.success ? { ...result, name: this.getInstanceName() } : result;
+    return this._signIn.signIn(secret, options);
+  }
+
+  issueSession(subject, options = {}) {
+    if (!this.isEnabled()) return { success: false, error: SharingHostService.DISABLED };
+    return this._signIn.sessionFor(subject, options);
+  }
+
+  getWebBaseUrl() {
+    return this._shareLinks.baseUrl();
   }
 
   setNotifier(fn) {
@@ -378,7 +405,7 @@ class SharingHostService {
     const flags = this.getShareFlags(credential);
     return {
       name: this.getInstanceName(),
-      user: (credential && credential.viaUser && credential.label) || null,
+      user: AuthPrincipal.userName(credential),
       notifications: flags.shareNotifications === true,
       dashboard: flags.shareDashboard === true && !!this._dashboard,
       conversations: flags.shareConversations === true && !!this._conversations,

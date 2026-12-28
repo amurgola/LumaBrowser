@@ -46,3 +46,5 @@ The classes it builds write `window.LumaChatExt` and `window.LumaSetupExt`.
 ## Writing help (2026-12-23)
 
 `_installSharedLibrary` also starts `WritingHelp.shared().watch(document)`: a text box of the page marked `data-writing-help` gets the app's text editor the first time it is written in ([WritingHelp](../editor/WritingHelp.md)).
+
+It also installs [PageTips](PageTips.md): every `title` in the page shows as a label drawn in the page instead of the system tooltip.

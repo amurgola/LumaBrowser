@@ -49,3 +49,11 @@ Builds the Electron menu template for one right click, Chrome style.
 only, when the template was given `extensionItems`. It calls it with the
 webContents and params, and pushes a separator plus the returned items. Errors are caught and logged as
 `[ContextMenu] extension items failed:`.
+
+## Add-on block
+
+`_addAddons()` runs after the Chrome extension block and before inspect, on browsing pages only, when the template
+was given `pageItems` (ReadyPhase passes [PageMenuRegistry](PageMenuRegistry.md)`.shared.itemsFor`). It calls it
+with `{ tabId, url, params, zoomFactor }` (the tab from the [MenuTab](MenuTab.md), the zoom from the webContents,
+1 when it cannot be read) and pushes a separator plus the returned items. Errors are caught and logged as
+`[ContextMenu] add-on items failed:`.

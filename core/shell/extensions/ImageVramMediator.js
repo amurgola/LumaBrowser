@@ -15,13 +15,15 @@ class ImageVramMediator {
     this._refcount = 0;
     this._llmWasRunning = false;
     this._restoreTimer = null;
+    this._serverWork = Promise.resolve();
   }
 
   async begin() {
     if (this._isMultiGpu()) return;
     this._refcount += 1;
     this._cancelRestore();
-    if (this._refcount === 1) await this._stopLlm();
+    if (this._refcount === 1) this._enqueue(() => this._stopLlm());
+    await this._serverWork;
   }
 
   end() {
@@ -31,12 +33,20 @@ class ImageVramMediator {
     this._cancelRestore();
     this._restoreTimer = setTimeout(() => {
       this._restoreTimer = null;
-      if (this._refcount === 0) this._restore();
+      this._enqueue(() => this._restore());
     }, this._delayMs);
   }
 
   _isMultiGpu() {
     try { return this._gpuCount() >= 2; } catch (_) { return false; }
+  }
+
+  _enqueue(work) {
+    this._serverWork = this._serverWork.then(work).catch(() => {});
+  }
+
+  _isRendering() {
+    return this._refcount > 0;
   }
 
   _cancelRestore() {
@@ -65,18 +75,18 @@ class ImageVramMediator {
     try {
       const image = this._imageService();
       if (!image) return;
-      if (image.runtimeServer) {
+      if (image.runtimeServer && !this._isRendering()) {
         await image.runtimeServer.stop();
         console.log('[img-vram] stopped image server (generate)');
       }
-      if (image.editRuntimeServer) {
+      if (image.editRuntimeServer && !this._isRendering()) {
         try { await image.editRuntimeServer.stop(); } catch (_) {}
       }
     } catch (_) {}
   }
 
   async _restartLlm() {
-    if (!this._llmWasRunning) return;
+    if (this._isRendering() || !this._llmWasRunning) return;
     this._llmWasRunning = false;
     try {
       await this._startLlm(this._llmService());

@@ -1,5 +1,5 @@
-const crypto = require('crypto');
-const PairingThrottle = require('./PairingThrottle');
+const SecretCompare = require('../../shared/auth/SecretCompare');
+const AttemptThrottle = require('../../shared/auth/AttemptThrottle');
 
 class PinPairing {
   constructor({ settings, tokens, getInstanceName, notify, now = () => Date.now() }) {
@@ -7,7 +7,7 @@ class PinPairing {
     this._tokens = tokens;
     this._getInstanceName = getInstanceName;
     this._notify = notify;
-    this._throttle = new PairingThrottle({ now });
+    this._throttle = new AttemptThrottle({ now });
   }
 
   pair(pin, { ip, peerHint } = {}) {
@@ -25,13 +25,7 @@ class PinPairing {
   }
 
   static pinMatches(given, stored) {
-    const a = Buffer.from(given);
-    const b = Buffer.from(stored);
-    if (a.length !== b.length) {
-      crypto.timingSafeEqual(a, a);
-      return false;
-    }
-    return crypto.timingSafeEqual(a, b);
+    return SecretCompare.equal(given, stored);
   }
 
   static toReply(result) {

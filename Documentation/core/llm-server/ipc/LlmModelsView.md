@@ -22,7 +22,9 @@ The LLM Setup models view.
   [ModelHubRepos](../service/ModelHubRepos.md), or null); an unavailable scan is returned as is. Also `tuneRef`
   (the `local::<stem>` ref the Tune dialog opens the model by; null for a role outside `TUNABLE_ROLES`, such as a
   drafter, and for a lone companion file), `profiles` (the tuned versions saved on it, `[{ id, name, ref, overrides }]`,
-  from `modelSettings.listProfiles()`) and `deletes` (what deleting it removes, `[{ name, sizeBytes, part }]`, from
+  from `modelSettings.listProfiles()`), `ownSettings` (what the model itself is set to: its own overrides from
+  `modelSettings.ownOverrides(tuneRef)`, with `settingsSource` when some were filled in from its model card; null
+  without a `tuneRef`) and `deletes` (what deleting it removes, `[{ name, sizeBytes, part }]`, from
   `InstalledLlmModelRemover.targets`).
 - `deleteModel(key)`: deletes the model `key` names in a fresh scan (its `nameKey`) through the remover and resolves
   `{ removed, freedBytes, profiles, config, scan, descriptors }` with the fresh view. Throws for a key the scan does

@@ -103,6 +103,17 @@ body.is-interact .ts-fit { display: inline-flex; }
 body.fit-on .ts-fit { border-color: var(--accent); background: var(--accent-dim); }
 body.is-touch .ts-fit span { display: none; }
 
+.ts-live { display: none; flex: 0 0 auto; min-width: 28px; height: 28px; padding: 0 8px; font-size: var(--text-sm); white-space: nowrap; }
+body.dom-offered .ts-live { display: inline-flex; }
+body.dom-on .ts-live { border-color: var(--accent); background: var(--accent-dim); }
+body.is-touch .ts-live span { display: none; }
+body.dom-on .ts-fit { display: none; }
+.ts-mirror { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; visibility: hidden; }
+body.dom-ready .ts-mirror { visibility: visible; }
+body.dom-ready #frame, body.dom-ready #video { display: none; }
+body.dom-ready.is-live .ts-overlay { display: none; }
+body.dom-on { touch-action: auto; }
+
 .ts-kbd {
   position: fixed; left: 0; bottom: 0; width: 1px; height: 1px;
   opacity: 0.01; border: 0; padding: 0; margin: 0; resize: none; overflow: hidden;

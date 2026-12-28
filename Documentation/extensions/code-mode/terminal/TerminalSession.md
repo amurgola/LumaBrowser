@@ -34,8 +34,13 @@ adapter), `suggest`, `approve-result`, `abort-result`,
   ([CommitMessageDrafter](CommitMessageDrafter.md)), `onTurnEnd` (runs the next
   queued follow-up, else a [FollowupSuggester](FollowupSuggester.md) suggestion
   when hello asked for one).
-- `dispose()`: stops side completions, drops a conversation this session created
-  and nobody wrote to, and aborts its own in-flight turn.
+- `dispose()`: stops side completions, releases its hold on the conversation,
+  drops a conversation this session created and nobody wrote to, and aborts its
+  own in-flight turn.
+- While connected the session holds its conversation in the core
+  `ConversationHolds.shared` registry (the hold moves when a second hello
+  replaces the conversation), so the app's timed clean-up of background
+  conversations leaves a session that is still open alone.
 
 ## Model and editor frames (2026-12-24)
 

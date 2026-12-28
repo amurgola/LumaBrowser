@@ -9,7 +9,7 @@ class ArtifactDocument {
   static render(row, opts = {}, configuredBase = null) {
     const title = HtmlText.escape(row.title);
     if (row.type === 'html' && ArtifactDocument.FULL_DOCUMENT.test(row.content)) return row.content;
-    return ArtifactDocumentShell.wrap(title, ArtifactDocument._body(row, title, opts, configuredBase));
+    return ArtifactDocumentShell.wrap(title, ArtifactDocument._body(row, title, opts, configuredBase), { pinDark: opts.webBase != null });
   }
 
   static _body(row, title, opts, configuredBase) {

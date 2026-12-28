@@ -23,6 +23,7 @@ A [PreloadSection](PreloadSection.md) merged into `window.llmDiagAPI` by
 | `openSetup(opts)` | invoke `core.llmServer.openSetup` |
 | `getPeerGpus()` | invoke `core.llmServer.getPeerGpus` |
 | `getRamPinStatus()` | invoke `core.llmServer.getRamPinStatus` |
+| `resolveRamPinBlocker()` | invoke `core.llmServer.resolveRamPinBlocker` |
 | `getGroupRouterStatus()` | invoke `core.llmServer.getGroupRouterStatus` |
 | `startServer()` | invoke `core.llmServer.startServer` |
 | `stopServer()` | invoke `core.llmServer.stopServer` |

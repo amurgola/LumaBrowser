@@ -1,6 +1,8 @@
 const McpServer = require('../../shell/McpServer');
 const McpResult = require('../../shell/McpResult');
-const SharingCredentialReader = require('../host/SharingCredentialReader');
+const CredentialReader = require('../../shared/auth/CredentialReader');
+const CredentialSource = require('../../shared/auth/CredentialSource');
+const AuthRealm = require('../../shared/auth/AuthRealm');
 
 class McpHttpService {
   static SERVER_INFO = { name: 'luma-browser', version: '1.0.0' };
@@ -10,6 +12,11 @@ class McpHttpService {
   static INTERNAL_ERROR = -32603;
   static KEY_HEADER = 'x-api-key';
   static KEY_QUERY = 'key';
+  static SOURCES = [
+    CredentialSource.bearer(),
+    CredentialSource.header(McpHttpService.KEY_HEADER),
+    CredentialSource.query(McpHttpService.KEY_QUERY),
+  ];
 
   constructor({ hostService, mcpAggregator }) {
     this._host = hostService;
@@ -17,14 +24,11 @@ class McpHttpService {
   }
 
   static credentialOf(req) {
-    return SharingCredentialReader.bearer(req)
-      || McpHttpService._header(req, McpHttpService.KEY_HEADER)
-      || McpHttpService._query(req, McpHttpService.KEY_QUERY);
+    return CredentialReader.read(req, McpHttpService.SOURCES);
   }
 
-  isAuthorized(credential) {
-    const entry = credential ? this._host.verifyCredential(credential) : null;
-    return !!(entry && entry.viaApiKey);
+  isAuthorized(credential, { req = null } = {}) {
+    return !!(credential && this._host.verifyCredential(credential, { realm: AuthRealm.MCP, req }));
   }
 
   async answer(message, { signal } = {}) {
@@ -74,16 +78,6 @@ class McpHttpService {
 
   static _failure(id, code, message) {
     return { jsonrpc: McpHttpService.JSONRPC, id, error: { code, message } };
-  }
-
-  static _header(req, name) {
-    const value = req.headers && req.headers[name];
-    return typeof value === 'string' && value.trim() ? value.trim() : null;
-  }
-
-  static _query(req, name) {
-    const value = req.query && req.query[name];
-    return typeof value === 'string' && value.trim() ? value.trim() : null;
   }
 }
 

@@ -17,7 +17,9 @@ now writes its outcome onto its own button entry through
 
 - `open(taskId)`.
 - `ScheduledTaskView.enterRunsView(ctx, leaveMode?)`: clears everything
-  conversation-scoped (shared with the trigger view).
+  conversation-scoped (shared with the trigger view). A conversation left
+  before anything happened in it is removed
+  ([EmptyConversationDiscard](../conversation/EmptyConversationDiscard.md)).
 - `ScheduledTaskView.runRow(run, kinds, { before, after, runId, open })`: one
   run row entry for the `runRow` template (shared with the trigger view).
 - `ScheduledTaskView.keyed(parts)`: gives body parts stable keys.

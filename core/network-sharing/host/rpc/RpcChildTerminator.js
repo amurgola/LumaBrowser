@@ -35,7 +35,7 @@ class RpcChildTerminator {
   }
 
   static _isAlive(child) {
-    return !!child && child.exitCode === null;
+    return !!child && child.exitCode === null && child.signalCode == null;
   }
 
   static _later(ms, fn) {

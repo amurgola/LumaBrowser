@@ -2,6 +2,7 @@ const FrameworksView = require('../runtimes/FrameworksView');
 
 class LlmFrameworks {
   static IDLE = 'idle';
+  static RAM_PIN_OPTION = 'pinModelRam';
 
   constructor({ llmServerService }) {
     this._svc = llmServerService;
@@ -28,6 +29,7 @@ class LlmFrameworks {
 
   async setOption(frameworkId, optionId, value) {
     this._svc.frameworkOptions.set(frameworkId, optionId, value);
+    if (optionId === LlmFrameworks.RAM_PIN_OPTION) await this._reconcileRamPin();
     const current = await this._svc.runtimeFollower.resolve();
     const serverStopped = !!current && current.frameworkId === frameworkId && await this._stopServer();
     return { view: await this._buildView(current), serverStopped };
@@ -35,8 +37,13 @@ class LlmFrameworks {
 
   async _afterSelectionChange() {
     const followed = await this._svc.runtimeFollower.follow();
+    if (followed && followed.changed) await this._reconcileRamPin();
     const serverStopped = !!followed && followed.changed && await this._stopServer();
     return { view: await this._buildView(followed), serverStopped };
+  }
+
+  async _reconcileRamPin() {
+    if (this._svc.ramPin) await this._svc.ramPin.apply();
   }
 
   async _stopServer() {

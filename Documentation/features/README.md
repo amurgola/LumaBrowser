@@ -5,7 +5,7 @@ pages say what each part does, in full.
 
 | Page | What it covers |
 |---|---|
-| [Browser](browser.md) | Tabs, privacy, Chrome extensions, the password manager, the search palette, the Dashboard and the Hub |
+| [Browser](browser.md) | Tabs, privacy, Chrome extensions, the password manager, the search palette, the Dashboard and the Hub, site extensions |
 | [People and contexts](people.md) | The Dashboard's People tab: people across companies, their addresses and roles, relations, and what passed with each, day by day |
 | [Local models](local-models.md) | Runtimes, fitting a model to your GPUs, drafters, the helper model, per-model settings, model testing, the local API |
 | [Images, video, music and voice](media.md) | The image, video, music and speech models, CivitAI, image editing, the media viewer |

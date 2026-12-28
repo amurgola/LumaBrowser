@@ -40,6 +40,7 @@ export default class ModeLauncher {
 
   leaveActive() {
     this._ctx.attachments.clearContext();
+    this._ctx.emptyDiscard.onLeave();
     const def = this._ctx.state.activeModeDef;
     if (!def || typeof def.onLeaveConversation !== 'function') return;
     try { def.onLeaveConversation(this._ctx.modeCtx.forHooks()); } catch (err) {
@@ -83,6 +84,7 @@ export default class ModeLauncher {
     if (typeof def.openSetup === 'function') {
       const hookCtx = ctx.modeCtx.forHooks();
       hookCtx.setupHost = host;
+      hookCtx.setupSchema = def.setupSchema || null;
       return def.openSetup(ctx.api, hookCtx);
     }
     if (def.setupSchema && ext && ext.openSchemaInline) {

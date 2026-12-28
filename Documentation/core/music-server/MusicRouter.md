@@ -11,7 +11,8 @@ per-request IPC shape.
 
 - `new MusicRouter({ musicServerService, notify?, catalog? })` throws
   `MusicRouter: musicServerService is required`. The service provides
-  `server` (`getStatus`, `waitUntilSettled`, `markActive`, `stop`),
+  `server` (`getStatus`, `waitUntilSettled`, `markActive`, `holdIdle`,
+  `stop`),
   `getDefaults()` (`modelId`, `seed`) and `startServerResolved(modelId)`.
   `notify(message, level)` is the toast hook. `catalog` defaults to
   `new MusicModelCatalog()`.
@@ -40,3 +41,8 @@ per-request IPC shape.
   server registered), falling back to the catalog's `apiModelName`, then the id,
   for statuses from before that field existed.
 - Duration and seed maths live in [MusicGenerationParams](MusicGenerationParams.md).
+
+## Changes (2026-12-28)
+
+The router holds the server's idle unload (`holdIdle()`) while the song generates, whether it succeeds, fails or
+is aborted. A song that took longer than the idle window was stopped mid-generation.

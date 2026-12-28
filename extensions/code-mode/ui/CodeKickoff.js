@@ -8,7 +8,7 @@ export default class CodeKickoff {
   static _project(projectPath, task) {
     return task
       ? `Work on the project at ${projectPath}. Task:\n${task}\n\nStart with project_overview, then read the relevant files. Only create or change files if the task calls for it: for a question or an explanation, answer in the chat instead of writing a document.`
-      : `I want to work on the project at ${projectPath}. Start with project_overview and ask me what to do.`;
+      : '';
   }
 
   static _vibe(task) {

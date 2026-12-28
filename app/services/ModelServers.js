@@ -4,6 +4,7 @@ const MusicServerService = require('../../core/music-server/MusicServerService')
 const WhisperServerService = require('../../core/whisper-server/WhisperServerService');
 const TtsServerService = require('../../core/tts-server/TtsServerService');
 const GroundingServerService = require('../../core/grounding-server/GroundingServerService');
+const LeftoverServers = require('./LeftoverServers');
 const AppGlobals = require('../AppGlobals');
 
 class ModelServers {
@@ -16,12 +17,15 @@ class ModelServers {
   }
 
   build() {
+    const leftovers = new LeftoverServers(this._ctx);
+    leftovers.openLedger();
     this._buildLlmServer();
     this._buildMediaServers();
     this._buildVoiceServers();
     this._buildGroundingServer();
     this._claimGroundingSlot();
     this._publish();
+    leftovers.settle();
     return this._s;
   }
 

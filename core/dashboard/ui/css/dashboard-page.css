@@ -85,7 +85,7 @@ html, body {
 .db-mode-slider button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .db-mode-slider button.active {
     color: var(--text-primary);
-    background: var(--bg-elevated);
+    background: var(--bg-surface-3);
 }
 
 .db-main { display: flex; min-height: 0; }
@@ -149,7 +149,7 @@ html, body {
 }
 .db-tabs button:hover { color: var(--text-primary); }
 .db-tabs button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.db-tabs button.active { color: var(--text-primary); background: var(--bg-elevated); }
+.db-tabs button.active { color: var(--text-primary); background: var(--bg-surface-3); }
 
 .db-pages { min-height: 0; display: flex; padding: var(--space-3) calc(var(--db-gutter) + var(--space-4)) var(--space-4); }
 .db-pages[hidden] { display: none; }

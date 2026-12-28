@@ -10,6 +10,10 @@ class ModelCardSampler {
     { field: 'repeatPenalty', names: 'rep(?:etition|eat)?[_\\- ]?pen(?:alty)?', min: 0.5, max: 2 },
     { field: 'presencePenalty', names: 'presence[_\\- ]?penalty', min: -2, max: 2 },
   ]);
+  static MENTION_REACH = 80;
+  static PASSAGE_BEFORE = 240;
+  static PASSAGE_AFTER = 320;
+  static MAX_PASSAGE_CHARS = 6000;
 
   static plain(card) {
     return String(card || '')
@@ -33,6 +37,32 @@ class ModelCardSampler {
       if (seen.size === 1) out[f.field] = Array.from(seen)[0];
     }
     return out;
+  }
+
+  static unsettled(card) {
+    const settled = ModelCardSampler.fromCard(card);
+    const text = ModelCardSampler.plain(card);
+    return ModelCardSampler.FIELDS
+      .filter((f) => settled[f.field] === undefined && ModelCardSampler._mentions(f, text).length > 0)
+      .map((f) => f.field);
+  }
+
+  static passages(card) {
+    const text = ModelCardSampler.plain(card);
+    const starts = ModelCardSampler.FIELDS.flatMap((f) => ModelCardSampler._mentions(f, text)).sort((a, b) => a - b);
+    const spans = [];
+    for (const at of starts) {
+      const from = Math.max(0, at - ModelCardSampler.PASSAGE_BEFORE);
+      const last = spans[spans.length - 1];
+      if (last && from <= last.to) last.to = at + ModelCardSampler.PASSAGE_AFTER;
+      else spans.push({ from, to: at + ModelCardSampler.PASSAGE_AFTER });
+    }
+    return spans.map((span) => text.slice(span.from, span.to).trim()).join('\n...\n').slice(0, ModelCardSampler.MAX_PASSAGE_CHARS);
+  }
+
+  static _mentions(f, text) {
+    const re = new RegExp('(?<![A-Za-z0-9_])(?:' + f.names + ')(?![A-Za-z0-9])(?=[^]{0,' + ModelCardSampler.MENTION_REACH + '}?\\d)', 'gi');
+    return Array.from(text.matchAll(re), (m) => m.index);
   }
 
   static fromGenerationConfig(config) {
@@ -62,7 +92,7 @@ class ModelCardSampler {
     const fm = (String(card || '').match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
     const relation = ((fm.match(/^base_model_relation:[ \t]*["']?([A-Za-z_]+)/m) || [])[1] || '').toLowerCase();
     if (relation) return relation === 'quantized';
-    return /(?:^|[-_.\/])(?:gguf|mlx|exl[23]|awq|gptq|i?matrix)(?:$|[-_.])/i.test(String(repoId));
+    return /(?:^|[-_.\/])(?:gguf|mlx|exl[23]|awq|gptq|i?matrix|basalt)(?:$|[-_.])/i.test(String(repoId));
   }
 
   static _valid(f, n) {

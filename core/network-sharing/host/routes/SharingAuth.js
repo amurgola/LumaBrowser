@@ -42,13 +42,14 @@ class SharingAuth {
 
   _requireToken(req, res, next) {
     if (!this._service.isEnabled()) return res.status(503).json({ error: SharingAuth.DISABLED });
-    return this._authenticate(req, SharingCredentialReader.bearer(req), next, () => res.status(401).json({ error: SharingAuth.BAD_CREDENTIAL }));
+    return this._authenticate(req, SharingCredentialReader.header(req), next, () => res.status(401).json({ error: SharingAuth.BAD_CREDENTIAL }));
   }
 
   _authenticate(req, credential, next, reject) {
-    const entry = credential ? this._service.verifyCredential(credential) : null;
-    if (!entry) return reject();
-    req.sharingToken = entry;
+    const principal = credential ? this._service.verifyCredential(credential, { req }) : null;
+    if (!principal) return reject();
+    req.authPrincipal = principal;
+    req.sharingToken = principal;
     return next();
   }
 }
