@@ -26,8 +26,10 @@ both are open (see [sharing](sharing.md)). Without it the phone keeps its own ch
 
 ## Install and connect
 
-1. Copy `app-debug.apk` to the phone and open it (allow installing from that source when Android asks), or with USB
-   debugging on: `adb install app-debug.apk`.
+1. Download `LumaBrowser-<version>.apk` from the LumaBrowser release page on GitHub onto the phone and open it
+   (allow installing from that source when Android asks), or with USB debugging on:
+   `adb install LumaBrowser-<version>.apk`. To update later, install the newer APK the same way: it replaces the
+   app and keeps your connection.
 2. Open LumaBrowser on the phone. On the same Wi-Fi as your computer, it appears under "On this network": tap it,
    enter your access key (or the PIN) and tap Connect. Elsewhere, type its address under "Or type an address".
    - Given a local address such as `192.168.1.20`, the app uses your computer's encrypted connection by itself, the

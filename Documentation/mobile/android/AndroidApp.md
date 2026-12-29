@@ -173,4 +173,23 @@ first-contact interception).
 
 ## Build
 
-From `mobile/android`, with a JDK 17 or newer in `JAVA_HOME` (Android Studio's `jbr` works) and the SDK in `local.properties` (`sdk.dir=...`, git-ignored): `./gradlew testDebugUnitTest assembleDebug`. Output: `app/build/outputs/apk/debug/app-debug.apk` (application id `com.lumabyte.luma.mobile.debug`). Debug builds only; there is no release signing setup.
+Needs a JDK 17 or newer in `JAVA_HOME` (Android Studio's `jbr` works) and the Android SDK, named in
+`local.properties` (`sdk.dir=...`, git-ignored) or `ANDROID_HOME`.
+
+- Debug, from `mobile/android`: `./gradlew testDebugUnitTest assembleDebug`. Output:
+  `app/build/outputs/apk/debug/app-debug.apk`, application id `com.lumabyte.luma.mobile.debug`, version 0.1.0
+  (code 1), signed with the building machine's debug key.
+- Release, from the repo root: `npm run build:android` ([AndroidAppBuilder](../../tools/mobile/AndroidAppBuilder.md)).
+  Output: `dist/LumaBrowser-<version>.apk`, application id `com.lumabyte.luma.mobile`, versionName the desktop
+  app's version and versionCode derived from it (2.3.13 -> 20313), not debuggable (so no web view inspection).
+  CI's `android` job runs the same command and the release job attaches the APK to the GitHub release.
+
+The two builds have different application ids, so they install side by side and do not share a pairing.
+
+Release signing: `app/build.gradle.kts` reads the keystore from the environment (`LUMA_ANDROID_KEYSTORE` a PKCS12
+file's path, `LUMA_ANDROID_KEYSTORE_PASSWORD`, `LUMA_ANDROID_KEY_ALIAS`); without it the release APK is unsigned
+(`-unsigned` in its name) and Android will not install it. Android only accepts an update signed with the key of
+the installed app, so every release has to be signed with the same keystore: it is kept outside the repo, and CI
+gets it from the `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD` secrets (see
+[Packaging](../../tools/build/Packaging.md)). Signature scheme v2; no code shrinking (the app has no libraries to
+shrink).

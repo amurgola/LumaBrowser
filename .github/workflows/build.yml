@@ -220,9 +220,54 @@ jobs:
             ide/dist/vscode.json
           if-no-files-found: error
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-app-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mobile/android/build.gradle.kts', 'mobile/android/app/build.gradle.kts', 'mobile/android/gradle.properties', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Build Android app
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          LUMA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          LUMA_ANDROID_KEY_ALIAS: lumabrowser
+          REQUIRE_SIGNED: ${{ github.event_name == 'release' && '--require-signed' || '' }}
+        run: |
+          if [ ! -x "$JAVA_HOME_21_X64/bin/java" ]; then
+            echo "::error::No preinstalled JDK 21 on this runner image (JAVA_HOME_21_X64='$JAVA_HOME_21_X64')"
+            exit 1
+          fi
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/luma-android.p12"
+            export LUMA_ANDROID_KEYSTORE="$RUNNER_TEMP/luma-android.p12"
+          else
+            echo "::warning::ANDROID_KEYSTORE secret not set: the APK will be unsigned"
+          fi
+          JAVA_HOME="$JAVA_HOME_21_X64" npm run build:android -- $REQUIRE_SIGNED
+
+      - name: Upload Android app
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
   release:
-    if: github.event_name == 'release'
-    needs: [build, addons]
+    if: ${{ !cancelled() && github.event_name == 'release' && needs.build.result == 'success' && needs.addons.result == 'success' }}
+    needs: [build, addons, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

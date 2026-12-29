@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
 }
 
+val releaseKeystore: String? = providers.environmentVariable("LUMA_ANDROID_KEYSTORE").orNull?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.lumabyte.luma.mobile"
     compileSdk = 36
@@ -10,13 +12,27 @@ android {
         applicationId = "com.lumabyte.luma.mobile"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("lumaVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("lumaVersionName").orNull ?: "0.1.0"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("LUMA_ANDROID_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("LUMA_ANDROID_KEY_ALIAS").orNull
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
         getByName("debug") {
             applicationIdSuffix = ".debug"
+        }
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

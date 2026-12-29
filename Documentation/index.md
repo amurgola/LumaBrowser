@@ -5566,6 +5566,7 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 
 - [tools/ide/BuildSidecar.md](tools/ide/BuildSidecar.md): the `{ version, builtAt, sourceMtime, ...
 - [tools/ide/FileTree.md](tools/ide/FileTree.md): folder walking for the IDE builds.
+- [tools/ide/GradleWrapper.md](tools/ide/GradleWrapper.md): runs a project's Gradle wrapper and waits for it (through `sh` on POSIX, `gradlew.bat` on Windows); has `run`.
 - [tools/ide/GeneratedFileWriter.md](tools/ide/GeneratedFileWriter.md): writes generated files stamped with a do-not-edit note, only when the content changed.
 - [tools/ide/IdeWebviewFiles.md](tools/ide/IdeWebviewFiles.md): what the two IDE hosts share, in one list, and the one call both builds use to write the page: `index.html` and `luma.css` copied from `ide/webview`, the CLI's tool grammar under `shared/`, and `app.js` bundled from `ide/webview/ui/entry.js`.
 - [tools/ide/JavaHomeFinder.md](tools/ide/JavaHomeFinder.md): the JDK for Gradle: JAVA_HOME, an installed IDE's bundled JBR, or `java` on PATH.
@@ -5577,6 +5578,13 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [tools/ide/VsixManifest.md](tools/ide/VsixManifest.md): the VSIX's `extension.vsixmanifest` and `[Content_Types].xml`.
 - [tools/ide/WebviewAppBundler.md](tools/ide/WebviewAppBundler.md): bundles the page's ES-module graph (with the markdown and ResonantJs view modules it imports) into one classic `app.js` behind the vendored `resonant.js`, using core's [ModuleScriptBundler](core/llm-server/chat/ModuleScriptBundler.md); module URL paths map onto repo files.
 - [tools/ide/ZipExtractor.md](tools/ide/ZipExtractor.md): unpacks a zip with Expand-Archive (Windows) or unzip.
+
+## tools/mobile
+
+The Android app's release build (`npm run build:android`).
+
+- [tools/mobile/AndroidAppBuilder.md](tools/mobile/AndroidAppBuilder.md): builds `mobile/android` into `dist/LumaBrowser-<version>.apk` with the app's version, signed when `LUMA_ANDROID_KEYSTORE` names a keystore, else unsigned and named so; `--require-signed` refuses an unsigned build; has `execute`.
+- [tools/mobile/AndroidVersionCode.md](tools/mobile/AndroidVersionCode.md): the Android versionCode of an app version (2.3.13 -> 20313), refusing a minor or patch of 100 and up; has `of`.
 
 ## integrations/windhawk
 

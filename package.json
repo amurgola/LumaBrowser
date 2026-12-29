@@ -1,6 +1,6 @@
 {
   "name": "lumabrowser",
-  "version": "2.3.13",
+  "version": "2.3.14",
   "private": true,
   "description": "Your local AI stack in one app",
   "homepage": "https://lumabyte.com",
@@ -26,6 +26,7 @@
     "build:docs-rag": "cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/build-docs-rag.js",
     "build:jetbrains": "node scripts/build-jetbrains-plugin.js",
     "build:vscode": "node scripts/build-vscode-extension.js",
+    "build:android": "node scripts/build-android.js",
     "verify:installer": "node scripts/verify-installer-nsh.js",
     "test:node": "jest",
     "verify:asar": "node scripts/verify-asar.js",

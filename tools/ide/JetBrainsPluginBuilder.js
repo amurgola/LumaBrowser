@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
 const IdeWebviewFiles = require('./IdeWebviewFiles');
 const JetBrainsIdeFinder = require('./JetBrainsIdeFinder');
 const JavaHomeFinder = require('./JavaHomeFinder');
+const GradleWrapper = require('./GradleWrapper');
 const ZipExtractor = require('./ZipExtractor');
 const FileTree = require('./FileTree');
 const BuildSidecar = require('./BuildSidecar');
@@ -64,13 +64,9 @@ class JetBrainsPluginBuilder {
   _gradleBuild(java, ideHome) {
     const env = { ...this._env, JAVA_HOME: java.home };
     if (ideHome) { env.LUMA_IDE_HOME = ideHome; this._log(`platform: ${ideHome}`); } else this._log('platform: IntelliJ CE from the JetBrains repository (download)');
-    const win = this._platform === 'win32';
-    const gradlew = path.join(this._pluginDir, win ? 'gradlew.bat' : 'gradlew');
     const args = ['buildPlugin', `-PpluginVersion=${this._version}`, '--no-daemon', '--console=plain', '-q'];
     this._log(`gradlew ${args.join(' ')}`);
-    const r = win
-      ? spawnSync(gradlew, args, { cwd: this._pluginDir, env, stdio: 'inherit', shell: true })
-      : spawnSync('sh', [gradlew, ...args], { cwd: this._pluginDir, env, stdio: 'inherit' });
+    const r = GradleWrapper.run(this._pluginDir, args, { env, platform: this._platform });
     if (r.error) this._error(`failed to start gradlew: ${r.error.message}`);
     if (r.status === 0) return true;
     this._error(`gradle build failed (exit ${r.status})`);

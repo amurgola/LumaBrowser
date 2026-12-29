@@ -108,15 +108,31 @@ Outputs that are the same on every platform are built once, in jobs the legs wai
 - `addons` (ubuntu-latest) builds the add-on zips (`addon-extensions`, attached to the
   release) and the VS Code extension (`ide-vscode`: `luma-vscode.vsix`, `vscode.json`).
 
+The Android app is a build of its own that no leg waits for:
+
+- `android` (ubuntu-latest) runs `npm run build:android`
+  ([AndroidAppBuilder](../mobile/AndroidAppBuilder.md)) and uploads the `android-apk` artifact
+  (`LumaBrowser-<version>.apk`). No `npm ci`; the JDK 21 and the Android SDK (platform 36,
+  build-tools 36.0.0) are the ones preinstalled on the runner image. The release keystore comes
+  from two repo secrets, `ANDROID_KEYSTORE` (the PKCS12 file, base64) and
+  `ANDROID_KEYSTORE_PASSWORD`; the key alias `lumabrowser` is fixed in the workflow. The job
+  decodes the keystore into `RUNNER_TEMP` and hands it to Gradle through the environment.
+  Without the secrets a manual dispatch builds `LumaBrowser-<version>-unsigned.apk` (a build
+  check; Android will not install it), and a release run fails the job (`--require-signed`),
+  so an unsigned APK is never attached to a release.
+
 Each leg downloads the two `ide-*` artifacts into `ide/dist` and lists the four files
 `extraResources` expects, because electron-builder skips a missing one without an error. The
 docs index stays in the legs: it takes a few seconds and needs the natively built
 better-sqlite3, so a job of its own would cost more than it saves. Every build runs with
 `--publish never`. On a release event the build checks out the release's tag and
-a `release` job downloads every artifact, drops the build-only `ide-*` ones, folds the Windows arm64 leg's `latest.yml`
+a `release` job downloads every artifact (the APK among them), drops the build-only `ide-*` ones, folds the Windows arm64 leg's `latest.yml`
 into the x64 one ([UpdateManifestMerger](release/UpdateManifestMerger.md); electron-updater
 reads one manifest per platform) and attaches the files to that release
-(`gh release upload --clobber`, so a re-run replaces them).
+(`gh release upload --clobber`, so a re-run replaces them). The `release` job waits for the
+`android` job but runs whatever its result, as long as the legs and `addons` succeeded: a
+failed APK build shows as a failed job and leaves the release without the APK, and the
+installers are attached all the same. Re-running the failed job attaches the APK afterwards.
 
 ## Docker (docker/, docker-compose*.yml)
 
