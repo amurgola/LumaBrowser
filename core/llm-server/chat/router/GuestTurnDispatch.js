@@ -7,6 +7,8 @@ const HostOnlyTools = require('./HostOnlyTools');
 class GuestTurnDispatch {
   static CONVERSATION_ID_MAX = 120;
 
+  static NO_KNOWLEDGE_SCOPE = 'guest:none';
+
   constructor({ agentBridge, getAgentDeps, contextWindow }) {
     this._bridge = agentBridge;
     this._getAgentDeps = getAgentDeps;
@@ -41,7 +43,7 @@ class GuestTurnDispatch {
       images: turn.images || [],
       ...tools,
       extraTools: sessionTools.length ? sessionTools : null,
-      kbScope: turn.kbScope || null,
+      kbScope: turn.kbScope || GuestTurnDispatch.NO_KNOWLEDGE_SCOPE,
       agentBudget: AgentTurnDispatch._budget(null, null, turn.modelBudget || null),
       ctxPerSlot: this._window.forRef(turn.modelRef) || this._window.localPerSlot(),
       llmExtra: turn.extra || null,

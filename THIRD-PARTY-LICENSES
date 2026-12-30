@@ -1088,6 +1088,81 @@ above under the @vscode/ripgrep entry.
 
 ================================================================================
 
+three.js - MIT License
+https://github.com/mrdoob/three.js
+
+Copyright (c) 2010-2026 three.js authors
+
+Used by the optional "3D Models" add-on, which ships three.js 0.188.0
+unmodified (the core build and the loaders, controls and exporter its viewer
+page uses, under extensions/models-3d/ui/vendor/three) to draw 3D models. The
+files include fflate (MIT, https://github.com/101arrowz/fflate) and the
+meshoptimizer decoder (MIT, Copyright (C) 2016-2026, by Arseny Kapoulkine).
+Licensed under the MIT License, reproduced above under the @vscode/ripgrep
+entry.
+
+================================================================================
+
+OpenSCAD (WebAssembly build) - GNU General Public License v2.0 or later
+https://openscad.org
+https://files.openscad.org/playground/
+
+Copyright (C) The OpenSCAD Developers
+
+Used by the optional "3D Models" add-on to build a part from its code. The
+add-on downloads the official OpenSCAD WebAssembly build from openscad.org
+the first time a part is built, checks it against a pinned checksum, and
+runs it unmodified on a worker thread; nothing from OpenSCAD is bundled with
+LumaBrowser or with the add-on. OpenSCAD's source code is available from
+https://github.com/openscad/openscad under the same licence.
+
+================================================================================
+
+Liberation Fonts - SIL Open Font License 1.1
+https://github.com/liberationfonts/liberation-fonts
+
+Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo,
+Tinos and Cousine. Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name
+Liberation.
+
+Used by the optional "3D Models" add-on so that text in a part has letters to
+draw. Downloaded from the project's GitHub release together with OpenSCAD
+above, not bundled.
+
+================================================================================
+
+trellis.cpp - MIT License
+https://github.com/pwilkin/trellis.cpp
+
+Used by the optional "3D Models" add-on to make a 3D model from a picture.
+The add-on downloads the official prebuilt trellis.cpp release binaries
+(trellis-server) from the project's GitHub Releases only when you install
+them, and runs them as a separate process; nothing from trellis.cpp is
+bundled with LumaBrowser. The release includes ggml (MIT), xatlas (MIT),
+meshoptimizer (MIT) and stb (MIT or public domain); the CUDA packages include
+the NVIDIA CUDA runtime redistributables, under the NVIDIA CUDA Toolkit EULA
+(redistribution of the runtime libraries is permitted). Licensed under the
+MIT License, reproduced above under the @vscode/ripgrep entry.
+
+================================================================================
+
+TRELLIS.2 image-to-3D model - MIT License
+https://github.com/microsoft/TRELLIS.2
+https://huggingface.co/microsoft/TRELLIS.2-4B
+https://huggingface.co/ilintar/trellis2-gguf (GGUF conversions)
+
+Copyright (c) Microsoft Corporation
+
+Used by the optional "3D Models" add-on: downloaded as GGUF files only when
+you install them, and executed by trellis.cpp above. Licensed under the MIT
+License, reproduced above under the @vscode/ripgrep entry. The set includes
+two helper models with their own terms: DINOv3 (Meta Platforms, DINOv3
+License, https://github.com/facebookresearch/dinov3; built with DINOv3; the
+licence bars military, weapons and sanctioned uses and asks that its text be
+passed on) and BiRefNet (MIT, https://github.com/ZhengPeng7/BiRefNet).
+
+================================================================================
+
 Kotlin standard library (org.jetbrains.kotlin:kotlin-stdlib, in the Android app
 under mobile/android) - Apache License 2.0
 https://github.com/JetBrains/kotlin
@@ -1102,3 +1177,97 @@ libraries. Licensed under the Apache License 2.0, reproduced above under the
 the APK: the Gradle wrapper and the Android Gradle Plugin (Apache License 2.0),
 JUnit 4 (Eclipse Public License 1.0), Hamcrest (BSD 3-Clause) and org.json
 (public domain) are used only to build and test it.
+
+================================================================================
+
+ssh2 (with its dependency asn1 and asn1's dependency safer-buffer, and the
+optional build helpers cpu-features, buildcheck and nan) - MIT License
+https://github.com/mscdex/ssh2
+
+Copyright Brian White. All rights reserved. (ssh2, cpu-features, buildcheck)
+Copyright (c) 2011 Mark Cavage, All rights reserved. (asn1)
+Copyright (c) 2018 Nikita Skovoroda <chalkerx@gmail.com> (safer-buffer)
+Copyright (c) 2018 NAN contributors (nan)
+
+LumaBrowser uses ssh2 unmodified, as a pure JavaScript SSH client, in the SSH
+add-on (extensions/ssh) to open the SSH connections the user saves and run
+commands on them. Its optional native bindings are not built or loaded.
+Licensed under the MIT License, reproduced above under the @vscode/ripgrep
+entry.
+
+================================================================================
+
+bcrypt-pbkdf - BSD 3-Clause License and ISC License
+https://github.com/joyent/node-bcrypt-pbkdf
+
+A dependency of ssh2, used to open passphrase-protected OpenSSH private keys.
+LumaBrowser uses it unmodified. It carries TweetNaCl.js
+(https://github.com/dchest/tweetnacl-js), which is released into the public
+domain under The Unlicense and needs no notice.
+
+The Blowfish portions are under the following license:
+
+Blowfish block cipher for OpenBSD
+Copyright 1997 Niels Provos <provos@physnet.uni-hamburg.de>
+All rights reserved.
+
+Implementation advice by David Mazieres <dm@lcs.mit.edu>.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. The name of the author may not be used to endorse or promote products
+   derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+
+The bcrypt_pbkdf portions are under the following license:
+
+Copyright (c) 2013 Ted Unangst <tedu@openbsd.org>
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+
+Performance improvements (Javascript-specific):
+
+Copyright 2016, Joyent Inc
+Author: Alex Wilson <alex.wilson@joyent.com>
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

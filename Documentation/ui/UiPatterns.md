@@ -78,7 +78,11 @@ Badges, actions, meta words, sub-rows.
 - A bound switch in Settings that saves one setting uses the Settings helper for it rather than a handler of
   its own (see the Settings entries in the [template catalogue](TemplateCatalogue.md)).
 - Select options come from data: `res-options="models"` over `[{ value, label }]`, groups as
-  `{ label, options: [...] }`, an unavailable choice as `disabled: true`.
+  `{ label, options: [...] }`, an unavailable choice as `disabled: true`, a note as `title`.
+- A dropdown is always a native `<select>`. Its opened list is drawn by
+  [SelectMenu](../core/llm-server/ui/js/select/SelectMenu.md), installed once per document, so a view writes the
+  select and nothing else: no popup, no filter box, no key handling. Do not hide or wrap the select, and do not
+  open it from code; listen for `change` as before.
 
 ## Busy, error and empty states
 

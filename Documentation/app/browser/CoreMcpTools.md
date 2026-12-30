@@ -22,4 +22,4 @@ Registers the core MCP tool sets as direct service calls.
     `global.__lumaImageServerService`;
   - then `restGateway.mountMcpProxy(mcpAggregator)` (what `mcp-server.js` calls);
   - and `core.disabledApiGroups`: each `ext.<id>` group's routes answer 503.
-- `CoreMcpTools.SOURCES` the six source ids; `IMAGE_API_PREFIX` `/api/image`.
+- `CoreMcpTools.SOURCES` the seven source ids; `IMAGE_API_PREFIX` `/api/image`.

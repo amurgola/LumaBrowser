@@ -1,6 +1,9 @@
 const path = require('path');
 const HistoryService = require('../../core/history/HistoryService');
 const BookmarkService = require('../../core/bookmarks/BookmarkService');
+const BrowsingDataClearer = require('../../core/browser-data/BrowsingDataClearer');
+const ClearOnExit = require('../../core/browser-data/ClearOnExit');
+const ClearOnExitStore = require('../../core/browser-data/ClearOnExitStore');
 const VaultService = require('../../core/vault/VaultService');
 const NewTabPage = require('../../core/browser/newtab/NewTabPage');
 const VaultRedaction = require('../../core/vault/VaultRedaction');
@@ -30,6 +33,8 @@ const PromptApiService = require('../../core/prompt-api/PromptApiService');
 const PromptApiAccess = require('../../core/prompt-api/PromptApiAccess');
 const WebPushService = require('../../core/web-push/WebPushService');
 const PermissionManager = require('../../core/browser/PermissionManager');
+const HttpAuthPrompts = require('../../core/browser/http-auth/HttpAuthPrompts');
+const HttpAuthLogins = require('../../core/browser/http-auth/HttpAuthLogins');
 const ExtensionGlobals = require('../../core/shell/extensions/ExtensionGlobals');
 const ChatModeRegistry = require('../../core/llm-server/chat/ChatModeRegistry');
 const SiteSetupService = require('../../core/site-setup/SiteSetupService');
@@ -54,6 +59,7 @@ class FoundationServices {
 
   build() {
     this._buildBrowserData();
+    this._buildBrowsingDataClearing();
     this._buildLlmRouting();
     this._buildNetworkWatching();
     this._buildIdentityAndTelemetry();
@@ -70,9 +76,18 @@ class FoundationServices {
     this._s.historyService = new HistoryService(this._db);
     this._s.bookmarkService = new BookmarkService(this._db);
     this._s.vaultService = new VaultService({ db: this._db, getTabViewManager: () => this._ctx.tabViewManager });
+    this._s.httpAuthPrompts = new HttpAuthPrompts({ logins: new HttpAuthLogins(this._s.vaultService), getTabViewManager: () => this._ctx.tabViewManager });
     const userData = this._ctx.app.getPath('userData');
     this._s.faviconCache = new FaviconCache({ filePath: path.join(userData, FoundationServices.FAVICON_FILE) });
     this._s.newTabPage = new NewTabPage({ db: this._db, history: this._s.historyService, favicons: this._s.faviconCache });
+  }
+
+  _buildBrowsingDataClearing() {
+    this._s.browsingDataClearer = new BrowsingDataClearer({
+      history: this._s.historyService, db: this._db, getTabViewManager: () => this._ctx.tabViewManager,
+      sessionFor: (partition) => this._ctx.electron.session.fromPartition(partition),
+    });
+    this._s.clearOnExit = new ClearOnExit({ store: new ClearOnExitStore(this._db), clearer: this._s.browsingDataClearer });
   }
 
   _buildLlmRouting() {

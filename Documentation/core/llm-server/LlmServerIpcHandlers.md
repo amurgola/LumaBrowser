@@ -98,7 +98,7 @@ a check: `getModelCaps` `{ caps: null }`, `getPeerGpus` `{ peers: [], active: fa
 | `liveApi.fetch`, `liveApi.openTab`, `liveApi.extCall` | `deps.liveApi`, else a new [LiveApi](chat/LiveApi.md) |
 | `chat.pickAttachment`, `chat.readAttachments` | [ChatAttachments](ipc/ChatAttachments.md) |
 | `pageContext.listTabs` (`{ tabs: [] }` on failure), `pageContext.readTab` | [PageContextActions](ipc/PageContextActions.md) |
-| `docsSource.status` (`{ available: false }` on failure or without the index) | the `docsKnowledgeBase` dep's `status()` ([DocsKnowledgeBase](../rag/DocsKnowledgeBase.md)); the same dep reaches the router as `getDocsKnowledgeBase` |
+| `docsSource.status` (`{ available: false }` on failure or without the index) | the `docsKnowledgeBase` dep's `status()` ([DocsKnowledgeBase](../rag/DocsKnowledgeBase.md)); the same dep reaches the router as `getDocsKnowledgeBase`, and the `memoryService` dep as `getMemoryService` |
 | `modelCatalog` | `{ models: CuratedModelCatalog.listCatalog() }` |
 | `modelCatalogLive`, `searchModels`, `expandModelRepo`, `getModelReadme` | [HfRepoBrowser](ipc/HfRepoBrowser.md) |
 | `getWizardHardware`, `recommendModel` | [ModelWizard](ipc/ModelWizard.md) |

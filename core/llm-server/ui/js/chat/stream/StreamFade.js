@@ -90,7 +90,7 @@ export default class StreamFade {
 
   static _textNodes(el) {
     const walker = el.ownerDocument.createTreeWalker(el, 4, {
-      acceptNode: (n) => (n.parentNode.closest && n.parentNode.closest('svg') ? 2 : 1),
+      acceptNode: (n) => (n.parentNode.closest && n.parentNode.closest('svg, .cm-table-grid') ? 2 : 1),
     });
     const out = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) out.push(n);

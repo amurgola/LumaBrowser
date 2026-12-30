@@ -18,6 +18,9 @@ Builds what the agentic chat persists and runs in the background.
     `scheduledTaskScheduler` (gate passed to the constructor), and the core
     `scheduled-task` chat mode registered;
   - `ragService` at `<dataDir>/rag`, published as `__lumaRagService`;
+  - `memoryService` ([MemoryService](../../core/memory/MemoryService.md)) over
+    `ragService.store`, which is opened when memory is first used, published as
+    `__lumaMemoryService`;
   - `docsKnowledgeBase` ([DocsKnowledgeBase](../../core/rag/DocsKnowledgeBase.md))
     over the shipped documentation index (`resources/docs-rag/docs-rag.db` when
     packaged, `dist/docs-rag/docs-rag.db` in a dev checkout; opened on first

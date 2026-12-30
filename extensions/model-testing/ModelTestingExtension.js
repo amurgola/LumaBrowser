@@ -2,6 +2,7 @@ const ModelTestingActions = require('./ModelTestingActions');
 const TestModels = require('./TestModels');
 const TestSuiteCatalog = require('./TestSuiteCatalog');
 const TestSession = require('./session/TestSession');
+const ToolRouterSwitch = require('./session/ToolRouterSwitch');
 
 class ModelTestingExtension {
   static NOT_READY = 'The LLM server is not ready yet. Reopen this tab in a moment.';
@@ -32,8 +33,9 @@ class ModelTestingExtension {
     if (!chatRouter || !chatRouter.llmServerService) throw new Error(ModelTestingExtension.NOT_READY);
     const llmServerService = chatRouter.llmServerService;
     const catalog = new TestSuiteCatalog({ llmServerService, chatRouter });
-    this._session = new TestSession({ llmServerService, chatRouter, catalog });
-    this._actions = new ModelTestingActions({ session: this._session, catalog, models: new TestModels({ llmServerService }), llmServerService });
+    const routerSwitch = new ToolRouterSwitch({ llmServerService });
+    this._session = new TestSession({ llmServerService, chatRouter, catalog, routerSwitch });
+    this._actions = new ModelTestingActions({ session: this._session, catalog, models: new TestModels({ llmServerService }), routerSwitch, llmServerService });
     return this._actions;
   }
 }

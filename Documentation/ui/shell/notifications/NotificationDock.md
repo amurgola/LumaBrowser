@@ -33,3 +33,9 @@ At the rail's right end sits `#themeToggle`, the button that switches the app be
 ([ThemeToggle](../theme/ThemeToggle.md); styles `.theme-toggle*` in the same `notification-dock.css`). The list
 itself needs nothing for the light theme: the overlay document reads the same tokens and hears the same
 `prefers-color-scheme`.
+
+## The hovered link's address on the rail (2026-12-30)
+
+Between the minimised modals and the theme button, `#linkTarget` holds the rail's spare width and shows where the link
+under the pointer leads ([LinkTargetBar](../nav/LinkTargetBar.md); styles `.link-target*` in the same
+`notification-dock.css`). `.modal-dock` is therefore only as wide as its chips.

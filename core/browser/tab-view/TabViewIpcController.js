@@ -6,6 +6,7 @@ class TabViewIpcController {
     TabViewIpcController._registerDownloads(manager.allDownloads || manager.downloads);
     ipcMain.on('tab-view:set-bounds', (event, bounds) => manager.setBounds(bounds, TabViewIpcController._windowOf(manager, event)));
     ipcMain.on('tab-view:editor-keys', (event, on) => manager.setEditorKeys(event.sender, !!on));
+    ipcMain.on('tab-view:key-unclaimed', (event) => manager.runUnclaimedKey(event.sender));
     ipcMain.on('notification-intercepted', (event, data) => notificationRelay.relay(event.sender, data));
   }
 
@@ -15,12 +16,12 @@ class TabViewIpcController {
     handle('tab-view:create', (e, url, options) => m.createTab(url, { ...(options || {}), windowId: windowOf(e) }));
     handle('tab-view:close', (_e, tabId) => m.closeTab(tabId));
     handle('tab-view:switch', (_e, tabId) => m.switchToTab(tabId));
-    handle('tab-view:navigate', (_e, tabId, url) => m.navigate(tabId, url));
-    handle('tab-view:reload', (_e, tabId) => m.reload(tabId));
-    handle('tab-view:go-back', (_e, tabId) => m.goBack(tabId));
-    handle('tab-view:go-forward', (_e, tabId) => m.goForward(tabId));
+    handle('tab-view:navigate', (_e, tabId, url) => m.chromeNavigation('navigate', tabId, url));
+    handle('tab-view:reload', (_e, tabId) => m.chromeNavigation('reload', tabId));
+    handle('tab-view:go-back', (_e, tabId) => m.chromeNavigation('goBack', tabId));
+    handle('tab-view:go-forward', (_e, tabId) => m.chromeNavigation('goForward', tabId));
     handle('tab-view:get-history', (_e, tabId) => m.getHistory(tabId));
-    handle('tab-view:go-to-index', (_e, tabId, index) => m.goToIndex(tabId, index));
+    handle('tab-view:go-to-index', (_e, tabId, index) => m.chromeNavigation('goToIndex', tabId, index));
     handle('tab-view:set-zoom', (_e, tabId, zoomLevel) => m.setZoom(tabId, zoomLevel));
     handle('tab-view:get-zoom', (_e, tabId) => m.getZoom(tabId));
     handle('tab-view:get-all', () => m.getAllTabs());
@@ -30,9 +31,10 @@ class TabViewIpcController {
     handle('tab-view:show', (_e, tabId) => m.showTab(tabId));
     handle('tab-view:get-persisted', () => m.getPersistedTabs());
     handle('tab-view:stop', (_e, tabId) => m.stop(tabId));
-    handle('tab-view:hard-reload', (_e, tabId) => m.reload(tabId, { ignoreCache: true }));
+    handle('tab-view:hard-reload', (_e, tabId) => m.chromeNavigation('reload', tabId, { ignoreCache: true }));
     handle('tab-view:move', (_e, tabId, toIndex) => m.moveTab(tabId, toIndex));
     handle('tab-view:set-pinned', (_e, tabId, pinned) => m.setTabPinned(tabId, !!pinned));
+    handle('tab-view:rename', (_e, tabId, name) => m.renameTab(tabId, name));
     handle('tab-view:cycle', (e, delta) => m.cycleTab(Number(delta) || 1, windowOf(e)));
     handle('tab-view:select-index', (e, n) => m.selectTabByIndex(Number(n) || 0, windowOf(e)));
     handle('tab-view:reopen-closed', (e) => m.reopenClosedTab(windowOf(e)));
@@ -41,7 +43,10 @@ class TabViewIpcController {
     handle('tab-view:find', (_e, tabId, text, opts) => m.findInPage(tabId, text, opts || {}));
     handle('tab-view:stop-find', (_e, tabId, action) => m.stopFindInPage(tabId, action));
     handle('tab-view:print', (_e, tabId) => m.print(tabId));
+    handle('tab-view:page-command', (_e, tabId, command) => m.runPageCommand(tabId, command));
     handle('tab-view:toggle-devtools', (_e, tabId) => m.toggleDevTools(tabId));
+    handle('tab-view:pip-state', (_e, tabId) => m.pictureInPictureState(tabId));
+    handle('tab-view:pip-toggle', (_e, tabId) => m.togglePictureInPicture(tabId));
     handle('tab-view:popup-open', (_e, tabId, index) => m.openBlockedPopup(tabId, index));
     handle('tab-view:popup-allow-site', (_e, tabId) => m.allowPopups(tabId));
   }

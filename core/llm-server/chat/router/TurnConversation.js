@@ -41,6 +41,25 @@ class TurnConversation {
     } catch (_) {}
   }
 
+  rememberMemory(convId, on) {
+    if (typeof on !== 'boolean' || !convId) return;
+    try {
+      const meta = this._store.getMeta(convId);
+      const data = (meta && meta.data) || {};
+      if ((data.memory === true) === on) return;
+      this._store.setMeta(convId, { data: { ...data, memory: on } });
+    } catch (_) {}
+  }
+
+  memoryOf(convId) {
+    try {
+      const meta = convId ? this._store.getMeta(convId) : null;
+      return !!(meta && meta.data && meta.data.memory === true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   rememberMediaModels(convId, picks) {
     if (!picks || typeof picks !== 'object' || !convId) return;
     try { new ConversationMediaModels(this._store, convId).save(picks); } catch (_) {}

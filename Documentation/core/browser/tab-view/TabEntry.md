@@ -8,7 +8,7 @@ callers (TabManager, TabPreviewManager, On Demand, the dashboard) read its field
 ## Fields
 
 `id`, `view`, `webContents`, `partition`, `silent`, `kind`, `pinned`, `keepAlive`,
-`hidden`, `hostId` (the window the view is drawn in, [TabHosts](TabHosts.md); 0 is the main window), `viewSize` (`{ width, height }` while a remote viewer has sized the view, [TabLayout](TabLayout.md); else null), `url`, `title`, `loading`, `canGoBack`, `canGoForward`, `zoomLevel`,
+`hidden`, `hostId` (the window the view is drawn in, [TabHosts](TabHosts.md); 0 is the main window), `viewSize` (`{ width, height }` while a remote viewer has sized the view, [TabLayout](TabLayout.md); else null), `url`, `title` (the page's), `customTitle` (the user's own name for the tab, `''` for none, [TabNaming](TabNaming.md)), `loading`, `canGoBack`, `canGoForward`, `zoomLevel`,
 `createdAt`, `openerTabId` (the tab whose page opened this one, else null),
 `lastNavigatedAt`, `lastActivatedAt` (set when the tab is brought to the front;
 the AI chat offers the page the user was just on), `chromeHoldsKeyboard` (the chrome asked for the keyboard
@@ -25,7 +25,7 @@ generations), `_errorPageFor` (the failed URL while the error page shows),
 
 ## Methods
 
-- `new TabEntry({ id, view, partition, url, title, kind, silent, pinned, keepAlive, hidden, openerTabId, hostId, transient })`.
+- `new TabEntry({ id, view, partition, url, title, customTitle, kind, silent, pinned, keepAlive, hidden, openerTabId, hostId, transient })`.
 - `applyNavEvent(kind, payload)` runs [NavigationGenerations](NavigationGenerations.md)`.decide`
   against `_nav`, stores the next state and returns the decision.
 - `hasShownPage()`: false until the tab's first page, or the error page standing in for it, has committed.

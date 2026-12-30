@@ -7,6 +7,8 @@ import ImageModelsCard from './ImageModelsCard.js';
 import ImageRuntimesCard from './ImageRuntimesCard.js';
 import ImageSetupStore from './ImageSetupStore.js';
 import CivitaiModal from './CivitaiModal.js';
+import HfImageModal from './HfImageModal.js';
+import ImageSearchSources from './ImageSearchSources.js';
 import ModelBrowserWindows from '../model-browser/ModelBrowserWindows.js';
 import ImportModelModal from './ImportModelModal.js';
 import LoraModal from './LoraModal.js';
@@ -27,6 +29,8 @@ export default class ImageSetupPanel {
     this.actions = new ImageModelActions(this);
     this.importModal = new ImportModelModal(this);
     this.civitaiModal = new ModelBrowserWindows((onClosed) => new CivitaiModal(this, { onClosed }));
+    this.hfImageModal = new ModelBrowserWindows((onClosed) => new HfImageModal(this, { onClosed }));
+    this._searchSource = ImageSearchSources.CIVITAI;
     this.loraModal = new LoraModal(this);
     this._booted = false;
   }
@@ -44,8 +48,19 @@ export default class ImageSetupPanel {
     return this._getRoot();
   }
 
-  openModelSearch() {
-    if (this.hasApi()) this.civitaiModal.open();
+  openModelSearch({ source = this._searchSource, query = '' } = {}) {
+    if (!this.hasApi()) return;
+    this._searchSource = source;
+    const windows = source === ImageSearchSources.HUGGING_FACE ? this.hfImageModal : this.civitaiModal;
+    windows.open({ query, sources: true });
+  }
+
+  switchModelSearch(searchWindow, source) {
+    const state = searchWindow.view.state;
+    if (!source || source === state.source) return;
+    const query = state.query;
+    searchWindow.close();
+    this.openModelSearch({ source, query });
   }
 
   openExternal(url) {

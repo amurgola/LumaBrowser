@@ -12,10 +12,12 @@ tool call: a full mode turn through `router.chat` (persisted, the mode's
 - `new SubConversationRun({ router, emit, isAborted, card })`: `emit` is the
   parent tool's emit (or null), `isAborted()` the parent run's Stop, `card`
   `{ invocationId, label, conversationId }`.
-- `run({ conversationId, modelRef, messages, userMessage, runApprovals })` resolves
+- `run({ conversationId, modelRef, messages, userMessage, runApprovals, withoutMemory = false })` resolves
   `{ status: 'done' | 'stopped' | 'failed', reply, error? }`. Calls
   `router.chat({ conversationId, modelRef, messages, userMessage, agent: true,
-  send, nested: { signal }, runApprovals })`.
+  send, nested: { signal }, runApprovals, withoutMemory })`. `withoutMemory` is true
+  when the parent turn is run for someone else, so an opted-in agent does not get
+  the user's memory there.
 
 Relay (the nested turn's `send`):
 

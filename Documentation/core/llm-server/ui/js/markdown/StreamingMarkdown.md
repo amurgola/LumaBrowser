@@ -22,6 +22,15 @@ final render gets the text as written.
     trailing `**` and a star just typed after a space are held back until the
     next token; a link whose URL is still arriving shows just its label.
 
+  - A table shows from its header on and never as raw pipes. A line that
+    starts with `|` and may be a table's header is held back, with the rule
+    line under it, until the rule line is whole (only then are the columns and
+    their alignment known). Inside a table the row being typed gets its
+    closing pipe, after its inline markdown is closed, so it renders as a row
+    with the cells written so far; a row with nothing in it yet is held back.
+    A pipe line that turns out not to be a header (the next line is no rule
+    line) shows as written.
+
 Single-star italics are not closed: a leading `*` is also a list marker, so the
 star shows until its pair arrives.
 

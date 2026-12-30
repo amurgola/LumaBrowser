@@ -5,11 +5,9 @@ export default class LitePanelStyles {
 
   static RULES = [
     '.ai-chat-header-left { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }',
-    '.ai-chat-model { max-width: 200px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--border-soft); background: var(--bg-surface-2); color: var(--text-primary); font: inherit; font-size: var(--text-sm); cursor: pointer; transition: border-color var(--dur-fast) var(--ease); }',
+    '.ai-chat-model { max-width: 200px; height: 28px; padding: 0 var(--space-2); border-color: var(--border-soft); background-color: var(--bg-surface-2); font-size: var(--text-sm); }',
     '.ai-chat-model:hover:not(:disabled) { border-color: var(--border-strong); }',
-    '.ai-chat-model:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }',
     '.ai-chat-model:disabled { opacity: .6; cursor: default; }',
-    '.ai-chat-model option { background: var(--surface-pop); color: var(--text-primary); }',
     '#aiChatTools { height: 28px; padding: 0 var(--space-3); font-size: var(--text-sm); }',
     '.ai-chat-tools-wrap { position: relative; }',
     '.ai-chat-tools-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: 280px; max-height: 320px; overflow: auto; padding: var(--space-2) var(--space-3); border-radius: var(--radius-xl); background: var(--surface-pop); box-shadow: var(--shadow-pop); display: none; }',

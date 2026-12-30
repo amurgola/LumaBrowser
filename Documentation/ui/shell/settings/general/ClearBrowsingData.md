@@ -12,4 +12,5 @@ A [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md) mad
 ## Methods
 
 - `new ClearBrowsingData({ feedback, historyModal })`, `install()`, `selection()`, `clear()`.
-- Statics: `summary(cleared)`, `reveal()`, `ANCHOR`, `TAB`, `DEFAULTS`.
+- Statics: `summary(cleared)`, `reveal()`, `ANCHOR`, `TAB`, `DEFAULTS`, `NAMES`
+  (what each kind is called in a sentence, also used by [ClearOnExitChoices](ClearOnExitChoices.md)).

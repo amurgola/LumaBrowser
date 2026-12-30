@@ -29,3 +29,10 @@ The model picker's ResonantJs templates, drawn by `kind` from the rows
 
 `GROUP` is `{ label, route, routeTone, routeTip }`: the name (`.cm-model-group-name`) and, for a paired computer, the
 route chip (`.cm-model-route`, with `warn` or `bad` for an open connection and its tooltip); hidden when `route` is ''.
+
+## Changes (2026-12-30)
+
+Every row that can be picked is a `role="option"` (`_option(classes, title, handler)`): `optionId`, `sel`
+(`aria-selected`) and `active` (`is-active`, the highlighted row), with `res.point` on pointer moves; the rows need
+those fields, which `ModelPickerOptions.marked` adds. "In use" (`IN_USE`) is on provider models and profiles too, since
+the fill now means the highlighted row. `pickerEmpty` is the "No matches" line.

@@ -23,7 +23,8 @@ with your other devices.
 
 ## Web app
 
-An optional web app (PWA) for phones and tablets on your network.
+An optional web app (PWA) for phones and tablets on your network. Its chat is the computer's chat: a table in a
+reply is drawn as it arrives, as a grid you can sort and filter, and on a phone a wide table scrolls sideways.
 
 The sign-in card takes the PIN or an access key. When an add-on provides
 password sign-in, the card also has a username field: type your username there
@@ -122,7 +123,9 @@ expose the REST API beyond localhost.
 - WebDriver and CDP need an API key as soon as they listen on anything but
   localhost.
 - A device paired through Network Sharing gets the built-in chat tools
-  (browsing, artifacts, images, video, music, web search, your knowledge base).
+  (browsing, artifacts, images, video, music, web search). People you share with
+  get neither the documents in your knowledge base nor your memory; an agent of
+  yours that they chat with still searches that agent's own documents.
   Extension tools, connected MCP servers and outbound webhooks are off for
   shared chats until you tick them under **Settings > Sharing**, and a tool you
   switched off for your own chat is never shared. The terminal is never shared.

@@ -2,7 +2,7 @@
 
 `core/adblocker/AdblockerIpcHandlers.js`
 
-IPC controller for the ad blocker toggle in Settings. Routes to
+IPC controller for the ad blocker's rows in Settings. Routes to
 [AdblockerService](AdblockerService.md).
 
 ## Methods
@@ -12,6 +12,9 @@ IPC controller for the ad blocker toggle in Settings. Routes to
   - `core.adblocker.getEnabled` -> `adblockerService.isEnabled()`, replied **raw** as a boolean
   - `core.adblocker.setEnabled(enabled)` -> `await adblockerService.setEnabled(enabled)`, replies
     `{ success: true, enabled: isEnabled() }`, or `{ success: false, error }` (enveloped)
+  - `core.adblocker.getFilterSettings` -> `filterSettings()` (enveloped)
+  - `core.adblocker.setBlockAnnoyances(on)` -> `setBlockAnnoyances(on)` (enveloped)
+  - `core.adblocker.setUserFilters(text, invalidSelectors)` -> `{ success, rejected }` (enveloped)
 - `AdblockerIpcHandlers.CHANNELS` the channel names.
 
 ## Why getEnabled is raw

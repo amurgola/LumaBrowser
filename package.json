@@ -1,6 +1,6 @@
 {
   "name": "lumabrowser",
-  "version": "2.3.14",
+  "version": "2.3.15",
   "private": true,
   "description": "Your local AI stack in one app",
   "homepage": "https://lumabyte.com",
@@ -16,7 +16,7 @@
     "test:watch": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/jest/bin/jest.js --watch",
     "test:verbose": "cross-env ELECTRON_RUN_AS_NODE=1 VERBOSE_TESTS=true electron node_modules/jest/bin/jest.js --verbose --runInBand --forceExit",
     "test:coverage": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/jest/bin/jest.js --coverage --runInBand --forceExit",
-    "postinstall": "electron-rebuild -f -w better-sqlite3",
+    "postinstall": "electron-rebuild -f -o better-sqlite3",
     "build": "electron-builder",
     "build:win": "electron-builder --win",
     "build:linux": "electron-builder --linux",
@@ -99,6 +99,7 @@
     "picomatch": "^2.3.2",
     "selfsigned": "^2.4.1",
     "smol-toml": "^1.9.0",
+    "ssh2": "^2.0.0",
     "tldts": "^6.1.86",
     "tree-sitter-powershell": "^0.26.4",
     "typescript": "^6.0.3",
@@ -116,6 +117,7 @@
         "url": "https://lumabyte.com/install/"
       }
     ],
+    "npmRebuild": false,
     "afterPack": "./scripts/after-pack.js",
     "onNodeModuleFile": "./scripts/build-hooks.js",
     "directories": {
@@ -187,6 +189,7 @@
       "!node_modules/pdfjs-dist/legacy/build/*.min.mjs",
       "!node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm,iccs,node_modules}/**",
       "!node_modules/better-sqlite3/{deps,src,bin}/**",
+      "!node_modules/cpu-features/**",
       "!node_modules/@lydell/**/*.pdb",
       "!node_modules/monaco-editor/min/vs/nls.messages.*.js.js",
       "!node_modules/monaco-editor/{monaco.d.ts,package-lock.json,ThirdPartyNotices.txt}",

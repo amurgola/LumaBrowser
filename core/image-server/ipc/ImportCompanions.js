@@ -16,9 +16,22 @@ class ImportCompanions {
     + 'Install "Anima" or "Anima Turbo" from the catalog first so its VAE + text encoder can be reused by this checkpoint. '
     + 'Those catalog rows come from the "Anima Image Model" add-on; if they are missing, enable it under Settings > Extensions.';
 
+  static FLUX_BASE = 'flux';
+
+  static CHROMA_FAMILY = 'chroma';
+
+  static FLUX_FAMILIES = Object.freeze(['flux', 'flux-kontext', 'chroma']);
+
+  static FLUX_MISSING = 'No installed Flux companion set (Flux VAE + CLIP-L + T5-XXL text encoders) found. '
+    + 'Install "FLUX.1 Schnell" from the catalog first so its VAE and text encoders can be reused by this checkpoint.';
+
+  static CHROMA_MISSING = 'No installed Chroma or Flux companion set (Flux VAE + T5-XXL text encoder) found. '
+    + 'Install "Chroma1-HD" or "FLUX.1 Schnell" from the catalog first so its VAE and text encoder can be reused by this checkpoint.';
+
   static attach(entry, dir, modelsDir) {
     if (ImportBases.QWEN_COMPANION_BASES.includes(entry.baseType)) return ImportCompanions.attachQwen(entry, dir, modelsDir);
     if (entry.baseType === 'anima') return ImportCompanions.attachAnima(entry, dir, modelsDir);
+    if (entry.baseType === ImportCompanions.FLUX_BASE) return ImportCompanions.attachFlux(entry, dir, modelsDir);
     return null;
   }
 
@@ -26,6 +39,7 @@ class ImportCompanions {
     let found = null;
     if (ImportBases.QWEN_COMPANION_BASES.includes(entry.baseType)) found = ImportCompanions._findQwen(entry, dir, modelsDir);
     else if (entry.baseType === 'anima') found = ImportCompanions._findAnima(dir, modelsDir);
+    else if (entry.baseType === ImportCompanions.FLUX_BASE) found = ImportCompanions._findFlux(entry, dir, modelsDir);
     return found && found.error ? { error: found.error } : null;
   }
 
@@ -42,6 +56,12 @@ class ImportCompanions {
     return ImportCompanions._link(entry, comp, dir, 'Anima', [['vae'], ['llm']]);
   }
 
+  static attachFlux(entry, dir, modelsDir) {
+    const { comp, error } = ImportCompanions._findFlux(entry, dir, modelsDir);
+    if (error) return { error };
+    return ImportCompanions._link(entry, comp, dir, 'Flux', ImportCompanions._fluxRoles(entry).map((role) => [role]));
+  }
+
   static _findQwen(entry, dir, modelsDir) {
     const wantFamily = (entry && entry.family) || 'qwen-image-edit';
     const sets = ImportCompanions._siblings(dir, modelsDir).filter((s) => s.fileOf('llm') && s.fileOf('vision') && s.fileOf('vae'));
@@ -55,6 +75,22 @@ class ImportCompanions {
     const comp = ImportCompanions._siblings(dir, modelsDir)
       .find((s) => (s.family === 'anima' || s.id === 'anima') && s.fileOf('vae') && s.fileOf('llm'));
     return comp ? { comp } : { error: ImportCompanions.ANIMA_MISSING };
+  }
+
+  static _findFlux(entry, dir, modelsDir) {
+    const roles = ImportCompanions._fluxRoles(entry);
+    const comp = ImportCompanions._siblings(dir, modelsDir)
+      .find((s) => ImportCompanions.FLUX_FAMILIES.includes(s.family) && roles.every((role) => s.fileOf(role)));
+    if (comp) return { comp };
+    return { error: ImportCompanions._isChroma(entry) ? ImportCompanions.CHROMA_MISSING : ImportCompanions.FLUX_MISSING };
+  }
+
+  static _fluxRoles(entry) {
+    return ImportCompanions._isChroma(entry) ? ['vae', 't5xxl'] : ['vae', 'clip_l', 't5xxl'];
+  }
+
+  static _isChroma(entry) {
+    return !!entry && entry.family === ImportCompanions.CHROMA_FAMILY;
   }
 
   static _siblings(dir, modelsDir) {

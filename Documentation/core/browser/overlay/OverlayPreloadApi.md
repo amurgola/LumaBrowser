@@ -16,3 +16,7 @@ ChromeOverlay `sandbox: false`).
 (`chrome-overlay:*` sends). The two subscriptions now return nothing (legacy
 returned ipcRenderer.on's result, the ipcRenderer object, across the bridge).
 `chrome-overlay:dismiss` has no main-side listener (as in legacy).
+
+`signIn(answer)` and `cancelSignIn(answer)` invoke main with the HTTP sign-in prompt's answer (`core.httpAuth.signIn`,
+`core.httpAuth.cancel`, [HttpAuthIpcHandlers](../http-auth/HttpAuthIpcHandlers.md)), not as an overlay action, because it
+holds a password.

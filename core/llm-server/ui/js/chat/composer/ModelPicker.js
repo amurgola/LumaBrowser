@@ -1,6 +1,7 @@
 import ComposerView from './ComposerView.js';
 import ContextOptionText from './ContextOptionText.js';
 import LocalModelRows from './LocalModelRows.js';
+import ModelPickerCursor from './ModelPickerCursor.js';
 import ModelPickerTemplates from './ModelPickerTemplates.js';
 import ModelSettingsDetect from './ModelSettingsDetect.js';
 import ModelTunePanel from './ModelTunePanel.js';
@@ -9,14 +10,24 @@ import PeerRouteText from './PeerRouteText.js';
 import PopoverFit from '../common/PopoverFit.js';
 import ModelTree from '../../models/ModelTree.js';
 import ResonantView from '../../resonant/ResonantView.js';
+import SelectMenuKeys from '../../select/SelectMenuKeys.js';
 
 export default class ModelPicker {
   static MIN_POP = 220;
 
-  static LIST = '<div style="display:contents" res="rows" res-use="pickerRow" res-use-by="kind" res-container></div>';
+  static LIST_ID = 'cmModelList';
+
+  static LIST = '<div class="cm-model-pick-body" res-onclick="res.swallow" res-onmousedown="res.holdFocus" res-onkeydown="res.key" res-onkeyup="res.keyUp">'
+    + `<div class="luma-select-menu-filter" res-display="filterShown">${ChatIcons.search}`
+    + '<input type="text" class="luma-select-menu-input" role="combobox" aria-expanded="true" aria-autocomplete="list" '
+    + `aria-controls="${ModelPicker.LIST_ID}" aria-label="Filter models" autocomplete="off" spellcheck="false" placeholder="Filter" `
+    + 'res-attr="{ \'aria-activedescendant\': activeId || null }" res-oninput="res.filter"></div>'
+    + `<div class="cm-model-list" id="${ModelPicker.LIST_ID}" role="listbox" aria-label="Models" tabindex="-1" `
+    + 'res-attr="{ \'aria-activedescendant\': activeId || null }" '
+    + 'res="rows" res-use="pickerRow" res-use-by="kind" res-empty="pickerEmpty" res-container></div></div>';
 
   static LANDING_LINE = '<span res-display="known && !local && !peer">Chatting with </span>'
-    + '<button class="cm-landing-model" type="button" title="Change the model or its context length" res-display="known" '
+    + '<button class="cm-landing-model" type="button" aria-haspopup="listbox" title="Change the model or its context length" res-display="known" '
     + 'res-attr="{ \'data-kind\': local ? \'local\' : \'remote\' }" res-onclick="res.openLandingPicker">'
     + `<b res="name"></b><span class="cm-caret">${ChatIcons.chevron}</span></button>`
     + '<span res-display="known && local"> runs on this machine. Nothing you type leaves it.</span>'
@@ -27,6 +38,7 @@ export default class ModelPicker {
     this._ctx = ctx;
     this._view = null;
     this._pop = null;
+    this._cursor = null;
     this._openRef = null;
     this._landingViews = new WeakMap();
     this._detect = new ModelSettingsDetect(ctx, () => this._redrawRows());
@@ -90,7 +102,7 @@ export default class ModelPicker {
         openLandingPicker: (_, event) => {
           event.stopPropagation();
           const button = event.currentTarget;
-          if (button.querySelector('.cm-model-pop')) { this._ctx.popovers.closeAll(); return; }
+          if (button.querySelector('.cm-model-pop')) { this._closePicker(); return; }
           this.openPicker(button, true, { down: true });
         },
       },
@@ -131,7 +143,7 @@ export default class ModelPicker {
     try { api.setLastModelRef(model.ref); } catch (_) {}
     this._picked();
     this.renderPill();
-    this._ctx.popovers.closeAll();
+    this._closePicker();
   }
 
   selectProfile(row) {
@@ -144,7 +156,7 @@ export default class ModelPicker {
     try { api.setLastModelRef(row.ref); } catch (_) {}
     this._picked();
     this.renderPill();
-    this._ctx.popovers.closeAll();
+    this._closePicker();
   }
 
   _picked() {
@@ -171,7 +183,7 @@ export default class ModelPicker {
     try { this._ctx.api.setLastModelRef(m.ref); } catch (_) {}
     this._picked();
     this.renderPill();
-    this._ctx.popovers.closeAll();
+    this._closePicker();
   }
 
   openPicker(anchor, refresh, opts = {}) {
@@ -180,28 +192,47 @@ export default class ModelPicker {
     this._detect.forget();
     const rows = this._rows();
     if (!rows.some((row) => row.kind === 'local' || row.kind === 'remote')) return;
-    const pop = this._mountPicker(anchor, rows, opts.down);
+    const pop = this._mountPicker(anchor, opts.down);
     PopoverFit.fitWidth(pop, this._ctx.root, { grows: opts.down ? 'right' : 'left', minWidth: ModelPicker.MIN_POP });
     if (!opts.down) PopoverFit.fitScrolling(pop, this._ctx.root, ModelPicker.MIN_POP);
-    const sel = pop.querySelector('.cm-local-row.sel, .cm-profile-opt.sel');
-    if (sel && pop.scrollHeight > pop.clientHeight) pop.scrollTop = Math.max(0, sel.offsetTop - pop.clientHeight / 3);
+    const list = pop.querySelector('.cm-model-list');
+    const sel = pop.querySelector('.cm-model-opt.sel');
+    if (sel && list.scrollHeight > list.clientHeight) list.scrollTop = Math.max(0, sel.offsetTop - list.offsetTop - list.clientHeight / 3);
+    if (this._cursor.filtering) pop.style.minWidth = Math.floor(pop.getBoundingClientRect().width) + 'px';
+    if (!ModelPicker._isTouchOnly()) this._cursor.focus();
     if (refresh) this.loadLocal();
-    this._ctx.popovers.arm();
+    this._ctx.popovers.arm(() => this._returnFocus());
   }
 
-  _mountPicker(anchor, rows, down) {
+  _closePicker() {
+    const wasOpen = !!(this._pop && this._pop.isConnected);
+    this._ctx.popovers.closeAll();
+    if (wasOpen) this._returnFocus();
+  }
+
+  _returnFocus() {
+    const focused = document.activeElement;
+    if ((focused && focused !== document.body) || ModelPicker._isTouchOnly()) return;
+    this._ctx.composer.focus();
+  }
+
+  static _isTouchOnly() {
+    if (typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+  }
+
+  _mountPicker(anchor, down) {
     const pop = document.createElement('div');
-    pop.className = 'cm-model-pop' + (down ? ' cm-model-pop--down' : '');
-    pop.setAttribute('res-onclick', 'res.swallow');
+    pop.className = 'cm-model-pop cm-model-pick' + (down ? ' cm-model-pop--down' : '');
     anchor.appendChild(pop);
     this._pop = pop;
     this._view = new ResonantView({
       markup: ModelPicker.LIST,
       templates: ModelPickerTemplates.TEMPLATES,
-      state: { rows },
+      state: { rows: [], filterShown: false, activeId: '' },
       handlers: this._pickerHandlers(),
     }).mount(pop);
-    this._view.flush();
+    this._cursor = new ModelPickerCursor({ pop, view: this._view, readRows: () => this._rows() }).start();
     return pop;
   }
 
@@ -211,6 +242,11 @@ export default class ModelPicker {
     const listed = (ref) => state.models.find((m) => m.ref === ref);
     return {
       swallow: (_, event) => event.stopPropagation(),
+      holdFocus: (_, event) => { if (event.target.tagName !== 'INPUT') event.preventDefault(); },
+      filter: (_, event) => this._cursor.filter(event.target.value),
+      point: (row) => this._cursor.point(row.key),
+      key: (_, event) => this._onKey(event),
+      keyUp: (_, event) => ModelPicker._onKeyUp(event),
       pickLocal: (row) => { const m = local(row.ref); if (m) this.selectLocal(m, this.chosenCtx(m)); },
       pickRemote: (row) => { const m = listed(row.ref); if (m) this.selectRemote(m); },
       pickProfile: (row, event) => { event.stopPropagation(); const p = listed(row.ref); if (p) this.selectProfile(p); },
@@ -225,6 +261,33 @@ export default class ModelPicker {
     };
   }
 
+  _onKey(event) {
+    event.stopPropagation();
+    const intent = SelectMenuKeys.intent(event, { filtering: this._cursor.filtering });
+    if (!intent || intent.kind === 'leave') return;
+    if (['pick', 'type'].includes(intent.kind) && this._isOnButton(event.target)) return;
+    event.preventDefault();
+    if (intent.kind === 'close') this._closePicker();
+    else if (intent.kind === 'pick') this._pickActive();
+    else this._cursor.move(intent);
+  }
+
+  static _onKeyUp(event) {
+    event.stopPropagation();
+    if (event.key === ' ' && event.target.tagName === 'INPUT') event.preventDefault();
+  }
+
+  _isOnButton(target) {
+    const button = target.closest('button');
+    return !!button && this._pop.contains(button);
+  }
+
+  _pickActive() {
+    const ref = this._cursor.activeRef;
+    if (ref) this.selectRef(ref);
+    else this._closePicker();
+  }
+
   async _detectSettings(model, block) {
     await this._detect.run(model);
     const note = block && block.isConnected ? block.querySelector('.cm-detect-note') : null;
@@ -232,12 +295,12 @@ export default class ModelPicker {
   }
 
   _redrawRows() {
-    if (this._pop && this._pop.isConnected) this._view.set({ rows: this._rows() }).flush();
+    if (this._pop && this._pop.isConnected) this._cursor.redraw();
   }
 
   _toggleContexts(row, toggle) {
     this._openRef = this._openRef === row.ref ? null : row.ref;
-    this._view.set({ rows: this._rows() }).flush();
+    this._cursor.redraw();
     const panel = this._openRef && toggle.closest('.cm-local-block').querySelector('.cm-ctx-panel');
     if (panel && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ block: 'nearest' });
   }

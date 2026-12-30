@@ -37,6 +37,7 @@ voice, code editor, extension chat and Setup bundles, and e2e helpers read it).
 | [PlacementApi](PlacementApi.md) | `placement` |
 | [AppLinksApi](AppLinksApi.md) | `openAppSettings`, `apiSecurity`, `getPersona`, `debug`, `rpLab` |
 | [CodeSurfaceApi](CodeSurfaceApi.md) | `codeSurface` (the editor's key chords, the live preview) |
+| [KnowledgeApi](KnowledgeApi.md) | `knowledge`, `memory` (Setup > Knowledge) |
 
 ## Downloads (2026-12-23)
 

@@ -116,7 +116,8 @@ export default class HubWidgetStyles {
 .hub-lane-add input:focus { outline: none; border-color: var(--hub-accent); background: var(--hub-input); }
 .hub-lane-add input:disabled { opacity: 0.6; }
 .hub-target { display: none; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--text-xs); color: var(--hub-dim); }
-.hub-lane-add:focus-within .hub-target, .hub-lane-add.is-busy .hub-target { display: flex; }
+/* Shown while the row has the focus, and while the select's list is open: the app's dropdown holds the focus elsewhere then. */
+.hub-lane-add:focus-within .hub-target, .hub-lane-add.is-busy .hub-target, .hub-lane-add:has(select[data-select-open]) .hub-target { display: flex; }
 .hub-target select { flex: 1; min-width: 0; border: 1px solid var(--hub-border); background: var(--hub-input); color: var(--hub-text);
   border-radius: var(--radius-md); padding: 3px 6px; font: inherit; font-size: var(--text-sm); }
 .hub-target select:focus { outline: none; border-color: var(--hub-accent); }

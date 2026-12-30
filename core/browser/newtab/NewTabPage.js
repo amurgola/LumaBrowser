@@ -68,7 +68,7 @@ class NewTabPage {
   }
 
   data() {
-    const engine = SearchEngines.byId(SearchEngines.currentId(this._db));
+    const engine = SearchEngines.byId(SearchEngines.currentId(this._db), this._db);
     let sites = [];
     try { sites = this._history.topSites({ limit: NewTabPage.MAX_SITES, hiddenHosts: this.hidden() }); } catch (_) { sites = []; }
     return {
@@ -79,7 +79,7 @@ class NewTabPage {
 
   searchUrl(query) {
     const q = String(query || '').trim();
-    return q ? SearchEngines.urlFor(SearchEngines.currentId(this._db), q) : null;
+    return q ? SearchEngines.urlFor(SearchEngines.currentId(this._db), q, this._db) : null;
   }
 
   hidden() {

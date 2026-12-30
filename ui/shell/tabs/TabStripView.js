@@ -1,5 +1,6 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import FaviconCache from '../favicons/FaviconCache.js';
+import TabNameEditor from './TabNameEditor.js';
 
 export default class TabStripView {
   static CLOSE_BUTTON = '<button class="tab-close" title="Close tab" aria-label="Close tab"><svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>';
@@ -23,7 +24,7 @@ export default class TabStripView {
     + '</span>';
 
   static ROW_OPEN = '<div class="tab" res-style="classes" '
-    + 'res-attr="{ \'data-tab-id\': id, \'data-kind\': kind, \'data-pinned\': pinned ? \'true\' : null, title: tip, draggable: draggable ? \'true\' : \'false\' }">';
+    + 'res-attr="{ \'data-tab-id\': id, \'data-kind\': kind, \'data-pinned\': pinned ? \'true\' : null, title: tip, draggable: draggable && !renaming ? \'true\' : \'false\' }">';
 
   static LEAD = {
     user: TabStripView.ICON_SLOT,
@@ -42,6 +43,7 @@ export default class TabStripView {
     this._favicons = favicons;
     this._tabBar = tabBar;
     this._view = null;
+    this.nameEditor = new TabNameEditor({ store, strip: this });
   }
 
   get tabBar() {
@@ -49,7 +51,7 @@ export default class TabStripView {
   }
 
   static templates() {
-    const templates = { tab: TabStripView._rowMarkup('other', false), 'tabIcon:image': TabStripView.ICON_IMAGE, 'tabIcon:letter': TabStripView.ICON_LETTER };
+    const templates = { tab: TabStripView._rowMarkup('other', false), 'tabIcon:image': TabStripView.ICON_IMAGE, 'tabIcon:letter': TabStripView.ICON_LETTER, ...TabNameEditor.TEMPLATES };
     for (const lead of Object.keys(TabStripView.LEAD)) {
       templates[`tab:${lead}`] = TabStripView._rowMarkup(lead, false);
       templates[`tab:${lead}-pinned`] = TabStripView._rowMarkup(lead, true);
@@ -80,6 +82,14 @@ export default class TabStripView {
     if (!row) return;
     this._fill(row, entry);
     this._view.flush();
+  }
+
+  showNameBox(entry, nameBox) {
+    const row = this._rowOf(entry.id);
+    if (!row) return;
+    row.nameBox = nameBox;
+    row.renaming = nameBox.length > 0;
+    this.refresh(entry);
   }
 
   refreshHost(host) {
@@ -138,13 +148,13 @@ export default class TabStripView {
     this._view = new ResonantView({
       templates: TabStripView.templates(),
       state: { tabs: [], density: '' },
-      handlers: { iconFailed: (item) => this._onIconFailed(item) },
+      handlers: { iconFailed: (item) => this._onIconFailed(item), ...this.nameEditor.handlers() },
     }).mount(host);
     return true;
   }
 
   static _rowMarkup(lead, pinned) {
-    return TabStripView.ROW_OPEN + TabStripView.LEAD[lead] + TabStripView.TITLE + TabStripView.FLAGS
+    return TabStripView.ROW_OPEN + TabStripView.LEAD[lead] + TabStripView.TITLE + TabNameEditor.SLOT + TabStripView.FLAGS
       + (pinned ? '' : TabStripView.CLOSE_BUTTON) + '</div>';
   }
 
@@ -159,12 +169,12 @@ export default class TabStripView {
     return {
       key: `tab-${state.id}`, id: state.id, kind, pinned, look: TabStripView._look(kind, pinned),
       kindClass: kind === 'user' ? '' : `kind-${kind}`, draggable: !pinned && kind === 'user', active: !!state.active,
-      classes: '', title: '', tip: '', iconClass: '', icon: [],
+      classes: '', title: '', tip: '', iconClass: '', icon: [], nameBox: [], renaming: false,
     };
   }
 
   _fill(row, entry) {
-    const title = entry.title || (entry.loading ? 'Loading...' : 'New Tab');
+    const title = TabNameEditor.nameOf(entry) || (entry.loading ? 'Loading...' : 'New Tab');
     const flags = {
       loading: !!entry.loading, persisted: !!entry.keepAlive, userPinned: !!entry.userPinned,
       audible: !!entry.audible && !entry.muted, muted: !!entry.muted,
@@ -172,10 +182,14 @@ export default class TabStripView {
     TabStripView._assign(row, {
       ...flags,
       title,
-      tip: entry.url && entry.url !== title ? `${title}\n${entry.url}` : title,
+      tip: row.renaming ? null : TabStripView._tip(entry, title),
       classes: TabStripView._classes({ ...row, ...flags }),
     });
     if (row.kind === 'user') this._fillIcon(row, entry);
+  }
+
+  static _tip(entry, title) {
+    return [...new Set([title, entry.customTitle && entry.title, entry.url])].filter(Boolean).join('\n');
   }
 
   _fillIcon(row, entry) {
@@ -204,7 +218,8 @@ export default class TabStripView {
 
   static _classes(row) {
     const names = [row.kindClass, row.pinned ? 'pinned' : '', row.active ? 'active' : '', row.loading ? 'loading' : '',
-      row.persisted ? 'persisted' : '', row.userPinned ? 'user-pinned' : '', row.audible ? 'audible' : '', row.muted ? 'muted' : ''];
+      row.persisted ? 'persisted' : '', row.userPinned ? 'user-pinned' : '', row.audible ? 'audible' : '', row.muted ? 'muted' : '',
+      row.renaming ? 'renaming' : ''];
     return names.filter(Boolean).join(' ');
   }
 

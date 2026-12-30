@@ -7,7 +7,7 @@ lives in the services under [ipc/](ipc/) and in [ImageRouter](ImageRouter.md).
 
 ## Methods
 
-- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient?, llmServerService?, siteSetups? })` registers the 61 channels below
+- `ImageIpcHandlers.register(service, { notify, llmService?, civitaiClient?, llmServerService?, siteSetups? })` registers the 63 channels below
   on `ipcMain`, wires [ImageServerBroadcast](ipc/ImageServerBroadcast.md) to
   `service.runtimeServer`, and returns `{ router }` (the ImageRouter the chat agent
   bridge shares, one queue and one abort). `service` is the ImageServerService;
@@ -54,6 +54,7 @@ check throws) and `getServerStatus`.
 | `setModelLoras` | [ModelLoraAttacher](ipc/ModelLoraAttacher.md) (a list: any number of LoRAs per model) |
 | `getPromptProfiles`, `pickImportFile`, `importModelFromUrl`, `importModelFromRepo`, `importModelFromFile`, `importModelFromCivitai` | [ImageModelImporter](ipc/ImageModelImporter.md) |
 | `civitaiSearch`, `civitaiPreview`, `getCivitaiSettings`, `setCivitaiSettings` | [CivitaiBrowser](civitai/CivitaiBrowser.md) (`civitaiClient` is its test seam) |
+| `hfImageSearch`, `hfImagePreview` | [HfImageBrowser](hf/HfImageBrowser.md), over the [HfImageResolver](hf/HfImageResolver.md) the importer also installs through |
 | `scanExistingLibraries`, `importExistingModel` | [ExistingModelAdopter](ipc/ExistingModelAdopter.md) |
 | `generate`, `generateAbort` | [ImageGenerationRequests](ipc/ImageGenerationRequests.md); events on `core.imageServer.imageEvent` `{ requestId, type, payload }` |
 

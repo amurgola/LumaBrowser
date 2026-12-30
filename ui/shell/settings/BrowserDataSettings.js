@@ -1,12 +1,15 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
 import SearchEngineChoice from '../omnibox/SearchEngineChoice.js';
 import ThemeToggle from '../theme/ThemeToggle.js';
+import SearchEngineList from './SearchEngineList.js';
 import WakeWordStatus from './WakeWordStatus.js';
 
 export default class BrowserDataSettings {
   static ENGINE_KEY = 'bd.searchEngine';
 
   static LOGIN_LAUNCH_EVENT = 'settings:login-launch-changed';
+
+  static ENGINES_CHANGED = 'settings:search-engines-changed';
 
   static LEGACY_BAR_KEY = 'bd.showBookmarksBar';
 
@@ -16,8 +19,9 @@ export default class BrowserDataSettings {
     this._addressBar = addressBar;
     this._bookmarksBar = bookmarksBar;
     this._feedback = feedback;
+    this._engineList = new SearchEngineList();
     this._browsing = new ResonantView({
-      state: { newTabMode: 'newtab', startPage: '', engine: SearchEngineChoice.DEFAULT, engines: BrowserDataSettings.engineOptions(), showBookmarksBar: true, darkMode: true },
+      state: { newTabMode: 'newtab', startPage: '', engine: SearchEngineChoice.DEFAULT, engines: BrowserDataSettings.engineOptions(engine.engines), showBookmarksBar: true, recentTabs: false, darkMode: true },
       handlers: {
         saveNewTabMode: () => this._saveNewTabMode(),
         saveStartPage: () => this._saveStartPage(),
@@ -26,6 +30,7 @@ export default class BrowserDataSettings {
           this._bookmarksBar.applyVisibility(show);
           return window.ipcBridge.invoke('core.settings.setShowBookmarksBar', show);
         }),
+        saveRecentTabs: this._toggleHandler(() => this._browsing, 'recentTabs', (on) => window.ipcBridge.invoke('core.settings.setRecentTabSwitching', on)),
         saveDarkMode: (_item, event) => this._saveDarkMode(event.target),
       },
     });
@@ -40,18 +45,21 @@ export default class BrowserDataSettings {
     });
   }
 
-  static engineOptions() {
-    return Object.entries(SearchEngineChoice.ENGINES).map(([id, engine]) => ({ value: id, label: engine.name }));
+  static engineOptions(engines) {
+    return engines.map((engine) => ({ value: engine.id, label: engine.name }));
   }
 
   async load() {
     this._mount(this._browsing, 'gsBrowsingPrefs');
     this._mount(this._lumaLive, 'gsLumaLivePrefs');
+    this._engineList.mount();
     await this._loadStartPage();
     await this._loadSearchEngine();
+    this._followSearchEngines();
     await this._loadOnDemand();
     await this._loadWakeWord();
     await this._loadBookmarksBar();
+    await this._loadRecentTabs();
     await this._loadDarkMode();
   }
 
@@ -98,20 +106,23 @@ export default class BrowserDataSettings {
 
   async _loadSearchEngine() {
     const api = window.browserSettingsAPI;
+    let engines = this._engine.engines;
     let stored = null;
-    if (api && typeof api.getSearchEngine === 'function') {
-      try { stored = await api.getSearchEngine(); } catch (_) { stored = null; }
-    }
-    if (!stored) stored = localStorage.getItem(BrowserDataSettings.ENGINE_KEY);
-    this._engine.select(stored);
-    if (this._browsing.isMounted) this._browsing.state.engine = this._engine.id;
+    try { [engines, stored] = await Promise.all([api.listSearchEngines(), api.getSearchEngine()]); } catch (_) {}
+    this._engine.use(engines, stored || localStorage.getItem(BrowserDataSettings.ENGINE_KEY));
+    if (this._browsing.isMounted) this._browsing.set({ engines: BrowserDataSettings.engineOptions(engines), engine: this._engine.id });
+    this._engineList.show(engines);
     this._addressBar.setPlaceholder(this._engine.placeholder());
+  }
+
+  _followSearchEngines() {
+    if (window.ipcBridge) window.ipcBridge.on(BrowserDataSettings.ENGINES_CHANGED, () => this._loadSearchEngine());
   }
 
   _saveEngine() {
     const api = window.browserSettingsAPI;
     const chosen = this._browsing.state.engine;
-    const engine = SearchEngineChoice.isKnown(chosen) ? chosen : SearchEngineChoice.DEFAULT;
+    const engine = this._engine.isKnown(chosen) ? chosen : SearchEngineChoice.DEFAULT;
     this._engine.select(engine);
     localStorage.setItem(BrowserDataSettings.ENGINE_KEY, engine);
     if (api && typeof api.setSearchEngine === 'function') api.setSearchEngine(engine).catch(() => {});
@@ -144,6 +155,11 @@ export default class BrowserDataSettings {
     const show = await BrowserDataSettings.bookmarksBarPreference();
     if (this._browsing.isMounted) this._browsing.state.showBookmarksBar = show;
     this._bookmarksBar.applyVisibility(show);
+  }
+
+  async _loadRecentTabs() {
+    if (!this._browsing.isMounted) return;
+    try { this._browsing.state.recentTabs = !!(await window.ipcBridge.invoke('core.settings.getRecentTabSwitching')); } catch (_) {}
   }
 
   _toggleHandler(view, name, write) {

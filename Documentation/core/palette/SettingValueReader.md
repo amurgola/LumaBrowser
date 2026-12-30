@@ -12,6 +12,8 @@ Reads the current value of a palette catalog setting for display: the entry's se
   An entry with a `defaultsField` (a framework option, see [LlmSettingsCatalog](catalog/LlmSettingsCatalog.md))
   reads `getLlm().getDefaults()[defaultsField]`, the serving framework's value over the global one; without the
   service it reads its `key` like any other entry.
+- A search engine id resolves through [SearchEngines](../browser/SearchEngines.md), so an engine the user added shows
+  by its name.
 - `SettingValueReader.runtimeName(id)`: the runtime's name from the LLM runtime catalog (extension runtimes included), else the image runtime catalog, else null. Both are required lazily.
 
 ## Globals

@@ -8,6 +8,7 @@ class RagDocumentImporter {
     properties: ['openFile', 'multiSelections'],
     filters: [{ name: 'Documents', extensions: DocumentParser.supportedExtensions().map((ext) => ext.slice(1)) }],
   };
+  static FOLDER_DIALOG_OPTIONS = { title: 'Add a folder of documents to the knowledge base', properties: ['openDirectory'] };
 
   constructor(ragService, { getMainWindow, showOpenDialog } = {}) {
     this._rag = ragService;
@@ -15,8 +16,21 @@ class RagDocumentImporter {
     this._showOpenDialog = showOpenDialog || ((win, options) => require('electron').dialog.showOpenDialog(win, options));
   }
 
-  async pickAndIngest() {
-    const picked = await this._showOpenDialog(this._getMainWindow() || null, RagDocumentImporter.DIALOG_OPTIONS);
+  pickAndIngest() {
+    return this._pickAndIngest(RagDocumentImporter.DIALOG_OPTIONS);
+  }
+
+  pickFolderAndIngest() {
+    return this._pickAndIngest(RagDocumentImporter.FOLDER_DIALOG_OPTIONS);
+  }
+
+  async addText(args = {}) {
+    const result = await this._rag.ingestText({ title: args.title, text: args.text }, { scope: args.scope || RagDocumentImporter.DEFAULT_SCOPE });
+    return { success: true, results: [{ path: String(args.title || '').trim() || 'Pasted text', ...result }] };
+  }
+
+  async _pickAndIngest(dialogOptions) {
+    const picked = await this._showOpenDialog(this._getMainWindow() || null, dialogOptions);
     if (picked.canceled || !picked.filePaths.length) return { success: true, results: [], canceled: true };
     return { success: true, results: await this._ingestAll(picked.filePaths, RagDocumentImporter.DEFAULT_SCOPE) };
   }

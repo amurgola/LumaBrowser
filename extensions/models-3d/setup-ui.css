@@ -1,0 +1,11 @@
+.m3s-section { padding: var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--border-soft); border-radius: var(--radius-lg); }
+.m3s-section-title { margin-bottom: var(--space-2); font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.m3s-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--text-sm); color: var(--text-primary); border-top: 1px solid var(--border-soft); }
+.m3s-row-main { flex: 1 1 auto; min-width: 0; }
+.m3s-row-name { font-weight: var(--weight-medium); }
+.m3s-row-desc { margin-top: 2px; font-size: var(--text-xs); color: var(--text-secondary); }
+.m3s-row .luma-btn { flex: 0 0 auto; }
+.m3s-progress { height: 4px; margin-top: var(--space-2); overflow: hidden; border-radius: var(--radius-pill); background: var(--bg-surface-2); }
+.m3s-progress > div { height: 100%; background: var(--accent); transition: width var(--dur) var(--ease); }
+.m3s-progress-label { margin-top: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }
+.m3s-note { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }

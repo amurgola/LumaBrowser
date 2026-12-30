@@ -14,9 +14,14 @@ class OnDemandKeyboard {
       this._notifyShell(this._lookup.activeEntry() || { id: null }, 'open-palette');
       return;
     }
-    if (!input || input.type !== 'keyDown') return;
+    if (!input || input.type !== 'keyDown' || this._stepsRecentTabs(event, input)) return;
     if (this._foldOnEscape(event, input)) return;
     this._forwardAccelerator(event, input);
+  }
+
+  _stepsRecentTabs(event, input) {
+    const entry = this._lookup.activeEntry();
+    return !!entry && typeof this._tvm.handleRecentTabKey === 'function' && this._tvm.handleRecentTabKey(entry.hostId, event, input);
   }
 
   _foldOnEscape(event, input) {

@@ -1,0 +1,4 @@
+.bd-zoom { display: flex; align-items: center; gap: var(--space-1); }
+.bd-context-menu button.bd-zoom-step { width: 28px; padding: 0; justify-content: center; flex: none; }
+.bd-zoom-percent { flex: 1; text-align: center; font-size: var(--text-md); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.bd-context-menu button.bd-zoom-reset { width: auto; flex: none; margin-left: var(--space-1); padding: 0 var(--space-3); }

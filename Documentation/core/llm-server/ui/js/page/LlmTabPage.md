@@ -48,3 +48,5 @@ The classes it builds write `window.LumaChatExt` and `window.LumaSetupExt`.
 `_installSharedLibrary` also starts `WritingHelp.shared().watch(document)`: a text box of the page marked `data-writing-help` gets the app's text editor the first time it is written in ([WritingHelp](../editor/WritingHelp.md)).
 
 It also installs [PageTips](PageTips.md): every `title` in the page shows as a label drawn in the page instead of the system tooltip.
+
+And `SelectMenu.install(document)` ([SelectMenu](../select/SelectMenu.md)): the opened list of every select of the page, on the Setup and the chat side and in the add-ons' Setup tabs, is the app's own. This is the page's only install.

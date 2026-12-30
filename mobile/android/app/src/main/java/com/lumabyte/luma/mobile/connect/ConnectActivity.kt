@@ -13,6 +13,7 @@ import android.widget.EditText
 import android.widget.TextView
 import com.lumabyte.luma.mobile.R
 import com.lumabyte.luma.mobile.host.HostApi
+import com.lumabyte.luma.mobile.watch.WatchLink
 import com.lumabyte.luma.mobile.host.HostConnections
 import com.lumabyte.luma.mobile.host.HostError
 import com.lumabyte.luma.mobile.host.HostTransport
@@ -101,6 +102,7 @@ class ConnectActivity : Activity() {
             val session = Session(this)
             session.signIn(resolved.server, pairing.token, pairing.hostName, client.user ?: pairing.user, resolved.pinnedFingerprint)
             session.settings.setShared(client.notifications, client.dashboard)
+            WatchLink(this).tellWatches()
             runOnUiThread { openMain() }
         } catch (err: HostError) {
             if (err.untrustedCertificate) offerCertificate(server) else runOnUiThread { setBusy(false); showStatus(err.message ?: "") }

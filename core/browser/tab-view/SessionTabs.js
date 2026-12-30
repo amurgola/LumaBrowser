@@ -3,7 +3,7 @@ const SessionTabList = require('./SessionTabList');
 class SessionTabs {
   static ENABLED_KEY = 'core.app.restoreTabs';
   static SAVE_DELAY_MS = 500;
-  static EVENTS = ['tabCreated', 'tabClosed', 'tabHidden', 'tabMoved', 'tabSwitched', 'tabNavigated', 'tabTitleUpdated', 'tabPinned'];
+  static EVENTS = ['tabCreated', 'tabClosed', 'tabHidden', 'tabMoved', 'tabSwitched', 'tabNavigated', 'tabTitleUpdated', 'tabPinned', 'tabRenamed'];
 
   constructor({ db, registry, emitter, setTimeoutFn = setTimeout, clearTimeoutFn = clearTimeout }) {
     this._db = db;
@@ -61,7 +61,7 @@ class SessionTabs {
     const entries = this._registry.inStrip()
       .filter((entry) => entry.isRegularBrowsing() && !entry.keepAlive && !entry.isPrivate() && !entry.transient && entry.url && (everything || entry.userPinned));
     return {
-      tabs: entries.map((entry) => ({ url: entry.url, title: entry.title, pinned: !!entry.userPinned })),
+      tabs: entries.map((entry) => ({ url: entry.url, title: entry.title, customTitle: entry.customTitle, pinned: !!entry.userPinned })),
       activeIndex: everything ? entries.findIndex((entry) => this._registry.isActive(entry.id)) : -1,
     };
   }

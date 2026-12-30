@@ -175,6 +175,7 @@ export default class ComposerView {
       removeContext: (chip) => ctx.attachments.removeContext(chip.id),
       markRegion: (chip) => ctx.regions.edit(chip.index),
       docsOff: () => ctx.docs.disable(),
+      memoryOff: () => ctx.memory.disable(),
       acceptSuggestion: () => ctx.tabs.acceptSuggestion(),
       dismissSuggestion: () => ctx.tabs.dismissSuggestion(),
     };

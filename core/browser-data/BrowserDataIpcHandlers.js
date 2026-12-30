@@ -1,14 +1,19 @@
 const { ipcMain, nativeTheme, app } = require('electron');
 const IpcEnvelope = require('../shared/ipc/IpcEnvelope');
+const RendererBroadcast = require('../shell/extensions/RendererBroadcast');
 const BrowserDataPreferences = require('./BrowserDataPreferences');
+const CustomSearchEngines = require('./CustomSearchEngines');
 const FaviconLookup = require('./FaviconLookup');
 const BookmarkChangeNotifier = require('./BookmarkChangeNotifier');
 
 class BrowserDataIpcHandlers {
+  static SEARCH_ENGINES_CHANGED = 'settings:search-engines-changed';
+
   constructor({ historyService, bookmarkService, db, getMainWindow, faviconCache } = {}) {
     this._history = historyService;
     this._bookmarks = bookmarkService;
     this._preferences = new BrowserDataPreferences({ db, nativeTheme });
+    this._customEngines = new CustomSearchEngines(db);
     this._favicons = new FaviconLookup(faviconCache);
     this._notifier = new BookmarkChangeNotifier(getMainWindow);
   }
@@ -47,7 +52,9 @@ class BrowserDataIpcHandlers {
     this._handle('settings:get-start-page', () => p.getStartPage());
     this._handle('settings:set-start-page', (_e, url) => p.setStartPage(url));
     this._handle('settings:get-search-engine', () => p.getSearchEngine());
-    this._handle('settings:set-search-engine', (_e, id) => p.setSearchEngine(id));
+    this._handleEngineChange('settings:set-search-engine', (_e, id) => p.setSearchEngine(id));
+    this._handleEngineChange('settings:save-search-engine', (_e, engine) => this._customEngines.save(engine || {}));
+    this._handleEngineChange('settings:remove-search-engine', (_e, id) => this._customEngines.remove(id));
     this._handle('settings:list-search-engines', () => p.listSearchEngines());
     this._handle('settings:search-url', (_e, query) => p.searchUrl(query));
     this._handle('settings:get-dark-mode', () => p.getDarkMode());
@@ -65,6 +72,14 @@ class BrowserDataIpcHandlers {
 
   _handleMutation(channel, fn) {
     this._handle(channel, (...args) => this._notifier.afterMutation(() => fn(...args)));
+  }
+
+  _handleEngineChange(channel, fn) {
+    this._handle(channel, (...args) => {
+      const result = fn(...args);
+      RendererBroadcast.send(BrowserDataIpcHandlers.SEARCH_ENGINES_CHANGED);
+      return result;
+    });
   }
 
   _handle(channel, fn) {

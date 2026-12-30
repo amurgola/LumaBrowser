@@ -7,8 +7,9 @@ it is served from. The page is a regular tab (kind `user`), so it sits in the ta
 restored like any tab. The gear menu's Downloads, Ctrl+J and the toolbar popup's "Show all downloads" open it
 ([DownloadsPageViewers](DownloadsPageViewers.md)).
 
-- **Files.** `ui/downloads` is the page ([downloads](../../../ui/downloads/downloads.md)).
-  [LumaPages](../LumaPages.md) registers the route with the other `luma:` pages.
+- **Files.** `ui/downloads` is the page ([downloads](../../../ui/downloads/downloads.md)), served through
+  [LumaPageFolder](../LumaPageFolder.md). [LumaPages](../LumaPages.md) registers the route with the other `luma:`
+  pages.
 - `isDownloads(url)` is what the rest of the app asks: the IPC sender check
   ([DownloadsIpcHandlers](DownloadsIpcHandlers.md)), the live-update relay and the page tools' refusal
   ([TabManager](../TabManager.md)).

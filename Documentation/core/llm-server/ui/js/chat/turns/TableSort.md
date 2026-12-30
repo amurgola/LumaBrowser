@@ -9,6 +9,12 @@ sorts numerically when every non-empty cell is a number (`$1,200`, `12%`,
 number-aware. Ties keep the written order. The order lives in the DOM only, so
 a re-render shows the reply as written.
 
+In the chat thread most reply tables are drawn as grids
+([ReplyTables](../tables/ReplyTables.md)) that sort themselves, by the same
+`number` rule; this class sorts the tables that stay tables (one holding an
+image, the chart widget's "Show data" table, any table on a page without the
+grid).
+
 ## Methods
 
 - `onClick(event)`: the thread's delegated click (from

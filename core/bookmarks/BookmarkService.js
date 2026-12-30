@@ -34,6 +34,10 @@ class BookmarkService {
     });
   }
 
+  addTrees(additions) {
+    this._store.createTrees(additions.map(({ parentId, nodes }) => ({ parentId: parentId || null, nodes: nodes.map(BookmarkService._cleanNode) })));
+  }
+
   update(id, patch = {}) {
     if (!id) throw new Error('Bookmark id is required');
     return this._store.update(id, patch);
@@ -71,6 +75,17 @@ class BookmarkService {
   _unbookmark(existing) {
     this._store.remove(existing.id);
     return { bookmarked: false };
+  }
+
+  static _cleanNode({ type, title, url, createdAt, children }) {
+    if (type === 'folder') {
+      return {
+        type, createdAt, title: BookmarkService._trimmedTitle(title) || BookmarkService.DEFAULT_FOLDER_TITLE,
+        children: (children || []).map(BookmarkService._cleanNode),
+      };
+    }
+    const clean = BookmarkService._requireUrl(url);
+    return { type: 'bookmark', createdAt, url: clean, title: BookmarkService._trimmedTitle(title) || clean };
   }
 
   static _requireUrl(url) {

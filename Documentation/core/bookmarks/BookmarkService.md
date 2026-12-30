@@ -16,6 +16,8 @@ which it creates on the SettingsDatabase handle it is given.
   url and title; the title falls back to the url. Throws `Bookmark url is required`
   for a blank url.
 - `addFolder({ title, parentId = null })` title defaults to `New folder`.
+- `addTrees(additions)` adds many in one write: `[{ parentId, nodes }]`, each node a bookmark or a folder with
+  `children`, optionally with its own `createdAt`; the same defaults and url check. Used by [BookmarkFiles](BookmarkFiles.md).
 - `update(id, patch)` any of title, url, parentId, position, openOnStartup.
   Throws `Bookmark id is required` without an id.
 - `move(id, parentId, position)` a falsy parentId moves to the bar.

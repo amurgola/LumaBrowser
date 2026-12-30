@@ -29,12 +29,12 @@ export default class ChromeOverlayHost {
     return ChromeOverlayHost.MENU_MODES.includes(this.mode);
   }
 
-  show(mode, { surface, x, y, width, estHeight }) {
+  show(mode, { surface, x, y, bottom, width, estHeight }) {
     if (!window.chromeOverlayAPI) return;
     this.mode = mode;
     this._syncDragHandle();
     this._tipShown = false;
-    this._placement = ChromeOverlayHost.place({ x, y, width, estHeight });
+    this._placement = ChromeOverlayHost.place({ x, y, bottom, width, estHeight });
     window.chromeOverlayAPI.show({ id: 'popup', surface, ...this._placement });
   }
 
@@ -61,12 +61,14 @@ export default class ChromeOverlayHost {
     if (!this.mode && window.chromeOverlayAPI) window.chromeOverlayAPI.hide();
   }
 
-  static place({ x, y, width, estHeight }) {
+  static place({ x, y, bottom, width, estHeight }) {
     const maxHeight = Math.round(window.innerHeight * 0.7);
     const vw = width + ChromeOverlayHost.PAD * 2;
     const vx = Math.max(0, Math.min(x - ChromeOverlayHost.PAD, window.innerWidth - vw));
+    if (bottom != null) return { x: vx, bottom, width: vw, maxHeight: Math.min(maxHeight, bottom), estHeight };
     let vy = y;
-    if (estHeight && vy + estHeight > window.innerHeight) vy = Math.max(0, window.innerHeight - estHeight);
+    const height = Math.min(estHeight || 0, maxHeight);
+    if (vy + height > window.innerHeight) vy = Math.max(0, window.innerHeight - height);
     return { x: vx, y: vy, width: vw, maxHeight, estHeight };
   }
 

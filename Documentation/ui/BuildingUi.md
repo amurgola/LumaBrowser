@@ -174,6 +174,9 @@ Use the piece when one exists; do not write the component's markup again.
   `UiParts.empty(sentence)`.
 - **Key and value rows, stats:** `res-use="keyValue"` over `[{ label, value }]`, `res-use="stat"` over
   `[{ value, label }]`.
+- **Dropdown:** a native `<select>` filled with `res-options`. The opened list (themed, with a filter box on long
+  lists) comes from [SelectMenu](../core/llm-server/ui/js/select/SelectMenu.md), which every document installs once;
+  a view does nothing for it.
 - **A form of typed fields:** [FieldForm](../core/llm-server/ui/js/forms/FieldForm.md). A new kind of field
   is one more `field:<type>` template in FieldTemplates, never a renderer of its own.
 

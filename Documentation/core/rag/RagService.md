@@ -17,6 +17,8 @@ the chat agent, [RagIpcHandlers](RagIpcHandlers.md) and extensions.
   `{ success, documentId?, chunks?, deduped?, error? }` through
   [RagFileIngestor](RagFileIngestor.md). A store that cannot open is
   `Ingest failed: <message>`.
+- `ingestText({ title, text }, { scope = 'kb' })` stores typed or pasted text as
+  one document through [RagTextIngestor](RagTextIngestor.md); the same shape as `ingestFile`.
 - `search(query, { scope = 'kb', k = 5 })` resolves
   [KnowledgeLookup](KnowledgeLookup.md)`.lookup` output
   `{ found, rendered, sources, message }`; any failure is
@@ -31,5 +33,6 @@ the chat agent, [RagIpcHandlers](RagIpcHandlers.md) and extensions.
 Opening lazily means boot never blocks on SQLite. Retrieval is lexical first
 (BM25); dense retrieval switches on by itself once an embedder is registered
 with [RagEmbedder](RagEmbedder.md), with no caller change. Scopes keep the
-global knowledge base apart from per-agent ones (`agent:<id>`) and extension
+global knowledge base apart from per-agent ones (`agent:<id>`), the user's
+memory (`memory`, [MemoryService](../memory/MemoryService.md)) and extension
 scopes.

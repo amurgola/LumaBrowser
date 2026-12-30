@@ -14,7 +14,7 @@ export default class MarkdownRenderer {
 
   static WIDGET_RE = /^<(div|figure) class="cm-widget/;
 
-  static TABLE_RE = /^\|(.+)\|[ \t]*\n\|[ \t:|-]+\|[ \t]*\n((?:\|.*\|[ \t]*\n?)*)/gm;
+  static TABLE_RE = /^\|(.+)\|[ \t]*\n\|([ \t:|-]+)\|[ \t]*\n((?:\|.*\|[ \t]*\n?)*)/gm;
 
   static render(md, opts) {
     if (!md) return '';
@@ -41,15 +41,23 @@ export default class MarkdownRenderer {
   }
 
   static _tables(escaped) {
-    return escaped.replace(MarkdownRenderer.TABLE_RE, (_, head, body) => {
-      const th = head.split('|').map((cell) => '<th>' + cell.trim() + '</th>').join('');
-      const tr = body.trim().split('\n').map((row) => '<tr>' + MarkdownRenderer._rowCells(row) + '</tr>').join('');
+    return escaped.replace(MarkdownRenderer.TABLE_RE, (_, head, rule, body) => {
+      const aligns = rule.split('|').map((cell) => MarkdownRenderer._align(cell));
+      const rows = body.trim() ? body.trim().split('\n') : [];
+      const th = MarkdownRenderer._cells('th', head.split('|'), aligns);
+      const tr = rows.map((row) => '<tr>' + MarkdownRenderer._cells('td', row.replace(/^\||\|$/g, '').split('|'), aligns) + '</tr>').join('');
       return '<table><thead><tr>' + th + '</tr></thead><tbody>' + tr + '</tbody></table>';
     });
   }
 
-  static _rowCells(row) {
-    return row.replace(/^\||\|$/g, '').split('|').map((cell) => '<td>' + cell.trim() + '</td>').join('');
+  static _cells(tag, cells, aligns) {
+    return cells.map((cell, index) => '<' + tag + (aligns[index] ? ' align="' + aligns[index] + '"' : '') + '>' + cell.trim() + '</' + tag + '>').join('');
+  }
+
+  static _align(rule) {
+    const text = rule.trim();
+    if (/^:-+:$/.test(text)) return 'center';
+    return /^-+:$/.test(text) ? 'right' : '';
   }
 
   static _restoreFences(html, fences) {

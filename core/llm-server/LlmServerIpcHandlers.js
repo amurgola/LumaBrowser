@@ -87,6 +87,7 @@ class LlmServerIpcHandlers {
     const router = new UnifiedChatRouter({
       llmServerService, db: ipcDeps.get('db'), getAgentDeps: () => ipcDeps.agentDeps(),
       getDocsKnowledgeBase: () => ipcDeps.get('docsKnowledgeBase'),
+      getMemoryService: () => ipcDeps.get('memoryService'),
     });
     const s = LlmServerIpcHandlers._services(llmServerService, ipcDeps, router);
     LlmServerBroadcast.wire(llmServerService.runtimeServer);

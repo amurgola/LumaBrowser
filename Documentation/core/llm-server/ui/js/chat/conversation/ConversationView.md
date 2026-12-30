@@ -7,6 +7,7 @@ reading, panel, live modules, parked tab), loads its messages (session timings
 and tab frames re-attached), restores its model, mode, tools, choices,
 thinking position, documentation source pill
 ([DocsSourceContext](../composer/DocsSourceContext.md), from the conversation
+meta), memory switch ([MemorySwitch](../composer/MemorySwitch.md), also from the
 meta) and its own image, edit and video model
 ([MediaModelChoice](../composer/MediaModelChoice.md), also from the meta),
 re-attaches a turn that is still streaming, paints the thread

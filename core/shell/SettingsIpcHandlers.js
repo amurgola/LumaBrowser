@@ -89,6 +89,8 @@ class SettingsIpcHandlers {
     ipcMain.handle('core.settings.setDnsProvider', (_e, provider) => prefs.setDnsProvider(provider));
     ipcMain.handle('core.settings.getShowBookmarksBar', () => prefs.getShowBookmarksBar());
     ipcMain.handle('core.settings.setShowBookmarksBar', (_e, show) => prefs.setShowBookmarksBar(show));
+    ipcMain.handle('core.settings.getRecentTabSwitching', () => prefs.getRecentTabSwitching());
+    ipcMain.handle('core.settings.setRecentTabSwitching', (_e, enabled) => prefs.setRecentTabSwitching(enabled));
     ipcMain.handle('core.settings.getGuide', (_e, guideType) => this._guides.read(guideType));
   }
 

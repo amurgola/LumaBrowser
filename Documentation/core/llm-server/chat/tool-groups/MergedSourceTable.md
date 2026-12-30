@@ -30,6 +30,16 @@ trips. Activating any tool of a merged group loads all of its manuals.
 Source `ext.android` merges the thirteen `android_*` tools into one group, key `android`: start, look, tap or
 type and look again are one loop over one device.
 
+## Remote computers
+
+Source `ext.moonlight` merges the nine `moonlight_*` tools into one group, key `moonlight`, label "Remote
+computers": open, look, click or type and look again are one loop over one remote screen.
+
+## SSH
+
+Source `ext.ssh` merges `ssh_list_connections`, `ssh_run`, `ssh_connect` and `ssh_disconnect` into one group,
+key `ssh`: list, run and run again are one job on one server.
+
 ## LoRA training
 
 Source `ext.lora-trainer` merges `train_lora`, `lora_training_status`,

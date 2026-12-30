@@ -16,9 +16,10 @@ Repository for the knowledge base SQLite database (schema in
   how [ReadOnlyRagStore](ReadOnlyRagStore.md) opens a prebuilt index. The
   handle is public as `db`.
 - `getDocumentByHash(scope, sha256)` returns the document row or `null`.
-- `addDocument({ scope = 'kb', filename, sha256, pages = 0, created })` returns
+- `addDocument({ scope = 'kb', filename, sha256, pages = 0, created, meta = null })` returns
   `{ id, deduped }`; the same `sha256` in the same scope returns the existing
-  id with `deduped: true`. `created` defaults to now.
+  id with `deduped: true`. `created` defaults to now; `meta` is a plain object
+  the scope's owner keeps with the document, stored as JSON.
 - `addChunks(docId, scope, chunks)` inserts `[{ page, text, charStart, charEnd, embedding? }]`
   in one transaction and returns the count. Missing page is 1, missing offsets
   are null, `embedding` (number[]) is stored with `EmbeddingVector.pack`.
@@ -35,6 +36,8 @@ Repository for the knowledge base SQLite database (schema in
 - `exportDocuments(scope = 'kb')` returns `[{ filename, sha256, pages, created, chunks: [{ page, text, charStart, charEnd, embedding }] }]`
   (oldest first; raw embedding BLOBs). Replayable through `addDocument` + `addChunks`.
 - `documentsInScope(scope = 'kb')` returns `[{ id, filename, pages, created, chunks }]`, newest first.
+- `entriesInScope(scope)` returns `[{ id, text, created, meta }]`, newest first, for a
+  scope whose documents are one chunk each ([MemoryService](../memory/MemoryService.md)).
 - `removeDocument(id)` deletes the document and its chunks; returns `{ success: true }`.
 - `count(scope = 'kb')` counts documents.
 - `close()` closes the handle; never throws.

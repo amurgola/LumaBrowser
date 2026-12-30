@@ -4,11 +4,12 @@ export default class PopoverCloser {
     this._closer = null;
   }
 
-  arm() {
+  arm(onDismissed = null) {
     if (this._closer) document.removeEventListener('click', this._closer);
     const fn = () => {
       if (this._closer === fn) this._closer = null;
       this.closeAll();
+      if (onDismissed) onDismissed();
     };
     this._closer = fn;
     setTimeout(() => {

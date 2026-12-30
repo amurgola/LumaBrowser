@@ -37,6 +37,7 @@
     --text-primary: #e6e9f2;
     --text-secondary: #8a95ad;
     --text-muted: #76819b;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgb(138,149,173)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 
     --accent: #f59034;
     --accent-hover: #e07d22;
@@ -148,6 +149,7 @@
         --text-primary: #172033;
         --text-secondary: #4c5870;
         --text-muted: #5b677e;
+        --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgb(76,88,112)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 
         --accent: #d66c10;
         --accent-hover: #c8640e;

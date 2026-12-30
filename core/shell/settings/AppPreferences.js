@@ -1,4 +1,5 @@
 const DnsResolver = require('../DnsResolver');
+const RecentTabKeys = require('../../browser/tab-view/RecentTabKeys');
 
 class AppPreferences {
   static AUTO_CHECK_UPDATES_KEY = 'core.app.autoCheckUpdates';
@@ -26,6 +27,15 @@ class AppPreferences {
 
   setShowBookmarksBar(show) {
     this._db.set(AppPreferences.SHOW_BOOKMARKS_BAR_KEY, !!show);
+    return { success: true };
+  }
+
+  getRecentTabSwitching() {
+    return !!this._db.get(RecentTabKeys.ENABLED_KEY, false);
+  }
+
+  setRecentTabSwitching(enabled) {
+    this._db.set(RecentTabKeys.ENABLED_KEY, !!enabled);
     return { success: true };
   }
 

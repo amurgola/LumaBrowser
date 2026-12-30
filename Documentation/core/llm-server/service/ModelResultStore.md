@@ -15,8 +15,9 @@ Base for durable per-model run results keyed by model weights path. Extends
 - Subclass hooks (throw when missing): `_isWorthKeeping(entry)`, `_toRecord(entry)`.
 - `ModelResultStore._ranAt(entry)` `entry.ranAt` or now as an ISO string.
 
-Subclasses: [FitResultStore](FitResultStore.md), and the Model Testing add-on's
-[GambitResultStore](../../../extensions/model-testing/gambit/GambitResultStore.md).
+Subclass: [FitResultStore](FitResultStore.md). The Model Testing add-on's grades were one until 2026-12-30;
+they are now kept per tool router state by its own
+[SuiteResultStore](../../../extensions/model-testing/suite/SuiteResultStore.md).
 
 ## Why
 

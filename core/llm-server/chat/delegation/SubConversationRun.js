@@ -12,7 +12,7 @@ class SubConversationRun {
     this._settle = null;
   }
 
-  async run({ conversationId, modelRef, messages, userMessage, runApprovals = null }) {
+  async run({ conversationId, modelRef, messages, userMessage, runApprovals = null, withoutMemory = false }) {
     const ctl = new AbortController();
     const poll = setInterval(() => { if (this._isAborted()) ctl.abort(); }, SubConversationRun.POLL_MS);
     const settled = new Promise((resolve) => { this._settle = resolve; });
@@ -23,6 +23,7 @@ class SubConversationRun {
         send: (type, payload) => this._on(type, payload),
         nested: { signal: ctl.signal },
         runApprovals,
+        withoutMemory,
       });
       if (!res || res.success === false) this._finish({ error: (res && res.error) || 'the turn could not start' });
       return this._result(await settled);

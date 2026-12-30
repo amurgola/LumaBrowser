@@ -2,12 +2,12 @@
 
 `ui/shell/omnibox/SearchEngineChoice.js`
 
-The omnibox search engine (ids match main's `searchEngine` setting; unknown ids fall back to DuckDuckGo).
+The search engine omnibox queries go to. Main's [SearchEngines](../../../core/browser/SearchEngines.md) knows the engines, built in and added by the user; [BrowserDataSettings](../settings/BrowserDataSettings.md) hands the list over at startup and after each change. Until then, and for an unknown id, it is DuckDuckGo (`FALLBACK`).
 
 ## Methods
 
-- `ENGINES`, `DEFAULT`, `isKnown(id)` (static).
-- `select(id)`, `name()`, `searchUrl(query)`, `placeholder()`, `id`.
+- `DEFAULT`, `FALLBACK` (static).
+- `use(engines, id)`, `engines`, `isKnown(id)`, `select(id)`, `name()`, `searchUrl(query)`, `placeholder()`, `id`.
 
 ## Globals
 

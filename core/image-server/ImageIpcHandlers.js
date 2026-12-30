@@ -11,6 +11,8 @@ const CivitaiLoraResolver = require('./civitai/CivitaiLoraResolver');
 const CivitaiModelResolver = require('./civitai/CivitaiModelResolver');
 const CivitaiRecipe = require('./civitai/CivitaiRecipe');
 const CivitaiSiteSetup = require('./civitai/CivitaiSiteSetup');
+const HfImageBrowser = require('./hf/HfImageBrowser');
+const HfImageResolver = require('./hf/HfImageResolver');
 const CatalogModelInstaller = require('./ipc/CatalogModelInstaller');
 const CivitaiLoraInstaller = require('./ipc/CivitaiLoraInstaller');
 const ExistingModelAdopter = require('./ipc/ExistingModelAdopter');
@@ -60,10 +62,12 @@ class ImageIpcHandlers {
     const attacher = new ModelLoraAttacher({ imageServerService: service });
     const client = civitaiClient || new CivitaiClient();
     const civitaiModels = new CivitaiModelResolver({ client });
+    const hfModels = new HfImageResolver();
     const importer = new ImageModelImporter({
       imageServerService: service,
       slot,
       civitai: civitaiModels,
+      huggingface: hfModels,
       recipes: new CivitaiRecipe({
         client,
         reader: llmService ? new CivitaiDescriptionReader({ llm: llmService }) : null,
@@ -89,6 +93,7 @@ class ImageIpcHandlers {
       attacher,
       importer,
       civitai,
+      hfImages: new HfImageBrowser({ resolver: hfModels }),
       focus,
       civitaiSetup: new CivitaiSiteSetup({
         browser: civitai, importer, loraInstaller, slot, loras, imageServerService: service, focus,
@@ -171,7 +176,7 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('setModelLoras', IpcEnvelope.enveloped((_e, args) => attacher.attach(args)));
   }
 
-  static _registerImports({ importer, listed, adopter, civitai }) {
+  static _registerImports({ importer, listed, adopter, civitai, hfImages }) {
     const events = (event) => SenderStream.create(event, ImageIpcHandlers.MODEL_EVENT_CHANNEL);
     ImageIpcHandlers._handle('getPromptProfiles', IpcEnvelope.enveloped(() => ImageModelImporter.promptProfiles()));
     ImageIpcHandlers._handle('pickImportFile', IpcEnvelope.enveloped((event) => importer.pickFile(event)));
@@ -183,6 +188,8 @@ class ImageIpcHandlers {
     ImageIpcHandlers._handle('civitaiPreview', IpcEnvelope.enveloped((_e, args) => civitai.preview(args)));
     ImageIpcHandlers._handle('getCivitaiSettings', IpcEnvelope.enveloped(() => civitai.getSettings()));
     ImageIpcHandlers._handle('setCivitaiSettings', IpcEnvelope.enveloped((_e, patch) => civitai.setSettings(patch)));
+    ImageIpcHandlers._handle('hfImageSearch', IpcEnvelope.enveloped((_e, args) => hfImages.search(args)));
+    ImageIpcHandlers._handle('hfImagePreview', IpcEnvelope.enveloped((_e, args) => hfImages.preview(args)));
     ImageIpcHandlers._handle('scanExistingLibraries', IpcEnvelope.enveloped((_e, args) => adopter.scan(args)));
     ImageIpcHandlers._handle('pickLibraryDir', IpcEnvelope.enveloped((event) => ImageIpcHandlers._pickDir(event, {
       title: 'Choose a ComfyUI, Forge or Stable Diffusion WebUI folder',

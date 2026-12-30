@@ -10,7 +10,10 @@ FLUX.1 Schnell, FLUX.1 Kontext dev, FLUX.2 klein (4B and 9B), FLUX.3 Image
 Klein, Qwen-Image and Qwen-Image-Edit, MiniMax-H3-Image, MOSS-Image, Krea 2
 Turbo, Z-Image Turbo, Chroma, SDXL and SD 1.5.
 
-- Import from Hugging Face, a URL or a local file.
+- Import from Hugging Face, a URL or a local file. A Hugging Face page address installs the repo's checkpoint
+  file on the base the repo names.
+- A Flux or Chroma GGUF brought in from outside the catalog reuses the VAE and text encoders of an installed
+  Flux (or Chroma) model, and says so before downloading when none is installed.
 - **LoRAs:** a model can carry any number of LoRAs, each at its own weight, set in its
   "LoRAs / speed" dialog. LoRAs live in one shared library and are filed by the
   architecture they were trained for, so the dialog offers the ones that fit the model
@@ -45,6 +48,22 @@ Turbo, Z-Image Turbo, Chroma, SDXL and SD 1.5.
 - When a checkpoint install finishes, Image setup opens at the new model with
   its Tune dialog, so you can check the derived settings. An installed model
   from CivitAI has a "CivitAI page" button that opens its page in a tab.
+
+## Search Hugging Face
+
+- The image search has two tabs above its search box: CivitAI and Hugging Face. Switching keeps what you
+  typed, and the search opens where you last used it.
+- Hugging Face lists image generation or image editing repos by trending, downloads, likes or last update,
+  optionally only those first published in the last 7, 30 or 90 days. A pasted huggingface.co address opens
+  that repo.
+- "Installs here" (on by default) keeps the list to repos something can be installed from: LoRAs and other
+  add-ons are never listed, and repos with only a diffusers folder layout or a base the app cannot import are
+  hidden. The status line says how many were hidden and why.
+- A repo's page shows its checkpoint files (GGUF quants, single `.safetensors` files), each with what
+  installing it means. A file that is one of the curated catalog models installs as that model, with its VAE
+  and text encoders; any other installs alone on the repo's base and opens with that base's settings.
+- Downloads are read at one commit of the repo and verified by size and SHA-256.
+- LoRAs are searched on CivitAI only.
 
 ## Install from a civitai.com page
 
@@ -115,3 +134,31 @@ MiniMax-Music3 (CUDA, Linux or WSL2, about 34 GB of video memory).
   powers [dictation into any app](computer-use.md#system-wide-hotkeys).
 - **Text to speech:** Kokoro, Pocket TTS, KittenTTS and Piper voices.
 - **Voice cloning:** Chatterbox and KittenTTS 2.
+
+## 3D models (add-on)
+
+The 3D Models add-on lets the chat make parts with exact dimensions, make a model from a picture, and show 3D files.
+
+- **Ask for a part:** describe a bracket, a holder, an enclosure or a name plate with its sizes. The chat model writes
+  it as OpenSCAD code, the part is built on your computer, and you turn it around in a viewer in the chat and download
+  it as an STL for a slicer. The model gets the finished part's measurements back (size, volume, whether it is one
+  closed body), so it can check them against what you asked for. Ask for a change and you get a new version. It is not
+  for organic shapes such as characters or animals.
+- **Make a model from a picture:** attach a picture of one whole object, or have the chat generate one, and ask for a
+  3D model of it. You get a textured GLB in the viewer. It needs the engine (trellis.cpp) and the TRELLIS.2 model
+  (16.5 GB), both installed from Setup, 3D Models, and a graphics card with 16 GB. It takes a few minutes, and the
+  image model is unloaded meanwhile, as is the chat model on a computer with one card. The sides the picture does not show are guessed, so turn the model around and
+  look. To print it, download the STL at the height you want and use your slicer's "close holes" setting or a remesh:
+  the surface is a thin skin. This part is new and has not been verified on a real graphics card yet.
+- **Open 3D files:** ask the chat to show a file on this computer, or drop one on the viewer's tab. It reads GLB,
+  glTF, STL, OBJ, 3MF, PLY and 3DS, shaded, as clay, as a wireframe or by its normals. A file without real lengths,
+  such as a GLB, can be downloaded as an STL at the print height you choose.
+- **Saved models:** what the chat made and the files it showed are kept on this computer and listed in the viewer's tab.
+  A file you drop there yourself is only shown, not saved.
+- **First use of parts:** the first part downloads the OpenSCAD engine (3 MB, from openscad.org) and fonts for text (2 MB).
+  Both are checked against a fixed checksum. Opening a 3D file downloads nothing.
+
+Two limits:
+
+- In the chat's side panel a 3D model opens with the source of its small page above the viewer.
+- The model stays on the computer that made it. In a share link or the web app, a line of text stands in its place.

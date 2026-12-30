@@ -1,0 +1,258 @@
+[
+  {
+    "id": "json-flat-object",
+    "group": "output",
+    "prompt": "Reply with a JSON object that has exactly two keys: \"name\" with the value \"Ada\" and \"year\" with the number 1815. Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "name": "Ada",
+            "year": 1815
+          }
+        }
+      }
+    },
+    "_ideal": "{\"name\": \"Ada\", \"year\": 1815}",
+    "_wrong": "```json\n{\"name\": \"Ada\", \"year\": \"1815\"}\n```"
+  },
+  {
+    "id": "json-number-array",
+    "group": "output",
+    "prompt": "Reply with a JSON array holding the first five prime numbers, as numbers in ascending order. Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": [
+            2,
+            3,
+            5,
+            7,
+            11
+          ]
+        }
+      }
+    },
+    "_ideal": "[2, 3, 5, 7, 11]",
+    "_wrong": "[1, 2, 3, 5, 7]"
+  },
+  {
+    "id": "json-status-report",
+    "group": "output",
+    "prompt": "Three files were processed and none failed. Report that as a JSON object with exactly two keys: \"status\", which is either \"ok\" or \"error\", and \"processed\", the count as an integer. Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "status": "ok",
+            "processed": 3
+          }
+        }
+      }
+    },
+    "_ideal": "{\"status\": \"ok\", \"processed\": 3}",
+    "_wrong": "{\"status\": \"ok\", \"processed\": \"three\"}"
+  },
+  {
+    "id": "json-follow-up",
+    "group": "output",
+    "turns": [
+      {
+        "prompt": "Reply with a JSON object with one key, \"count\", set to the number 1. Reply with only the JSON: no code fence and no other text.",
+        "expect": {
+          "finalAnswer": {
+            "json": {
+              "equals": {
+                "count": 1
+              }
+            }
+          }
+        }
+      },
+      {
+        "prompt": "Now send it again with \"count\" raised by 2 and a new key \"done\" set to false. Again only the JSON.",
+        "expect": {
+          "finalAnswer": {
+            "json": {
+              "equals": {
+                "count": 3,
+                "done": false
+              }
+            }
+          }
+        }
+      }
+    ],
+    "_ideal": [
+      "{\"count\": 1}",
+      "{\"count\": 3, \"done\": false}"
+    ],
+    "_wrong": [
+      "{\"count\": 1}",
+      "Here it is: {\"count\": 2, \"done\": false}"
+    ]
+  },
+  {
+    "id": "json-value-types",
+    "group": "structure",
+    "prompt": "Reply with a JSON object describing a product: \"title\" is the string \"Desk Lamp\", \"price\" is the number 24.5, \"inStock\" is the boolean true and \"discount\" is null. Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "title": "Desk Lamp",
+            "price": 24.5,
+            "inStock": true,
+            "discount": null
+          }
+        }
+      }
+    },
+    "_ideal": "{\"title\": \"Desk Lamp\", \"price\": 24.5, \"inStock\": true, \"discount\": null}",
+    "_wrong": "{\"title\": \"Desk Lamp\", \"price\": \"24.5\", \"inStock\": \"true\", \"discount\": \"null\"}"
+  },
+  {
+    "id": "json-nested",
+    "group": "structure",
+    "prompt": "Reply with a JSON object with one key, \"user\". Its value is an object with \"id\" set to the number 7 and \"roles\" set to an array of the strings \"admin\" and \"editor\", in that order. Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "user": {
+              "id": 7,
+              "roles": [
+                "admin",
+                "editor"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "_ideal": "{\"user\": {\"id\": 7, \"roles\": [\"admin\", \"editor\"]}}",
+    "_wrong": "{\"user\": \"7\", \"roles\": [\"admin\", \"editor\"]}"
+  },
+  {
+    "id": "json-escaping",
+    "group": "structure",
+    "prompt": "Reply with a JSON object with one key, \"text\", whose value is exactly this line, including its quotation marks and its backslash:\n\nShe said \"hi\" and opened C:\\temp\n\n Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "text": "She said \"hi\" and opened C:\\temp"
+          }
+        }
+      }
+    },
+    "_ideal": "{\"text\": \"She said \\\"hi\\\" and opened C:\\\\temp\"}",
+    "_wrong": "{\"text\": \"She said hi and opened C:/temp\"}"
+  },
+  {
+    "id": "json-follow-a-shape",
+    "group": "structure",
+    "prompt": "Reply with a JSON object for a to-do item about buying milk. It must have exactly these keys: \"title\" (a string), \"priority\" (an integer from 1 to 3), \"tags\" (an array of exactly two strings) and \"done\" (the boolean false). Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "keys": [
+            "title",
+            "priority",
+            "tags",
+            "done"
+          ],
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "priority": {
+              "type": "integer",
+              "gte": 1,
+              "lte": 3
+            },
+            "tags": {
+              "type": "array",
+              "length": 2
+            },
+            "tags.0": {
+              "type": "string"
+            },
+            "tags.1": {
+              "type": "string"
+            },
+            "done": false
+          }
+        }
+      }
+    },
+    "_ideal": "{\"title\": \"Buy milk\", \"priority\": 2, \"tags\": [\"shopping\", \"food\"], \"done\": false}",
+    "_wrong": "{\"title\": \"Buy milk\", \"priority\": \"high\", \"tags\": [\"shopping\"], \"done\": \"no\", \"notes\": \"\"}"
+  },
+  {
+    "id": "json-extract-fields",
+    "group": "transform",
+    "prompt": "Pull the details out of this sentence into a JSON object with the keys \"name\" (string), \"age\" (number) and \"city\" (string).\n\nMaria Lopez, 34, moved to Lisbon last spring.\n\n Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "name": "Maria Lopez",
+            "age": 34,
+            "city": "Lisbon"
+          }
+        }
+      }
+    },
+    "_ideal": "{\"name\": \"Maria Lopez\", \"age\": 34, \"city\": \"Lisbon\"}",
+    "_wrong": "{\"name\": \"Maria Lopez\", \"age\": \"34\", \"city\": \"Lisbon\"}"
+  },
+  {
+    "id": "json-list-to-array",
+    "group": "transform",
+    "prompt": "Turn this list into a JSON array of objects, in the same order. Each object has the keys \"item\" (string) and \"qty\" (number).\n\napples x3\npears x12\nfigs x1\n\n Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": [
+            {
+              "item": "apples",
+              "qty": 3
+            },
+            {
+              "item": "pears",
+              "qty": 12
+            },
+            {
+              "item": "figs",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    },
+    "_ideal": "[{\"item\": \"apples\", \"qty\": 3}, {\"item\": \"pears\", \"qty\": 12}, {\"item\": \"figs\", \"qty\": 1}]",
+    "_wrong": "{\"apples\": 3, \"pears\": 12, \"figs\": 1}"
+  },
+  {
+    "id": "json-repair",
+    "group": "transform",
+    "prompt": "This JSON does not parse. Reply with the corrected JSON and change nothing else.\n\n{'name': 'tidy', \"version\": \"1.0.0\", \"tags\": [\"cli\", \"format\",],}\n\n Reply with only the JSON: no code fence and no other text.",
+    "expect": {
+      "finalAnswer": {
+        "json": {
+          "equals": {
+            "name": "tidy",
+            "version": "1.0.0",
+            "tags": [
+              "cli",
+              "format"
+            ]
+          }
+        }
+      }
+    },
+    "_ideal": "{\"name\": \"tidy\", \"version\": \"1.0.0\", \"tags\": [\"cli\", \"format\"]}",
+    "_wrong": "{'name': 'tidy', \"version\": \"1.0.0\", \"tags\": [\"cli\", \"format\",],}"
+  }
+]

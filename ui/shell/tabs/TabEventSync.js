@@ -44,6 +44,7 @@ export default class TabEventSync {
     d.prompts.render();
     if (d.vaultPrompt) d.vaultPrompt.render();
     if (d.siteSetup) d.siteSetup.onTabSwitched();
+    if (d.httpAuth) d.httpAuth.onTabSwitched();
     const entry = d.store.get(id);
     if (entry) this._showSwitchedTab(entry, id);
     d.autocomplete.hide();
@@ -119,6 +120,7 @@ export default class TabEventSync {
     d.chromeKind.apply(state.kind || (entry && entry.kind) || 'user');
     d.star.refresh(state.url);
     if (d.popupBadge) d.popupBadge.update(entry || state);
+    if (d.zoomBadge) d.zoomBadge.update(entry || state);
     if (d.siteInfo) d.siteInfo.onNavigated(state.id, state.url || '');
     if (d.vaultKey && (!entry || entry._vaultUrl !== state.url)) {
       if (entry) entry._vaultUrl = state.url;
@@ -136,6 +138,7 @@ export default class TabEventSync {
     d.chromeKind.apply(entry.kind || 'user');
     d.star.refresh(entry.url);
     if (d.popupBadge) d.popupBadge.update(entry);
+    if (d.zoomBadge) d.zoomBadge.update(entry);
     if (d.vaultKey) { entry._vaultUrl = entry.url; d.vaultKey.update(entry); }
     if (entry.tabElement && typeof entry.tabElement.scrollIntoView === 'function') {
       entry.tabElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });

@@ -3,6 +3,7 @@ export default class ToolbarTips {
   static WARM_MS = 300;
   static GAP = 6;
   static HEIGHT = 26;
+  static SAY_MS = 4000;
   static RULES = 'display: inline-block; box-sizing: border-box; padding: 4px 8px; white-space: nowrap;'
     + ' background: var(--surface-pop); border: 1px solid var(--border-strong); border-radius: var(--radius-md);'
     + ' color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-xs); line-height: 16px;';
@@ -26,6 +27,11 @@ export default class ToolbarTips {
     this._container.addEventListener('mousedown', () => this._dismiss(), true);
     document.addEventListener('keydown', () => this._dismiss(), true);
     new MutationObserver(() => this._onTitleChanged()).observe(this._container, { attributes: true, attributeFilter: ['title'], subtree: true });
+  }
+
+  say(element, text) {
+    if (!this._draw(element, text)) return;
+    setTimeout(() => this._host.hideTip(), ToolbarTips.SAY_MS);
   }
 
   _onOver(event) {
@@ -60,11 +66,14 @@ export default class ToolbarTips {
 
   _show() {
     this._timer = null;
-    if (!this._element || !this._text) return;
-    const rect = this._element.getBoundingClientRect();
-    const width = this._measure(this._text);
-    this._host.showTip({
-      surface: { kind: 'tip', key: 'tip', text: this._text, rules: ToolbarTips.RULES },
+    if (this._element && this._text) this._draw(this._element, this._text);
+  }
+
+  _draw(element, text) {
+    const rect = element.getBoundingClientRect();
+    const width = this._measure(text);
+    return this._host.showTip({
+      surface: { kind: 'tip', key: 'tip', text, rules: ToolbarTips.RULES },
       x: Math.round(rect.left + rect.width / 2 - width / 2),
       y: Math.round(this._above ? rect.top - ToolbarTips.GAP - ToolbarTips.HEIGHT : rect.bottom + ToolbarTips.GAP),
       width,

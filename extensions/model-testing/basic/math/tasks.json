@@ -1,0 +1,160 @@
+[
+  {
+    "id": "math-multiply",
+    "group": "arithmetic",
+    "prompt": "What is 47 times 68?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])3,?196(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "47 times 68 is 3,196.",
+    "_wrong": "47 times 68 is 3,206."
+  },
+  {
+    "id": "math-order-of-operations",
+    "group": "arithmetic",
+    "prompt": "What is 8 + 12 * 5 - 36 / 4?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])59(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "12 * 5 = 60 and 36 / 4 = 9, so 8 + 60 - 9 = 59.",
+    "_wrong": "(8 + 12) * 5 - 9 = 91."
+  },
+  {
+    "id": "math-negative-result",
+    "group": "arithmetic",
+    "prompt": "What is 125 - 318?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?:-|\\u2212|\\u2013)\\s?193(?![.,]?\\d)|(?:negative|minus) 193",
+        "flags": "i"
+      }
+    },
+    "_ideal": "125 - 318 = -193",
+    "_wrong": "The difference is 193."
+  },
+  {
+    "id": "math-decimal-division",
+    "group": "arithmetic",
+    "prompt": "What is 7 divided by 8, written as a decimal?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<!\\d)0?\\.875(?!\\d)"
+      }
+    },
+    "_ideal": "7 / 8 = 0.875",
+    "_wrong": "7 / 8 is about 0.857."
+  },
+  {
+    "id": "math-square-root",
+    "group": "arithmetic",
+    "prompt": "What is the square root of 1764?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])42(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "The square root of 1764 is 42.",
+    "_wrong": "The square root of 1764 is 44."
+  },
+  {
+    "id": "math-percent-of",
+    "group": "fractions",
+    "prompt": "What is 18% of 350?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])63(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "18% of 350 is 63.",
+    "_wrong": "18% of 350 is 65."
+  },
+  {
+    "id": "math-fraction-sum",
+    "group": "fractions",
+    "prompt": "What is 3/4 + 5/6? Give the result as a single fraction in lowest terms.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<!\\d)19\\s*/\\s*12(?!\\d)|frac\\{19\\}\\{12\\}|(?<!\\d)1\\s+7\\s*/\\s*12(?!\\d)"
+      }
+    },
+    "_ideal": "3/4 + 5/6 = 9/12 + 10/12 = 19/12",
+    "_wrong": "3/4 + 5/6 = 8/10 = 4/5"
+  },
+  {
+    "id": "math-percent-change",
+    "group": "fractions",
+    "prompt": "A price rises from 80 to 92. What is the percentage increase?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])15(?:\\.0+)?\\s*(?:\\\\?%|percent)",
+        "flags": "i"
+      }
+    },
+    "_ideal": "It rose by 12, and 12 / 80 = 0.15, so the increase is 15%.",
+    "_wrong": "The increase is 13%."
+  },
+  {
+    "id": "math-compare",
+    "group": "fractions",
+    "prompt": "Which is larger, 5/8 or 0.6? Start your reply with the larger number.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\W*(?:5\\s*/\\s*8|0\\.625)\\b"
+      }
+    },
+    "_ideal": "5/8 is larger, since it equals 0.625.",
+    "_wrong": "0.6"
+  },
+  {
+    "id": "math-constant-speed",
+    "group": "word",
+    "prompt": "A train travels 150 km in 2.5 hours. At the same speed, how far does it travel in 4 hours?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])240(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "Its speed is 60 km/h, so in 4 hours it travels 240 km.",
+    "_wrong": "It travels 250 km."
+  },
+  {
+    "id": "math-unit-price",
+    "group": "word",
+    "prompt": "Pens are sold at 3 for $2. How much do 18 pens cost?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])12(?:\\.00)?(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "18 pens is 6 groups of 3, so they cost $12.",
+    "_wrong": "They cost $27."
+  },
+  {
+    "id": "math-average",
+    "group": "word",
+    "prompt": "What is the average of 14, 22, 9, 31 and 24?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])20(?![.,]?\\d)"
+      }
+    },
+    "_ideal": "The sum is 100, and 100 / 5 = 20.",
+    "_wrong": "The average is 22."
+  },
+  {
+    "id": "math-money-left",
+    "group": "word",
+    "prompt": "Sam has $50. He buys 3 books at $8.50 each and a pen for $2.75. How much money does he have left?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])21\\.75(?!\\d)"
+      }
+    },
+    "_ideal": "The books cost $25.50 and the pen $2.75, which is $28.25, so he has $21.75 left.",
+    "_wrong": "He has $22.75 left."
+  }
+]

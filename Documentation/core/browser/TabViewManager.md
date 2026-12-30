@@ -50,6 +50,8 @@ Lifecycle and strip ([TabLifecycle](tab-view/TabLifecycle.md), [TabActivation](t
 - `createTab(url, options)`: options as TabLifecycle's plus `userPinned`; a pinned tab without an index
   joins the pinned block, any other tab given an index lands after it ([TabPinning](tab-view/TabPinning.md)).
 - `setTabPinned(tabId, pinned)`: the user's Pin tab / Unpin tab.
+- `renameTab(tabId, name)`: the user's own name for a tab ([TabNaming](tab-view/TabNaming.md)).
+- `pictureInPictureState(tabId)`, `togglePictureInPicture(tabId)` ([TabPictureInPicture](tab-view/TabPictureInPicture.md)).
 - `openBlockedPopup(tabId, index)`, `allowPopups(tabId)`: the address bar's blocked pop-up menu
   ([PopupGate](tab-view/PopupGate.md)).
 - `reopenClosedTab(windowId = 0)`, `moveTab(tabId, toIndex)` (clamped to the tab's pin block), `switchToTab(tabId)`,
@@ -105,11 +107,18 @@ Restore tabs on restart ([SessionTabs](tab-view/SessionTabs.md)):
 Navigation and page tools ([TabLoader](tab-view/TabLoader.md), [TabHistory](tab-view/TabHistory.md), [TabZoom](tab-view/TabZoom.md), [TabPageTools](tab-view/TabPageTools.md)):
 
 - `navigate(tabId, url)` -> `{ success, data: { navigatedTo, loaded, finalUrl, title, httpStatus?, redirected?, loadError?, loadState? } }`.
+- `chromeNavigation(step, tabId, ...rest)`: a navigation the window's chrome asked for (address bar, back,
+  reload, a bookmark). `step` is `'navigate'`, `'reload'`, `'goBack'`, `'goForward'` or `'goToIndex'` and
+  `rest` that method's own arguments. The page takes the keyboard first when it is the one on screen
+  (`TabActivation.focusPageOf`), since a page does not take it by navigating; then the step runs and its
+  result is returned. Navigations asked for by anything else (an agent, the REST API) leave the keyboard alone.
 - `waitForLoad(tabId, timeoutMs = 15000)`, `reload(tabId, { ignoreCache })`, `stop(tabId)`,
   `goBack`, `goForward`, `getHistory`, `goToIndex(tabId, index)`,
   `setZoom(tabId, factor)`, `getZoom(tabId)`, `zoomBy(tabId, step)`,
   `findInPage(tabId, text, { forward, findNext, matchCase })`, `stopFindInPage(tabId, action)`,
-  `print(tabId)`, `toggleDevTools(tabId)`, `clearCache()` ([TabSessionCache](tab-view/TabSessionCache.md)).
+  `print(tabId)`, `runPageCommand(tabId, command)` ([PageCommands](tab-view/PageCommands.md)),
+  `runUnclaimedKey(webContents)` ([PageFirstKeys](tab-view/PageFirstKeys.md)),
+  `handleRecentTabKey(windowId, event, input)` ([RecentTabKeys](tab-view/RecentTabKeys.md)), `toggleDevTools(tabId)`, `clearCache()` ([TabSessionCache](tab-view/TabSessionCache.md)).
 - `setEditorKeys(webContents, on)`: while on, the browser leaves an editor's key chords to that page
   ([Accelerators](Accelerators.md)). Honoured only for an internal tab (the LLM tab), so a web page cannot
   take Ctrl+W or Ctrl+L from the browser.
@@ -168,3 +177,7 @@ downloads list),
 ## Full screen
 
 `toggleWindowFullscreen(tabId)` (F11 from a page; a page in fullscreen exits instead), `isPageFullscreen(tabId)`, `exitPageFullscreen(tabId)` ([TabFullscreen](tab-view/TabFullscreen.md)).
+
+## Link under the pointer
+
+`windowTabSwitched` and every wired tab feed the [LinkTargetRelay](tab-view/LinkTargetRelay.md), which tells a window's chrome where the hovered link of its active tab leads (`tab-view:link-target`).

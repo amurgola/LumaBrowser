@@ -4,6 +4,7 @@ class Accelerators {
   static MAIN_HANDLED = new Set([
     'reload', 'hard-reload', 'back', 'forward', 'stop',
     'zoom-in', 'zoom-out', 'zoom-reset', 'devtools', 'print', 'fullscreen',
+    'view-source', 'save-page', 'copy-address',
   ]);
 
   static LETTER_ACTIONS = {
@@ -15,8 +16,11 @@ class Accelerators {
     f: () => 'find',
     g: (shift) => (shift ? 'find-prev' : 'find-next'),
     d: (shift) => (shift ? null : 'bookmark'),
-    u: (shift) => (shift ? 'runtime-trace' : null),
+    u: (shift) => (shift ? 'runtime-trace' : 'view-source'),
+    s: (shift) => (shift ? null : 'save-page'),
+    c: (shift) => (shift ? 'copy-address' : null),
     h: () => 'history',
+    e: (shift) => (shift ? 'files' : null),
     p: () => 'print',
     '=': () => 'zoom-in',
     '+': () => 'zoom-in',

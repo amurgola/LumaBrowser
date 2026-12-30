@@ -32,10 +32,11 @@ A view owns the element they live in and binds what is around them. It never rea
 | What | Where |
 |---|---|
 | Editors and terminals | Monaco (`core/llm-server/ui/js/monaco`), xterm (`ui/shell/terminal/TerminalDock.js`, `TabTerminal.js`), the text editor's caret and mirror layers (`core/llm-server/ui/js/editor`) |
-| Canvases | The region painter and editor (`chat/region`), pixel art, the media viewer's snapshot canvas, the Advanced placement canvas's drawing, `setup/SpeedSimulator.js` |
+| Canvases | The region painter and editor (`chat/region`), pixel art, the media viewer's snapshot canvas, the Advanced placement canvas's drawing, `setup/SpeedSimulator.js`, the 3D viewer's scene (`extensions/models-3d/ui/viewer/ModelScene.js`, three.js) |
 | Media elements | `<video>` with a live `srcObject` (the window tab page, the Android device page), the media viewer's `<img>` or `<video>` |
 | Frames | Live modules (`core/llm-server/ui/js/live`), the artifact panel's documents (`chat/panel/PanelDocuments.js`), Game mode's play overlay |
 | Third-party layout | The Dashboard's GridStack grid |
+| Data grids | A chat reply's table drawn by the vendored OpenGridJs (`chat/tables/TableGrid.js`; `chat/tables/ReplyTables.js` makes the host element in place of the `<table>`) |
 
 Rule: the view makes the host element (a slot in its markup) and hands it over once. Showing, hiding,
 sizing and labelling the host stay bindings.
@@ -67,7 +68,7 @@ icon it has. Rule: the string holds no data.
 |---|---|
 | Classes on `document.body` or the page root (`FullscreenMode`, `WindowMode`, `WindowControls`, `ChromeKind`, the chat root's mode classes) | The body is above every view's host. One class owns each toggle |
 | `document.title`, the favicon, a stylesheet `<link>` added to the head | Head-level, set by the page's entry or by the feature's styles class |
-| A download started with a temporary `<a download>` (`chat/panel/ArtifactDownloader.js`, `ConversationExport`, the model test report) | An action, not UI: the element is never shown |
+| A download started with a temporary `<a download>` (`chat/panel/ArtifactDownloader.js`, `ConversationExport`, the model test report, the 3D viewer's STL download) | An action, not UI: the element is never shown |
 
 ### 6. Mount hosts
 

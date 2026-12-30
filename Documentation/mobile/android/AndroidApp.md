@@ -5,9 +5,15 @@ targetSdk 36, minSdk 29, JVM 17 bytecode)
 
 A thin client for a LumaBrowser host's Network Sharing: the host's own web client in a web view (chat, and the
 Dashboard when the host shares it), and the host's alerts as Android notifications through a foreground service
-that holds `GET /sharing/events` open. No runtime library beyond the Kotlin standard library: no Firebase, no Google
-Play services, no analytics; the app talks to the user's host only. Setup from the user's side is in
+that holds `GET /sharing/events` open. No Firebase, no analytics; the app talks to the user's host only. Its one
+runtime library beyond the Kotlin standard library is the Wearable Data Layer client (`play-services-wearable`),
+used only to hand the sign-in to the watch app. Setup from the user's side is in
 [features/android-app](../../features/android-app.md).
+
+The Gradle project has three modules: `:app` (this phone app), `:wear` (the Wear OS app, [WearApp](WearApp.md)) and
+`:shared` (an Android library with what both use: the `host`, `tls` and `store` packages below, `SseParser` and
+`SseFrame`, `link/SessionHandoff`, the launcher art and the mark). The shared classes keep the package
+`com.lumabyte.luma.mobile`.
 
 ## Packages (`com.lumabyte.luma.mobile`)
 
@@ -15,12 +21,14 @@ Play services, no analytics; the app talks to the user's host only. Setup from t
 |---|---|
 | `connect` | `ConnectActivity`: address plus access key or PIN, `/sharing/info` and `/sharing/pair`, the plain-HTTP warning and consent, the self-signed certificate fingerprint check; `NearbyHosts`: the "On this network" list above the address field |
 | `discovery` | `HostDiscovery` (the interface the screen sees), `NsdHostDiscovery` (NsdManager), `ServiceRecord`, `DiscoveredHosts` (one row per host, pure and unit-tested), `DiscoveredHost`, `LocalSubnets` (the phone's own IPv4 networks, pure) |
-| `host` | `ServerAddress` (origin, default scheme, privacy class), `HostApi` (`/sharing/info` with the advertised TLS port and fingerprint, `/sharing/pair`, `/sharing/client`, whether an address serves the web client), `HostTransport` (encrypted by default: the upgrade to the host's TLS listener), `TlsUpgrade` (the desktop client's upgrade rule as pure decisions), `HostConnections` (HTTP connections with the pinned trust; certificate capture), `HostError` |
-| `store` | `CredentialStore` (AES-GCM key in the Android Keystore, ciphertext in private preferences), `AppSettings`, `Session` |
-| `events` | `EventService` (foreground service, type specialUse), `EventStreamClient`, `SseParser`, `SseFrame`, `HostEvent`, `EventKind` (including `watch`, page watches), `StreamOutcome` (including a rejected certificate), `ReconnectPolicy`, `Backoff`, `NetworkWatcher`, `EventNotifier`, `BootReceiver` |
+| `host` (in `:shared`) | `ServerAddress` (origin, default scheme, privacy class), `HostApi` (`/sharing/info` with the advertised TLS port and fingerprint, `/sharing/pair`, `/sharing/client`, whether an address serves the web client), `HostRequests` (one JSON call, upload or streamed reply, with the host's refusal as a `HostError`), `HostStream`, `HostTransport` (encrypted by default: the upgrade to the host's TLS listener), `TlsUpgrade` (the desktop client's upgrade rule as pure decisions), `HostConnections` (HTTP connections with the pinned trust; certificate capture), `HostError` |
+| `store` (in `:shared`) | `CredentialStore` (AES-GCM key in the Android Keystore, ciphertext in private preferences), `AppSettings` (notification kinds by their wire name), `Session` |
+| `link` (in `:shared`) | `SessionHandoff`: the sign-in as the phone hands it to the watch, and the two message paths |
+| `watch` | `WatchSessionService` (answers the watch app asking for the sign-in), `WatchLink` (tells nearby watches after a sign-in or sign-out, and from Settings) |
+| `events` | `EventService` (foreground service, type specialUse), `EventStreamClient`, `SseParser` and `SseFrame` (in `:shared`), `HostEvent`, `EventKind` (including `watch`, page watches), `StreamOutcome` (including a rejected certificate), `ReconnectPolicy`, `Backoff`, `NetworkWatcher`, `EventNotifier`, `BootReceiver` |
 | `web` | `MainActivity` (web view, bar with Chat, Dashboard, Settings; the assist entry point), `HostWebViewClient`, `HostChromeClient` (file picker, microphone and camera), `WebSignIn`, `WebSignOut`, `DeepLinks`, `DownloadSaver`, `InPageDownloads`, `DownloadTickets`, `AppVisibility`, `PageCover`, `PageReadyBridge` |
-| `settings` | `SettingsActivity`: host and user, notification kinds, battery exemption (offered, never forced), phone assistant state and Android's chooser, sign out |
-| `tls` | `CertificateFingerprint`, `PinnedTrustManager` |
+| `settings` | `SettingsActivity`: host and user, notification kinds, battery exemption (offered, never forced), phone assistant state and Android's chooser, the watch, sign out |
+| `tls` (in `:shared`) | `CertificateFingerprint`, `PinnedTrustManager` |
 
 ## How it works
 
@@ -64,6 +72,21 @@ Play services, no analytics; the app talks to the user's host only. Setup from t
   `--text-secondary` for text, `--accent` for switches and dialog actions), sentence-case buttons, no light
   variant, so the native bar, Connect, Settings and dialogs sit seamlessly around the dark web app.
 - Links to other sites open in the phone's browser; only the host's origin stays in the app.
+
+## Watch
+
+The Wear OS app ([WearApp](WearApp.md)) signs in with the phone's sign-in, so nothing is typed on a watch.
+
+- `WatchSessionService` is a `WearableListenerService` for requests on `/luma/session`: it answers with the phone's
+  `SessionHandoff` (address, credential, names, pinned certificate), or empty when the phone is signed out. Wear OS
+  delivers such a request only from the same app with the same signature on a watch paired with this phone.
+- `WatchLink.tellWatches` sends the hand-off (or an empty message after a sign-out) to each connected watch that is
+  nearby, on `/luma/session/update`: after `ConnectActivity` signs in, after Settings signs out, and from the
+  Settings button "Send the sign-in to my watch now", which says whether a watch was there.
+- Messages, not data items, and nearby nodes only: the credential is not kept in the Data Layer or sent through its
+  cloud relay. Without the Wearable services on the phone the calls fail quietly.
+- The phone's notifications reach the watch the way any phone notification does (Wear OS bridges them); the watch
+  app posts none of its own.
 
 ## Phone assistant
 
@@ -120,11 +143,13 @@ API port with TXT `id`, `requiresPin`, `api`, `proto` and `tlsPort` (`host/HostA
 
 ## Launcher and notification icons
 
+- The art is in `:shared` (`mipmap-*/ic_launcher_foreground.png` and `ic_launcher_monochrome.png`,
+  `drawable/ic_luma_mark.xml`), so the watch app uses the same.
 - Launcher: an adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) with the app's `--bg-root` as background, the
   LumaBrowser mark from `icon/icon.png` (the same file as the web client's `icon.png`, resampled into a 50 dp box of the 108 dp layer, inside the 66 dp safe zone, so circle and
   squircle masks never clip it) as foreground, and its white silhouette as the monochrome layer for themed icons.
   The old full-bleed PNG (a pale mark on transparent, which a launcher put on a white tile) is gone.
-- Notification small icon (`drawable/ic_notification.xml`): the same mark (frame, L and corner triangle on the
+- Notification small icon (`drawable/ic_luma_mark.xml`): the same mark (frame, L and corner triangle on the
   1024 grid of `icon/icon.png`) as a white silhouette on transparent, which the status bar tints.
 
 ## Foreground service type
@@ -176,11 +201,11 @@ first-contact interception).
 Needs a JDK 17 or newer in `JAVA_HOME` (Android Studio's `jbr` works) and the Android SDK, named in
 `local.properties` (`sdk.dir=...`, git-ignored) or `ANDROID_HOME`.
 
-- Debug, from `mobile/android`: `./gradlew testDebugUnitTest assembleDebug`. Output:
-  `app/build/outputs/apk/debug/app-debug.apk`, application id `com.lumabyte.luma.mobile.debug`, version 0.1.0
+- Debug, from `mobile/android`: `./gradlew testDebugUnitTest assembleDebug` (all three modules). Output:
+  `app/build/outputs/apk/debug/app-debug.apk` (and the watch app's `wear/build/outputs/apk/debug/wear-debug.apk`), application id `com.lumabyte.luma.mobile.debug`, version 0.1.0
   (code 1), signed with the building machine's debug key.
 - Release, from the repo root: `npm run build:android` ([AndroidAppBuilder](../../tools/mobile/AndroidAppBuilder.md)).
-  Output: `dist/LumaBrowser-<version>.apk`, application id `com.lumabyte.luma.mobile`, versionName the desktop
+  Output: `dist/LumaBrowser-<version>.apk` (and the watch app's `dist/LumaBrowser-<version>-wear.apk`), application id `com.lumabyte.luma.mobile`, versionName the desktop
   app's version and versionCode derived from it (2.3.13 -> 20313), not debuggable (so no web view inspection).
   CI's `android` job runs the same command and the release job attaches the APK to the GitHub release.
 

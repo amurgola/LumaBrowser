@@ -126,7 +126,9 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 LUMA_E2E_API_PORT=3250 \
 
 Run the ones that cover the surface you changed, and add a script when a surface with many states has none.
 
-Three things a script has to allow for, now that surfaces are views:
+Run them after a change to `core/llm-server/ui/js/select` or to a dialog or panel that closes on Escape or on a click outside itself.
+
+Four things a script has to allow for, now that surfaces are views:
 
 - A part that is not shown is hidden, not absent. Count `:visible` matches (`.cm-error:visible`,
   `.cm-job:visible`), and pick a row by what it says rather than by its position among hidden ones.

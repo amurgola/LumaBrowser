@@ -2,8 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const DocumentParser = require('./DocumentParser');
-const RagEmbedder = require('./RagEmbedder');
-const TextChunker = require('./TextChunker');
+const RagPageWriter = require('./RagPageWriter');
 
 class RagFileIngestor {
   constructor(store) {
@@ -26,16 +25,7 @@ class RagFileIngestor {
   async _ingestNew(filePath, scope, sha256) {
     const pages = await DocumentParser.parse(filePath);
     if (!pages.length) return { success: false, error: 'No extractable text in that file.' };
-    const chunks = TextChunker.chunkDocument(pages);
-    if (!chunks.length) return { success: false, error: 'File parsed but produced no chunks.' };
-    await RagFileIngestor._embed(chunks);
-    return this._save(filePath, scope, sha256, pages.length, chunks);
-  }
-
-  _save(filePath, scope, sha256, pageCount, chunks) {
-    const { id: documentId } = this._store.addDocument({ scope, filename: path.basename(filePath), sha256, pages: pageCount });
-    const count = this._store.addChunks(documentId, scope, chunks);
-    return { success: true, documentId, chunks: count, deduped: false };
+    return new RagPageWriter(this._store).write({ scope, filename: path.basename(filePath), sha256, pages });
   }
 
   static _refusal(filePath) {
@@ -48,12 +38,6 @@ class RagFileIngestor {
 
   static _hashFile(filePath) {
     return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
-  }
-
-  static async _embed(chunks) {
-    if (!RagEmbedder.isConfigured()) return;
-    const vectors = await RagEmbedder.embed(chunks.map((c) => c.text));
-    if (vectors) chunks.forEach((c, i) => { c.embedding = vectors[i]; });
   }
 }
 

@@ -2,7 +2,9 @@ import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 import AgentKnowledgeSection from './AgentKnowledgeSection.js';
 
 export default class AgentForm {
-  static BLANK = { name: '', description: '', systemPrompt: '', modelRef: null, tools: [] };
+  static BLANK = { name: '', description: '', systemPrompt: '', modelRef: null, tools: [], memory: false };
+
+  static MEMORY_LABEL = 'Let this agent use my memory';
   static UNAVAILABLE_PREFIX = 'Unavailable: ';
 
   static TEMPLATE = '<form class="luma-form" res="form" res-display="formOpen" res-onsubmit="res.save">'
@@ -20,6 +22,9 @@ export default class AgentForm {
     + '<div class="luma-empty" res-display="form.toolGroups.length === 0">No tools available. The agent will be LLM-only.</div>'
     + '<div class="am-toolgroups" res-prop="toolGroups" res-use="amToolGroup"></div>'
     + '</div></div>'
+    + '<div class="luma-field"><span>Memory <small>(off unless you turn it on; the agent then reads what you saved '
+    + 'under Setup > Knowledge and saves when you ask it to remember something)</small></span>'
+    + UiParts.check('memory', { label: AgentForm.MEMORY_LABEL }) + '</div>'
     + '<div class="luma-field"><span>Knowledge base <small>(PDF, text, Markdown, or HTML; the agent '
     + 'searches these documents before answering)</small></span>'
     + AgentKnowledgeSection.MARKUP + '</div>'
@@ -50,6 +55,7 @@ export default class AgentForm {
       modelRef: current.modelRef || '',
       modelOptions: AgentForm._modelOptions(view, current),
       toolGroups: (view.toolGroups || []).map((group) => AgentForm._toolGroup(group, selected)),
+      memory: current.memory === true,
       kbSaved: editing,
       kbDocs: [],
       error: '',
@@ -66,6 +72,7 @@ export default class AgentForm {
         systemPrompt: String(draft.systemPrompt || ''),
         modelRef: draft.modelRef || null,
         tools: draft.toolGroups.flatMap((group) => group.tools).filter((tool) => tool.checked).map((tool) => tool.name),
+        memory: draft.memory === true,
       },
     };
   }

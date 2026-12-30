@@ -5,6 +5,8 @@ import TelemetrySwitch from './TelemetrySwitch.js';
 import PromptApiSwitch from './PromptApiSwitch.js';
 import CliShimSwitch from './CliShimSwitch.js';
 import TerminalSettingsRows from './TerminalSettingsRows.js';
+import FilesAgentSwitch from './FilesAgentSwitch.js';
+import AdblockFilterRows from './AdblockFilterRows.js';
 import IdeInstallerList from './IdeInstallerList.js';
 import LlmServerSettings from './LlmServerSettings.js';
 import ApiPortSetting from './ApiPortSetting.js';
@@ -31,7 +33,7 @@ export default class GeneralSettings {
     this._buildViews();
     document.addEventListener('settings:open', () => this.load());
     document.addEventListener('settings:login-launch-changed', () => this._loadStartup());
-    for (const part of [this._telemetry, this._promptApi, this._cliShim, this._terminal, this._jetbrains, this._vscode, this._windhawk, this._llm, this._endpoints]) part.install();
+    for (const part of [this._telemetry, this._promptApi, this._cliShim, this._terminal, this._filesAgent, this._jetbrains, this._vscode, this._windhawk, this._llm, this._endpoints]) part.install();
     this._mountViews();
     new FoldGroups().install();
     return true;
@@ -40,6 +42,7 @@ export default class GeneralSettings {
   async load() {
     this._cliShim.load();
     this._terminal.load();
+    this._filesAgent.load();
     this._jetbrains.load();
     this._vscode.load();
     this._windhawk.load();
@@ -54,6 +57,7 @@ export default class GeneralSettings {
       this._promptApi.load();
       await this._loadDns();
       try { this._views.protection.state.adblocker = !!(await window.ipcBridge.invoke('core.adblocker.getEnabled')); } catch (e) {}
+      await this._adblockFilters.load();
       await this._llm.load();
       this._restartNotes.hideAll();
       await this._endpoints.load();
@@ -76,6 +80,8 @@ export default class GeneralSettings {
     this._promptApi = new PromptApiSwitch({ feedback });
     this._cliShim = new CliShimSwitch({ feedback });
     this._terminal = new TerminalSettingsRows({ feedback });
+    this._filesAgent = new FilesAgentSwitch({ feedback });
+    this._adblockFilters = new AdblockFilterRows({ feedback });
     this._jetbrains = new IdeInstallerList({ feedback, config: IdeInstallerList.JETBRAINS });
     this._vscode = new IdeInstallerList({ feedback, config: IdeInstallerList.VSCODE });
     this._windhawk = new IdeInstallerList({ feedback, config: IdeInstallerList.WINDHAWK });
@@ -97,8 +103,10 @@ export default class GeneralSettings {
         },
       }),
       protection: new ResonantView({
-        state: { adblocker: false, dns: GeneralSettings.DNS_DEFAULT },
+        state: { adblocker: false, dns: GeneralSettings.DNS_DEFAULT, ...AdblockFilterRows.STATE },
+        templates: AdblockFilterRows.TEMPLATES,
         handlers: {
+          ...this._adblockFilters.handlers(),
           saveAdblocker: (_item, event) => this._saveSwitch('protection', 'adblocker', invoke('core.adblocker.setEnabled'), event.target),
           saveDns: (_item, event) => this._saveDns(event.target),
         },
@@ -130,6 +138,7 @@ export default class GeneralSettings {
       if (this._hosts[name]) view.mount(this._hosts[name]);
     }
     this._port.attach(this._views.apiServer);
+    this._adblockFilters.attach(this._views.protection);
     this._restartNotes.attach(this._views.apiServer);
   }
 

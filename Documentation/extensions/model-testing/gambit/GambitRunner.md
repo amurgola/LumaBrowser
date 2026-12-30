@@ -2,7 +2,8 @@
 
 `extensions/model-testing/gambit/GambitRunner.js`
 
-Drives the model compatibility gambit: runs every suite task against one live
+Drives the model compatibility gambit, and every other suite made of task files
+([TaskSuite](../suite/TaskSuite.md)): runs every suite task against one live
 model and returns the [GambitReport](GambitReport.md). The fit test answers
 "does this model fit and how fast is it"; this answers "can it actually do
 the job".
@@ -10,7 +11,7 @@ the job".
 ## Methods
 
 - `GambitRunner.runGambit(options)` = `new GambitRunner(options).run()`.
-- `new GambitRunner({ runTurn, tasks?, capabilities?, onProgress?, isAborted?, meta?, detectCapabilities? })`
+- `new GambitRunner({ runTurn, tasks?, capabilities?, onProgress?, isAborted?, meta?, groupLabels?, detectCapabilities? })`
   throws `runGambit: runTurn function is required` without `runTurn`.
   - `runTurn({ task, turnIndex, prompt, priorMessages, timeoutMs })` resolves
     one transcript (see [Scorer](../../../core/llm-server/eval/Scorer.md)). The live one is
@@ -19,6 +20,8 @@ the job".
     bare caps object) default to `detectCapabilities()`, which is
     [GambitCapabilities](GambitCapabilities.md)`.detect`.
   - `meta` is echoed into the report with `webTarget` added.
+  - `groupLabels` (`{ [group]: label }`, in display order) names the report's rows for a
+    suite whose groups are not the gambit's.
 - `run()` resolves the report plus `aborted` and `raw`
   (`[{ taskId, group, prompts, transcripts, scored }]`). Per task:
   1. a task whose `requires` names a missing capability is skipped with the

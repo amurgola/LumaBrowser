@@ -36,6 +36,7 @@ export default class MainColumn {
     window.addEventListener('resize', () => this._ctx.previewSlot.poke());
     els.scroll.addEventListener('click', (e) => this._ctx.tableSort.onClick(e));
     this._ctx.codeBar.install();
+    this._ctx.replyTables.install();
     this._jump = new ResonantView({
       state: { jumpShown: false },
       handlers: { jumpLatest: () => { this._ctx.state.autoScrollPaused = false; this.pinBottom(); this.updateJumpPill(); } },

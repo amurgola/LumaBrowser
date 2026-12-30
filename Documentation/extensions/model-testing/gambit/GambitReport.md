@@ -7,10 +7,12 @@ shows, plus the breakdown that makes it actionable. Pure: no I/O, no model.
 
 ## Methods
 
-- `GambitReport.build({ results = [], skipped = [], meta = {} })` returns
+- `GambitReport.build({ results = [], skipped = [], meta = {}, groupLabels? })` returns
   `{ version: 1, meta, overall, band, groups, health, coverage, worstDecile, passRate }`.
   - `results` are [Scorer](../../../core/llm-server/eval/Scorer.md)`.scoreTask` outputs for tasks that
-    ran; `skipped` is `[{ taskId, group, reason }]`; `meta` is echoed verbatim.
+    ran; `skipped` is `[{ taskId, group, reason }]`; `meta` is echoed verbatim;
+    `groupLabels` (`{ [group]: label }`, in display order) replaces `GROUP_LABELS` for a
+    suite with its own groups.
   - `groups[]`: `{ key, label, n, score, passed, failures }` per task group
     (`result.group`, else `category`, else `uncategorized`), in display order.
     `failures` lists failed tasks with only the checks that cost points
@@ -23,8 +25,10 @@ shows, plus the breakdown that makes it actionable. Pure: no I/O, no model.
   - `worstDecile` is the mean of the lowest 10 percent of task scores (at
     least one); `passRate` is passed tasks over ran tasks.
 - `GambitReport.band(pct)`: `good` from 0.9, `usable` from 0.7, else `poor`.
-- `GambitReport.orderGroups(keys)`: `GROUP_ORDER` first, unknown keys after, A to Z.
-- `GambitReport.GROUP_ORDER`, `GambitReport.GROUP_LABELS`.
+- `GambitReport.orderGroups(keys, labels = GROUP_LABELS)`: the labelled groups in the
+  labels' order, unknown keys after, A to Z.
+- `GambitReport.GROUP_LABELS`: the gambit's groups, in display order (it replaced the
+  separate `GROUP_ORDER` list on 2026-12-30).
 
 The console rendering is [GambitReportFormatter](GambitReportFormatter.md).
 

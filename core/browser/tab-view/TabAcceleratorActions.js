@@ -24,6 +24,9 @@ class TabAcceleratorActions {
       devtools: (id) => tabs.toggleDevTools(id),
       print: (id) => tabs.print(id),
       fullscreen: (id) => tabs.toggleWindowFullscreen(id),
+      'view-source': (id) => tabs.runPageCommand(id, 'view-source'),
+      'save-page': (id) => tabs.runPageCommand(id, 'save-page'),
+      'copy-address': (id) => tabs.runPageCommand(id, 'copy-address'),
     };
   }
 }

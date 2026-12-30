@@ -6,6 +6,8 @@ Entry of the editor page (`ui/page/index.html`, which loads `/llm-ui/base.css`, 
 
 The page's markup (in `index.html`) is one [ResonantView](../../../../core/llm-server/ui/js/resonant/ResonantView.md) mounted on the body, its state the parts' `STATE` objects plus `title`, `kind` and `kindOptions`, `model` and `modelOptions` (`APP_DEFAULT_MODEL` first), `contextState` (the Context button's status) and `statusText`. Its handlers route presses and choices: `openDocument`, `removeDocument`, `newDocument`, `rename`, `titleKey`, `pickKind`, `pickModel`, `toggleContext`, `editEntity`, `saveBiography`, `biographyToModel`, `cancelBiography`. The editor itself gets a fresh element per document and draws its own markup.
 
+The kind and model selects open the app's own dropdown ([SelectMenu](../../../../core/llm-server/ui/js/select/SelectMenu.md)): no core entry runs on this page, so `start()` installs it itself (`_installDropdowns`). The add-on can run on an app from before that module existed, so it is loaded with a guarded dynamic `import()`, never a static one: there the import fails quietly and the selects keep the system's list.
+
 ## Methods
 
 - `constructor({ documentRef, storage, api, editorClient, Resonant, confirm, now, pollMs })`: `api` is the [PageApi](PageApi.md) for the documents, `editorClient` the app's editor service (default `EditorClient.shared()`). `start()`.

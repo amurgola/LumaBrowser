@@ -6,7 +6,7 @@ The image model downloads' side of the app's downloads list ([ModelDownloadChann
 
 ## Operations
 
-`downloadModel` (the catalog, [CatalogModelInstaller](CatalogModelInstaller.md)), `importModelFromUrl`, `importModelFromRepo`, `importModelFromCivitai` ([ImageModelImporter](ImageModelImporter.md)), `downloadLora` ([ImageLoraLibrary](ImageLoraLibrary.md)), `importLoraFromCivitai` ([CivitaiLoraInstaller](CivitaiLoraInstaller.md)). Each is described from its request: a catalog id, a link with its site, a CivitAI model page.
+`downloadModel` (the catalog, [CatalogModelInstaller](CatalogModelInstaller.md)), `importModelFromUrl`, `importModelFromRepo`, `importModelFromCivitai` ([ImageModelImporter](ImageModelImporter.md)), `downloadLora` ([ImageLoraLibrary](ImageLoraLibrary.md)), `importLoraFromCivitai` ([CivitaiLoraInstaller](CivitaiLoraInstaller.md)). Each is described from its request: a catalog id, a link with its site, a Hugging Face repo page (`repo(args)`: with the file's name when the request names a file, which is how the image search finds its download in the list), a CivitAI model page.
 
 ## Methods
 

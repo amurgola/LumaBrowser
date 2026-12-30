@@ -10,6 +10,7 @@ import WidgetDock from './WidgetDock.js';
 import WidgetMounts from './WidgetMounts.js';
 import DashboardTasks from './tasks/DashboardTasks.js';
 import WritingHelp from '../../../llm-server/ui/js/editor/WritingHelp.js';
+import SelectMenu from '../../../llm-server/ui/js/select/SelectMenu.js';
 
 export default class DashboardPage {
   static NO_API = 'This page must run inside LumaBrowser\'s Dashboard tab.';
@@ -31,6 +32,7 @@ export default class DashboardPage {
     this._wireLifecycle();
     this._wirePinned();
     this._wireWritingHelp();
+    SelectMenu.install(this._doc);
     await this._restoreLayout();
   }
 

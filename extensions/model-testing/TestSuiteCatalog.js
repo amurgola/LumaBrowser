@@ -1,8 +1,14 @@
+const BasicSuites = require('./basic/BasicSuites');
 const CompatibilityGambit = require('./gambit/CompatibilityGambit');
 
 class TestSuiteCatalog {
+  static definitions() {
+    return [...BasicSuites.DEFINITIONS, CompatibilityGambit.DEFINITION];
+  }
+
   constructor({ llmServerService, chatRouter, suites = null }) {
-    this._suites = suites || [new CompatibilityGambit({ llmServerService, chatRouter })];
+    const deps = { llmServerService, chatRouter };
+    this._suites = suites || [...BasicSuites.create(deps), new CompatibilityGambit(deps)];
   }
 
   describe() {

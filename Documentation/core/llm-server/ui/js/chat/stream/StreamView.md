@@ -14,7 +14,8 @@ the body's whole subtree (the patcher usually edits inside the growing block;
 a flush the fade missed would re-fade everything since as one late arrival)
 polishes each repaint in the same task, before the browser paints:
 [StreamImages](StreamImages.md) carries images over and
-[StreamFade](StreamFade.md) fades in the words that just arrived. A 55 ms pass redraws
+[StreamFade](StreamFade.md) fades in the words that just arrived. A table in the answer is a grid
+([ReplyTables](../tables/ReplyTables.md)) that the patcher keeps in place and feeds row by row. A 55 ms pass redraws
 the rest of the turn view from the message (the reasoning pane, collapsing it when
 the answer starts; the tool chain, whose steps keep their elements so spinners never
 restart; artifacts; sub-agent cards) and keeps the scroll position in step, and is
@@ -32,5 +33,6 @@ body shows the pulse, with a status line after it when one is set.
   `scheduleRender()`, `cancelRender()`.
 - `showStatus(text)`: the line after the pulse before the first word, drawn at once
   ('' for the bare pulse).
-- `settle(body)`: stops observing and lets fades and images still running carry
-  on in the static body that replaced the live one.
+- `settle(body)`: stops observing, moves the live answer's grids into the
+  static body that replaced the live one (`ReplyTables.carry`), and lets fades
+  and images still running carry on there.

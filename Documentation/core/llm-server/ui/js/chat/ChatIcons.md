@@ -13,5 +13,5 @@ reply before its first token.
   `copy`, `retry`, `readAloud`, `readStop`, `alert` (a failed step), `check`, `send`, `stop`, `edit`,
   `trash`, `pin`, `tools`, `doc`, `brush` (mark an area to edit), `image`, `expand`, `paperclip`, `gear`, `x`,
   `clock`, `play`, `pause`, `download`, `link`, `share`, `grid`, `book` (the
-  documentation source pill), `mic`, `logo`.
+  documentation source pill), `memory` (the memory pill, a bookmark), `mic`, `logo`.
 - `ChatIcons.pulse()`.

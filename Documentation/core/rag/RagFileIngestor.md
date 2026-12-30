@@ -15,11 +15,10 @@ Ingests one file into a knowledge base scope of a [RagStore](RagStore.md).
   2. The file's SHA-256 already stored in this scope:
      `{ success: true, documentId, chunks: 0, deduped: true }`.
   3. `DocumentParser.parse`; no pages: `No extractable text in that file.`
-  4. [TextChunker](TextChunker.md)`.chunkDocument`; no chunks: `File parsed but produced no chunks.`
-  5. When [RagEmbedder](RagEmbedder.md) is configured, each chunk gets its vector
-     (a null reply leaves them lexical-only).
-  6. `addDocument({ scope, filename: basename, sha256, pages })` and `addChunks`:
-     `{ success: true, documentId, chunks: <count>, deduped: false }`.
+  4. [RagPageWriter](RagPageWriter.md)`.write({ scope, filename: basename, sha256, pages })`
+     chunks, embeds and stores them:
+     `{ success: true, documentId, chunks: <count>, deduped: false }`, or
+     `File parsed but produced no chunks.`
   Any thrown error becomes `Ingest failed: <message>`.
 
 ## Why

@@ -11,7 +11,7 @@ Builds the `POST /sdcpp/v1/img_gen` request body from an image request.
   `preview_interval: 1` (`SdcppImageBody.PREVIEW`: sd-server reports the step
   counter only inside its `preview` object, so the near-free latent projection
   is always requested); a seed below 0 or missing
-  is `-1` (random).
+  is `-1` (random). The step count is capped at `SdcppPayload.MAX_STEPS`.
   - `negative_prompt`, `lora` (non-empty array), `ref_image_args`, and
     `cache_mode` (+ `cache_option`) only when given.
   - `palette` (a string) when given and `opaque_background: true` only when

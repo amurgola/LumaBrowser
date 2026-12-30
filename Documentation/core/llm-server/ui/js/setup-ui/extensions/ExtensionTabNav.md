@@ -2,13 +2,13 @@
 
 `core/llm-server/ui/js/setup-ui/extensions/ExtensionTabNav.js`
 
-The page half of extension Setup tabs: one nav button in `#pageNav` and one hidden pane in `#setupRoot` per tab. The tab's `group` (see [SetupTabRegistry](../../../../../chat/SetupTabRegistry.md)) places the button: `engines` joins LLM, Image and Music before `#navAdvanced`; `integrations` (the default) sits under an "Integrations" label; `developer` under a "Developer" label at the end. Each button carries `data-group`; `ExtensionTabNav.groupOf(tab)` normalises the value.
+The page half of extension Setup tabs: one nav button in `#pageNav` and one hidden pane in `#setupRoot` per tab. The tab's `group` (see [SetupTabRegistry](../../../../../chat/SetupTabRegistry.md)) places the button: `engines` joins LLM, Image and Music, before Knowledge and `#navAdvanced`; `integrations` (the default) sits under an "Integrations" label; `developer` under a "Developer" label at the end. Each button carries `data-group`; `ExtensionTabNav.groupOf(tab)` normalises the value.
 
 ## Methods
 
 - `start(onOpen)`: mounts the nav view on `#pageNav` and sends every button click to `onOpen(view)` (the
   [SetupNavigator](../nav/SetupNavigator.md)).
-- `setCurrent(view)`: lights the button of `view` (`settings`, `image`, `music`, `advanced` or `ext:<id>`), drawn at
+- `setCurrent(view)`: lights the button of `view` (`settings`, `image`, `music`, `knowledge`, `advanced` or `ext:<id>`), drawn at
   once so it changes with the page header.
 - `label(id)`: the extension tab's button label, or null when it has no button.
 - `hosts()`: `{ nav, root }` or null; `has(id)`, `ids()`, `pane(id)`.
@@ -29,7 +29,7 @@ Reads `document`.
 ## ResonantJs (2026-12-13)
 
 The buttons are a ResonantView over `#pageNav` with no markup of its own: `llm-tab.html` holds two
-`span.pagenav-slot` lists (`display: contents`), `engineTabs` before `#navAdvanced` and `tabGroups` at the end. A
+`span.pagenav-slot` lists (`display: contents`), `engineTabs` before the Knowledge button and `#navAdvanced` and `tabGroups` at the end. A
 group row draws its `.pagenav-sep`, its `.pagenav-group` label and its buttons; a group without buttons is not in
 the list. Button rows and group entries are kept objects, so a tab joining or leaving does not redraw the other
 buttons. The icon is the one trusted
@@ -42,5 +42,5 @@ extension's `mount()`; until then a small state view sits in it. `failedHtml` an
 The view also binds the built-in buttons in `llm-tab.html`. Its `current` variable (the view
 [SetupNavigator](../nav/SetupNavigator.md) shows) lights a button through `res-style`: the built-in buttons compare
 it with their own name, an extension button (`pageNavExt`) with its row's `view`. Clicks are handlers of the view:
-`open` for an extension button (it gets the row), `openSettings`, `openImage`, `openMusic` and `openAdvanced` for the
+`open` for an extension button (it gets the row), `openSettings`, `openImage`, `openMusic`, `openKnowledge` and `openAdvanced` for the
 built-in ones (`BUILT_IN_VIEWS`). The view is mounted at start, not on the first extension tab.

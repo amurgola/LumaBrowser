@@ -1,12 +1,17 @@
 import ClearBrowsingData from '../settings/general/ClearBrowsingData.js';
+import KeyboardHolder from './KeyboardHolder.js';
+import AddressNote from '../omnibox/AddressNote.js';
 
 export default class AcceleratorActions {
+  static OPENS_IN_CHROME = new Set(['bookmark', 'history', 'bookmarks', 'clear-data']);
+
   constructor(deps) {
     this._d = deps;
   }
 
   handle(action, tabId, { fromPage = false } = {}) {
     const id = tabId != null ? tabId : this._d.store.activeTabId;
+    if (fromPage && AcceleratorActions.OPENS_IN_CHROME.has(action)) KeyboardHolder.toChrome();
     if (this._tabSelection(action)) return;
     if (this._pageAction(action, id, fromPage)) return;
     this._chromeAction(action);
@@ -56,6 +61,10 @@ export default class AcceleratorActions {
       case 'zoom-in': this._zoom(id, fromPage, 0.1, false); return true;
       case 'zoom-out': this._zoom(id, fromPage, -0.1, false); return true;
       case 'zoom-reset': this._zoom(id, fromPage, 0, true); return true;
+      case 'view-source':
+      case 'save-page':
+      case 'copy-address': if (own) api.runPageCommand(id, action); return true;
+      case 'address-copied': AddressNote.show(AddressNote.COPIED); return true;
       case 'devtools': return true;
       default: return false;
     }
@@ -85,7 +94,10 @@ export default class AcceleratorActions {
       case 'bookmark': d.star.clicked(); break;
       case 'history': d.historyModal.toggle(); break;
       case 'bookmarks': d.bookmarkManager.open(); break;
+      case 'import-bookmarks': d.bookmarkManager.importFile(); break;
+      case 'export-bookmarks': d.bookmarkManager.exportFile(); break;
       case 'downloads': d.downloads.openPage(); break;
+      case 'files': if (window.tabAPI && window.tabAPI.openFilesPage) window.tabAPI.openFilesPage(); break;
       case 'toggle-terminal': if (d.terminalDock) d.terminalDock.toggle(); break;
       case 'new-terminal': if (window.ipcBridge) window.ipcBridge.invoke('core.terminal.openTab', {}); break;
       default: break;

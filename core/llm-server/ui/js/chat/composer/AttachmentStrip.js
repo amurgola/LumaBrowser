@@ -57,6 +57,7 @@ export default class AttachmentStrip {
     const { state } = this._ctx;
     return state.context.map((c) => AttachmentStrip._contextChip(c))
       .concat(state.docsSource === true ? [this._ctx.docs.chip()] : [])
+      .concat(state.memoryOn === true ? [this._ctx.memory.chip()] : [])
       .concat(state.attachments.map((f, index) => AttachmentStrip._fileChip(f, index)))
       .concat(state.tabSuggestion ? [this._ctx.tabs.suggestionChip()] : []);
   }

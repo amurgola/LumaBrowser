@@ -75,3 +75,5 @@ toggle with target `#gsPromptApiEnabled` on the `privacy` tab), just before `gen
 no current value for it. The switch is [PromptApiSwitch](../../../ui/shell/settings/general/PromptApiSwitch.md).
 
 Editors & agents > Terminal lists "Default terminal" (`general.terminal-profile`) and "Let AI use the terminal" (`general.terminal-agent`).
+
+Editors & agents > Files lists "Let AI look at files on this computer" (`general.files-agent`, target `#gsFilesAgent`), without a `key`. The switch is [FilesAgentSwitch](../../../ui/shell/settings/general/FilesAgentSwitch.md).

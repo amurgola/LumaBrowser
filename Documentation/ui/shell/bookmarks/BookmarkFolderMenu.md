@@ -2,7 +2,7 @@
 
 `ui/shell/bookmarks/BookmarkFolderMenu.js`
 
-A folder dropdown (and the bar's overflow menu) in the overlay; picking a nested folder opens it.
+A folder dropdown (and the bar's overflow menu) in the overlay; picking a nested folder opens it in the same place.
 
 ## Methods
 

@@ -20,6 +20,7 @@ import com.lumabyte.luma.mobile.connect.ConnectActivity
 import com.lumabyte.luma.mobile.events.EventKind
 import com.lumabyte.luma.mobile.events.EventService
 import com.lumabyte.luma.mobile.store.Session
+import com.lumabyte.luma.mobile.watch.WatchLink
 import com.lumabyte.luma.mobile.web.WebSignOut
 
 class SettingsActivity : Activity() {
@@ -35,6 +36,7 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.batteryButton).setOnClickListener { askBatteryExemption() }
         findViewById<Button>(R.id.systemNotificationsButton).setOnClickListener { openSystemNotificationSettings() }
         findViewById<Button>(R.id.assistantButton).setOnClickListener { openAssistantSettings() }
+        findViewById<Button>(R.id.watchButton).setOnClickListener { connectWatch() }
         findViewById<Button>(R.id.signOutButton).setOnClickListener { confirmSignOut() }
     }
 
@@ -68,8 +70,8 @@ class SettingsActivity : Activity() {
         for (kind in EventKind.entries) {
             val toggle = Switch(this)
             toggle.text = kind.label
-            toggle.isChecked = session.settings.isKindShown(kind)
-            toggle.setOnCheckedChangeListener { _, checked -> session.settings.setKindShown(kind, checked) }
+            toggle.isChecked = session.settings.isKindShown(kind.wire)
+            toggle.setOnCheckedChangeListener { _, checked -> session.settings.setKindShown(kind.wire, checked) }
             container.addView(toggle)
         }
     }
@@ -103,6 +105,13 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun connectWatch() {
+        val status = findViewById<TextView>(R.id.watchText)
+        WatchLink(this).tellWatches { watches ->
+            status.setText(if (watches > 0) R.string.settings_watch_sent else R.string.settings_watch_none)
+        }
+    }
+
     private fun openSystemNotificationSettings() {
         startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
     }
@@ -121,6 +130,7 @@ class SettingsActivity : Activity() {
         val server = session.server
         EventService.stop(this)
         session.signOut()
+        WatchLink(this).tellWatches()
         if (wipeChats || server == null) {
             CookieManager.getInstance().removeAllCookies(null)
             WebStorage.getInstance().deleteAllData()

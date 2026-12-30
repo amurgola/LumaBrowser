@@ -22,12 +22,20 @@ const TabLoadEvents = require('./tab-view/TabLoadEvents');
 const TabPageEvents = require('./tab-view/TabPageEvents');
 const TabPopupHandler = require('./tab-view/TabPopupHandler');
 const TabPinning = require('./tab-view/TabPinning');
+const TabNaming = require('./tab-view/TabNaming');
+const TabPictureInPicture = require('./tab-view/TabPictureInPicture');
 const TabFullscreen = require('./tab-view/TabFullscreen');
+const LinkTargetRelay = require('./tab-view/LinkTargetRelay');
 const PopupGate = require('./tab-view/PopupGate');
 const SitePermissionStore = require('./SitePermissionStore');
 const TabPermissionHook = require('./tab-view/TabPermissionHook');
 const DataFileDownloadHook = require('./tab-view/DataFileDownloadHook');
 const TabAcceleratorActions = require('./tab-view/TabAcceleratorActions');
+const PageCommands = require('./tab-view/PageCommands');
+const PageFirstKeys = require('./tab-view/PageFirstKeys');
+const SavePageAs = require('./tab-view/SavePageAs');
+const RecentTabWalk = require('./tab-view/RecentTabWalk');
+const RecentTabKeys = require('./tab-view/RecentTabKeys');
 const TabNotificationRelay = require('./tab-view/TabNotificationRelay');
 const TabSessionCache = require('./tab-view/TabSessionCache');
 const TabViewIpcController = require('./tab-view/TabViewIpcController');
@@ -86,6 +94,8 @@ class TabViewManager extends EventEmitter {
 
   setTabPinned(tabId, pinned) { return this._pinning.setPinned(tabId, pinned); }
 
+  renameTab(tabId, name) { return this._naming.rename(tabId, name); }
+
   switchToTab(tabId) { return this._activation.switchTo(tabId); }
 
   showTab(tabId) {
@@ -127,7 +137,11 @@ class TabViewManager extends EventEmitter {
   }
 
 
-  addWindow(window, options = {}) { return this._hosts.add(window, options); }
+  addWindow(window, options = {}) {
+    const windowId = this._hosts.add(window, options);
+    this._recentTabKeys.watchChrome(window, windowId);
+    return windowId;
+  }
 
   isPrivateWindow(windowId) { return !!this._hosts.privatePartitionOf(windowId); }
 
@@ -186,6 +200,11 @@ class TabViewManager extends EventEmitter {
 
   navigate(tabId, url) { return this._loader.navigate(tabId, url); }
 
+  chromeNavigation(step, tabId, ...rest) {
+    this._activation.focusPageOf(tabId);
+    return this[step](tabId, ...rest);
+  }
+
   waitForLoad(tabId, timeoutMs) { return this._loader.waitForLoad(tabId, timeoutMs); }
 
   reload(tabId, options = {}) { return this._loader.reload(tabId, options); }
@@ -211,6 +230,20 @@ class TabViewManager extends EventEmitter {
   stopFindInPage(tabId, action) { return this._pageTools.stopFindInPage(tabId, action); }
 
   print(tabId) { return this._pageTools.print(tabId); }
+
+  runPageCommand(tabId, command) { return this._pageCommands.run(tabId, command); }
+
+  runUnclaimedKey(webContents) {
+    const entry = this._registry.get(this._registry.findIdByWebContents(webContents));
+    const command = entry && this._pageFirstKeys.takeUnclaimed(entry);
+    if (command) this.performAccelerator(entry, command);
+  }
+
+  handleRecentTabKey(windowId, event, input) { return this._recentTabKeys.handle(windowId, event, input); }
+
+  pictureInPictureState(tabId) { return this._pictureInPicture.state(tabId); }
+
+  togglePictureInPicture(tabId) { return this._pictureInPicture.toggle(tabId); }
 
   toggleDevTools(tabId) { return this._pageTools.toggleDevTools(tabId); }
 
@@ -335,6 +368,8 @@ class TabViewManager extends EventEmitter {
     this._fullscreen = new TabFullscreen({ registry: this._registry, hosts: this._hosts, layout: this._layout, channel: this._channel });
     this.on('windowTabSwitched', (hostId) => this._fullscreen.onSwitched(hostId));
     this.on('tabSwitched', () => this._fullscreen.onSwitched(TabHosts.MAIN_ID));
+    this._linkTargets = new LinkTargetRelay({ registry: this._registry, channel: this._channel });
+    this.on('windowTabSwitched', (hostId) => this._linkTargets.onSwitched(hostId));
     this.on('windowTabSwitched', () => this._layout.refitBackground());
     this.on('tabCreated', (tab) => { if (tab.silent) this.layoutTab(tab.id); });
     this.on('tabNavigated', (tabId) => {
@@ -342,12 +377,19 @@ class TabViewManager extends EventEmitter {
       if (entry && (entry.silent || entry.hidden)) this.layoutTab(tabId);
     });
     this._pinning = new TabPinning({ registry: this._registry, channel: this._channel, lifecycle: this._lifecycle, emitter: this });
+    this._naming = new TabNaming({ registry: this._registry, channel: this._channel, persisted: this._persisted, emitter: this });
     this._keepAlive = new KeepAliveSweep({ registry: this._registry, revive: (entry) => this._persisted.revive(entry) });
     this._zoom = new TabZoom({ db: this.db, registry: this._registry, channel: this._channel });
     this._loader = new TabLoader({ registry: this._registry, channel: this._channel });
     this._history = new TabHistory(this._registry);
     this._pageTools = new TabPageTools(this._registry);
+    this._pictureInPicture = new TabPictureInPicture(this._registry);
     this._accelerators = new TabAcceleratorActions(this);
+    this._pageFirstKeys = new PageFirstKeys();
+    this._recentTabKeys = new RecentTabKeys({
+      db: this.db, walk: new RecentTabWalk({ registry: this._registry, switchTo: (tabId) => this.switchToTab(tabId) }),
+    });
+    this._recentTabKeys.watchChrome(this.mainWindow, TabHosts.MAIN_ID);
     this._notifications = new TabNotificationRelay({ registry: this._registry, channel: this._channel, emitter: this });
   }
 
@@ -358,10 +400,15 @@ class TabViewManager extends EventEmitter {
       performAccelerator: (entry, action) => this.performAccelerator(entry, action),
       isPageFullscreen: (entry) => !!this._fullscreen && this._fullscreen.isFullscreen(entry),
       exitPageFullscreen: (entry) => !!this._fullscreen && this._fullscreen.exitPage(entry),
+      pageFirstKeys: this._pageFirstKeys, recentTabKeys: this._recentTabKeys,
     });
     const gate = new PopupGate({ sites: new SitePermissionStore(this.db), channel: this._channel });
     this._popups = new TabPopupHandler({ registry: this._registry, createTab: (url, options) => this.createTab(url, options), gate });
     this._dataFiles = new DataFileDownloadHook({ registry: this._registry, downloads: this.downloads, closeTab: (tabId) => this.closeTab(tabId) });
+    this._pageCommands = new PageCommands({
+      registry: this._registry, channel: this._channel, createTab: (url, options) => this.createTab(url, options),
+      savePageAs: new SavePageAs({ hosts: this._hosts, downloads: this.downloads, dataFiles: this._dataFiles }),
+    });
   }
 
   _relayDownloads() {
@@ -376,6 +423,7 @@ class TabViewManager extends EventEmitter {
     TabPermissionHook.install(entry);
     this._popups.wire(entry);
     this._fullscreen.wire(entry);
+    this._linkTargets.wire(entry);
     this._dataFiles.attach(entry);
   }
 }

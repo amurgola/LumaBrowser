@@ -17,6 +17,8 @@ Nodes come back as `{ id, parentId, type, title, url, position, openOnStartup, c
 - `create({ id?, type='bookmark', title?, url?, parentId=null, position?, openOnStartup=false })`
   inserts and returns the node. Ids are `bm_...` / `bmf_...` (RecordId). Without a
   position the node goes to the end of its parent. Folders never keep a url.
+- `createTrees([{ parentId, nodes }])` inserts whole subtrees in one transaction, each at the end of its parent; a node
+  may carry `createdAt` and `children`.
 - `getById(id)` node or null.
 - `children(parentId=null)` direct children ordered by position, then creation.
 - `all()` every node, flat, in the same order.

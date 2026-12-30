@@ -21,6 +21,9 @@ The Agent Manager service: the agent store plus everything that changes with it.
   agentsWithMissingModel() -> [{ id, name, modelRef }], chatUiPath }`.
   Read by network sharing, the code-mode terminal bridge, triggers and the boot preflight
   (`agentsWithMissingModel` is [AgentModels](AgentModels.md)`.missing` over the stored agents).
+  Its `buildTurn` never carries the user's memory, whatever the agent's setting: the
+  callers run turns for guests, triggers and terminal sessions, and memory is for the
+  user's own chats.
 
 ## Entry files
 

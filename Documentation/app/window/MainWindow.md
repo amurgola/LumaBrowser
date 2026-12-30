@@ -17,7 +17,7 @@ Creates and manages the main window.
      Windows, `powerMonitor` `shutdown` (then `app.quit()`) elsewhere, hooked once;
   4. `loadFile('index.html')`; boot logs on `dom-ready` and `did-finish-load`;
      renderer console lines starting `[luma-boot` are forwarded to main's log;
-  5. [WindowKeys](WindowKeys.md); the stale `openDevTools` setting is deleted;
+  5. [WindowKeys](WindowKeys.md) and [MouseNavigation](MouseNavigation.md); the stale `openDevTools` setting is deleted;
   6. the [AppTray](AppTray.md) (`<root>/assets/tray-icon.png`, `ctx.tray`);
   7. on every `did-finish-load`: zoom 1.0, `settings-loaded` `{ webhookUrl }`,
      then [StartupTabs](StartupTabs.md)`.open()`, then

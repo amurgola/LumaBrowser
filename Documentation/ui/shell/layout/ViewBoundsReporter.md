@@ -14,6 +14,8 @@ Tells main where to draw the active tab's native view. Recomputes at most once p
 - `ViewBoundsReporter.isOverlayVisible(el)`.
 - `ViewBoundsReporter.OVERLAY_SELECTORS`.
 - `lastSent`.
+- `pageBox`: the last sent rectangle as `{ left, top, right, bottom }`, null before the first send, empty while a modal
+  is up. The shared dropdown is installed with it, so a list next to the page is never opened under the page.
 
 ## Globals
 

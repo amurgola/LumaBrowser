@@ -62,3 +62,7 @@ no DOM: the AI agent navigating to a CSV could not read it, and users got a save
 prompt. The in-flight download is diverted rather than re-fetched, because
 re-fetching could double-hit a one-shot or authenticated endpoint and loses POST
 and redirect context.
+
+## Saving a data file
+
+`saveNextAsFile(entry)` ([SavePageAs](SavePageAs.md)): the tab's next download goes to the shelf even when it is a CSV.

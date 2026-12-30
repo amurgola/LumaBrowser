@@ -49,3 +49,7 @@ Reads `win.dashboardAPI`, `win.GridStack`, `win.location`; listens on
 ## Writing help (2026-12-23)
 
 `start` calls `_wireWritingHelp`, which watches the document with [WritingHelp](../../../llm-server/ui/js/editor/WritingHelp.md): the page's own text boxes and the widgets' that are marked `data-writing-help` get the app's text editor when written in. `dashboard.html` loads `/llm-ui/css/text-editor.css` for its layers.
+
+## Dropdowns (2026-12-30)
+
+`start` installs [SelectMenu](../../../llm-server/ui/js/select/SelectMenu.md) on the document: every select of the page, of the extension widgets and of the extension pages opens the app's own list. Selects a model wrote into a live widget (`.cm-live-root`) keep the system's.

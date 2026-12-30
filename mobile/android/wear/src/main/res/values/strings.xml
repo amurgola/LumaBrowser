@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LumaBrowser</string>
+    <string name="talk">Talk</string>
+    <string name="loading">Loading…</string>
+
+    <string name="voice_connecting">Connecting…</string>
+    <string name="voice_listening">Listening</string>
+    <string name="voice_thinking">Thinking…</string>
+    <string name="voice_speaking">Speaking</string>
+    <string name="voice_tap_hint">Tap to interrupt</string>
+    <string name="voice_paused">Raise to talk</string>
+    <string name="voice_unavailable">Voice is not available</string>
+    <string name="microphone_needed">LumaBrowser needs the microphone to hear you. What you say is sent to your own computer only.</string>
+    <string name="microphone_allow">Allow</string>
+
+    <string name="home_not_kept">Chats from this watch are not kept. To keep them and see your chats here, allow Conversations for your user in Settings, Sharing on your computer.</string>
+    <string name="home_just_now">Just now</string>
+    <string name="home_empty">No chats yet. Tap the microphone to start one.</string>
+    <string name="conversation_empty">Nothing in this chat yet.</string>
+    <string name="conversation_host_only">This chat runs in a mode that only works on your computer. Continue it there.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_signed_in_as">Signed in as %1$s</string>
+    <string name="settings_paired">Paired with the host PIN</string>
+    <string name="settings_listen_on_open">Listen when the app opens</string>
+    <string name="settings_disconnect">Disconnect</string>
+    <string name="settings_disconnect_note">Disconnecting forgets the sign-in on this watch only. Your phone stays signed in.</string>
+
+    <string name="connect_asking">Asking your phone…</string>
+    <string name="connect_no_phone">Open LumaBrowser on your phone and sign in to your computer there. This watch then connects by itself.</string>
+    <string name="connect_phone_signed_out">LumaBrowser on your phone is not signed in. Sign in there, then ask again.</string>
+    <string name="connect_ask_again">Ask the phone again</string>
+
+    <string name="tile_label">Talk to LumaBrowser</string>
+    <string name="tile_prompt">Ask your computer</string>
+    <string name="complication_label">Talk to LumaBrowser</string>
+    <string name="complication_description">Start a voice conversation with LumaBrowser</string>
+    <string name="presence_channel">Voice conversation</string>
+    <string name="presence_title">Conversation open</string>
+</resources>

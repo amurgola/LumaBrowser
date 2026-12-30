@@ -13,7 +13,9 @@ class RagIpcHandlers {
 
   register() {
     this._handle('core.rag.pickAndIngest', () => this._importer.pickAndIngest());
+    this._handle('core.rag.pickFolderAndIngest', () => this._importer.pickFolderAndIngest());
     this._handle('core.rag.ingest', (_e, args) => this._importer.ingest(args || {}));
+    this._handle('core.rag.addText', (_e, args) => this._importer.addText(args || {}));
     this._handle('core.rag.list', (_e, args = {}) => ({ documents: this._rag.documentsInScope(RagIpcHandlers._scope(args)) }));
     this._handle('core.rag.remove', (_e, args = {}) => this._remove(args));
     this._handle('core.rag.count', (_e, args = {}) => ({ count: this._rag.count(RagIpcHandlers._scope(args)) }));

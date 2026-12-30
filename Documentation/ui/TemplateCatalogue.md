@@ -31,6 +31,13 @@ piece of a template. Arguments ending in `Expr` are expressions over the row or 
 | Callout | `UiParts.callout(prop, toneExpr)` | A tinted note |
 | Caret | `UiParts.caret({ openExpr, on, name })` | The fold arrow of a collapsible row |
 
+### The dropdown: SelectMenu
+
+A dropdown has no piece of its own to call: write a native `<select>` (with `res-options`, or the `field:select`
+and `tune:select` fields) and its opened list is drawn by [SelectMenu](../core/llm-server/ui/js/select/SelectMenu.md),
+which each document installs once. The list's own templates (`selectRow`, `selectRow:group`, `selectEmpty`) belong to
+[SelectMenuView](../core/llm-server/ui/js/select/SelectMenuView.md) and are not for other views.
+
 ### Templates on every view: UiTemplates
 
 [UiTemplates](../core/llm-server/ui/js/templates/UiTemplates.md) is registered on every `ResonantView`, so
@@ -72,6 +79,8 @@ A feature's templates class holds the shapes several of its views draw. A view r
 | [OverlayPanelTemplates](../core/browser/ui/overlay/OverlayPanelTemplates.md) | The overlay's two panels as ResonantJs templates: the downloads popup (title with Clear, one row per download with its progress and actions, the way to the downloads page) and the notification dock's open list. | `surface` (downloads, dock), `menuRow` (dlTitle, download, note), `downloadAction`, `dockHead` (notif-minimise), `dockRow` (earlier), `dockEmpty`, `dockAction` |
 | [OverlayPromptTemplates](../core/browser/ui/overlay/OverlayPromptTemplates.md) | The overlay's small cards as ResonantJs templates: the permission prompt, the save-password bubble, a toolbar button's hover label and the full screen hint. | `surface` (permission, vault, tip, hint), `permissionButton`, `vaultButton` |
 | [OverlaySetupTemplates](../core/browser/ui/overlay/OverlaySetupTemplates.md) | The site-setup island as ResonantJs templates: the offer as a pill, a setup in progress as a pill with a spinner, and a card for everything else (the plan, a step handed to the user with an optional text box, the end). | `surface` (setupPill, setupRunning, setupCard), `setupIcon` (setup-stop), `setupPart` (warning, steps), `setupStep`, `setupButton` |
+| [OverlaySignInTemplates](../core/browser/ui/overlay/OverlaySignInTemplates.md) | The HTTP sign-in prompt: a permission card with saved logins and username and password boxes. | `surface:signIn`, `signInLogin` |
+| [OverlayZoomTemplates](../core/browser/ui/overlay/OverlayZoomTemplates.md) | The zoom badge's popup: minus, the percentage, plus and Reset in one row. | `surface:zoom`, `zoomPart` (out, in, reset) |
 | [PaletteTemplates](../core/palette/ui/js/PaletteTemplates.md) | The search palette's ResonantJs templates and the entries they are drawn from: group labels, result rows (kind icon, highlighted title, subtitle, tag, current value or shortcut keys), the empty line, the "Dig deeper" row, and the parts of a dig answer. | `paletteEntry` (label, empty, dig), `paletteKey`, `answerPart` (cite) |
 | [SetupWizardTemplates](../core/shell/ui/wizard/SetupWizardTemplates.md) | The first-run wizard's own markup: the modal frame (step rail, body, footer) and the parts only this window has (the feature switches, the webhook and remote provider forms, the review rows). | `setupWizardStep`, `setupWizardPanel`, `setupSection` (features, webhook, remote, summary), `setupExtRow`, `setupSummaryRow` |
 | [AiActivityTemplates](../ui/shell/activity/AiActivityTemplates.md) | ResonantJs templates of the AI Activity panel body: a group per model queue (or the background runs) with a title row, then its tasks, or an Idle line when the queue has none. | pieces by name (see its page) |

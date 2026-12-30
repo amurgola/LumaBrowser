@@ -34,7 +34,8 @@ class ImageRequestPlanner {
     }
   }
 
-  plan({ request, model, send = () => {} }) {
+  plan({ request, model, send = () => {}, runtime = null }) {
+    this._refImageArgsRead = !runtime || runtime.refImageArgs === true;
     this._setup(request, model, send);
     this._resolveDefaults();
     this._snapToNative();
@@ -202,7 +203,7 @@ class ImageRequestPlanner {
 
   _presizeRefs() {
     const profile = EditProfiles.editProfileFor(this._model.family);
-    if (!this._refCount || !profile || !profile.presizeRefs) return;
+    if (!this._refImageArgsRead || !this._refCount || !profile || !profile.presizeRefs) return;
     const sized = this._presize({
       refImages: this._request.refImages,
       canvas: { width: this._effective.width, height: this._effective.height },
@@ -245,6 +246,7 @@ class ImageRequestPlanner {
   }
 
   _refImageArgs() {
+    if (!this._refImageArgsRead) return null;
     const own = this._refCount ? (this._request.refImageArgs || this._md.refImageArgs || null) : null;
     const parts = [own, this._refs.refImageArgs].filter(Boolean).map(String);
     return parts.length ? parts.join(',') : null;

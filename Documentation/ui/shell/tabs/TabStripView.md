@@ -16,8 +16,8 @@ Each row carries:
 - The title, the persisted/audio flags (`FLAGS`, left unbound so extensions such as Tab Share can add their own flag)
   and the close button, which pinned tabs do not get (`tab:<kind>-pinned` templates).
 - `classes` for `res-style`: `kind-<kind>`, `pinned`, `active`, `loading`, `persisted`, `user-pinned`, `audible`,
-  `muted`. Classes set by hand (`dragging`, `drop-before`, `drop-after`, `ext-ts-shared`) are left alone.
-- `res-attr` for `data-tab-id`, `data-kind`, `data-pinned`, the `title` tooltip (title, then the url) and
+  `muted`, `renaming`. Classes set by hand (`dragging`, `drop-before`, `drop-after`, `ext-ts-shared`) are left alone.
+- `res-attr` for `data-tab-id`, `data-kind`, `data-pinned`, the `title` tooltip (the name shown, the page's title under a name the user gave, then the url) and
   `draggable` (regular user tabs only).
 
 Pinned tabs go first, the Dashboard right after the pinned tabs, the rest at the end. `entry.tabElement` is the row
@@ -29,6 +29,7 @@ broken in the [FaviconCache](../favicons/FaviconCache.md) and the tab shows its 
 - `ensureElement(entry, state)`, `remove(entry)`, `refresh(entry)`, `refreshHost(host)`, `updateDensity()`,
   `setActive(id)`, `domOrder()` (row order), `visibleIds()`, `applyOrder(order)`, `moveNextTo(tabId, targetId, after)`
   (the live drag step of [TabStripDrag](TabStripDrag.md)); `tabBar`.
+- `nameEditor` ([TabNameEditor](TabNameEditor.md)), `showNameBox(entry, nameBox)`: its box in place of the title.
 - `TabStripView.templates()`: the row templates per look.
 
 Every method that changes the strip flushes the view, so the DOM is current when it returns.

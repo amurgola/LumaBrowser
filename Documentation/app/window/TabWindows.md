@@ -36,7 +36,8 @@ the chat still see them.
 New windows use [MainWindowOptions](MainWindowOptions.md), the size of the window the
 tab left (its restored size when maximized), placed so the cursor sits over the
 first tab (`GRAB_OFFSET`) and kept on the cursor's display. They get
-[WindowKeys](WindowKeys.md) and [WindowStateRelay](WindowStateRelay.md). On `close`
+[WindowKeys](WindowKeys.md), [MouseNavigation](MouseNavigation.md) and
+[WindowStateRelay](WindowStateRelay.md). On `close`
 the window's tabs are handed back (`removeWindow`) while it is still alive, since
 views can only leave a live window.
 

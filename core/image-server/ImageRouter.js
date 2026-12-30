@@ -106,7 +106,7 @@ class ImageRouter {
     if (sequence !== this._abortSequence) return { result: ImageRouter._fail(send, ImageRouter.ABORTED, { aborted: true }) };
     ready.server.markActive();
     if (!target.model) return { result: ImageRouter._fail(send, `Image model "${target.wantId}" not found in the models directory.`) };
-    const plan = this._planRequest(request, target.model, send);
+    const plan = this._planRequest(request, target.model, send, ready.status.plan);
     send('status', { phase: ImageRouter.RENDERING_PHASE });
     send('meta', ImageRouter._meta(target.wantId, ready.status, plan));
     const result = await this._run(this._localRun({ send, notify, target, ready, plan, startedAt }));
@@ -124,9 +124,9 @@ class ImageRouter {
     return { wantId, model, role, slotRole: ImageSlotPicker.residentSlot(this._svc, role, wantId) };
   }
 
-  _planRequest(request, model, send) {
+  _planRequest(request, model, send, runtime) {
     const planner = new ImageRequestPlanner({ lorasDir: this._models.lorasDir(), ...(this._presize ? { presize: this._presize } : {}) });
-    return planner.plan({ request: ImageTuneLayer.overRequest(request, model), model, send });
+    return planner.plan({ request: ImageTuneLayer.overRequest(request, model), model, send, runtime: runtime || null });
   }
 
   _localRun({ send, notify, target, ready, plan, startedAt }) {

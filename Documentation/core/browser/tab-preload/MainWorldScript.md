@@ -23,7 +23,12 @@ Builds the page script the tab preload runs in the page's MAIN world: the window
   this document comes back denied (then `'denied'`). `requestPermission`
   goes to the native one (which reaches PermissionManager's prompt) and also
   calls the legacy callback. `navigator.permissions.query({ name:
-  'notifications' })` reports `'prompt'` in the same `'default'` case.
+  'notifications' })` reports `'prompt'` in the same `'default'` case. The
+  wrapper is a `Proxy` over the native method, set on `Permissions.prototype`
+  where the browser keeps it: `toString` on it gives
+  `function () { [native code] }` and `navigator.permissions` gains no own
+  property. The plain function it replaced (2026-12-29) printed this script's
+  source to any page that asked, which bot checks do.
 - App badge: `Navigator.prototype.setAppBadge` and `clearAppBadge` (when the
   page has them) become calls that resolve and do nothing. Electron passes a
   page's badge straight to the app's taskbar icon, so Proton Mail's unread

@@ -35,6 +35,6 @@
 .bookmark-edit-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .bookmark-edit-field > span { color: var(--text-secondary); }
 .bookmark-edit-field .form-input { width: min(320px, 30vw); height: 28px; padding: 0 var(--space-3); font-size: var(--text-md); }
-.bookmark-edit-field .form-select { height: 28px; padding: 0 var(--space-2); font-size: var(--text-md); max-width: 200px; }
+.bookmark-edit-field .form-select { width: auto; height: 28px; padding: 0 var(--space-2); max-width: 200px; }
 .bookmark-edit-bar .luma-btn { height: 28px; padding: 0 var(--space-3); font-size: var(--text-sm); }
 .bookmark-edit-bar #bmEditClose { margin-left: auto; }

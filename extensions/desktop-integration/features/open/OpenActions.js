@@ -11,13 +11,17 @@ class OpenActions {
   }
 
   searchEngine() {
-    const db = this._deps.services && this._deps.services.database;
-    const engine = SearchEngines.byId(SearchEngines.currentId(db));
+    const db = this._settingsDb();
+    const engine = SearchEngines.byId(SearchEngines.currentId(db), db);
     return { id: engine.id, name: engine.name, url: engine.url };
   }
 
   searchUrl(query) {
-    return SearchEngines.urlFor(this.searchEngine().id, query);
+    return SearchEngines.urlFor(this.searchEngine().id, query, this._settingsDb());
+  }
+
+  _settingsDb() {
+    return this._deps.services && this._deps.services.database;
   }
 
   async openUrl(url, { unwrap = true, focus } = {}) {
@@ -50,7 +54,7 @@ class OpenActions {
     if (!text) return OpenActions._bad('query is required');
     if (text.length > OpenActions.MAX_QUERY) return OpenActions._bad('query is too long');
     const engine = this.searchEngine();
-    const url = SearchEngines.urlFor(engine.id, text);
+    const url = this.searchUrl(text);
     const opened = await this._openTab(url, focus);
     if (opened.status !== 200) return opened;
     const body = { ...opened.body, action: 'query', query: text, url, engine: engine.id };

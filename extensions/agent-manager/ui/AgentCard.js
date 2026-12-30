@@ -23,7 +23,9 @@ export default class AgentCard {
       id: String(agent.id),
       name: agent.name,
       description: agent.description || 'No description',
-      chips: [modelLabel, AgentCard.plural(toolCount, 'tool')].concat(docCount ? [AgentCard.plural(docCount, 'knowledge doc')] : []),
+      chips: [modelLabel, AgentCard.plural(toolCount, 'tool')]
+        .concat(docCount ? [AgentCard.plural(docCount, 'knowledge doc')] : [])
+        .concat(agent.memory === true ? ['uses memory'] : []),
     };
   }
 

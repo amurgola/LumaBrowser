@@ -1,4 +1,5 @@
 const ExpectationMatcher = require('./ExpectationMatcher');
+const JsonAnswerCheck = require('./JsonAnswerCheck');
 
 class TurnChecks {
   static DEFAULT_ITERATIONS_WEIGHT = 0.5;
@@ -90,6 +91,9 @@ class TurnChecks {
     }
     if (answer.regex != null) {
       this._add(`answer matches /${answer.regex}/`, ExpectationMatcher.safeRegex(answer.regex, answer.flags).test(text), weight);
+    }
+    if (answer.json) {
+      for (const result of JsonAnswerCheck.results(answer.json, text)) this._add(result.name, result.passed, weight, result.detail);
     }
   }
 

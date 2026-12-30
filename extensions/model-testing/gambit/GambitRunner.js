@@ -21,7 +21,7 @@ class GambitRunner {
     return new GambitRunner(options).run();
   }
 
-  constructor({ runTurn, tasks = null, capabilities = null, onProgress, isAborted, meta = {}, detectCapabilities = GambitCapabilities.detect } = {}) {
+  constructor({ runTurn, tasks = null, capabilities = null, onProgress, isAborted, meta = {}, groupLabels = null, detectCapabilities = GambitCapabilities.detect } = {}) {
     if (typeof runTurn !== 'function') throw new Error('runGambit: runTurn function is required');
     this._runTurn = runTurn;
     this._tasks = tasks;
@@ -29,6 +29,7 @@ class GambitRunner {
     this._onProgress = onProgress;
     this._isAbortedFn = isAborted;
     this._meta = meta;
+    this._groupLabels = groupLabels;
     this._detectCapabilities = detectCapabilities;
   }
 
@@ -106,6 +107,7 @@ class GambitRunner {
       results: this._results,
       skipped: this._skipped,
       meta: { ...this._meta, webTarget: GambitRunner.WEB_TARGET },
+      groupLabels: this._groupLabels,
     });
     report.aborted = aborted;
     report.raw = this._raw;

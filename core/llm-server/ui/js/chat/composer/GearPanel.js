@@ -1,4 +1,5 @@
 import GearTemplates from './GearTemplates.js';
+import MemorySwitch from './MemorySwitch.js';
 import PopoverFit from '../common/PopoverFit.js';
 import ResonantView from '../../resonant/ResonantView.js';
 
@@ -117,6 +118,7 @@ export default class GearPanel {
     if (keep('media')) rows.push({ key: 'media', kind: 'media' });
     if (this._hasModeGear() && !open.modeFailed) rows.push({ key: 'mode', kind: 'mode' });
     if (keep('choices') && this._choicesOffered()) rows.push(...this._choicesRows());
+    if (keep('memory') && this._ctx.memory.available()) rows.push(...this._memoryRows());
     if (keep('browser') && this._browserOffered()) rows.push(...this._browserRows());
     if (keep('tools') && this._toolsOffered()) {
       rows.push({ key: 'tools-sec', kind: 'subsection', label: 'Tools', sub: 'for this chat' });
@@ -146,6 +148,13 @@ export default class GearPanel {
     return [
       { key: 'choices-sec', kind: 'subsection', label: 'Replies', sub: 'for this chat' },
       { key: 'choices', kind: 'check', id: 'choices', label: 'Suggest reply choices', title: GearPanel.CHOICES_TITLE, classes: 'cm-gear-choices', on: this._ctx.state.choicesEnabled !== false },
+    ];
+  }
+
+  _memoryRows() {
+    return [
+      { key: 'memory-sec', kind: 'subsection', label: 'Memory', sub: 'for this chat' },
+      { key: 'memory', kind: 'check', id: 'memory', label: MemorySwitch.LABEL, title: MemorySwitch.TITLE, classes: 'cm-gear-memory', on: this._ctx.memory.on() },
     ];
   }
 
@@ -240,6 +249,8 @@ export default class GearPanel {
     if (row.id === 'choices') {
       state.choicesEnabled = row.on;
       this._persistChoices();
+    } else if (row.id === 'memory') {
+      this._ctx.memory.set(row.on);
     } else if (row.id === 'browser') {
       state.tabPreviewEnabled = row.on;
       try { api.tabPreview.setEnabled(row.on); } catch (_) {}

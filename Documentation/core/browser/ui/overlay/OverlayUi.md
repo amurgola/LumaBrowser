@@ -14,7 +14,7 @@ Policy is `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inlin
 (no `eval`: the framework's expressions are read without it). Stylesheets: the shared `tokens.css` (the page's only
 palette) and `luma-components.css` (class rules only, for `.luma-btn`), then `css/overlay-base.css`,
 `overlay-favicon.css`, `overlay-url-suggestions.css`, `overlay-menus.css`, `overlay-notification-dock.css`,
-`overlay-downloads.css`, `overlay-prompts.css` and `overlay-site-setup.css`. The page still does not load base.css
+`overlay-downloads.css`, `overlay-zoom.css`, `overlay-prompts.css` and `overlay-site-setup.css`. The page still does not load base.css
 (its body padding and background would break the edge-to-edge transparent popup). `.bd-slot` (`display:
 contents`) is the wrapper a nested list or an optional icon needs inside a flex row.
 
@@ -48,8 +48,10 @@ shapes below) for a new popup; a kind this page does not know draws nothing.
 | `dock` | `cap` (style of the list's max-height), `head` (Clear and Minimise buttons, picked by `action`), `rows` (empty: the dock's empty line) | `entry`, `earlier` |
 | `permission` | `title`, `what`, `buttons` | |
 | `vault` | `title`, `user`, `dots`, `buttons` | |
+| `zoom` | `rows` | `out`, `percent`, `in`, `reset` ([OverlayZoomTemplates](OverlayZoomTemplates.md)) |
 | `tip` | `text`, `rules` (the label's style) | |
 | `hint` | `text` | |
+| `signIn` | `requestId`, `title`, `realmText`, `problemText`, `warningText`, `logins` (`{ id, username, label, hint }`), `unlock` (a permission button while the vault is locked), `draft` (`{ username, password, loginId }`) | |
 | `setupPill` | `action`, `label`, `detail`, `icons` | |
 | `setupRunning` | `label`, `detail`, `icons` | |
 | `setupCard` | `cardCls`, `role`, `ariaLabel`, `label`, `source`, `bodyStyle`, `parts`, `hasInput`, `inputLabel`, `placeholder`, `draft`, `submitAction`, `buttons` | parts `p`, `warning`, `steps` |
@@ -80,6 +82,9 @@ Every pickable element names the shared handlers (`OverlayMenuTemplates.PICK`): 
 pointer over a row with an `index` sends a hover `{ index }`. The island's text box sends `{ action: submitAction,
 index: null, id: null, url: null, value: draft }` on Submit or Enter. The shell's
 [OverlayActionRouter](../../../../ui/shell/overlay/OverlayActionRouter.md) routes them.
+
+The `signIn` card is the exception: Sign in and Cancel go to main on `core.httpAuth.signIn` / `core.httpAuth.cancel`
+([OverlaySignIn](OverlaySignIn.md)), so a typed password never passes through the shell.
 
 ## Hover labels
 

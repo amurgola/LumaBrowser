@@ -4,7 +4,7 @@ import UiParts from '../templates/UiParts.js';
 export default class ModelBrowserMarkup {
   static MINIMIZE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>';
 
-  static shell({ title, placeholder, modalClass = '', boxId = '', filters = '', belowResults = '' }) {
+  static shell({ title, placeholder, modalClass = '', boxId = '', aboveBox = '', filters = '', belowResults = '' }) {
     const name = HtmlEscaper.escape(title);
     return `<div class="luma-modal ms-modal${modalClass ? ` ${modalClass}` : ''}" role="dialog" aria-label="${name}">`
       + '<div class="ms-head">'
@@ -15,6 +15,7 @@ export default class ModelBrowserMarkup {
       + '</div></div>'
       + '<div class="ms-body">'
       + '<div class="ms-left">'
+      + aboveBox
       + '<div class="ms-search-bar">'
       + `<input class="ms-search-in"${boxId ? ` id="${HtmlEscaper.escape(boxId)}"` : ''} type="text" placeholder="${HtmlEscaper.escape(placeholder)}" `
       + 'autocomplete="off" spellcheck="false" res="query" res-oninput="res.queryTyped" res-onkeydown="res.queryKey" />'

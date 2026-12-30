@@ -6,12 +6,12 @@ The composer's gear panel, this chat's options: Attach a file (desktop), the
 model row (keeps the `cm-model-pill` class the picker anchors to and the web
 app's phone stylesheet restyles; a tap asks the `modelInfo` collaborator first, which on a phone shows the
 host's model instead of the picker) with a one-line launch-plan summary, this chat's image,
-image editor and video model, Suggest replies,
+image editor and video model, Suggest replies, Use memory in this chat,
 Watch the browser tab live (a global preference), and the per-chat tool list.
 
 The panel is one ResonantView: `.cm-gear-pop` holds a flat list of rows by
 `kind` ([GearTemplates](GearTemplates.md)): section and subsection headings,
-check rows (Suggest replies, Watch the browser tab live), Attach a file, the model
+check rows (Suggest replies, Use memory in this chat, Watch the browser tab live), Attach a file, the model
 pill, the plan line, and three empty slots (`.cm-gear-media`, `.cm-gear-mode`,
 `.cm-gear-tools`, each `res-scope`) that [MediaModelChoice](MediaModelChoice.md),
 the mode's `renderGear` and [GearToolList](GearToolList.md) fill.
@@ -43,10 +43,10 @@ after the model row and the plan line, the mode context
 `{ close, fit, mediaModels }` for the panel. A hook that throws has its wrapper removed, so
 the panel is left with the model row.
 
-For such a mode the attach, media models, replies, browser and tools rows are
+For such a mode the attach, media models, replies, memory, browser and tools rows are
 hidden: they mean nothing to a mode that runs its own turn (a roleplay). The
 definition's `gearKeep` (any of `'attach'`, `'media'`, `'choices'`,
-`'browser'`, `'tools'`) names the
+`'memory'`, `'browser'`, `'tools'`) names the
 ones it still wants. A mode without `renderGear`, and plain chat, get every
 row as before.
 
@@ -70,3 +70,10 @@ section, with `binding` saying which jobs to list and where the picks live
 (`{ jobs?, picks(), pick(job, id) }`, see
 [MediaModelChoice](MediaModelChoice.md)). The roleplay mode binds Image and
 Image editor to its story's `baseModel` and `editModel`.
+
+## Memory (2026-12-30)
+
+A "Memory, for this chat" heading and the "Use memory in this chat" row
+(`.cm-gear-memory`) sit after the reply choices. The row sets
+[MemorySwitch](MemorySwitch.md) and is left out where the host has no memory (the
+web client).

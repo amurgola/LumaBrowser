@@ -115,7 +115,11 @@ export default class FieldForm {
   static _options(options) {
     return (options || []).map((option) => (Array.isArray(option.options)
       ? { label: option.label, options: FieldForm._options(option.options) }
-      : { value: option.value, label: option.label }));
+      : FieldForm._option(option)));
+  }
+
+  static _option({ value, label, disabled, title }) {
+    return { value, label, ...(disabled ? { disabled: true } : {}), ...(title ? { title } : {}) };
   }
 
   static _put(row, value) {

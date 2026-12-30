@@ -11,7 +11,7 @@ export default class GearTemplates {
   static ATTACH = '<button class="cm-gear-row" type="button" title="Attach a file (text, code, image)" '
     + `res-attr="{ disabled: busy }" res-onclick="res.attach"><span class="cm-gear-ic">${ChatIcons.paperclip}</span><span>Attach a file…</span></button>`;
 
-  static MODEL_PILL = '<button class="cm-gear-row cm-model-pill" type="button" res-onclick="res.openPicker">'
+  static MODEL_PILL = '<button class="cm-gear-row cm-model-pill" type="button" aria-haspopup="listbox" res-onclick="res.openPicker">'
     + `<b res-prop="label"></b><span class="cm-caret">${ChatIcons.chevron}</span></button>`;
 
   static PLAN_LINE = '<div class="cm-plan-line" res-prop="text" res-attr="{ title: title }"></div>';

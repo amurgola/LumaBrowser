@@ -218,6 +218,7 @@ class UnifiedChatRouter {
     this._turnDeps = {
       chatStore,
       getDocs: typeof seams.getDocsKnowledgeBase === 'function' ? seams.getDocsKnowledgeBase : () => null,
+      getMemory: typeof seams.getMemoryService === 'function' ? seams.getMemoryService : () => null,
       conversation: new TurnConversation({ chatStore, llmServerService: this.llmServerService }),
       attachments: new AttachmentArtifacts({ chatStore, getAgentDeps }),
       regions: new EditRegionRecorder({ chatStore }),

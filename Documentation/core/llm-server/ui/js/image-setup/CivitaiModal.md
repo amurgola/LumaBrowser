@@ -44,3 +44,7 @@ works like the Hugging Face search in every shared respect.
 - The constructor is `new CivitaiModal(panel, { onClosed })`; the panel also gives `root()` (the page's llmDiagAPI,
   for the rail and the downloads list). A refusal of an install shows on the bar; the error line keeps search and
   settings errors and a LoRA's refiling note.
+
+## Changes (2026-12-30, Hugging Face search)
+
+`open` also takes `query` (already typed) and `sources` (opened as the image search: the source tabs above the box are offered). The Hugging Face tab calls `panel.switchModelSearch(this, 'huggingface')`, which swaps this window for an [HfImageModal](HfImageModal.md). Opened from a model's LoRA dialog the tabs stay hidden: LoRAs are searched on CivitAI only.

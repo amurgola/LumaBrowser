@@ -6,11 +6,21 @@ logins and files you already have in it.
 ## Everyday browsing
 
 - Tabs, history, bookmarks and downloads that persist across restarts.
+- Import bookmarks from another browser's HTML export, folders included, and
+  export yours to a file any browser can import. Both are in the bookmark
+  manager (Ctrl+Shift+O) and in the Shift Shift search.
 - A downloads page (Ctrl+J, or Downloads in the gear menu): every download by day, files from the web and models from Hugging Face or CivitAI alike, with search, open, copy link, pause, resume, cancel, show in folder, remove and Clear all. A model download goes on when the window that started it closes, and one that was paused, failed or cut off by quitting can be resumed here.
+- The mouse's back and forward buttons work over the page, the tab strip and the
+  toolbar; on macOS so does the three-finger swipe between pages.
 - Private windows (Ctrl+Shift+N) on their own throwaway session, left out of
   history and session restore.
 - Pinned tabs, tabs that drag out into their own window, and tab restore on
   restart.
+- Rename a tab from its right-click menu. The name stays with the tab as you
+  browse in it and after a restart; Reset tab name brings the page's title back.
+- Picture in picture, in the same menu while a video plays in the tab.
+- Page zoom is remembered per site. While a page is not at 100% the address bar
+  shows the percentage; click it to change or reset it.
 - Persisted tabs keep running after you close them, so their notifications
   still arrive and they come back after a restart. The bell in the tab strip
   lists them. When the Hub or a Site API finds one signed out, the bell turns
@@ -18,21 +28,65 @@ logins and files you already have in it.
   first under "Signed out" (the reason is on hover). Open it, sign in, and the
   bell goes back to normal.
 - A new tab page with a search box and your most visited sites.
+- Five search engines to choose from, and your own beside them: add any site
+  with a search address (Kagi, a SearXNG server, a company search) under
+  Settings > General > Your search engines.
 - A pop-up blocker, notification permission prompts, and per-site permissions
   (camera, microphone, notifications, pop-ups, cookies) behind the address bar
   lock.
+- A sign-in prompt for sites and proxies that ask for a username and password
+  before the page loads (routers, NAS pages, staging sites). Over HTTPS it
+  offers the logins you saved for the site.
+- Save page as (Ctrl+S) as a complete page, HTML only or a single file, and
+  View page source (Ctrl+U), both also in the page's right-click menu. A page
+  that uses these keys itself, such as an online editor, keeps them.
+- Ctrl+Shift+C copies the address of the page.
+- Ctrl+Tab goes through the tab strip, or through recently used tabs with
+  Settings > General > "Ctrl+Tab switches to recently used tabs".
 - Address bar suggestions from open tabs and bookmarks.
+- Rest the pointer on a link and the bottom rail shows where it leads.
 - Full screen (F11), spelling suggestions in the context menu, and "Clear
   browsing data" (Ctrl+Shift+Del) by time range.
+- "Clear when LumaBrowser closes" (Settings > Privacy & permissions > Browsing
+  data): tick history, cookies and site data, the cache or the downloads list,
+  and they are cleared every time you quit, or at the next start after a crash.
+  Off by default. Closing the window to the tray is not quitting.
 - A switch to make LumaBrowser the default browser. Links and local HTML files
   passed on the command line open in a tab of the running window.
 - A dark and a light theme, switched from the button at the right end of the
   bottom rail or from Settings > General > Dark theme. Websites that support a
   color scheme follow the browser.
 
+## Files
+
+A file explorer in a tab. Open it from Files in the gear menu, with
+Ctrl+Shift+E, or by typing a path such as `~/Documents` in the address bar.
+
+- Your folders (Home, Desktop, Documents, Downloads and so on) and your drives
+  are on the left, with the free space of each drive.
+- Type in the search box to narrow the folder in view, and press Enter to look
+  by name in every folder inside it too.
+- Click a file to see its details, with a preview of a picture or the first
+  lines of a text file. Double-click to open it: what the browser can show
+  opens in a tab, anything else in your default program. The right-click menu
+  lets you choose.
+- Rename, make a new folder, and move things to the trash. A name that is
+  already taken is refused, so nothing is overwritten.
+- Sort by name, date, size or kind, and show or hide hidden files. Every files
+  tab opens the way you left it.
+- The folder is in the tab's address, so Back and Forward walk the folders you
+  visited, and a files tab can be bookmarked.
+
+The assistant can look at your files too, once you allow it: see
+[Files on this computer](agents.md#files-on-this-computer).
+
 ## Ad blocking and Chrome extensions
 
 - A built-in ad blocker (Ghostery engine) with a per-site switch.
+- Under the ad blocker in Settings > Privacy & permissions: a switch that also
+  blocks cookie banners and other annoyances (off by default), and "My filters",
+  a box for your own rules in the usual ad block syntax. Lines the blocker does
+  not understand are named next to the box.
 - Chrome extensions from three places: a curated store of ones that work in
   Electron (Bitwarden, Dark Reader, SponsorBlock, React DevTools and more),
   any Chrome Web Store link or extension ID, or an unpacked folder.

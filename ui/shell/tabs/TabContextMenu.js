@@ -1,4 +1,5 @@
 import Clipboard from '../../../core/llm-server/ui/js/dom/Clipboard.js';
+import ToolbarTips from '../nav/ToolbarTips.js';
 
 export default class TabContextMenu {
   static WIDTH = 220;
@@ -10,42 +11,61 @@ export default class TabContextMenu {
     this._contributors = contributors;
     this._menu = popupMenu;
     this._host = host;
+    this._tips = new ToolbarTips({ host });
   }
 
   async show(x, y, tabId) {
     this._host.hide();
     const tab = this._store.get(tabId);
     if (!tab) return;
-    await this._tabs.syncZoom(tabId);
-    const { items, map } = await this.build(tab, tabId);
+    const [video] = await Promise.all([TabContextMenu._videoOf(tab, tabId), this._tabs.syncZoom(tabId)]);
+    const { items, map } = await this.build(tab, tabId, video);
     this._menu.open('context', items, map, { x, y, width: TabContextMenu.WIDTH });
   }
 
-  async build(tab, tabId) {
+  async build(tab, tabId, video = null) {
     const items = [];
     const map = {};
     const add = (action, label, fn, opts = {}) => { items.push(Object.assign({ action, label }, opts)); map[action] = fn; };
     const user = (tab.kind || 'user') === 'user';
-    if (user) this._addPageItems(add, items, tab, tabId);
+    if (user) this._addPageItems(add, items, tab, tabId, video);
     this._addZoomItems(add, tab, tabId);
     if (user) await this._addPersistItems(add, items, tab, tabId, map);
     if (!tab.pinned) this._addCloseItems(add, items, tabId);
     return { items, map };
   }
 
-  _addPageItems(add, items, tab, tabId) {
+  static async _videoOf(tab, tabId) {
+    const api = window.tabAPI;
+    if ((tab.kind || 'user') !== 'user' || !api || typeof api.getPictureInPicture !== 'function') return null;
+    try { return await api.getPictureInPicture(tabId); } catch (_) { return null; }
+  }
+
+  _addPageItems(add, items, tab, tabId, video) {
     const api = window.tabAPI;
     add('reload', 'Reload', () => api && api.reload(tabId));
     add('duplicate', 'Duplicate', () => { if (tab.url) this._tabs.create(tab.url, { activate: true }); });
     if (api && typeof api.setPinned === 'function') {
       add('pin', tab.userPinned ? 'Unpin tab' : 'Pin tab', () => api.setPinned(tabId, !tab.userPinned));
     }
+    if (api && typeof api.rename === 'function') {
+      add('rename', 'Rename tab', () => this._strip.nameEditor.begin(tabId));
+      if (tab.customTitle) add('rename-reset', 'Reset tab name', () => api.rename(tabId, ''));
+    }
     if (api && typeof api.moveToNewWindow === 'function' && !tab.pinned && this._strip.visibleIds().length > 1) {
       add('move-window', 'Move tab to new window', () => api.moveToNewWindow(tabId));
     }
     add('copy-url', 'Copy URL', () => { if (tab.url) Clipboard.copyText(tab.url); });
     if (api && typeof api.setMuted === 'function') add('mute', tab.muted ? 'Unmute tab' : 'Mute tab', () => api.setMuted(tabId, !tab.muted));
+    if (video && (video.active || video.available)) {
+      add('picture-in-picture', video.active ? 'Exit picture in picture' : 'Picture in picture', () => this._togglePictureInPicture(tab, tabId));
+    }
     items.push({ sep: true });
+  }
+
+  async _togglePictureInPicture(tab, tabId) {
+    const result = await window.tabAPI.togglePictureInPicture(tabId);
+    if (result && !result.success && tab.tabElement) this._tips.say(tab.tabElement, result.error);
   }
 
   _addZoomItems(add, tab, tabId) {

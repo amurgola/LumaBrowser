@@ -1,5 +1,5 @@
 class GambitProvenance {
-  static meta({ llmServerService, defaults, livePath, modelRef, modelLabel, startedAt, filtered, options }) {
+  static meta({ llmServerService, defaults, livePath, modelRef, modelLabel, startedAt, filtered, toolRouter = null, options }) {
     const { nativeHistory, nativeTools, agentEffort, parallel, promptExperiments } = options;
     return {
       modelPath: livePath,
@@ -10,6 +10,7 @@ class GambitProvenance {
       kvCacheType: defaults ? defaults.kvCacheType : null,
       startedAt,
       filtered,
+      toolRouter: toolRouter === 'on' || toolRouter === 'off' ? toolRouter : null,
       nativeHistory: !!nativeHistory,
       nativeTools: nativeTools === 'off' ? 'off' : 'default',
       agentEffort: agentEffort || null,

@@ -20,3 +20,9 @@ sees them. Raw-text elements (`script`, `style`, `textarea`, `title`, `xmp`)
 are read straight to their own close tag: a script containing `"</p>"` or
 `a<b` must not be mistaken for markup. A `<` not followed by a letter stays
 text, so `5 < 10` survives.
+
+Outside quotes a tag ends at the next `<`, so a tag that never closes
+(`<a href=x <b>`) becomes text and the tag after it is read normally. Without
+that stop each unclosed tag was read on to the end of the input, and a page
+of them (0.3 MB of `<A `) held the main process for 30 seconds. A quoted
+attribute value may still contain `<` and `>`.

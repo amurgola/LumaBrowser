@@ -11,9 +11,13 @@ const LlmServerIpcHandlers = require('../../core/llm-server/LlmServerIpcHandlers
 const LocalApiIpcHandlers = require('../../core/llm-server/LocalApiIpcHandlers');
 const DashboardIpcHandlers = require('../../core/dashboard/DashboardIpcHandlers');
 const RagIpcHandlers = require('../../core/rag/RagIpcHandlers');
+const MemoryIpcHandlers = require('../../core/memory/MemoryIpcHandlers');
 const BrowserDataIpcHandlers = require('../../core/browser-data/BrowserDataIpcHandlers');
+const BookmarkFiles = require('../../core/bookmarks/BookmarkFiles');
+const BookmarkFileIpc = require('../../core/browser-data/BookmarkFileIpc');
 const VaultIpcHandlers = require('../../core/vault/VaultIpcHandlers');
 const SiteSetupIpcHandlers = require('../../core/site-setup/SiteSetupIpcHandlers');
+const HttpAuthIpcHandlers = require('../../core/browser/http-auth/HttpAuthIpcHandlers');
 const DefaultBrowserIpcHandlers = require('../../core/shell/default-browser/DefaultBrowserIpcHandlers');
 const NewTabIpcHandlers = require('../../core/browser/newtab/NewTabIpcHandlers');
 const DownloadsIpcHandlers = require('../../core/browser/downloads/DownloadsIpcHandlers');
@@ -21,9 +25,9 @@ const MinimizedModals = require('../../core/browser/modal-dock/MinimizedModals')
 const ModalDockIpcHandlers = require('../../core/browser/modal-dock/ModalDockIpcHandlers');
 const DownloadsPageViewers = require('../../core/browser/downloads/DownloadsPageViewers');
 const TerminalIpcHandlers = require('../../core/terminal/TerminalIpcHandlers');
+const FilesIpcHandlers = require('../../core/files/FilesIpcHandlers');
 const SiteInfo = require('../../core/browser/site-info/SiteInfo');
 const SiteInfoIpcHandlers = require('../../core/browser/site-info/SiteInfoIpcHandlers');
-const BrowsingDataClearer = require('../../core/browser-data/BrowsingDataClearer');
 const BrowsingDataClearIpc = require('../../core/browser-data/BrowsingDataClearIpc');
 const ImageIpcHandlers = require('../../core/image-server/ImageIpcHandlers');
 const VideoIpcHandlers = require('../../core/image-server/VideoIpcHandlers');
@@ -119,6 +123,7 @@ class CoreIpcRegistrar {
       dashboardService: s.dashboardService,
       liveApi: s.liveApi,
       docsKnowledgeBase: s.docsKnowledgeBase,
+      memoryService: s.memoryService,
       getExtensionManager: () => s.extensionManager,
       siteSetupService: s.siteSetupService,
     });
@@ -139,9 +144,12 @@ class CoreIpcRegistrar {
       getExtensionManager: () => s.extensionManager,
     }).register();
     new RagIpcHandlers(s.ragService, { getMainWindow }).register();
+    new MemoryIpcHandlers(s.memoryService).register();
     new BrowserDataIpcHandlers({ historyService: s.historyService, bookmarkService: s.bookmarkService, db: s.db, getMainWindow, faviconCache: s.faviconCache }).register();
+    new BookmarkFileIpc({ files: new BookmarkFiles(s.bookmarkService), getMainWindow, getTabViewManager: () => this._ctx.tabViewManager }).register();
     new VaultIpcHandlers({ vault: s.vaultService, getTabViewManager: () => this._ctx.tabViewManager }).register();
     new SiteSetupIpcHandlers({ service: s.siteSetupService, getTabViewManager: () => this._ctx.tabViewManager }).register();
+    new HttpAuthIpcHandlers({ prompts: s.httpAuthPrompts, getTabViewManager: () => this._ctx.tabViewManager }).register();
     new DefaultBrowserIpcHandlers({ getTabViewManager: () => this._ctx.tabViewManager }).register();
     new NewTabIpcHandlers({ page: s.newTabPage, getTabViewManager: () => this._ctx.tabViewManager }).register();
     const downloadsViewers = new DownloadsPageViewers({ getTabViewManager: () => this._ctx.tabViewManager });
@@ -149,13 +157,13 @@ class CoreIpcRegistrar {
     const minimizedModals = new MinimizedModals({ getTabViewManager: () => this._ctx.tabViewManager });
     new ModalDockIpcHandlers({ modals: minimizedModals, getTabViewManager: () => this._ctx.tabViewManager }).register();
     new TerminalIpcHandlers({ viewers: s.terminalViewers, service: s.terminalService, settings: s.terminalSettings, getTabViewManager: () => this._ctx.tabViewManager }).register();
+    new FilesIpcHandlers({
+      service: s.filesService, viewers: s.filesViewers, opener: s.filesOpener, settings: s.filesSettings,
+      openTerminal: (options) => s.terminalViewers.openTab(options), getTabViewManager: () => this._ctx.tabViewManager,
+    }).register();
     const siteInfo = new SiteInfo({ db: s.db, getTabViewManager: () => this._ctx.tabViewManager, adblocker: s.adblockerService });
     new SiteInfoIpcHandlers({ siteInfo, getTabViewManager: () => this._ctx.tabViewManager }).register();
-    const clearer = new BrowsingDataClearer({
-      history: s.historyService, getTabViewManager: () => this._ctx.tabViewManager,
-      sessionFor: (partition) => this._ctx.electron.session.fromPartition(partition),
-    });
-    new BrowsingDataClearIpc({ clearer, getTabViewManager: () => this._ctx.tabViewManager }).register();
+    new BrowsingDataClearIpc({ clearer: s.browsingDataClearer, clearOnExit: s.clearOnExit, getTabViewManager: () => this._ctx.tabViewManager }).register();
     this._registerCodePreview();
   }
 

@@ -37,3 +37,6 @@ Builds the window's tab layer and the views stacked over it.
 ## Downloads list (2026-12-23)
 
 `_buildTabs` hands the app's `downloadCenter` to the TabViewManager, which attaches the browser's own downloads to it.
+
+`httpAuthPrompts.attachTabs` follows the tabs for the HTTP sign-in prompt
+([HttpAuthPrompts](../../core/browser/http-auth/HttpAuthPrompts.md)).

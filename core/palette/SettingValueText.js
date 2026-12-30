@@ -35,6 +35,7 @@ class SettingValueText {
     file: (v) => SettingValueText.fileName(v),
     path: (v) => SettingValueText.pathTail(v),
     runtime: (v, _spec, names) => (typeof names.runtime === 'function' && names.runtime(String(v))) || String(v),
+    searchEngine: (v, _spec, names) => names.searchEngine(String(v)),
     text: (v) => (typeof v === 'object' ? null : String(v)),
   };
 

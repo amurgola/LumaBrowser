@@ -171,6 +171,23 @@
 .tab-strip .tab.user-pinned .tab-close,
 .tab-strip .tab.user-pinned .tab-flag-persist { display: none; }
 
+.tab-strip .tab .tab-name-slot { display: contents; }
+.tab-strip .tab.renaming { flex: 0 0 220px; max-width: 220px; padding: 0 var(--space-2) 0 var(--space-3); gap: var(--space-2); }
+.tab-strip .tab.renaming .tab-title, .tab-strip .tab.renaming .tab-close { display: none; }
+.tab-strip .tab-name-box {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+}
+.tab-strip .tab-name-box:focus { outline: none; box-shadow: var(--focus-ring); }
+
 .tab-strip .new-tab-btn,
 .tab-strip .persisted-tabs-btn {
     -webkit-app-region: no-drag;

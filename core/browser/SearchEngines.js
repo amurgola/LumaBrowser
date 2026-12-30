@@ -9,31 +9,38 @@ class SearchEngines {
 
   static DEFAULT_ID = 'duckduckgo';
   static SETTINGS_KEY = 'searchEngine';
+  static CUSTOM_KEY = 'customSearchEngines';
 
-  static byId(id) {
-    return SearchEngines._find(id) || SearchEngines._find(SearchEngines.DEFAULT_ID);
+  static all(db) {
+    return [...SearchEngines.ENGINES, ...SearchEngines.custom(db)];
   }
 
-  static urlFor(id, query) {
-    const engine = SearchEngines.byId(id);
+  static custom(db) {
+    const stored = SearchEngines._read(db, SearchEngines.CUSTOM_KEY, []);
+    return Array.isArray(stored) ? stored : [];
+  }
+
+  static byId(id, db) {
+    const engines = SearchEngines.all(db);
+    return engines.find((engine) => engine.id === id) || engines.find((engine) => engine.id === SearchEngines.DEFAULT_ID);
+  }
+
+  static urlFor(id, query, db) {
+    const engine = SearchEngines.byId(id, db);
     return engine.url.replace('%s', encodeURIComponent(String(query || '').trim()));
   }
 
   static currentId(db) {
+    return SearchEngines.byId(SearchEngines._read(db, SearchEngines.SETTINGS_KEY, SearchEngines.DEFAULT_ID), db).id;
+  }
+
+  static _read(db, key, fallback) {
+    if (!db || typeof db.get !== 'function') return fallback;
     try {
-      return SearchEngines.byId(SearchEngines._storedId(db)).id;
+      return db.get(key, fallback);
     } catch (_) {
-      return SearchEngines.DEFAULT_ID;
+      return fallback;
     }
-  }
-
-  static _find(id) {
-    return SearchEngines.ENGINES.find((engine) => engine.id === id);
-  }
-
-  static _storedId(db) {
-    if (!db || typeof db.get !== 'function') return SearchEngines.DEFAULT_ID;
-    return db.get(SearchEngines.SETTINGS_KEY, SearchEngines.DEFAULT_ID);
   }
 }
 

@@ -1,5 +1,6 @@
 import ModelBrowserMarkup from '../model-browser/ModelBrowserMarkup.js';
 import UiParts from '../templates/UiParts.js';
+import ImageSearchSources from './ImageSearchSources.js';
 
 export default class CivitaiModalMarkup {
   static ANY_TIME = 'AllTime';
@@ -33,6 +34,7 @@ export default class CivitaiModalMarkup {
     placeholder: 'Search models, or paste a CivitAI URL…',
     modalClass: 'img-civ-modal',
     boxId: 'civQuery',
+    aboveBox: ImageSearchSources.TABS,
     filters: CivitaiModalMarkup.FILTERS,
     belowResults: CivitaiModalMarkup.BELOW_RESULTS,
   });

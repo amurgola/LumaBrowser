@@ -25,7 +25,10 @@ Everything that waits for Electron's ready event.
      `[web-push] could not start:`.
   4. `chromeExtensionService.init()`.
   5. The setup gate: `core.setupComplete`.
-  6. `SessionSetup.hookSessions()`.
+  6. `SessionSetup.hookSessions()`, then `_settleClearOnExit()`: awaits
+     [ClearOnExit](../../core/browser-data/ClearOnExit.md)`.settleStart()`, so browsing data the last run still had to
+     clear is gone before any page loads. After the hooks, because it may create an older persisted tab's session. A
+     failure is logged and the app still starts.
   7. [ContextMenu](../../core/shell/ContextMenu.md) (before the window, it
      attaches from `web-contents-created`) and [AppMenu](AppMenu.md).
   8. The main window ([MainWindow](../window/MainWindow.md)`.create()`).

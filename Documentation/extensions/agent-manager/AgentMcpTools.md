@@ -17,4 +17,6 @@
     [ArtifactBubbler](ArtifactBubbler.md) on `opts.chat` instead of the card.
     Result `{ success, agent, response, artifacts?, note? }` (artifacts collapsed
     to the latest version per chain, with a note that they are already shown).
+    Inside a turn run for someone else (`opts.chat.forGuest`) the run gets
+    `allowMemory: false`, so the agent does not read or write the user's memory.
   - anything else: `Unknown tool: <name>`.

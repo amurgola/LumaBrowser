@@ -12,15 +12,19 @@ export default class PopupMenu {
     this._choose = choose;
   }
 
-  open(mode, items, actionMap, { x, y, width = 220, secondaryMap = null }) {
+  open(mode, items, actionMap, { x, y, bottom, width = 220, secondaryMap = null }) {
     this._host.hide();
     const { surface, actions } = MenuSurface.build(items);
     this.actions = actions;
     this.actionMap = actionMap;
     this.secondaryMap = secondaryMap;
     this.active = -1;
-    this._host.show(mode, { surface, x, y, width, estHeight: items.length * 34 + 12 });
+    this._host.show(mode, { surface, x, y, bottom, width, estHeight: PopupMenu.estimateHeight(items) });
     this._host.armDismiss();
+  }
+
+  static estimateHeight(items) {
+    return items.length * 34 + 12;
   }
 
   openFolder(children, surface, { x, y, width, estHeight }) {

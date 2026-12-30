@@ -57,11 +57,13 @@ Windows (electron#45104 / #45105), so each layer is sized flush to its popup and
 background is the popup colour. A colour mismatch shows as a lighter fringe on
 rounded corners and on first paint.
 
-Layers are created at startup (right after the shell loads, before any click can
-land) because creating a WebContentsView on first use steals keyboard focus from
-the shell on Windows, which blurred the address bar on its first click. Layers do not want focus: any focus they get goes straight back to
-the shell webContents. The one exception is a layer shown with `focusable`, for content the user types
-into (the site setup island's box).
+Layers are created at startup (right after the shell loads), so the first popup does not wait for a renderer.
+A layer is built with `focusOnNavigation` off: by default Electron gives the keyboard to a view of the focused
+window when its page loads, which took it from the address bar (or from the page the user was typing in) the
+first time a layer was used. Layers do not want focus: a click on one gives it the keyboard, and it goes back
+to the shell webContents on the next tick (asked for inside the focus event, the change is ignored and the
+keyboard was left with no view once the layer hid). The one exception is a layer shown with `focusable`, for
+content the user types into (the site setup island's box).
 
 Only the first `show` of a layer restacks it, so content updates do not pop a layer
 above its peers.

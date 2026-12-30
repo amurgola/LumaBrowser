@@ -3,7 +3,8 @@
 `core/image-server/server/image/SdcppPayload.js`
 
 Reads sd-server job payloads (progress, previews, failure messages), whose field
-names vary across builds, and parses environment budgets.
+names vary across builds, parses environment budgets and caps the step count
+a request may ask for.
 
 ## Methods
 
@@ -21,6 +22,10 @@ names vary across builds, and parses environment budgets.
 - `SdcppPayload.stringify(value)` is JSON for objects, the string for strings,
   `String(value)` when JSON fails.
 - `SdcppPayload.positiveInt(value, fallback)` is `parseInt` when positive, else `fallback`.
+- `SdcppPayload.stepCount(steps, fallback)` is `steps`, else `fallback`, never above
+  `SdcppPayload.MAX_STEPS` (100). sd-server takes 1 to 100 steps: builds up to
+  master-1088 clamped a larger count, later ones answer it with HTTP 400, and the
+  Tune panel allows up to 150.
 
 ## Why
 

@@ -1,6 +1,10 @@
 export default class StreamingMarkdown {
   static PARTIAL_FENCE_RE = /\n?[ \t]*`{1,2}$/;
 
+  static RULE_RE = /^\|[ \t:|-]+\|[ \t]*$/;
+
+  static RULE_START_RE = /^\|[ \t:|-]*$/;
+
   static close(md) {
     const text = String(md || '');
     const cut = text.lastIndexOf('\n') + 1;
@@ -11,7 +15,30 @@ export default class StreamingMarkdown {
       return body + (body.endsWith('\n') ? '```' : '\n```');
     }
     if (/^[ \t]*`{1,2}$/.test(last)) return text.slice(0, cut);
-    return text.slice(0, cut) + StreamingMarkdown._closeInline(last);
+    return StreamingMarkdown._closeTable(text.slice(0, cut), StreamingMarkdown._closeInline(last));
+  }
+
+  static _closeTable(before, last) {
+    const lines = before ? before.slice(0, -1).split('\n') : [];
+    let start = lines.length;
+    while (start > 0 && lines[start - 1].startsWith('|')) start--;
+    const block = lines.slice(start);
+    const withoutBlock = lines.slice(0, start).map((line) => line + '\n').join('');
+    const inTable = block.length >= 2 && StreamingMarkdown.RULE_RE.test(block[1]);
+    if (last.startsWith('|')) {
+      if (inTable) return before + StreamingMarkdown._closeRow(last);
+      if (block.length === 0) return before;
+      if (block.length === 1 && StreamingMarkdown.RULE_START_RE.test(last)) return withoutBlock;
+      return before + last;
+    }
+    if (block.length === 1 && last.trim() === '') return withoutBlock;
+    return before + last;
+  }
+
+  static _closeRow(line) {
+    const row = line.replace(/[ \t]+$/, '');
+    if (row === '|') return '';
+    return row.endsWith('|') ? row : row + ' |';
   }
 
   static _closeInline(line) {

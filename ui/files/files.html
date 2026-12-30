@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files</title>
+<link rel="icon" type="image/svg+xml" href="files-icon.svg">
+<link rel="stylesheet" href="/llm-ui/css/tokens.css">
+<link rel="stylesheet" href="/llm-ui/css/luma-components.css">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<svg class="fx-sprite" aria-hidden="true">
+  <symbol id="fx-kind-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="fx-kind-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="fx-kind-document" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="fx-kind-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M13 17H8"/></symbol>
+  <symbol id="fx-kind-sheet" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+  <symbol id="fx-kind-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="fx-kind-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="fx-kind-audio" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="fx-kind-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+  <symbol id="fx-kind-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+  <symbol id="fx-kind-app" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></symbol>
+  <symbol id="fx-kind-model" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="fx-place-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="fx-place-desktop" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="fx-place-documents" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="fx-place-downloads" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="fx-place-pictures" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="fx-place-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="fx-place-videos" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="fx-place-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="fx-place-drive" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/></symbol>
+  <symbol id="fx-act-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="fx-act-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="fx-act-asc" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="fx-act-desc" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="fx-act-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="fx-act-new-folder" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="fx-act-hidden" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<main class="fx" res-onclick="res.dismiss">
+  <nav class="fx-side" aria-label="Places">
+    <div class="fx-side-list" id="fxPlaces" res="places" res-use="filesPlace" res-container></div>
+    <h2 class="fx-side-title" res-attr="{ hidden: !hasVolumes }">Drives</h2>
+    <div class="fx-side-list" id="fxVolumes" res="volumes" res-use="filesPlace" res-container></div>
+  </nav>
+  <section class="fx-main">
+    <header class="fx-bar">
+      <button type="button" class="luma-icon-btn luma-icon-btn--sq" id="fxUp" title="Up to the folder this one is in (Backspace)" aria-label="Up one folder" res-onclick="res.up" res-attr="{ disabled: !canGoUp }"><svg class="fx-icon" aria-hidden="true"><use href="#fx-act-up"></use></svg></button>
+      <div class="fx-crumbs" id="fxCrumbs" res="crumbs" res-use="filesCrumb" res-container></div>
+      <label class="fx-search">
+        <svg class="fx-icon" aria-hidden="true"><use href="#fx-act-search"></use></svg>
+        <input id="fxSearch" res="query" res-oninput="res.filter" res-onkeydown="res.searchKey" type="search" autocomplete="off" spellcheck="false" placeholder="Search this folder" aria-label="Search this folder">
+      </label>
+      <button type="button" class="luma-icon-btn luma-icon-btn--sq" id="fxNewFolder" title="New folder" aria-label="New folder" res-onclick="res.newFolder"><svg class="fx-icon" aria-hidden="true"><use href="#fx-act-new-folder"></use></svg></button>
+      <button type="button" class="luma-icon-btn luma-icon-btn--sq" id="fxHidden" res-style="showHidden ? 'active' : ''" res-onclick="res.toggleHidden" res-attr="{ title: hiddenLabel, 'aria-label': hiddenLabel, 'aria-pressed': showHidden ? 'true' : 'false' }"><svg class="fx-icon" aria-hidden="true"><use href="#fx-act-hidden"></use></svg></button>
+    </header>
+    <div class="fx-head" id="fxHead" res="columns" res-use="filesColumn" res-container></div>
+    <div class="fx-scroll" id="fxScroll" tabindex="0" res-onkeydown="res.key" res-oncontextmenu="res.folderMenu">
+      <ul class="fx-rows" id="fxRows" res="rows" res-use="fileRow" res-use-by="shape" res-container></ul>
+      <button type="button" class="luma-btn luma-btn--sm fx-more" id="fxMore" res="moreText" res-onclick="res.more" res-attr="{ hidden: !moreText }" hidden></button>
+      <p class="fx-empty" id="fxEmpty" res="emptyText" res-attr="{ hidden: !emptyText }" hidden></p>
+    </div>
+    <footer class="fx-status"><span class="luma-spinner" res-attr="{ hidden: !searching }" hidden></span><span id="fxStatus" res="statusText"></span></footer>
+  </section>
+  <aside class="fx-details" id="fxDetails" aria-label="Details" res-attr="{ hidden: !detailsShown }" hidden>
+    <div class="fx-details-body" res="details">
+      <div class="fx-preview">
+        <img class="fx-preview-image" alt="" res-attr="{ src: imageUrl || null, hidden: !hasImage }">
+        <svg class="fx-preview-icon" aria-hidden="true" res-attr="{ hidden: hasImage }"><use res-attr="{ href: icon }"></use></svg>
+      </div>
+      <h2 class="fx-details-name" res-prop="name"></h2>
+      <div class="luma-kv fx-facts" res-prop="facts" res-use="keyValue"></div>
+      <div class="fx-details-actions" res-prop="actions" res-use="action"></div>
+      <pre class="fx-preview-text" res-prop="text" res-attr="{ hidden: !hasText }"></pre>
+    </div>
+  </aside>
+</main>
+<div class="luma-menu fx-menu" id="fxMenu" role="menu" res-attr="{ hidden: !menuShown, style: menuStyle }" hidden>
+  <div class="fx-menu-items" res="menuItems" res-use="menuItem" res-use-by="kind" res-container></div>
+</div>
+<div class="luma-toast fx-notice" id="fxNotice" role="status" aria-live="polite" res-attr="{ hidden: !noticeShown }" hidden><span class="luma-toast-text" res="notice"></span></div>
+<script src="/llm-ui/resonant.js"></script>
+<script type="module" src="files.js"></script>
+</body>
+</html>

@@ -66,6 +66,23 @@ Run an Android device in a tab and use its apps next to your pages.
   changes something, **Let AI use Android devices** switches the tools off, and they are never offered to people
   you share your models with.
 
+## Remote computers (Moonlight)
+
+Open another computer of yours in a tab and use it from there.
+
+- Needs a computer that is on and runs Sunshine or Apollo, the programs that stream a PC's screen to Moonlight.
+  **Settings > Moonlight** installs a small helper (moonlight-web-stream, GPL-3.0, about 12 MB from GitHub) that
+  runs on this computer only.
+- Add a computer there by its name or address and pair it once: LumaBrowser shows a PIN, and you type it into the
+  computer's own Sunshine page.
+- Each app the computer offers (Desktop and so on) opens as an ordinary tab, so you can keep it.
+- Picture size, frame rate and bitrate are set in **Settings > Moonlight**. A computer set to follow its client takes
+  the picture size as its screen size while it streams.
+- The assistant and MCP clients can see and drive a computer with the `moonlight_*` tools (list, open, screenshot,
+  click, type, press a key, scroll, close, wake) while **Let AI use remote computers** is on. A chat asks before each
+  action that changes something, and the tools are never offered to people you share your models with.
+- The assistant sees the screen as a picture only, without the text of its windows, so it needs a model that can see.
+
 ## Lumabyte (Windows)
 
 Ctrl+Alt+Shift+A docks a chat panel to any app window, one thread per app. It

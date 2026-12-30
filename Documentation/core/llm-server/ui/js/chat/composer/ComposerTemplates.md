@@ -12,6 +12,7 @@ rows and the model picker reuse the Tune button.
   [AttachmentStrip](AttachmentStrip.md)):
   - `context`: an editor chip, `data-ctx-rm` x.
   - `docs`: the documentation pill ([DocsSourceContext](DocsSourceContext.md)`.chip`), `data-docs-off` x.
+  - `memory`: the memory pill ([MemorySwitch](MemorySwitch.md)`.chip`), `data-memory-off` x; it has the documentation pill's look.
   - `file`: a staged file (`classes` page, dashboard, err; the icon slot; size), `data-att-rm` x.
   - `image`: an image with a preview (`has-preview`, thumbnail, hover preview, the region brush
     `.cm-att-region-btn`, lit `has-region`), `data-att-rm` x.

@@ -28,3 +28,9 @@ Reads `window.llmDiagAPI` (default), `window.localStorage` (first-run catalogue 
 - `openModelSearch()` opens one; the Image models card head's search button calls it (through SetupClickRouter).
 - `root()` is the page's whole llmDiagAPI, for the windows' rail and downloads list.
 - Model events are no longer forwarded to the CivitAI window: it follows the downloads list.
+
+## Changes (2026-12-30, Hugging Face search)
+
+- `hfImageModal` is a second [ModelBrowserWindows](../model-browser/ModelBrowserWindows.md), over [HfImageModal](HfImageModal.md).
+- `openModelSearch({ source?, query? })` opens the image search at `source` ([ImageSearchSources](ImageSearchSources.md)), by default where it was last used in this page (CivitAI at first), with `query` already typed and the source tabs offered.
+- `switchModelSearch(searchWindow, source)` is what a window's source tabs call: for another place than the window's own it reads what was typed, closes the window and opens that place's with it.

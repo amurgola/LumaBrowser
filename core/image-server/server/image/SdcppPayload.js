@@ -3,6 +3,8 @@ class SdcppPayload {
   static TOTAL_KEYS = ['total_steps', 'steps', 'sample_steps'];
   static DEFAULT_PREVIEW_MIME = 'image/png';
 
+  static MAX_STEPS = 100;
+
   static progressOf(data) {
     if (!data) return null;
     for (const holder of [data.progress, data.status_detail, data.preview, data]) {
@@ -36,6 +38,10 @@ class SdcppPayload {
     } catch (_) {
       return String(value);
     }
+  }
+
+  static stepCount(steps, fallback) {
+    return Math.min(steps || fallback, SdcppPayload.MAX_STEPS);
   }
 
   static positiveInt(value, fallback) {

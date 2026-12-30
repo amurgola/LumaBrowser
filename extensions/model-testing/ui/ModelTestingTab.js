@@ -11,16 +11,22 @@ export default class ModelTestingTab {
   static POLL_MS = 1000;
   static RAW_URL_TTL_MS = 5000;
   static DEFAULT_MODEL_NOTE = 'A model other than your default is loaded for the run, and your default is put back when the run ends.';
+  static ROUTER_LABELS = { off: 'Off', on: 'On', both: 'Both, off then on (every test runs twice)' };
+  static ROUTER_NOTE = 'The tool router is the small model that picks tool groups for each message. Each test keeps one result with it on and one with it off, and your own setting is put back when the run ends.';
+  static ROUTER_DOWNLOAD_NOTE = ' Its model (about 640 MB) is downloaded the first time it is on.';
 
   static MARKUP = '<div class="luma-error" res="loadError" res-display="loadError"></div>'
     + '<div res-display="!loadError">'
     + '<div class="luma-head"><p class="luma-sub">Test what a downloaded model can do. Pick a model and the tests to run; '
-    + 'each test keeps its latest result per model.</p></div>'
+    + 'each test keeps its latest results per model.</p></div>'
     + '<div class="luma-empty" res-display="noModels">No downloaded chat models yet. Download one from the LLM tab in Setup, then come back.</div>'
     + '<div res-display="!noModels">'
     + '<div class="mt-panel">'
     + '<label class="luma-field"><span>Model</span>'
     + '<select data-mt-model res="selectedPath" res-options="modelOptions" res-onchange="res.pickModel" res-attr="{ disabled: running }"></select></label>'
+    + '<label class="luma-field"><span>Tool router</span>'
+    + '<select data-mt-router res="routerChoice" res-options="routerOptions" res-onchange="res.pickRouter" res-attr="{ disabled: running }"></select></label>'
+    + '<div class="mt-note" res="routerNote"></div>'
     + '<div class="mt-suites"><div class="luma-field-label">Tests</div><div res="suites" res-use="mtSuite"></div></div>'
     + '<div class="mt-run" data-mt-run>'
     + '<div class="mt-run-slot" res-display="running">' + UiParts.button({ label: 'Cancel', on: 'cancel', tone: 'danger' }) + '</div>'
@@ -70,15 +76,17 @@ export default class ModelTestingTab {
       markup: ModelTestingTab.MARKUP,
       templates: { mtSuite: ModelTestingTab.SUITE, ...TestReportCard.templates() },
       state: {
-        loadError: '', noModels: false, selectedPath: '', modelOptions: [], suites: [], reports: [], running: false,
+        loadError: '', noModels: false, selectedPath: '', modelOptions: [], routerChoice: '', routerOptions: [],
+        routerNote: '', suites: [], reports: [], running: false,
         progressPercent: 0, progressIndeterminate: true, whereText: '', startBlocked: '', notice: '',
       },
       handlers: {
         pickModel: () => this._pickModel(),
+        pickRouter: () => this._showRouterNote(),
         tick: () => this._showStart(),
         start: () => this.startRun(),
         cancel: () => this.cancelRun(),
-        download: (report) => this.downloadRaw(report.suiteId),
+        download: (report) => this.downloadRaw(report.suiteId, report.toolRouter),
       },
     });
   }
@@ -108,15 +116,15 @@ export default class ModelTestingTab {
   }
 
   async startRun() {
-    const selectedPath = this._view.state.selectedPath;
+    const { selectedPath, routerChoice } = this._view.state;
     const suiteIds = this._checkedIds();
     if (this._live || !selectedPath || !suiteIds.length) return;
     this._view.set({ notice: '' });
-    this._live = { modelPath: selectedPath, suiteIds, suiteId: null, server: null, total: 0, done: 0, taskId: null, group: null };
+    this._live = { modelPath: selectedPath, suiteIds, suiteId: null, server: null, router: null, total: 0, done: 0, taskId: null, group: null };
     this._showRun();
     this._schedulePoll();
     let result;
-    try { result = await this._inv('run', { modelPath: selectedPath, suiteIds }); } catch (e) { result = { success: false, error: e.message }; }
+    try { result = await this._inv('run', { modelPath: selectedPath, suiteIds, toolRouter: routerChoice }); } catch (e) { result = { success: false, error: e.message }; }
     if (!result.success) this._view.set({ notice: result.error || 'The run failed.' });
     await this.refresh();
   }
@@ -125,9 +133,9 @@ export default class ModelTestingTab {
     try { await this._inv('cancel'); } catch (_) {}
   }
 
-  async downloadRaw(suiteId) {
+  async downloadRaw(suiteId, toolRouter = null) {
     try {
-      const res = await this._inv('raw', { suiteId });
+      const res = await this._inv('raw', { suiteId, toolRouter });
       if (!res.success) throw new Error(res.error || 'Raw results are no longer available.');
       ModelTestingTab._saveJson(res.raw);
     } catch (e) {
@@ -144,20 +152,45 @@ export default class ModelTestingTab {
       const fallback = models.find((model) => model.current) || models[0];
       selectedPath = fallback ? fallback.path : '';
     }
-    if (!this._checked) this._checked = new Set(this._state.suites.map((suite) => suite.id));
+    if (!this._checked) this._checked = new Set(ModelTestingTab._ticksAtFirst(this._state.suites));
     this._view.set({
       loadError: '',
       noModels: !models.length,
       modelOptions: models.map((model) => ({ value: model.path, label: ModelTestingTab._modelName(model) + (model.current ? ' (default)' : '') })),
       selectedPath,
+      routerOptions: this._routerOptions(),
+      routerChoice: this._routerChoice(),
     });
+    this._showRouterNote();
+  }
+
+  static _ticksAtFirst(suites) {
+    const quick = suites.filter((suite) => suite.quick);
+    return (quick.length ? quick : suites).map((suite) => suite.id);
+  }
+
+  _routerOptions() {
+    const current = this._state.toolRouter.current;
+    return Object.entries(ModelTestingTab.ROUTER_LABELS)
+      .map(([value, label]) => ({ value, label: label + (value === current ? ' (your setting)' : '') }));
+  }
+
+  _routerChoice() {
+    const states = (this._live && this._live.toolRouterStates) || [];
+    if (states.length) return states.length > 1 ? 'both' : states[0];
+    return this._view.state.routerChoice || this._state.toolRouter.current;
+  }
+
+  _showRouterNote() {
+    const needsDownload = this._view.state.routerChoice !== 'off' && !this._state.toolRouter.modelInstalled;
+    this._view.set({ routerNote: ModelTestingTab.ROUTER_NOTE + (needsDownload ? ModelTestingTab.ROUTER_DOWNLOAD_NOTE : '') });
   }
 
   _show() {
     this._view.set({
       suites: this._state.suites.map((suite) => this._suiteRow(suite)),
-      reports: this._state.suites.filter((suite) => this._storedFor(suite.id))
-        .map((suite) => TestReportCard.row(suite, this._storedFor(suite.id), this._hasRaw(suite.id))),
+      reports: this._state.suites.flatMap((suite) => this._storedFor(suite.id)
+        .map((stored) => TestReportCard.row(suite, stored, this._hasRaw(suite.id, stored.toolRouter)))),
     });
     this._showRun();
   }
@@ -191,7 +224,6 @@ export default class ModelTestingTab {
 
   _suiteRow(suite) {
     const stored = this._storedFor(suite.id);
-    const report = stored && stored.report;
     return {
       key: suite.id,
       id: suite.id,
@@ -199,17 +231,25 @@ export default class ModelTestingTab {
       label: suite.label,
       description: suite.description,
       meta: suite.taskCount + ' tasks, takes ' + suite.duration,
-      badgeText: report ? TestReportCard.percent(report.overall) + ' ' + (report.band || '') : 'not run yet',
-      badgeTone: report ? TestReportCard.scoreTone(report.overall) : 'muted',
+      badgeText: ModelTestingTab._scoreText(stored),
+      badgeTone: stored.length ? TestReportCard.scoreTone(Math.min(...stored.map((one) => one.report.overall))) : 'muted',
     };
+  }
+
+  static _scoreText(stored) {
+    if (!stored.length) return 'not run yet';
+    if (stored.length === 1) return TestReportCard.percent(stored[0].report.overall) + ' ' + (stored[0].report.band || '');
+    return stored.map((one) => (one.toolRouter ? 'router ' + one.toolRouter + ' ' : '') + TestReportCard.percent(one.report.overall)).join(' · ');
   }
 
   _whereText(live) {
     const suite = this._state.suites.find((s) => s.id === live.suiteId);
     const steps = [];
     if (suite && live.suiteIds && live.suiteIds.length > 1) steps.push(suite.label);
+    if (live.toolRouter && (live.toolRouterStates || []).length > 1) steps.push('router ' + live.toolRouter);
     if (live.total) steps.push(live.done + '/' + live.total);
     if (live.server === 'starting') steps.push('loading the model');
+    else if (live.router === 'starting') steps.push('starting the tool router');
     else if (!live.taskId) steps.push('warming up');
     else steps.push((live.group ? live.group + ' · ' : '') + live.taskId);
     return steps.join(' · ');
@@ -217,12 +257,13 @@ export default class ModelTestingTab {
 
   _storedFor(suiteId) {
     const bySuite = this._state.results[suiteId] || {};
-    return bySuite[this._view.state.selectedPath] || null;
+    return bySuite[this._view.state.selectedPath] || [];
   }
 
-  _hasRaw(suiteId) {
+  _hasRaw(suiteId, toolRouter) {
     const raw = this._state.raw;
-    return !!raw && raw.modelPath === this._view.state.selectedPath && raw.suiteIds.includes(suiteId);
+    return !!raw && raw.modelPath === this._view.state.selectedPath
+      && raw.runs.some((run) => run.suiteId === suiteId && run.toolRouter === toolRouter);
   }
 
   _schedulePoll() {
@@ -257,6 +298,6 @@ export default class ModelTestingTab {
 
   static _rawFileName(raw) {
     const stamp = String(raw.ranAt || '').replace(/[:.]/g, '-') || 'run';
-    return raw.suiteId + '-' + stamp + '.json';
+    return raw.suiteId + (raw.toolRouter ? '-router-' + raw.toolRouter : '') + '-' + stamp + '.json';
   }
 }

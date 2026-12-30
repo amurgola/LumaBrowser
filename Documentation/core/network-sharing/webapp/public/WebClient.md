@@ -14,7 +14,7 @@ stateless inference backend. Native ES modules, one class per file.
 
 | Page | Served at | Entry | Styles |
 |---|---|---|---|
-| `index.html` | `/` (and the SPA fallback) | `js/web/entry.js` after the classic `/llm-ui/luma-modal.js` and `/llm-ui/resonant.js` | `/llm-ui/css/{base,chat,live-module,luma-components}.css`, `web-overrides.css`, `pair.css` |
+| `index.html` | `/` (and the SPA fallback) | `js/web/entry.js` after the classic `/llm-ui/luma-modal.js`, `/llm-ui/resonant.js` and `/llm-ui/opengrid.js` (the same classic scripts as `llm-tab.html`, which `PwaPages.test.js` checks) | `/llm-ui/css/{base,chat,live-module,luma-components,opengrid,table-grid}.css`, `web-overrides.css`, `pair.css` |
 | `share-view.html` | `/share/<token>` ([ShareRouter](../ShareRouter.md)) | `/js/share/entry.js` after the classic `/llm-ui/resonant.js` | `/llm-ui/css/base.css`, `/llm-ui/css/chat.css`, `/share-view.css` (was its inline `<style>`) |
 
 `share-view.html` uses absolute URLs because it is served under `/share/<token>`.

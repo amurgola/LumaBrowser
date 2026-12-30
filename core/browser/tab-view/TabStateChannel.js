@@ -30,6 +30,7 @@ class TabStateChannel {
       openerTabId: entry.openerTabId == null ? null : entry.openerTabId,
       url: entry.url,
       title: entry.title,
+      customTitle: entry.customTitle || '',
       loading: entry.loading,
       silent: entry.silent,
       kind: entry.kind || 'user',

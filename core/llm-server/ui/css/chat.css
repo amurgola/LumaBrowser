@@ -1805,6 +1805,12 @@
             z-index: var(--z-dropdown);
         }
         .cm-gear-pop .cm-model-pop { right: -5px; }
+        .cm-model-pick { display: flex; flex-direction: column; overflow: hidden; padding: 0; font-size: var(--text-md); text-align: left; }
+        .cm-model-pick-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: var(--space-1); }
+        .cm-model-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+        .cm-model-list .cm-model-opt:not(.is-active) { background: transparent; }
+        .cm-model-list .cm-model-opt.is-active { background: var(--bg-elevated); color: var(--text-primary); }
+        .cm-model-list .cm-model-opt.is-active .cm-tune-btn { opacity: 1; }
         .cm-model-group {
             display: flex;
             align-items: baseline;
@@ -2681,14 +2687,7 @@
         .cm-vc[hidden] { display: none; }
         .cm-vc-seek { flex: 1; min-width: 60px; accent-color: var(--accent); }
         .cm-vc-time { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 var(--space-1); }
-        .cm-vc-speed {
-            height: 26px;
-            border: 1px solid var(--border-soft);
-            border-radius: var(--radius-md);
-            background: var(--surface-input);
-            color: var(--text-secondary);
-            font: inherit;
-        }
+        .cm-vc-speed { flex: none; height: 26px; }
 
         .cm-mv-details {
             flex: 0 0 auto;
@@ -2856,6 +2855,8 @@
             text-align: left;
         }
         .cm-asst-body th { color: var(--text-secondary); font-weight: 500; border-bottom-color: var(--border-strong); }
+        .cm-asst-body th[align="right"], .cm-asst-body td[align="right"] { text-align: right; }
+        .cm-asst-body th[align="center"], .cm-asst-body td[align="center"] { text-align: center; }
         .cm-tk-kw  { color: var(--syntax-keyword); }
         .cm-tk-str { color: var(--syntax-string); }
         .cm-tk-num { color: var(--syntax-number); }
@@ -3321,7 +3322,6 @@
         .cm-tune-row.set .cm-tune-label { color: var(--text-primary); }
         .cm-tune-row.set .cm-tune-label::before { background: var(--accent); }
         .cm-tune-row:not(.set) select.cm-modal-input { color: var(--text-muted); }
-        .cm-tune-row select.cm-modal-input option { color: var(--text-primary); }
         .cm-tune-suffix { color: var(--text-muted); font-size: var(--text-xs); }
         .cm-tune-section {
             margin: var(--space-5) 0 var(--space-2);

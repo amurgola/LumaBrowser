@@ -10,13 +10,15 @@ calls the same ones.
 `handle(action, payload)`; an unknown action throws `Unknown action: <action>`.
 
 - `state` resolves everything the tab draws:
-  `{ models, suites, results, run, raw, fitTestRunning }`: the [TestModels](TestModels.md)
-  list, the catalog's `describe()` and `results()` (`{ [suiteId]: { [modelPath]: { report, ranAt, canceled } } }`),
+  `{ models, suites, results, toolRouter, run, raw, fitTestRunning }`: the [TestModels](TestModels.md)
+  list, the catalog's `describe()` and `results()`
+  (`{ [suiteId]: { [modelPath]: [{ report, ranAt, canceled, toolRouter }] } }`), the
+  [ToolRouterSwitch](session/ToolRouterSwitch.md)'s `describe()` (`{ current, modelInstalled }`),
   the session's `status()` and `rawIndex()`, and the LLM service's `fitTestRunning` flag.
-- `run { modelPath, suiteIds, options }` runs the suites and resolves when the run ends
-  (see [TestSession](session/TestSession.md)`.run`).
+- `run { modelPath, suiteIds, toolRouter, options }` runs the suites and resolves when the
+  run ends (see [TestSession](session/TestSession.md)`.run`).
 - `cancel`, `status` are the session's.
-- `raw { suiteId }` the last run's full report for one suite.
+- `raw { suiteId, toolRouter }` the last run's full report for one suite and router state.
 
 ## Why
 

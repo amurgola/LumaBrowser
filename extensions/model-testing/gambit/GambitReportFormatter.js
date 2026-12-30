@@ -1,10 +1,11 @@
 class GambitReportFormatter {
   static FAILED_CHECKS_SHOWN = 4;
   static LABEL_WIDTH = 26;
+  static DEFAULT_TITLE = 'Model compatibility gambit';
 
-  static format(report) {
+  static format(report, title = GambitReportFormatter.DEFAULT_TITLE) {
     return [
-      ...GambitReportFormatter._header(report.meta || {}),
+      ...GambitReportFormatter._header(report.meta || {}, title),
       ...report.groups.map(GambitReportFormatter._groupLine),
       '',
       ...GambitReportFormatter._summary(report),
@@ -13,9 +14,10 @@ class GambitReportFormatter {
     ].join('\n');
   }
 
-  static _header(meta) {
-    const lines = ['', `Model compatibility gambit: ${meta.modelName || meta.modelPath || '(unknown model)'}`];
+  static _header(meta, title) {
+    const lines = ['', `${title}: ${meta.modelName || meta.modelPath || '(unknown model)'}`];
     if (meta.runtimeName) lines.push(`Runtime: ${meta.runtimeName}`);
+    if (meta.toolRouter) lines.push(`Tool router: ${meta.toolRouter}`);
     lines.push('');
     return lines;
   }

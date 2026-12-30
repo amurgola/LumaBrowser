@@ -3,6 +3,7 @@ const ChatModeRegistry = require('../ChatModeRegistry');
 const ChatStyleDocs = require('./ChatStyleDocs');
 const DocsSourceGrant = require('./DocsSourceGrant');
 const EmptyReplyRetry = require('./EmptyReplyRetry');
+const MemoryGrant = require('../../../memory/MemoryGrant');
 const MessageImages = require('./MessageImages');
 const ModeTurnMessages = require('./ModeTurnMessages');
 const TurnStream = require('./TurnStream');
@@ -17,6 +18,7 @@ class ChatTurn {
     this._temperature = undefined;
     this._agentMode = false;
     this._docsGrant = null;
+    this._memoryGrant = null;
     this._convId = null;
     this._titleAtStart = null;
     this._mode = { descriptor: null, turn: null };
@@ -36,6 +38,7 @@ class ChatTurn {
     this._userMessageId = userRow ? userRow.id : null;
     this._trackEarly();
     let runMessages = await this._applyMode();
+    this._memoryGrant = MemoryGrant.forTurn(this._d.getMemory ? this._d.getMemory() : null, this._memoryOn());
     const choicesOn = wanted && ChatModeRegistry.allowsChoices(this._mode.descriptor);
     const asst = this._addPlaceholder();
     if (!asst) return { success: false, error: 'Message to regenerate was not found.' };
@@ -45,6 +48,7 @@ class ChatTurn {
     runMessages = await this._d.compaction.maybeCompact(runMessages, this._modelRef, this._mode.turn, this._stream.hooks, this._convId);
     runMessages = this._withStyleDocs(runMessages, choicesOn);
     runMessages = await this._withDocsSource(runMessages);
+    runMessages = this._withMemory(runMessages);
     return this._dispatch(asst, runMessages, images, choicesOn);
   }
 
@@ -125,6 +129,7 @@ class ChatTurn {
     const conversation = this._d.conversation;
     conversation.syncTools(this._convId, this._agentMode);
     conversation.rememberDocsSource(this._convId, a.docsSource);
+    conversation.rememberMemory(this._convId, a.memory);
     conversation.rememberMediaModels(this._convId, a.mediaModels);
     const choicesOn = conversation.resolveChoices(this._convId, a.choicesEnabled);
     const images = MessageImages.imagesOf(a.attachments);
@@ -236,6 +241,18 @@ class ChatTurn {
     }
   }
 
+  _memoryOn() {
+    const a = this._args;
+    if (a.evalOverrides || a.withoutMemory === true) return false;
+    if (this._mode.turn && this._mode.turn.memory === true) return true;
+    return typeof a.memory === 'boolean' ? a.memory : this._d.conversation.memoryOf(this._convId);
+  }
+
+  _withMemory(messages) {
+    if (this._agentMode || !this._memoryGrant) return messages;
+    return ChatStyleDocs.appendToSystemHead(messages, this._memoryGrant.plainDoc);
+  }
+
   async _dispatch(asst, messages, images, choicesOn) {
     const a = this._args;
     const dial = this._d.thinking.resolve({
@@ -273,6 +290,7 @@ class ChatTurn {
       choicesOn,
       voiceOn: a.voice === true,
       docsGrant: this._docsGrant,
+      memoryGrant: this._memoryGrant,
       evalOverrides: a.evalOverrides || null,
       approvalOverride: a.approvalOverride || null,
       runApprovals: a.runApprovals || null,

@@ -1,0 +1,41 @@
+.cm-asst-body .cm-table-grid.opengridjs-grid.opengridjs-theme-lumabrowser {
+    --og-background: var(--surface-pop);
+    --og-surface: var(--bg-surface);
+    --og-surface-hover: var(--surface-hover);
+    --og-border: var(--border-soft);
+    --og-text-primary: var(--text-primary);
+    --og-text-secondary: var(--text-secondary);
+    --og-text-muted: var(--text-muted);
+    --og-header-bg: var(--surface-pop);
+    --og-header-border: var(--border-strong);
+    --og-selected: var(--accent-dim);
+    --og-selected-border: var(--accent);
+    --og-accent: var(--accent);
+    --og-accent-hover: var(--accent-hover);
+    --og-on-accent: var(--on-accent);
+    --og-shadow-hover: var(--shadow-pop);
+    --og-scrollbar-track: transparent;
+    --og-scrollbar-thumb: var(--border-strong);
+    --og-scrollbar-thumb-hover: var(--text-muted);
+    --og-context-bg: var(--surface-pop);
+    --og-context-border: var(--border-soft);
+    --og-context-hover: var(--bg-elevated);
+    --og-resize-handle-hover: var(--accent);
+    --og-font-family: var(--font-sans);
+    --og-font-size: var(--text-md);
+    --og-line-height: var(--leading);
+    --og-font-weight-normal: var(--weight-regular);
+    --og-font-weight-medium: var(--weight-medium);
+    --og-font-weight-semibold: var(--weight-medium);
+    --og-radius-sm: var(--radius-sm);
+    --og-radius-md: var(--radius-md);
+    --og-radius-lg: var(--radius-lg);
+    --og-transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+    --og-transition-fast: background-color var(--dur-fast) var(--ease);
+    margin: var(--space-2) 0 var(--space-4);
+}
+
+body.code-split #chatRoot .cm-asst-body .cm-table-grid .opengridjs-cell-content code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

@@ -68,7 +68,7 @@ export default class PersistedTabsMenu {
     const host = FaviconCache.host(tab.url) || tab.url || '';
     const row = {
       action,
-      label: tab.title || tab.url || 'Tab',
+      label: tab.customTitle || tab.title || tab.url || 'Tab',
       sub: host,
       icon: favicons ? favicons.rowIcon(tab.url, tab.title) : null,
     };

@@ -3,7 +3,7 @@ const TabKinds = require('./TabKinds');
 const TabHosts = require('./TabHosts');
 
 class TabEntry {
-  constructor({ id, view, partition, url, title, kind, silent, pinned, userPinned, keepAlive, hidden, openerTabId, hostId, transient }) {
+  constructor({ id, view, partition, url, title, customTitle, kind, silent, pinned, userPinned, keepAlive, hidden, openerTabId, hostId, transient }) {
     this.id = id;
     this.view = view;
     this.webContents = view.webContents;
@@ -19,6 +19,7 @@ class TabEntry {
     this.viewSize = null;
     this.url = url;
     this.title = title;
+    this.customTitle = customTitle || '';
     this.loading = false;
     this.canGoBack = false;
     this.canGoForward = false;
@@ -40,6 +41,7 @@ class TabEntry {
     this._crashedAt = 0;
     this._errorPageFor = null;
     this._renderedSourceUrl = null;
+    this._savesNextDownload = false;
     this._nav = NavigationGenerations.fresh();
   }
 

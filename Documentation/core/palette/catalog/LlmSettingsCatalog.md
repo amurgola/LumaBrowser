@@ -3,7 +3,7 @@
 `core/palette/catalog/LlmSettingsCatalog.js`
 
 The searchable list of the LLM tab's settings, for the Shift Shift universal search
-palette: the Setup pages (LLM, Image, Music, Advanced and its sub-tabs), their
+palette: the Setup pages (LLM, Image, Music, Knowledge, Advanced and its sub-tabs), their
 cards and rows, and the per-model fields of the chat's Tune dialog. A frozen array
 of plain-data entries in the same format as `ShellSettingsCatalog`; extension-owned
 Setup tabs are not listed (the palette derives those from manifests).
@@ -16,7 +16,7 @@ Same fields as `ShellSettingsCatalog` (`id`, `label`, `description`, `keywords`,
 only where it is certain. Two target shapes:
 
 - Setup: `{ surface: 'setup', page, subtab?, selector }`. `page` is a `#pageNav`
-  view (`settings`, `image`, `music`, `advanced`). `subtab` is only used under
+  view (`settings`, `image`, `music`, `knowledge`, `advanced`). `subtab` is only used under
   Advanced and names an `#advSubtabs` pane (`placement`, `server`, `data`).
   Segmented pickers are addressed by their visible group
   (`[data-seg-for="defaultKvSelect"]`), not the hidden input; folds by
@@ -70,6 +70,12 @@ checks those selectors against a frame built to the DOM contract instead of the 
 `image.civitai` ("Browse CivitAI") now targets the search button in the Image models card head
 (`[data-open-image-search]`); the button it used to point at in the Catalogue fold is gone.
 
+## Changes (2026-12-30, Hugging Face search)
+
+`image.civitai` keeps its id and target but is now labelled "Search image models": the button opens the image
+search, which looks in CivitAI and Hugging Face. Its keywords gained `hugging face`, `huggingface` and
+`browse civitai`, so the old name still finds it.
+
 ## Background conversations retention (2026-12-25)
 
 `advanced.background-retention` ("Clear background conversations after (hours)", a `number` keyed
@@ -77,3 +83,9 @@ checks those selectors against a frame built to the DOM contract instead of the 
 sub-tab, the field of the Background conversations card
 ([BackgroundChatRetention](../../llm-server/ui/js/setup-ui/advanced/BackgroundChatRetention.md)). The
 `setup.advanced.data` page entry names it in its description and keywords.
+
+## Knowledge page (2026-12-30)
+
+`setup.knowledge` (the page), `knowledge.documents` ("Documents", `#cardKnowledge`) and `knowledge.memory`
+("Chat memory", `#cardChatMemory`) lead to Setup > Knowledge
+([KnowledgeSetupPanel](../../llm-server/ui/js/knowledge-setup/KnowledgeSetupPanel.md)). None has a settings key.

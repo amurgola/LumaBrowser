@@ -5,10 +5,12 @@ export default class BookmarkFolderMenu {
     this._menu = popupMenu;
     this._favicons = favicons;
     this._tabActions = tabActions;
+    this._anchor = null;
   }
 
   open(folder, anchorEl) {
     const children = folder.children || [];
+    this._anchor = anchorEl;
     const r = anchorEl.getBoundingClientRect();
     this._menu.openFolder(children, this.surface(children), {
       x: r.left,
@@ -40,8 +42,7 @@ export default class BookmarkFolderMenu {
     const child = this._menu.folderChild(index);
     host.hide();
     if (child && child.type === 'folder') {
-      const anchor = document.querySelector('.bookmarks-overflow-btn') || document.getElementById('bookmarksBarItems');
-      if (anchor) this.open(child, anchor);
+      this.open(child, this._anchor.isConnected ? this._anchor : document.getElementById('bookmarksBarItems'));
     } else if (child && child.url) {
       this._tabActions.navigate(child.url);
     }

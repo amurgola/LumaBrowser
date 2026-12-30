@@ -13,4 +13,14 @@
 .bd-vault-actions button { width: auto; flex: 1; justify-content: center; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border-strong); color: var(--text); }
 .bd-vault-actions button.bd-vault-primary { border-color: var(--accent); color: var(--accent); }
 
+.bd-auth { display: flex; flex-direction: column; gap: 10px; }
+.bd-auth .bd-perm-title, .bd-auth .bd-perm-what { margin-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
+.bd-auth .bd-perm-title + .bd-perm-what { margin-top: -6px; }
+.bd-auth .luma-callout { padding: 8px 10px; }
+.bd-auth-logins { max-height: 132px; margin: 0 -8px; overflow-y: auto; }
+.bd-auth-logins .bd-menu-heading { padding: 0 var(--space-2) var(--space-1); }
+.bd-auth-boxes { display: flex; flex-direction: column; gap: 8px; }
+.bd-auth-field .luma-field-input { box-sizing: border-box; }
+.bd-auth-field { display: flex; flex-direction: column; gap: 4px; color: var(--text-dim); font-size: 12px; }
+
 .bd-fs-hint { padding: 10px 16px; text-align: center; font-size: 13px; color: var(--text); }

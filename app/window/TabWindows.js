@@ -1,6 +1,7 @@
 const MainWindowOptions = require('./MainWindowOptions');
 const WindowTheme = require('./WindowTheme');
 const WindowKeys = require('./WindowKeys');
+const MouseNavigation = require('./MouseNavigation');
 const WindowStateRelay = require('./WindowStateRelay');
 const ChromeOverlay = require('../../core/browser/ChromeOverlay');
 const TabHosts = require('../../core/browser/tab-view/TabHosts');
@@ -160,6 +161,7 @@ class TabWindows {
     const raise = (id) => { if (id === windowId) overlay.raiseVisible(); };
     tvm.on('windowTabSwitched', raise);
     WindowKeys.attach(win);
+    MouseNavigation.attach(win, { getTabs: () => tvm, platform: this._ctx.proc.platform });
     WindowStateRelay.attach(win);
     win.on('close', () => {
       tvm.off('windowTabSwitched', raise);

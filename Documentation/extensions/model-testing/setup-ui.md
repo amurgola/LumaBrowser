@@ -18,19 +18,28 @@ The manifest's `setupTab.assets` lists both `ui/` files so the gateway serves th
   `<display name> · <file stem>` (the display name leaves the quantization out, and two
   files of one model differ only by it), the default marked `(default)` and selected
   first. A run in flight decides the selection.
-- Tests: one tick box per suite (all ticked at first) with its description, task count,
-  duration and the picked model's latest score, or "not run yet".
-- Run tests: sends `run { modelPath, suiteIds }`. Disabled with a reason while a fit test
-  runs or no test is ticked. A note says a model other than the default is loaded for the
-  run and the default is put back afterwards.
+- Tool router picker: Off, On, or "Both, off then on (every test runs twice)", starting on
+  the user's own setting (marked `(your setting)`). A note says what the tool router is,
+  that each test keeps one result per state and that the setting is put back afterwards;
+  while the choice is not Off and the router model is not on disk it adds that the model
+  (about 640 MB) is downloaded first.
+- Tests: one tick box per suite with its description, task count, duration and the picked
+  model's latest score (both scores when it has one per router state), or "not run yet".
+  The quick suites are ticked at first and the long gambit is not.
+- Run tests: sends `run { modelPath, suiteIds, toolRouter }`. Disabled with a reason while
+  a fit test runs or no test is ticked. A note says a model other than the default is
+  loaded for the run and the default is put back afterwards.
 - While a run is in flight the pickers are locked and the row shows Cancel, a progress
-  bar and where the run is (`loading the model`, `warming up`, or `done/total · group · task`),
-  from `status` polled every second. A poll only changes the run row's values; nothing is rebuilt.
+  bar and where the run is (`loading the model`, `starting the tool router`, `warming up`,
+  or `done/total · group · task`, led by the suite's name when several run and by
+  `router off|on` when both states are tested), from `status` polled every second. A poll
+  only changes the run row's values; nothing is rebuilt.
 - When the run ends the state is read again: a refusal or failure shows in an error line,
-  and each test with a stored result for the picked model shows its report (overall score,
-  band, worst decile, a row per capability group, coverage and when it ran).
+  and each stored result of the picked model shows as a report (the router state it ran
+  with, overall score, band, worst decile, a row per capability group naming the tasks
+  that failed, coverage and when it ran).
 - Download raw results: offered for the most recent run of this session only
-  (`state.raw`), saved as `<suiteId>-<ranAt>.json`.
+  (`state.raw`), per suite and router state, saved as `<suiteId>[-router-<state>]-<ranAt>.json`.
 - Coming back to the tab (`onShow`) re-reads the state, so models downloaded and tests run
   meanwhile show.
 

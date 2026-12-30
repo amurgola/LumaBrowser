@@ -7,9 +7,11 @@ class ChromeOverlay {
   static DEFAULT_EST_HEIGHT = 220;
   static WARM_LAYERS = ['popup', 'notif'];
   static HIDDEN_BOUNDS = { x: 0, y: 0, width: 0, height: 0 };
+  static _byWindow = new WeakMap();
 
   constructor(mainWindow, { acceptsSender = null } = {}) {
     this.mainWindow = mainWindow;
+    ChromeOverlay._byWindow.set(mainWindow, this);
     this.layers = new Map();
     this._acceptsSender = acceptsSender || ((sender) => !!sender && sender === this.mainWindow.webContents);
     this._listeners = new Map();
@@ -17,13 +19,19 @@ class ChromeOverlay {
     this._scheduleWarm();
   }
 
-  show({ id = 'popup', surface, x, y, bottom, width, maxHeight, estHeight, focusable = false }) {
+  static isLayerOf(window, webContents) {
+    const overlay = window ? ChromeOverlay._byWindow.get(window) : null;
+    return !!overlay && !!webContents && overlay._idForSender(webContents) !== null;
+  }
+
+  show({ id = 'popup', surface, x, y, bottom, width, maxHeight, estHeight, focusable = false, takeKeyboard = false }) {
     const layer = this._layer(id);
     const redrawn = layer.visible && !estHeight;
     this._setFocusable(layer, focusable);
     this._revealLayer(layer, { x, y, bottom, width, maxHeight });
     this._placeLayer(layer, redrawn ? layer.height : ChromeOverlay._estimatedHeight(maxHeight, estHeight));
     this._sendContent(layer, { surface, maxHeight, redrawn });
+    if (takeKeyboard) this._giveKeyboardTo(layer);
   }
 
   setActive({ id = 'popup', activeIndex } = {}) {
@@ -100,6 +108,7 @@ class ChromeOverlay {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: false,
+        focusOnNavigation: false,
       },
     });
     try { view.setBackgroundColor(ChromeOverlay.BACKGROUND); } catch (_) {}
@@ -114,9 +123,12 @@ class ChromeOverlay {
     wc.once('did-finish-load', () => {
       layer.ready = true;
       if (layer.pendingContent) wc.send('overlay:content', layer.pendingContent);
-      this._restoreShellFocus();
     });
-    wc.on('focus', () => { if (!layer.focusable) this._restoreShellFocus(); });
+    wc.on('focus', () => { if (!layer.focusable) setImmediate(() => this._restoreShellFocus()); });
+  }
+
+  _giveKeyboardTo(layer) {
+    try { if (this.mainWindow.isFocused()) layer.view.webContents.focus(); } catch (_) {}
   }
 
   _setFocusable(layer, focusable) {

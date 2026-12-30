@@ -11,7 +11,9 @@ model on a runtime. Pure, no I/O. Extends `MediaLaunchPlanner`.
   returns `{ binaryPath, args, plan }`.
   - `plan = { port (publicPort when given, else port), privatePort, modelId,
     runtimeId, offloadToCpu, autoFit, vaeTiling, flashAttention, sageAttention,
-    int8Weights, eagerLoad, vaeTileSize (the emitted value or null), files: { role: basename } }`
+    int8Weights, eagerLoad, refImageArgs, vaeTileSize (the emitted value or null), files: { role: basename } }`
+    `refImageArgs` is the override of that name as a boolean: whether a request to this
+    server may carry `ref_image_args`. It adds no argument.
     (`files.diffusion` names the original even when the INT8 copy went out).
   - Throws `ImageLaunchPlanner: model is required`, `runtime is required`,
     `runtime has no binaryPath`, `port is required` (must be a number),
@@ -21,6 +23,7 @@ model on a runtime. Pure, no I/O. Extends `MediaLaunchPlanner`.
     (true or a `--max-vram` budget string), `autoFitForm` ('bare' for pre-on|off builds),
     `backendDevice` (a Vulkan build's card under its own name, `vulkan1`; emitted as `--backend`), `vaeTiling`,
     `vaeTileSize` (pixels, emitted only with `vaeTiling`), `eagerLoad`,
+    `refImageArgs` (the build lists `ImageLaunchPlanner.REF_IMAGE_ARGS_FLAG`, `--ref-image-args`),
     `loraDir`, `clipOnCpu` (false drops the catalog's `--clip-on-cpu`),
     `sageAttention` (decided by [SageAttentionPolicy](../service/SageAttentionPolicy.md)),
     `int8Weights` (decided by [ImageSlotLaunch](../service/ImageSlotLaunch.md) for CUDA

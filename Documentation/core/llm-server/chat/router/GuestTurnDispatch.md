@@ -26,7 +26,9 @@ calls it.
   - `conversationMeta`, a [GuestConversationMeta](GuestConversationMeta.md)
     seeded with the client's `plan` and `mediaModels`;
   - the guest limits: the given `allowedTools`, `withholdTools:
-    HostOnlyTools.isHostOnly`, `forGuest: true`, `allowTakeover: false`.
+    HostOnlyTools.isHostOnly`, `forGuest: true`, `allowTakeover: false`, and a
+    `kbScope` of `NO_KNOWLEDGE_SCOPE` unless the turn names one (a host agent's).
+    A guest's turn never gets a [MemoryGrant](../../../memory/MemoryGrant.md).
   `runId` keys the turn's artifacts on the host. A host agent's persona
   (`modeSystemPrompt`) speaks in its own role and does not plan, as the
   agent-chat mode does on the host; a turn with no `clientConversationId` does
@@ -37,6 +39,7 @@ calls it.
   ChatStore, so the plan and media picks live with the conversation. The guest limits do not change.
 - `GuestTurnDispatch.conversationId(raw)`: a client's conversation id trimmed
   and capped at 120 characters, or null.
+- `GuestTurnDispatch.NO_KNOWLEDGE_SCOPE` (`'guest:none'`): a scope nothing is stored in.
 
 ## Why
 
@@ -45,3 +48,7 @@ transcript history, no answering guidance, no context window and no plan, so
 the same request read much worse on the web than in the LLM tab (2026-11-25).
 The client owns its chats, so nothing is written to the host's chat store: the
 plan and the media picks travel with each request and come back as events.
+
+A run without a `kbScope` searches the default `kb` scope, which holds the host
+user's own documents. Naming an empty scope keeps a guest's plain chat from
+reading them.

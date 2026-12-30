@@ -1,15 +1,25 @@
 const path = require('path');
+const FilterEngineCache = require('./FilterEngineCache');
 
 class FilterWorkerLauncher {
   static ENTRY = path.join(__dirname, 'filterWorker.js');
   static TIMEOUT_MS = 60000;
   static THREAD_NAME = 'adblock-filter-build';
 
-  static build(cachePath) {
+  static build(options) {
+    return FilterWorkerLauncher._run(options);
+  }
+
+  static async refreshOldLists(options, { now } = {}) {
+    if (!(await new FilterEngineCache(options.cachePath, { now }).listsAreOld())) return null;
+    return FilterWorkerLauncher._run({ ...options, refresh: true });
+  }
+
+  static _run(options) {
     const { Worker } = require('worker_threads');
     return new Promise((resolve, reject) => {
       const worker = new Worker(FilterWorkerLauncher.ENTRY, {
-        workerData: { cachePath },
+        workerData: options,
         name: FilterWorkerLauncher.THREAD_NAME,
       });
       FilterWorkerLauncher._settleOnce(worker, resolve, reject);

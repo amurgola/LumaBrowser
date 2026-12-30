@@ -37,7 +37,7 @@ import SetupMain from './setup-ui/SetupMain.js';
 import PreflightBanner from './setup-ui/preflight/PreflightBanner.js';
 
 const setup = new SetupMain({ api: window.llmDiagAPI, modelList, modelSearch,
-  openers: { image: () => imageSetup.open(), music: () => musicSetup.open() } });
+  openers: { image: () => imageSetup.open(), music: () => musicSetup.open(), knowledge: () => knowledgeSetup.open() } });
 setup.start();
 new PreflightBanner({ api: window.llmDiagAPI }).start();
 ```
@@ -60,6 +60,7 @@ class takes them injected and never imports their files.
 | `modelSearch` | `open()` (the `[data-open-model-search]` button) | `window.LumaModelSearch` |
 | `openers.image` | `()`: lazy init when the Image view is shown | `window.__lumaImageSetupOpen` |
 | `openers.music` | `()`: lazy init when the Music view is shown | `window.__lumaMusicSetupOpen` |
+| `openers.knowledge` | `()`: opens the Knowledge view's cards ([KnowledgeSetupPanel](../knowledge-setup/KnowledgeSetupPanel.md)) each time it is shown | none (new) |
 
 Contract the other way: the body click router toggles `.collapsed` on any
 `.runtime-row` whose `.runtime-head` is clicked, including the Image and Music

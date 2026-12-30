@@ -2,8 +2,10 @@
 
 `tools/mobile/AndroidAppBuilder.js`
 
-Builds `mobile/android` into `dist/LumaBrowser-<version>.apk`: a release build of the Android app
-([AndroidApp](../../mobile/android/AndroidApp.md)) that carries the desktop app's version. Thin entry:
+Builds `mobile/android` into `dist/`: release builds of the phone app
+([AndroidApp](../../mobile/android/AndroidApp.md)) as `LumaBrowser-<version>.apk` and of the Wear OS app
+([WearApp](../../mobile/android/WearApp.md)) as `LumaBrowser-<version>-wear.apk`, both carrying the desktop app's
+version. Thin entry:
 `scripts/build-android.js` (`npm run build:android`).
 
 ## What a build does
@@ -15,14 +17,17 @@ Builds `mobile/android` into `dist/LumaBrowser-<version>.apk`: a release build o
 3. Picks a JDK ([JavaHomeFinder](../ide/JavaHomeFinder.md): `JAVA_HOME`, an installed JetBrains IDE's runtime,
    `java` on PATH). The Android SDK is Gradle's business: `local.properties` or `ANDROID_HOME`.
 4. Runs `gradlew testDebugUnitTest assembleRelease -PlumaVersionName=<version> -PlumaVersionCode=<code>`
-   through [GradleWrapper](../ide/GradleWrapper.md). The Android Gradle plugin has unit tests for the debug variant
-   only, so that is the test task.
-5. Copies Gradle's `app-release.apk` (signed) or `app-release-unsigned.apk` to `dist/LumaBrowser-<version>.apk` or
-   `dist/LumaBrowser-<version>-unsigned.apk`.
+   through [GradleWrapper](../ide/GradleWrapper.md), which tests and assembles every module. The Android Gradle
+   plugin has unit tests for the debug variant only, so that is the test task.
+5. Copies each app's APK (`AndroidAppBuilder.APPS`: Gradle's `app-release.apk` and `wear-release.apk`, or their
+   `-unsigned` forms) to `dist/LumaBrowser-<version>.apk` and `dist/LumaBrowser-<version>-wear.apk` (with
+   `-unsigned` at the end when unsigned). When either is missing nothing is copied and the build fails.
 
 ## Signing
 
-The keystore never appears on the command line. `app/build.gradle.kts` reads three environment variables:
+The keystore never appears on the command line. `app/build.gradle.kts` and `wear/build.gradle.kts` read three
+environment variables (both apps are signed with the same key: the phone can only hand its sign-in to a watch app
+that carries it):
 
 | Variable | Holds |
 |---|---|

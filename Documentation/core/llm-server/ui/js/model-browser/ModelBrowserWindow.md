@@ -50,3 +50,7 @@ Also for the browser: `view`, `isOpen()`, `minimized`, `settled()`, `setError(me
 2. Build rows and the pane in the shared shapes (see ModelBrowserMarkup), in a data class of the browser's own.
 3. Write a download source (see ModelBrowserDownload) and make `this._download` from it.
 4. Open it through a `ModelBrowserWindows`.
+
+## Changes (2026-12-30)
+
+A third browser extends this class: [HfImageModal](../image-setup/HfImageModal.md), the Hugging Face side of the image search.

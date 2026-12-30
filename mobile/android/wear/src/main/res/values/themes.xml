@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LumaWatch" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@color/bg_root</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
+
+    <style name="Theme.LumaWatch.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bg_root</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.LumaWatch</item>
+    </style>
+</resources>

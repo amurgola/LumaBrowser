@@ -1,6 +1,6 @@
 .bd-folder-menu,
 .bd-context-menu {
-  padding: var(--space-1); background: var(--surface-pop);
+  padding: var(--space-1); background: var(--surface-pop); overflow-y: auto;
   border: 1px solid var(--border-strong); border-radius: var(--radius-xl);
 }
 

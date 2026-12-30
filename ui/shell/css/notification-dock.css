@@ -64,7 +64,7 @@ body.browser-fullscreen .notif-dock { display: none; }
     .notif-dock-btn { transition: none; }
 }
 
-.modal-dock { display: flex; flex: 1 1 auto; min-width: 0; }
+.modal-dock { display: flex; flex: 0 1 auto; min-width: 0; }
 .modal-dock-chips { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding-left: var(--space-2); overflow: hidden; }
 .modal-dock-chip {
     display: inline-flex;
@@ -100,6 +100,22 @@ body.browser-fullscreen .notif-dock { display: none; }
 @media (prefers-reduced-motion: reduce) {
     .modal-dock-open, .modal-dock-x { transition: none; }
 }
+
+.link-target {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 25%;
+    padding: 0 var(--space-2);
+    overflow: hidden;
+    font-size: var(--text-xs);
+    line-height: 20px;
+    white-space: nowrap;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+.link-target-lead { flex: 0 0 auto; }
+.link-target-host { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--text-primary); }
+.link-target-rest { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .theme-toggle {
     display: inline-flex;

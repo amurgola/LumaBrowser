@@ -1,5 +1,6 @@
 const SettingValueSpecs = require('./catalog/SettingValueSpecs');
 const SettingValueText = require('./SettingValueText');
+const SearchEngines = require('../browser/SearchEngines');
 
 class SettingValueReader {
   constructor({ settingsDb, getLlm = () => global.__lumaLlmServerService || null, specs = SettingValueSpecs, runtimeName = null }) {
@@ -14,7 +15,9 @@ class SettingValueReader {
     const spec = this._specs[entry.id];
     if (!spec) return null;
     try {
-      return SettingValueText.text(spec, this._rawValue(entry), { runtime: this._runtimeName });
+      return SettingValueText.text(spec, this._rawValue(entry), {
+        runtime: this._runtimeName, searchEngine: (id) => SearchEngines.byId(id, this._db).name,
+      });
     } catch (_) {
       return null;
     }

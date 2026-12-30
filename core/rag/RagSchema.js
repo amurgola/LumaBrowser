@@ -6,7 +6,8 @@ class RagSchema {
       filename TEXT,
       sha256 TEXT NOT NULL,
       pages INTEGER,
-      created INTEGER
+      created INTEGER,
+      meta TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_documents_scope ON documents(scope);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_documents_hash ON documents(scope, sha256);
@@ -41,6 +42,12 @@ class RagSchema {
 
   static ensure(db) {
     db.exec(RagSchema.DDL);
+    RagSchema._addMetaColumn(db);
+  }
+
+  static _addMetaColumn(db) {
+    const columns = db.prepare('PRAGMA table_info(documents)').all();
+    if (!columns.some((column) => column.name === 'meta')) db.exec('ALTER TABLE documents ADD COLUMN meta TEXT');
   }
 }
 

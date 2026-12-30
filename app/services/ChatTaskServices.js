@@ -9,6 +9,7 @@ const ScheduledTaskStore = require('../../core/llm-server/chat/ScheduledTaskStor
 const ScheduledTaskScheduler = require('../../core/llm-server/chat/ScheduledTaskScheduler');
 const ScheduledTaskMode = require('../../core/llm-server/chat/ScheduledTaskMode');
 const RagService = require('../../core/rag/RagService');
+const MemoryService = require('../../core/memory/MemoryService');
 const DocsKnowledgeBase = require('../../core/rag/DocsKnowledgeBase');
 const AppGlobals = require('../AppGlobals');
 
@@ -28,6 +29,7 @@ class ChatTaskServices {
     this._buildArtifactTasks();
     this._buildScheduledTasks();
     this._s.ragService = AppGlobals.publish('__lumaRagService', new RagService({ dataDir: this._ctx.dataDir }));
+    this._s.memoryService = AppGlobals.publish('__lumaMemoryService', new MemoryService({ getStore: () => this._s.ragService.store }));
     this._s.docsKnowledgeBase = AppGlobals.publish('__lumaDocsKnowledgeBase', new DocsKnowledgeBase({ dbPath: this._docsIndexPath() }));
     return this._s;
   }

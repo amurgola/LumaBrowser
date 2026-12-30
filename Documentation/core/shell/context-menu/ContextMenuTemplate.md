@@ -23,6 +23,8 @@ Builds the Electron menu template for one right click, Chrome style.
   dictionary" (`session.addWordToSpellCheckerDictionary`).
 - Navigation (Back, Forward, Reload): non-internal tab pages, only when the
   target is not a link, image, input or selection.
+- Save page as: under the same condition, on a page that has a source ([ViewSource](../../browser/ViewSource.md):
+  http(s) and files).
 - Link: Open link in new tab (tab pages), Open link in default browser, Save link as
   (tab pages, `downloadURL` through the normal download flow), Copy link address.
 - Image: Open image in new tab (tab pages with a src), Copy image (always, a
@@ -41,6 +43,7 @@ Builds the Electron menu template for one right click, Chrome style.
   selected text, keep their editing items.
 - Search `<engine>` for "<selection>": tab pages with a selection, opens a
   foreground tab via [SearchEngines](../../browser/SearchEngines.md).
+- View page source: right above Inspect element, where Save page as shows.
 - Inspect element: non-internal tab pages; focuses devtools if open.
 
 ## Extension block

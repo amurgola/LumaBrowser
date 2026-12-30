@@ -2,6 +2,7 @@ import SetupMain from '../setup-ui/SetupMain.js';
 import ImageSetupPanel from '../image-setup/ImageSetupPanel.js';
 import MusicSetupPanel from '../music-setup/MusicSetupPanel.js';
 import GroundingSetupCard from '../grounding-setup/GroundingSetupCard.js';
+import KnowledgeSetupPanel from '../knowledge-setup/KnowledgeSetupPanel.js';
 import ModelList from '../models/ModelList.js';
 import ModelSearch from '../models/ModelSearch.js';
 import ModelBrowserWindows from '../model-browser/ModelBrowserWindows.js';
@@ -20,6 +21,7 @@ export default class SetupWiring {
     const getApi = () => this._api;
     this.imageSetup = new ImageSetupPanel({ getApi, modelList: ModelList });
     this.musicSetup = new MusicSetupPanel({ getApi, getChatExt: () => this._chatExt });
+    this.knowledgeSetup = new KnowledgeSetupPanel({ getApi, doc: this._doc });
     this.modelSearch = new ModelBrowserWindows((onClosed) => new ModelSearch({ getApi, onClosed }));
     this.grounding = new GroundingSetupCard({ getApi });
     this.wizard = new EasySetupWizard({ getApi });
@@ -46,7 +48,7 @@ export default class SetupWiring {
       modelList: ModelList,
       modelSearch: this.modelSearch,
       imageSearch: { open: () => this.imageSetup.openModelSearch() },
-      openers: { image: () => this.imageSetup.open(), music: () => this.musicSetup.open() },
+      openers: { image: () => this.imageSetup.open(), music: () => this.musicSetup.open(), knowledge: () => this.knowledgeSetup.open() },
     });
   }
 }

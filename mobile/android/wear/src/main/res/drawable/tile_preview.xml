@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/bg_root" />
+            <size android:width="400dp" android:height="400dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_mic" android:gravity="center" android:width="160dp" android:height="160dp" />
+</layer-list>

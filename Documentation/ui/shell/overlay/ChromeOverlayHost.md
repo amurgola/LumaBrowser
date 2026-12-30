@@ -12,7 +12,9 @@ The shell side of main's ChromeOverlay (a transparent native view above the page
   height estimate, so main neither hides the view nor resizes it until the overlay has measured the new content
   (see [ChromeOverlay](../../../core/browser/ChromeOverlay.md)). Returns false when no popup is open. Hiding and
   showing again on every update made the popup flicker.
-- `ChromeOverlayHost.place(geometry)`.
+- `ChromeOverlayHost.place(geometry)`: keeps the popup inside the window and at most 70% of its height (a taller menu
+  scrolls, see [OverlayView](../../../core/browser/ui/overlay/OverlayView.md)). With `bottom` instead of `y` the popup
+  stands on that edge and grows upward.
 - `showTip({ surface, x, y, width, estHeight })`, `hideTip()`, `isTipShown()`: a hover label borrows the popup layer while no popup is open. It is not a mode, so keys, blur and outside clicks ignore it. `showTip` returns false while a popup is open; a popup that opens takes the label's place, and `hideTip` then leaves the layer alone. A resize closes it. Used by [ToolbarTips](../nav/ToolbarTips.md).
 
 ## Outside presses on the title bar

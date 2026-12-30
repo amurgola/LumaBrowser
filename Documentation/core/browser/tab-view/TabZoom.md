@@ -17,3 +17,8 @@ Per-host page zoom, the way Chrome does it.
   factor for the URL's host (1 when none). Internal and silent tabs are skipped.
 
 Hosts come from `FaviconCache.hostOf` (lower-cased hostname).
+
+A private window's tab zooms like any other, but the host it zoomed is not
+stored, and private and normal tabs of one host do not follow each other's
+zoom: a private window leaves nothing on disk. A private tab still starts at
+the zoom a normal window stored for its host.

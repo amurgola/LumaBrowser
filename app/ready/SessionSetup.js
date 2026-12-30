@@ -27,6 +27,7 @@ class SessionSetup {
   hookSessions() {
     const { session } = this._ctx.electron;
     this._ctx.app.on('session-created', (sess) => this._onSessionCreated(sess));
+    if (this._s.httpAuthPrompts) this._s.httpAuthPrompts.listen(this._ctx.app);
     this._bearer.attach(session.defaultSession);
     this._bearer.attach(session.fromPartition(SessionSetup.MAIN_PARTITION));
     this._serveLumaPages(session.fromPartition(SessionSetup.MAIN_PARTITION));

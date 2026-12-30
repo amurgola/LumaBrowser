@@ -9,6 +9,7 @@ class AndroidAppBuilder {
   static KEYSTORE_ENV = 'LUMA_ANDROID_KEYSTORE';
   static NO_JAVA = 'no JDK found (set JAVA_HOME to a JDK 17 or newer, or install a JetBrains IDE whose runtime can be used)';
   static NOT_SIGNED = `--require-signed: ${AndroidAppBuilder.KEYSTORE_ENV} names no keystore, so the APK would be unsigned`;
+  static APPS = [{ module: 'app', nameSuffix: '' }, { module: 'wear', nameSuffix: '-wear' }];
 
   constructor(root, { env = process.env, platform = process.platform, log, error, gradle = GradleWrapper.run } = {}) {
     this._root = root;
@@ -63,12 +64,17 @@ class AndroidAppBuilder {
 
   _collect() {
     const suffix = this._signed ? '' : '-unsigned';
-    const built = path.join(this._projectDir, 'app', 'build', 'outputs', 'apk', 'release', `app-release${suffix}.apk`);
-    if (!fs.existsSync(built)) { this._error(`no APK produced at ${path.relative(this._root, built)}`); return 1; }
-    const apk = path.join(this._distDir, `LumaBrowser-${this._version}${suffix}.apk`);
+    const builds = AndroidAppBuilder.APPS.map(({ module, nameSuffix }) => ({
+      built: path.join(this._projectDir, module, 'build', 'outputs', 'apk', 'release', `${module}-release${suffix}.apk`),
+      apk: path.join(this._distDir, `LumaBrowser-${this._version}${nameSuffix}${suffix}.apk`),
+    }));
+    const missing = builds.find(({ built }) => !fs.existsSync(built));
+    if (missing) { this._error(`no APK produced at ${path.relative(this._root, missing.built)}`); return 1; }
     fs.mkdirSync(this._distDir, { recursive: true });
-    fs.copyFileSync(built, apk);
-    this._log(`built ${path.relative(this._root, apk)} (v${this._version}, versionCode ${this._versionCode}, ${this._signed ? 'signed' : 'unsigned'})`);
+    for (const { built, apk } of builds) {
+      fs.copyFileSync(built, apk);
+      this._log(`built ${path.relative(this._root, apk)} (v${this._version}, versionCode ${this._versionCode}, ${this._signed ? 'signed' : 'unsigned'})`);
+    }
     return 0;
   }
 }

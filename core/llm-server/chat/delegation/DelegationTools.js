@@ -118,7 +118,7 @@ class DelegationTools {
     const card = { invocationId: DelegationTools._invocationId(), label: `${DelegationTools._kind(label)}: ${conv.title}`, conversationId: conv.id };
     const sub = new SubConversationRun({ router, emit: opts.emit, isAborted: opts.chat.isAborted, card });
     const runApprovals = DelegationTools._runApprovals(router.chatStore, conv.id);
-    return sub.run({ conversationId: conv.id, modelRef, messages, userMessage, runApprovals });
+    return sub.run({ conversationId: conv.id, modelRef, messages, userMessage, runApprovals, withoutMemory: opts.chat.forGuest === true });
   }
 
   static _runApprovals(store, conversationId) {

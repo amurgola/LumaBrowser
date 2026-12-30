@@ -1,4 +1,5 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import MenuButton from '../overlay/MenuButton.js';
 import TabTerminal from './TabTerminal.js';
 import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 
@@ -8,7 +9,10 @@ export default class TerminalDock {
       <div class="resize-handle resize-handle--row" data-resize="terminal-dock" aria-hidden="true"></div>
       <div class="terminal-dock-header">
         <span class="terminal-dock-title" id="terminalDockTitle" res="title" res-attr="{ title: title }">Terminal</span>
-        <select class="terminal-dock-profile luma-field-select" id="terminalDockProfile" title="Start another terminal here" aria-label="Start another terminal here" res="pick" res-options="profiles" res-onchange="res.pick"></select>
+        ${UiParts.button({
+          label: 'New terminal', on: 'pickProfile', id: 'terminalDockProfile', cls: 'menu-button',
+          title: 'Start another terminal here', attrs: "'aria-haspopup': 'menu', 'aria-expanded': picking ? 'true' : 'false'",
+        })}
         ${UiParts.button({
           label: 'Open in tab', on: 'moveToTab', id: 'terminalDockToTab',
           title: 'Move this terminal to its own tab',
@@ -18,11 +22,10 @@ export default class TerminalDock {
       <div class="terminal-dock-stage" id="terminalDockStage"></div>
     </div>`;
 
-  static PICK_LABEL = 'New terminal...';
   static TERMINAL_TAB = /^luma:\/\/terminal/i;
   static KEPT_ACTIONS = /^(toggle-terminal|new-terminal|next-tab|prev-tab|fullscreen|devtools|select-tab-\d|select-last-tab|zoom-in|zoom-out|zoom-reset)$/;
 
-  constructor({ ipc, store, loadXterm, tabEvents = null, doc = document }) {
+  constructor({ ipc, store, loadXterm, popupMenu, host, tabEvents = null, doc = document }) {
     this._ipc = ipc;
     this._store = store;
     this._loadXterm = loadXterm;
@@ -31,6 +34,10 @@ export default class TerminalDock {
     this._terminals = new Map();
     this._frontTabId = null;
     this._view = null;
+    this._profileMenu = new MenuButton({
+      popupMenu, host, element: () => this._doc.getElementById('terminalDockProfile'),
+      onToggle: (open) => { if (this._view) this._view.set({ picking: open }).flush(); },
+    });
   }
 
   install() {
@@ -40,8 +47,8 @@ export default class TerminalDock {
     this._panel = this._doc.getElementById('terminalDock');
     this._stage = this._doc.getElementById('terminalDockStage');
     this._view = new ResonantView({
-      state: { open: false, title: 'Terminal', pick: '', profiles: [TerminalDock._pickPrompt()] },
-      handlers: { hide: () => this.hide(), moveToTab: () => this._moveToTab(), pick: () => this._onPick() },
+      state: { open: false, title: 'Terminal', picking: false },
+      handlers: { hide: () => this.hide(), moveToTab: () => this._moveToTab(), pickProfile: () => this._toggleProfileMenu() },
     }).mount(this._panel);
     const toggle = this._doc.getElementById('terminalDockToggle');
     if (toggle) toggle.addEventListener('click', () => this.toggle());
@@ -62,7 +69,6 @@ export default class TerminalDock {
     const existing = this._terminals.get(tabId);
     if (existing) existing.open = true;
     else await this._start(tabId, null);
-    this._fillPicker();
     this._showFront();
     const terminal = this._terminals.get(tabId);
     if (terminal && this.isOpen()) terminal.focus();
@@ -76,6 +82,7 @@ export default class TerminalDock {
 
   static keepsKey(event, action) {
     const inside = !!(event.target && event.target.closest && event.target.closest('#terminalDock'));
+    if (inside && action === 'copy-address') return false;
     return !inside || event.shiftKey || TerminalDock.KEPT_ACTIONS.test(action);
   }
 
@@ -153,21 +160,17 @@ export default class TerminalDock {
     await this._ipc.invoke('core.terminal.openTab', { sessionId: id, profileId, cwd });
   }
 
-  async _fillPicker() {
+  async _toggleProfileMenu() {
+    if (this._profileMenu.isOpen()) { this._profileMenu.close(); return; }
     const profiles = (await this._ipc.invoke('core.terminal.profiles')) || [];
-    this._view.set({ profiles: [TerminalDock._pickPrompt(), ...profiles.map((profile) => ({ value: profile.id, label: profile.label }))], pick: '' });
-    this._view.flush();
+    const items = profiles.map((profile) => ({ action: profile.id, label: profile.label }));
+    const actions = Object.fromEntries(profiles.map((profile) => [profile.id, () => this._startProfile(profile.id)]));
+    this._profileMenu.open(items, actions);
   }
 
-  static _pickPrompt() {
-    return { value: '', label: TerminalDock.PICK_LABEL };
-  }
-
-  async _onPick() {
-    const profileId = this._view.state.pick;
+  async _startProfile(profileId) {
     const tabId = this._frontTab();
-    this._view.state.pick = '';
-    if (!profileId || !this._canDock(tabId)) return;
+    if (!this._canDock(tabId)) return;
     await this._start(tabId, profileId);
     const terminal = this._terminals.get(tabId);
     if (terminal) terminal.focus();

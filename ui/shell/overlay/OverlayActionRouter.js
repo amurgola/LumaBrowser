@@ -18,6 +18,7 @@ export default class OverlayActionRouter {
     if (payload.layer === 'perm') { d.prompts.handleAction(payload); return; }
     if (payload.layer === 'vault') { if (d.vaultPrompt) d.vaultPrompt.handleAction(payload); return; }
     if (payload.layer === 'setup') { if (d.siteSetup) d.siteSetup.handleAction(payload); return; }
+    if (payload.layer === 'auth') { if (d.httpAuth) d.httpAuth.handleAction(payload); return; }
     if (payload.layer === 'notif') { this._dockAction(payload); return; }
     this._popupAction(payload);
   }
@@ -45,6 +46,7 @@ export default class OverlayActionRouter {
     } else if (mode === 'folder' && payload.action === 'open') {
       d.folderMenu.pick(payload.index, d.host);
     } else if (mode === 'context' || mode === 'settings-menu') {
+      if (d.zoomBadge && d.zoomBadge.menuOpen) { d.zoomBadge.handleAction(payload); return; }
       if (d.downloads.menuOpen) { d.downloads.handleAction(payload); return; }
       d.popupMenu.runAction(payload.action, payload.button === OverlayActionRouter.RIGHT_BUTTON);
     }

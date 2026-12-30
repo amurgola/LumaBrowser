@@ -147,8 +147,9 @@ class ImageSlotLaunch {
     this._clip = this._decideTextEncoders();
     this._int8Weights = this._decideInt8Weights();
     this._sage = await this._decideSageAttention(cudaDevice);
-    const [eagerLoad, tileSize, namesBackend] = await Promise.all([
+    const [eagerLoad, refImageArgs, tileSize, namesBackend] = await Promise.all([
       this._supportsFlag(ImageLaunchPlanner.EAGER_LOAD_FLAG),
+      this._supportsFlag(ImageLaunchPlanner.REF_IMAGE_ARGS_FLAG),
       this._vaeTiling ? this._supportsFlag(ImageLaunchPlanner.VAE_TILE_SIZE_FLAG) : false,
       backendDevice ? this._supportsFlag(ImageLaunchPlanner.BACKEND_FLAG) : false,
     ]);
@@ -169,6 +170,7 @@ class ImageSlotLaunch {
         sageAttention: this._sage.sageAttention,
         int8Weights: this._int8Weights,
         eagerLoad,
+        refImageArgs,
         vaeTileSize: tileSize ? VaeTilingPolicy.TILE_SIZE : null,
         autoFitForm: autoFit ? await this._deps.capabilities.autoFitFlagForm(this._runtime.binaryPath) : undefined,
       },

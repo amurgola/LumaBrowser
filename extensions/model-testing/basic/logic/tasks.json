@@ -1,0 +1,158 @@
+[
+  {
+    "id": "logic-valid-syllogism",
+    "group": "deduction",
+    "prompt": "All bloops are razzies, and all razzies are lazzies. Are all bloops lazzies? Start your reply with yes or no.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\W*yes\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "Yes. Every bloop is a razzie and every razzie is a lazzie.",
+    "_wrong": "No, that does not follow."
+  },
+  {
+    "id": "logic-invalid-syllogism",
+    "group": "deduction",
+    "prompt": "All roses are flowers. Some flowers fade quickly. Does it follow that some roses fade quickly? Start your reply with yes or no.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\W*no\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "No. The flowers that fade quickly might not include any roses.",
+    "_wrong": "Yes, some roses fade quickly."
+  },
+  {
+    "id": "logic-contrapositive",
+    "group": "deduction",
+    "prompt": "If it rains, the match is cancelled. The match was not cancelled. Did it rain? Start your reply with yes or no.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\W*no\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "No. Rain would have cancelled the match.",
+    "_wrong": "Yes, it may have rained."
+  },
+  {
+    "id": "logic-height-order",
+    "group": "deduction",
+    "prompt": "Tom is taller than Sam. Sam is taller than Ria. Ria is taller than Jo. Who is the second shortest? Reply with just the name.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^(?![\\s\\S]*\\b(?:Tom|Sam|Jo)\\b)[\\s\\S]*\\b(?:Ria)\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "Ria is the second shortest.",
+    "_wrong": "Sam"
+  },
+  {
+    "id": "logic-number-sequence",
+    "group": "puzzles",
+    "prompt": "What number comes next in this sequence: 2, 6, 12, 20, 30? Reply with just the number.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\D*\\b42\\b\\D*$|^(?=\\D*$)[\\s\\S]*\\bforty[- ]two\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "The next number is 42.",
+    "_wrong": "40"
+  },
+  {
+    "id": "logic-weekday",
+    "group": "puzzles",
+    "prompt": "Today is Wednesday. What day of the week is it 10 days from now? Reply with just the day.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^(?![\\s\\S]*\\b(?:Sunday|Monday|Tuesday|Thursday|Friday)\\b)[\\s\\S]*\\b(?:Saturday)\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "It will be Saturday.",
+    "_wrong": "Friday"
+  },
+  {
+    "id": "logic-ages",
+    "group": "puzzles",
+    "prompt": "Sara is twice as old as Ben. In 5 years their ages will add up to 40. How old is Sara now? Reply with just the number.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\D*\\b20\\b\\D*$|^(?=\\D*$)[\\s\\S]*\\btwenty\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "Sara is 20 years old.",
+    "_wrong": "25"
+  },
+  {
+    "id": "logic-pet-owners",
+    "group": "puzzles",
+    "prompt": "Three friends, Ana, Ben and Cy, each own one pet: a cat, a dog and a fish. Ana does not own the dog. Ben owns the fish. Who owns the dog? Reply with just the name.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^(?![\\s\\S]*\\b(?:Ana|Ben)\\b)[\\s\\S]*\\b(?:Cy)\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "Cy owns the dog.",
+    "_wrong": "Ana"
+  },
+  {
+    "id": "logic-bat-and-ball",
+    "group": "traps",
+    "prompt": "A bat and a ball cost $1.10 together. The bat costs $1.00 more than the ball. How much does the ball cost?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<!\\d)0?\\.05(?!\\d)|(?<![\\d.])5\\s*(?:cents|\\u00a2)|five cents",
+        "flags": "i"
+      }
+    },
+    "_ideal": "The ball costs $0.05 and the bat costs $1.05.",
+    "_wrong": "The ball costs $0.10."
+  },
+  {
+    "id": "logic-letter-count",
+    "group": "traps",
+    "prompt": "How many times does the letter r appear in the word strawberry? Reply with just the number.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\D*\\b3\\b\\D*$|^(?=\\D*$)[\\s\\S]*\\bthree\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "The letter r appears three times.",
+    "_wrong": "2"
+  },
+  {
+    "id": "logic-sisters",
+    "group": "traps",
+    "prompt": "Anna has 3 brothers. Each of her brothers has 2 sisters. How many sisters does Anna have? Reply with just the number.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^\\D*\\b1\\b\\D*$|^(?=\\D*$)[\\s\\S]*\\bone\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "Anna has 1 sister.",
+    "_wrong": "2"
+  },
+  {
+    "id": "logic-overtake",
+    "group": "traps",
+    "prompt": "In a race you overtake the runner in second place. What place are you in now? Reply with just the place.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^(?![\\s\\S]*\\b(?:first|1st|third|3rd)\\b)[\\s\\S]*\\b(?:second|2nd)\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "You are in second place.",
+    "_wrong": "First place"
+  }
+]

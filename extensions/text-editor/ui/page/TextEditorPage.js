@@ -57,6 +57,7 @@ export default class TextEditorPage {
 
   async start() {
     this._bindPage();
+    await this._installDropdowns();
     this._buildSidePanels();
     await this._fillModelPicker();
     await this._openFirstDocument();
@@ -66,6 +67,14 @@ export default class TextEditorPage {
   stop() {
     clearInterval(this._poll);
     if (this._editor) this._editor.destroy();
+  }
+
+  async _installDropdowns() {
+    try { (await TextEditorPage._loadSelectMenu()).default.install(this._document); } catch (_) {}
+  }
+
+  static _loadSelectMenu() {
+    return import('/llm-ui/js/select/SelectMenu.js');
   }
 
   _bindPage() {

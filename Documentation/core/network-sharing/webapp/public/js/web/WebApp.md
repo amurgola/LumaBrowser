@@ -34,3 +34,7 @@ Writes `window.LumaAPI` (agent-manager's AgentDirectory), `window.llmDiagAPI`
 (the chat-extension registry's default api), `window.LumaChatMode` (e2e helpers);
 `LumaChatExt.install` writes `window.LumaChatExt`. Reads `window.indexedDB` and
 `window.Resonant` (through ResonantRuntime).
+
+## Dropdowns (2026-12-30)
+
+`build` installs [SelectMenu](../../../../../llm-server/ui/js/select/SelectMenu.md) on the page, so a select opens the app's own list on a computer; a touch-only phone keeps its system picker.

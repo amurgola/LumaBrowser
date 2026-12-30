@@ -125,7 +125,7 @@ class TabLifecycle {
     const view = this._factory.createView({ partition, preloadPath: options.preloadPath, silent, keepAlive });
     return new TabEntry({
       id: this._registry.allocateId(kind), view, partition, url, kind, silent, keepAlive,
-      title: TabLifecycle._initialTitle(options.title), pinned: options.pinned, hidden: options.hidden,
+      title: TabLifecycle._initialTitle(options.title), customTitle: options.customTitle, pinned: options.pinned, hidden: options.hidden,
       userPinned: !!options.userPinned && kind === TabKinds.DEFAULT && !silent,
       openerTabId: options.openerTabId, hostId, transient: options.transient,
     });

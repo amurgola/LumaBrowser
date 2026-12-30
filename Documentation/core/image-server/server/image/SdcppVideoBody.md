@@ -10,7 +10,8 @@ Builds the `POST /sdcpp/v1/vid_gen` request body from a video request.
   frames, 16 fps, 20 steps, `euler`, cfg 5.0, `webm`, seed `-1`. Every body also
   carries `preview: 'proj'` and `preview_interval: 1` (`SdcppVideoBody.PREVIEW`):
   sd-server reports the step counter only inside its `preview` object, so the
-  near-free latent projection is always requested.
+  near-free latent projection is always requested. Step counts (both experts)
+  are capped at `SdcppPayload.MAX_STEPS`.
   - `flowShift > 0` -> `sample_params.flow_shift` (inside, not top level).
   - `moeBoundary` in (0, 1] -> `moe_boundary`.
   - `highNoiseSteps` (floored; a positive count, or -1 for the automatic split
@@ -19,7 +20,9 @@ Builds the `POST /sdcpp/v1/vid_gen` request body from a video request.
   - `loras`, `negativePrompt`, `cacheMode` (+ `cacheOption`) as for images.
   - `firstFrame` -> `init_image`, `lastFrame` -> `end_image` (base64).
 - `SdcppVideoBody.frameCount(videoFrames)` and `SdcppVideoBody.fps(fps)` are
-  the coercions (a positive value, else the default).
+  the coercions (a positive value, else the default). `fps` is rounded to a
+  whole number of at least 1: sd-server reads an integer, and builds after
+  master-1088 answer a fractional one with HTTP 400.
 
 ## Why
 

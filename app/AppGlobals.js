@@ -4,6 +4,7 @@ class AppGlobals {
     '__lumaCliHandshake',
     '__lumaRagService',
     '__lumaDocsKnowledgeBase',
+    '__lumaMemoryService',
     '__lumaPalette',
     '__lumaLlmServerService',
     '__lumaImageServerService',
@@ -25,6 +26,7 @@ class AppGlobals {
     '__lumaGames',
     '__lumaRuntimeTracer',
     '__lumaTerminal',
+    '__lumaFiles',
   ];
 
   static publish(name, value, target = global) {

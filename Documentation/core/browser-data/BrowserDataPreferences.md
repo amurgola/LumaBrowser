@@ -12,7 +12,7 @@ The start page, search engine and dark-mode preferences, stored in the settings 
   default. Returns the stored value.
 - `getSearchEngine()` / `setSearchEngine(id)`: an unknown id is stored as the
   default engine's id (via [SearchEngines](../browser/SearchEngines.md)).
-- `listSearchEngines()`: copies of `SearchEngines.ENGINES`.
+- `listSearchEngines()`: copies of `SearchEngines.all(db)`, each with `custom`: whether the user added it.
 - `searchUrl(query)`: the results URL on the current engine.
 - `getDarkMode()` / `setDarkMode(enabled)`: key `darkMode`, default `true`. The
   setter stores a boolean and forces `nativeTheme.themeSource` to `dark` or `light`.

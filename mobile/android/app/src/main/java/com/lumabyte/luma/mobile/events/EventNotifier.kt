@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import com.lumabyte.luma.mobile.R
+import com.lumabyte.luma.mobile.shared.R as SharedR
 import com.lumabyte.luma.mobile.store.AppSettings
 import com.lumabyte.luma.mobile.web.AppVisibility
 import com.lumabyte.luma.mobile.web.MainActivity
@@ -25,11 +25,11 @@ class EventNotifier(private val context: Context) {
     }
 
     fun post(event: HostEvent) {
-        if (!settings.isKindShown(event.kind)) return
+        if (!settings.isKindShown(event.kind.wire)) return
         if (event.kind == EventKind.CHAT_REPLY && AppVisibility.chatVisible) return
         val group = GROUP_PREFIX + event.kind.wire
         val notification = Notification.Builder(context, event.kind.channelId)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(SharedR.drawable.ic_luma_mark)
             .setContentTitle(event.title)
             .setContentText(event.body)
             .setStyle(Notification.BigTextStyle().bigText(event.body))
@@ -44,7 +44,7 @@ class EventNotifier(private val context: Context) {
 
     fun status(text: String, ongoing: Boolean = true): Notification =
         Notification.Builder(context, STATUS_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(SharedR.drawable.ic_luma_mark)
             .setContentTitle(settings.hostName)
             .setContentText(text)
             .setOngoing(ongoing)
@@ -57,7 +57,7 @@ class EventNotifier(private val context: Context) {
 
     private fun postSummary(kind: EventKind, group: String) {
         val summary = Notification.Builder(context, kind.channelId)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(SharedR.drawable.ic_luma_mark)
             .setContentTitle(kind.label)
             .setGroup(group)
             .setGroupSummary(true)

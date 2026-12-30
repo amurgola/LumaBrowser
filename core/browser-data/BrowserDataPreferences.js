@@ -26,17 +26,17 @@ class BrowserDataPreferences {
   }
 
   setSearchEngine(id) {
-    const clean = SearchEngines.byId(id).id;
+    const clean = SearchEngines.byId(id, this._db).id;
     this._db.set(SearchEngines.SETTINGS_KEY, clean);
     return clean;
   }
 
   listSearchEngines() {
-    return SearchEngines.ENGINES.map((engine) => ({ ...engine }));
+    return SearchEngines.all(this._db).map((engine) => ({ ...engine, custom: !SearchEngines.ENGINES.includes(engine) }));
   }
 
   searchUrl(query) {
-    return SearchEngines.urlFor(this.getSearchEngine(), query);
+    return SearchEngines.urlFor(this.getSearchEngine(), query, this._db);
   }
 
   getDarkMode() {

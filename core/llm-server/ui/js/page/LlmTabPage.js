@@ -5,6 +5,7 @@ import ModeToggle from '../mode/ModeToggle.js';
 import PreflightBanner from '../setup-ui/preflight/PreflightBanner.js';
 import ChatWiring from './ChatWiring.js';
 import PageTips from './PageTips.js';
+import SelectMenu from '../select/SelectMenu.js';
 import SetupWiring from './SetupWiring.js';
 import WritingHelp from '../editor/WritingHelp.js';
 
@@ -36,6 +37,7 @@ export default class LlmTabPage {
     FoldMemory.install(this._doc);
     WritingHelp.shared().watch(this._doc);
     new PageTips({ win: this._win, doc: this._doc }).install();
+    SelectMenu.install(this._doc);
   }
 
   _buildSurfaces() {

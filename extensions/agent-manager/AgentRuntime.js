@@ -1,5 +1,6 @@
 const ExtensionGlobals = require('../../core/shell/extensions/ExtensionGlobals');
 const AgentKnowledgeGrant = require('./AgentKnowledgeGrant');
+const MemoryGrant = require('../../core/memory/MemoryGrant');
 const AgentModels = require('./AgentModels');
 const AgentRunSink = require('./AgentRunSink');
 
@@ -11,7 +12,7 @@ class AgentRuntime {
     this._Bridge = Bridge;
   }
 
-  async runTurn({ agent, messages, images, emit, signal } = {}) {
+  async runTurn({ agent, messages, images, emit, signal, allowMemory = true } = {}) {
     if (!agent) return AgentRuntime._failure('No agent supplied');
     const router = this._getRouter();
     if (!router) return AgentRuntime._failure('LLM chat router is not available yet');
@@ -21,7 +22,8 @@ class AgentRuntime {
     const sink = new AgentRunSink(emit);
     let handle;
     try {
-      handle = this._bridgeFor(router).run(AgentRuntime._runOptions({ agent, messages, images, deps, modelRef, hooks: sink.hooks }));
+      const memoryGrant = MemoryGrant.forTurn(global.__lumaMemoryService || null, allowMemory && agent.memory === true);
+      handle = this._bridgeFor(router).run(AgentRuntime._runOptions({ agent, messages, images, deps, modelRef, hooks: sink.hooks, memoryGrant }));
     } catch (err) {
       return AgentRuntime._failure((err && err.message) || 'agent run failed to start');
     }
@@ -30,8 +32,11 @@ class AgentRuntime {
     return sink.result();
   }
 
-  static _runOptions({ agent, messages, images, deps, modelRef, hooks }) {
-    const { kbScope, allowedTools, modeSystemPrompt } = AgentKnowledgeGrant.forTurn(agent, deps.ragService);
+  static _runOptions({ agent, messages, images, deps, modelRef, hooks, memoryGrant = null }) {
+    const knowledge = AgentKnowledgeGrant.forTurn(agent, deps.ragService);
+    const { kbScope } = knowledge;
+    const allowedTools = memoryGrant ? [...knowledge.allowedTools, ...memoryGrant.toolNames] : knowledge.allowedTools;
+    const modeSystemPrompt = memoryGrant ? [knowledge.modeSystemPrompt, memoryGrant.note].filter(Boolean).join('\n\n') : knowledge.modeSystemPrompt;
     const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
     return {
       modelRef,
@@ -45,6 +50,7 @@ class AgentRuntime {
       modeSystemPrompt,
       images: Array.isArray(images) ? images : [],
       allowedTools,
+      extraTools: memoryGrant ? memoryGrant.extraTools : null,
       kbScope,
     };
   }

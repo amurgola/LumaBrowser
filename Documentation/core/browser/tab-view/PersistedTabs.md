@@ -20,7 +20,7 @@ settings db, recreated hidden in their own partition at boot.
 - `restore()` -> count. Skips rows without url or partition and tabs already live
   (same url and partition). Restored tabs are hidden, muted and never activated.
 - `revive(entry)`: destroys and recreates a persisted tab whose webContents is beyond
-  reload, keeping partition, title and hidden state; never steals focus.
+  reload, keeping partition, title, the user's name for it and hidden state; never steals focus.
 
 ## Why
 

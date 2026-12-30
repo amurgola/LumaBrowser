@@ -56,10 +56,10 @@ class PersistedTabs {
   }
 
   revive(entry) {
-    const { url, partition, title, hidden } = entry;
+    const { url, partition, title, customTitle, hidden } = entry;
     CrashTracer.mark('persisted:revive', { id: entry.id, hidden, url: String(url).slice(0, 120) });
     this._destroyTab(entry.id);
-    const revived = this._createTab(url, { partition, keepAlive: true, hidden, activate: false, title });
+    const revived = this._createTab(url, { partition, keepAlive: true, hidden, activate: false, title, customTitle });
     this.save();
     return revived;
   }
@@ -81,7 +81,7 @@ class PersistedTabs {
     if (!item.url || !item.partition) return false;
     if (this._isLive(item)) return false;
     this.reservedPartitions.add(item.partition);
-    this._createTab(item.url, { partition: item.partition, keepAlive: true, hidden: true, activate: false, title: item.title });
+    this._createTab(item.url, { partition: item.partition, keepAlive: true, hidden: true, activate: false, title: item.title, customTitle: item.customTitle });
     return true;
   }
 

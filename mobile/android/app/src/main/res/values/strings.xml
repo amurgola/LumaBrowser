@@ -53,6 +53,11 @@
     <string name="settings_assistant_on">LumaBrowser is this phone\'s assistant. The assist gesture (hold the home or power button, or swipe up from a bottom corner) opens a new chat and starts a voice conversation: speak, hear the answer, and keep talking. Leaving the app ends it.</string>
     <string name="settings_assistant_off">Make LumaBrowser this phone\'s digital assistant to start a voice conversation with your computer from anywhere with the assist gesture. Speech is recognised and spoken by your computer, which needs voice set up.</string>
     <string name="settings_assistant_button">Choose the assistant app</string>
+    <string name="settings_watch_title">Watch</string>
+    <string name="settings_watch_intro">LumaBrowser on a Wear OS watch paired with this phone signs in by itself with this phone\'s sign-in the first time it opens, and signs out when you sign out here. Nothing is typed on the watch.</string>
+    <string name="settings_watch_button">Send the sign-in to my watch now</string>
+    <string name="settings_watch_sent">Sent. Open LumaBrowser on the watch.</string>
+    <string name="settings_watch_none">No watch is connected to this phone right now. With the watch nearby and LumaBrowser installed on it, try again, or just open the app on the watch.</string>
     <string name="settings_system_notifications">Android notification settings</string>
     <string name="settings_host_settings_note">Settings of the host itself (the Hub, and running or pausing scheduled updates) are on its Dashboard.</string>
     <string name="settings_sign_out">Sign out</string>

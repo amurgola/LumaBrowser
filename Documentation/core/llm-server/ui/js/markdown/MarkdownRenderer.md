@@ -22,6 +22,10 @@ Dashboard, On Demand and the share viewer.
 2. Everything else is escaped with `HtmlEscaper.escapeKeepingApostrophes`
    (`& < > "`). From here on, raw HTML in a message is inert text.
 3. GFM tables become `<table>` (cells get the inline rules in the next step).
+   The rule line aligns its columns: `---:` and `:---:` put `align="right"` or
+   `align="center"` on that column's `<th>` and `<td>`s; a left column is the
+   plain tag. A header with its rule line and no rows yet (a reply still
+   streaming) is a table with an empty body.
 4. [MarkdownBlocks](MarkdownBlocks.md) walks the lines into headings, rules,
    lists and paragraphs, applying [MarkdownInline](MarkdownInline.md).
 5. Fences are restored; a fence alone in a paragraph is unwrapped so `<pre>`
@@ -44,6 +48,14 @@ URL or alt text is already `&quot;` and cannot open an attribute. The tests
 render a legacy-captured corpus (`helpers/LegacyMarkdownGolden.js`, outputs of
 the legacy renderer) byte for byte, and parse XSS-style inputs in jsdom to
 prove no script, `on*` attribute or non-http(s) `href`/`src` comes out.
+
+One corpus case differs from the legacy renderer on purpose: its table has a
+`--:` column, which now carries `align="right"` (the legacy renderer ignored
+alignment).
+
+In the chat thread a table is drawn as a grid afterwards
+([ReplyTables](../chat/tables/ReplyTables.md)); the other surfaces show the
+`<table>` as written.
 
 Kept legacy quirks (characterised in the golden corpus): the blockquote branch
 never fires because `>` is escaped first, and literal `@@FENCE<n>@@` text in a

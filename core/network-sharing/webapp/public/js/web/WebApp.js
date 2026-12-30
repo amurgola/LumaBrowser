@@ -12,6 +12,7 @@ import LumaChatExt from '../../../../../llm-server/ui/js/chat-ext/LumaChatExt.js
 import VoiceController from '../../../../../llm-server/ui/js/voice/VoiceController.js';
 import ResonantRuntime from '../../../../../llm-server/ui/js/resonant/ResonantRuntime.js';
 import ResonantTemplates from '../../../../../llm-server/ui/js/resonant/ResonantTemplates.js';
+import SelectMenu from '../../../../../llm-server/ui/js/select/SelectMenu.js';
 
 export default class WebApp {
   static build(win = window, parts = {}) {
@@ -20,6 +21,7 @@ export default class WebApp {
     const chatApi = parts.chatApi || LlmApiShim.build({ api, store, win });
     const chatExt = LumaChatExt.install(win);
     ResonantTemplates.registerAll(ResonantRuntime.shared());
+    SelectMenu.install(win.document);
     const modelInfo = new MobileModelInfo({ api, win });
     const chatMode = parts.chatMode || new ChatMode({ chatExt, voiceFactory: VoiceController, modelInfo });
     WebApp._publish(win, { api, chatApi, chatMode });

@@ -11,6 +11,8 @@ Small browser preferences kept in the settings store.
   `setAutoCheckUpdates(b)` -> `{ success: true }`.
 - `getShowBookmarksBar()` (`core.ui.showBookmarksBar`, null until chosen),
   `setShowBookmarksBar(b)` -> `{ success: true }`.
+- `getRecentTabSwitching()` (`core.browser.recentTabSwitching`, default false), `setRecentTabSwitching(b)`: read by
+  [RecentTabKeys](../../browser/tab-view/RecentTabKeys.md).
 - `getDnsProvider()` (`core.network.dnsProvider`, default `default`).
 - `setDnsProvider(p)` refuses `Unknown DNS provider: <p>`; otherwise applies it
   with [DnsResolver](../DnsResolver.md)`.applyProvider` and saves it only when

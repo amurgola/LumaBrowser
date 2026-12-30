@@ -19,12 +19,13 @@ Registers every core IPC controller once, at boot. Wiring only.
   3. `LlmServerIpcHandlers.register(llmServerService, deps)` with the same deps
      as legacy (db, getAgentDeps, the artifact, scheduled-task and trigger
      stores, runners and emitters, getHookBaseUrls, image, music, dashboard,
-     liveApi) plus `docsKnowledgeBase` (the shipped documentation index) and
+     liveApi) plus `docsKnowledgeBase` (the shipped documentation index),
+     `memoryService` (the user's memory, for chats and agents that have it on) and
      `llmService` (the slot router, for the preflight's slot checks) and
      `siteSetupService` (the model downloader refreshes the site-setup islands when a download starts or ends); its
      router is `global.__lumaChatRouter`, and its `conversationDeletion` is kept as `services.conversationDeletion`
      (Network Sharing's conversation mirror deletes through it);
-  4. DashboardIpcHandlers (with `getExtensionManager` for extension widgets), RagIpcHandlers, BrowserDataIpcHandlers, [VaultIpcHandlers](../../core/vault/VaultIpcHandlers.md);
+  4. DashboardIpcHandlers (with `getExtensionManager` for extension widgets), RagIpcHandlers, [MemoryIpcHandlers](../../core/memory/MemoryIpcHandlers.md), BrowserDataIpcHandlers, [BookmarkFileIpc](../../core/browser-data/BookmarkFileIpc.md), [VaultIpcHandlers](../../core/vault/VaultIpcHandlers.md);
   5. `ImageIpcHandlers.register`, `VideoIpcHandlers.register`,
      `MusicIpcHandlers.register` (routers published `__lumaImageRouter`,
      `__lumaVideoRouter`, `__lumaMusicRouter`), WhisperIpcHandlers,
@@ -45,3 +46,6 @@ Registers every core IPC controller once, at boot. Wiring only.
      [PaletteIpcHandlers](../../core/palette/PaletteIpcHandlers.md);
   11. [DebugIpc](../debug/DebugIpc.md) when given.
 - `CoreIpcRegistrar.applyConsent(consent, pulseService)`.
+
+Registers [HttpAuthIpcHandlers](../../core/browser/http-auth/HttpAuthIpcHandlers.md) (`core.httpAuth.state`,
+`core.httpAuth.signIn`, `core.httpAuth.cancel`) over `services.httpAuthPrompts`.

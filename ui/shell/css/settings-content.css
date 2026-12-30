@@ -217,6 +217,9 @@ details[open] > summary .gs-chevron { transform: rotate(90deg); }
 .gs-clear-foot { display: flex; align-items: flex-end; gap: var(--space-4); margin-top: var(--space-3); }
 .gs-clear-foot .gs-row-help { flex: 1; max-width: 640px; }
 .gs-clear-foot .gs-action-btn { margin-left: auto; }
+.gs-exit-options { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.gs-exit-note { max-width: 640px; margin: calc(-1 * var(--space-1)) 0 0 calc(13px + var(--space-2)); }
+.gs-disclosure-body .gs-exit-foot { max-width: 640px; margin: var(--space-3) 0 0; }
 
 .gs-ide-list { display: flex; flex-direction: column; }
 .gs-ide-row {
@@ -437,8 +440,6 @@ details[open] > summary .gs-chevron { transform: rotate(90deg); }
 .settings-modal .form-select,
 .settings-modal .luma-field-input,
 .settings-modal .luma-field-select { width: 100%; }
-.settings-modal select,
-.settings-modal .form-select { padding-right: var(--space-2); }
 .settings-modal textarea,
 .settings-modal .form-textarea,
 .settings-modal .luma-field-textarea {

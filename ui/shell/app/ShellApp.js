@@ -1,5 +1,6 @@
 import BootLog from '../boot/BootLog.js';
 import PlatformClass from '../boot/PlatformClass.js';
+import SelectMenu from '../../../core/llm-server/ui/js/select/SelectMenu.js';
 import ShellGlobals from './ShellGlobals.js';
 import ExtensionRendererLoader from './ExtensionRendererLoader.js';
 import SetupWizardLauncher from './SetupWizardLauncher.js';
@@ -26,10 +27,12 @@ import SessionHistoryMenu from '../nav/SessionHistoryMenu.js';
 import ChromeKind from '../nav/ChromeKind.js';
 import UrlSecurityBadge from '../nav/UrlSecurityBadge.js';
 import PopupBlockedBadge from '../nav/PopupBlockedBadge.js';
+import ZoomBadge from '../nav/ZoomBadge.js';
 import SiteInfoMenu from '../nav/SiteInfoMenu.js';
 import FullscreenMode from '../window/FullscreenMode.js';
 import VaultSavePrompt from '../vault/VaultSavePrompt.js';
 import SiteSetupIsland from '../site-setup/SiteSetupIsland.js';
+import HttpAuthPrompt from '../http-auth/HttpAuthPrompt.js';
 import VaultFieldMenu from '../vault/VaultFieldMenu.js';
 import VaultKeyBadge from '../vault/VaultKeyBadge.js';
 import PasswordsPanel from '../settings/passwords/PasswordsPanel.js';
@@ -38,9 +41,11 @@ import VaultSecurityPanel from '../settings/passwords/VaultSecurityPanel.js';
 import KeysPanel from '../settings/passwords/KeysPanel.js';
 import DefaultBrowserRow from '../settings/general/DefaultBrowserRow.js';
 import ClearBrowsingData from '../settings/general/ClearBrowsingData.js';
+import ClearOnExitChoices from '../settings/general/ClearOnExitChoices.js';
 import ChromeExtensionButtons from '../nav/ChromeExtensionButtons.js';
 import ExtensionToolbarGroup from '../nav/ExtensionToolbarGroup.js';
 import ToolbarTips from '../nav/ToolbarTips.js';
+import LinkTargetBar from '../nav/LinkTargetBar.js';
 import ThemeToggle from '../theme/ThemeToggle.js';
 import AddressBar from '../omnibox/AddressBar.js';
 import SearchEngineChoice from '../omnibox/SearchEngineChoice.js';
@@ -92,6 +97,7 @@ export default class ShellApp {
     PlatformClass.apply();
     this.detached = WindowMode.apply();
     this._build();
+    SelectMenu.install(document, { covered: () => this.bounds.pageBox });
     this._installChrome();
     this._installSettings();
     this._installBrowserData();
@@ -120,6 +126,7 @@ export default class ShellApp {
     this.modalDock.install();
     this.themeToggle = new ThemeToggle();
     this.themeToggle.install();
+    new LinkTargetBar().install();
     this.bounds = new ViewBoundsReporter(document.querySelector('.webview-container'));
     this.host = new ChromeOverlayHost();
     this.popupMenu = new PopupMenu({ host: this.host });
@@ -146,11 +153,13 @@ export default class ShellApp {
     });
     this.prompts = new PermissionPrompts({ store, addressBar: this.addressBar });
     this.popupBadge = new PopupBlockedBadge({ store, popupMenu });
+    this.zoomBadge = new ZoomBadge({ store, host, tabActions });
     this.siteInfo = new SiteInfoMenu({ store, popupMenu, host, openSettings: () => this.settings.open('privacy') });
     const openPasswords = () => this.settings.open('passwords');
     this.vaultKey = new VaultKeyBadge({ store, popupMenu, openPasswords });
     this.vaultPrompt = new VaultSavePrompt({ store, addressBar: this.addressBar, onAnswered: () => this.vaultKey.update(store.active()) });
     this.siteSetup = new SiteSetupIsland({ store, bounds: this.bounds, contributors: this.contributors });
+    this.httpAuth = new HttpAuthPrompt({ store, addressBar: this.addressBar, bounds: this.bounds, openPasswords });
     this.vaultFields = new VaultFieldMenu({ store, popupMenu, host, bounds: this.bounds, openPasswords });
     this.downloads = new Downloads({ host, log: this.log });
     this.extensionGroup = new ExtensionToolbarGroup({ popupMenu, host });
@@ -163,7 +172,7 @@ export default class ShellApp {
     this.tree = new BookmarkTree();
     this.nodeActions = new BookmarkNodeActions({ tree: this.tree });
     this.findBar = new FindBar({ store, bounds, closeEditBar: () => this.editBar.close() });
-    this.editBar = new BookmarkEditBar({ tree: this.tree, bounds, closeFindBar: () => this.findBar.close(false), refreshStar: (url) => this.star.refresh(url) });
+    this.editBar = new BookmarkEditBar({ tree: this.tree, bounds, popupMenu, host: this.host, closeFindBar: () => this.findBar.close(false), refreshStar: (url) => this.star.refresh(url) });
     this.star = new BookmarkStar({ tree: this.tree, store, editBar: this.editBar });
     this.chromeExtButtons = new ChromeExtensionButtons({ popupMenu: this.popupMenu, openSettings: () => this._openChromeExtensionSettings() });
     this.folderMenu = new BookmarkFolderMenu({ popupMenu, favicons, tabActions });
@@ -212,7 +221,10 @@ export default class ShellApp {
   }
 
   _installChrome() {
-    this.terminalDock = new TerminalDock({ ipc: window.ipcBridge, store: this.store, loadXterm: XtermLoader.load, tabEvents: window.tabAPI });
+    this.terminalDock = new TerminalDock({
+      ipc: window.ipcBridge, store: this.store, loadXterm: XtermLoader.load, tabEvents: window.tabAPI,
+      popupMenu: this.popupMenu, host: this.host,
+    });
     this.terminalDock.install();
     this.keyboard = this._keyboard();
     new TabStripInput({ strip: this.strip, tabActions: this.tabActions, contextMenu: this.tabMenu, persistedMenu: this.persistedMenu }).install();
@@ -250,7 +262,7 @@ export default class ShellApp {
   _tabEvents() {
     return new TabEventSync({
       store: this.store, strip: this.strip, addressBar: this.addressBar, nav: this.nav, chromeKind: this.chromeKind,
-      star: this.star, popupBadge: this.popupBadge, vaultKey: this.vaultKey, vaultPrompt: this.vaultPrompt, siteSetup: this.siteSetup, favicons: this.favicons, closedTabs: this.closedTabs, persistedMenu: this.persistedMenu,
+      star: this.star, popupBadge: this.popupBadge, zoomBadge: this.zoomBadge, vaultKey: this.vaultKey, vaultPrompt: this.vaultPrompt, siteSetup: this.siteSetup, httpAuth: this.httpAuth, favicons: this.favicons, closedTabs: this.closedTabs, persistedMenu: this.persistedMenu,
       prompts: this.prompts, autocomplete: this.autocomplete, findBar: this.findBar, editBar: this.editBar,
       host: this.host, bounds: this.bounds, browserRenderer: this.browserRenderer, siteInfo: this.siteInfo,
     });
@@ -272,6 +284,7 @@ export default class ShellApp {
     new KeysPanel({ feedback, security: vaultSecurity }).install();
     new DefaultBrowserRow({ feedback }).install();
     new ClearBrowsingData({ feedback, historyModal: this.historyModal }).install();
+    new ClearOnExitChoices({ feedback }).install();
     new NetworkSharingPanel({ feedback, renderProviders: () => this.providers.render() }).install();
     new LocalApiPanel({ feedback }).install();
     new HarnessConnectionsPanel({ feedback }).install();
@@ -280,6 +293,7 @@ export default class ShellApp {
   _installBrowserData() {
     this.star.install();
     this.popupBadge.install();
+    this.zoomBadge.install();
     this.siteInfo.install();
     new FullscreenMode({ host: this.host }).install();
     this.vaultKey.install();
@@ -330,8 +344,8 @@ export default class ShellApp {
 
   _installOverlay() {
     const router = new OverlayActionRouter({
-      host: this.host, popupMenu: this.popupMenu, prompts: this.prompts, vaultPrompt: this.vaultPrompt, siteSetup: this.siteSetup, log: this.log,
-      autocomplete: this.autocomplete, folderMenu: this.folderMenu, downloads: this.downloads,
+      host: this.host, popupMenu: this.popupMenu, prompts: this.prompts, vaultPrompt: this.vaultPrompt, siteSetup: this.siteSetup, httpAuth: this.httpAuth, log: this.log,
+      autocomplete: this.autocomplete, folderMenu: this.folderMenu, downloads: this.downloads, zoomBadge: this.zoomBadge,
     });
     this.popupMenu.bindChooser((payload) => router.handleAction(payload));
     router.install();
@@ -340,6 +354,7 @@ export default class ShellApp {
         if (this.log.visible) this.log.render();
         if (this.prompts.size) this.prompts.render();
         if (this.vaultPrompt.size) this.vaultPrompt.render();
+        if (this.httpAuth.size) this.httpAuth.render();
       },
     });
   }
@@ -348,6 +363,8 @@ export default class ShellApp {
     this.prompts.install();
     this.siteSetup.install();
     this.bounds.onChange(() => { if (this.siteSetup.size) this.siteSetup.render(); });
+    this.httpAuth.install();
+    this.bounds.onChange(() => this.httpAuth.onPageMoved());
     if (window.modelStatusAPI && window.modelStatusAPI.onStatus) {
       window.modelStatusAPI.onStatus((p) => { if (p && p.message) this.log.add(p.message, p.type || 'info', { key: p.key }); });
     }

@@ -63,7 +63,7 @@ class StartupTabs {
   }
 
   _openSession(tvm, session, { focus }) {
-    const created = session.tabs.map((tab) => tvm.createTab(tab.url, { activate: false, title: tab.title, userPinned: !!tab.pinned }));
+    const created = session.tabs.map((tab) => tvm.createTab(tab.url, { activate: false, title: tab.title, customTitle: tab.customTitle, userPinned: !!tab.pinned }));
     this._log.log(`Restored ${created.length} tab(s) from the last session`);
     if (!focus) return;
     const target = created[session.activeIndex] || created[0];
@@ -73,7 +73,7 @@ class StartupTabs {
   _openPinned(tvm) {
     try {
       const pinned = typeof tvm.getSavedPinnedTabs === 'function' ? tvm.getSavedPinnedTabs() : [];
-      for (const tab of pinned) tvm.createTab(tab.url, { activate: false, title: tab.title, userPinned: true });
+      for (const tab of pinned) tvm.createTab(tab.url, { activate: false, title: tab.title, customTitle: tab.customTitle, userPinned: true });
     } catch (err) {
       this._log.warn('Failed to reopen pinned tabs:', err.message);
     }

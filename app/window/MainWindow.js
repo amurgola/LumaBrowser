@@ -2,6 +2,7 @@ const RendererRecovery = require('../../core/shell/RendererRecovery');
 const MainWindowOptions = require('./MainWindowOptions');
 const BackgroundWindows = require('./BackgroundWindows');
 const WindowKeys = require('./WindowKeys');
+const MouseNavigation = require('./MouseNavigation');
 const WindowStateRelay = require('./WindowStateRelay');
 const WindowTheme = require('./WindowTheme');
 const StartupTabs = require('./StartupTabs');
@@ -28,6 +29,7 @@ class MainWindow {
     this._load(win);
     this._wireDiagnostics(win);
     WindowKeys.attach(win);
+    MouseNavigation.attach(win, { getTabs: () => this._ctx.tabViewManager, platform: this._ctx.proc.platform });
     this._ctx.services.db.delete('openDevTools');
     this._createTray();
     this._wireFirstLoad(win);

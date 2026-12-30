@@ -2,7 +2,8 @@
 
 `core/browser/identity/WindowsPlatformVersion.js`
 
-The `sec-ch-ua-platform-version` real Chrome would report on this machine.
+The `sec-ch-ua-platform-version` real Chrome would report on a Windows machine.
+[ChromePlatform](ChromePlatform.md) asks it on Windows hosts only.
 
 ## Methods
 
@@ -32,5 +33,6 @@ which time the background read has long finished, so nothing waits on it.
 Both `os.release()` and `process.getSystemVersion()` can report the
 compatibility-shimmed 6.2.9200. Reporting the host's true value keeps the
 header, `userAgentData` and workers in agreement; a hardcoded Win11 value
-contradicted Win10 hosts. Non-Windows hosts get a common Win11 value because the
-UA claims Windows regardless.
+contradicted Win10 hosts. A non-Windows host passed to `detect` still gets the
+common Win11 value, but nothing asks: since 2026-12-29 the identity names the
+host's own OS.

@@ -20,6 +20,8 @@ Handles a tab page's non-navigation events.
     `.match`; on a hit the default is prevented, main-handled actions run through
     `performAccelerator`, and `{ action, tabId }` goes to `tab-view:accelerator` in the
     tab's window.
+  - `zoom-changed` (Ctrl+wheel): runs `zoom-in` or `zoom-out` through `performAccelerator`. Chromium only reports
+    the wish; without this the wheel did nothing.
   - `found-in-page`: forwarded to `tab-view:found-in-page` in the tab's window.
   - `page-favicon-updated`: keeps http(s) and `data:image/` icons (`data:,` means
     none), and for regular browsing tabs records it in the FaviconCache, re-broadcasting

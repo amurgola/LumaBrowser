@@ -1,5 +1,5 @@
 const path = require('path');
-const { pathToFileURL } = require('url');
+const LumaPageFolder = require('../LumaPageFolder');
 
 class DownloadsPage {
   static HOST = 'downloads';
@@ -13,21 +13,15 @@ class DownloadsPage {
   }
 
   static routes() {
-    return [{ match: { host: DownloadsPage.HOST }, source: { type: 'directory', root: DownloadsPage.DIR, index: DownloadsPage.INDEX } }];
+    return DownloadsPage._folder().routes();
   }
 
   static serve(url, fetchFile) {
-    const file = DownloadsPage._fileFor(url);
-    return file ? fetchFile(pathToFileURL(file).href) : new Response('Not found', { status: 404 });
+    return DownloadsPage._folder().serve(url, fetchFile);
   }
 
-  static _fileFor(url) {
-    let parsed;
-    try { parsed = new URL(url); } catch (_) { return null; }
-    if (parsed.hostname !== DownloadsPage.HOST) return null;
-    const name = decodeURIComponent(parsed.pathname).replace(/^\//, '') || DownloadsPage.INDEX;
-    const file = path.resolve(DownloadsPage.DIR, name);
-    return file.startsWith(DownloadsPage.DIR + path.sep) ? file : null;
+  static _folder() {
+    return new LumaPageFolder({ host: DownloadsPage.HOST, dir: DownloadsPage.DIR, index: DownloadsPage.INDEX });
   }
 }
 

@@ -3,7 +3,8 @@ import UiParts from '../../../core/llm-server/ui/js/templates/UiParts.js';
 export default class TestReportCard {
   static RAW_GONE = 'Raw transcripts are kept for the most recent run in this session only. Run the test again to download them.';
 
-  static TEMPLATE = '<section class="mt-result"><h3 class="mt-result-title" res-prop="label"></h3>'
+  static TEMPLATE = '<section class="mt-result"><h3 class="mt-result-title"><span res-prop="label"></span>'
+    + '<span class="mt-router" res-prop="routerText" res-display="routerText"></span></h3>'
     + '<div class="mt-headline">' + UiParts.badge('overallText', 'overallTone')
     + '<span class="mt-band" res-prop="bandText"></span><span class="mt-worst" res-prop="worstText"></span></div>'
     + '<table class="luma-table mt-table"><thead><tr><th>Capability</th><th>Score</th><th>Detail</th></tr></thead>'
@@ -22,9 +23,11 @@ export default class TestReportCard {
   static row(suite, stored, hasRaw) {
     const report = stored.report;
     return {
-      key: suite.id,
+      key: suite.id + ':' + (stored.toolRouter || 'unrecorded'),
       suiteId: suite.id,
+      toolRouter: stored.toolRouter || null,
       label: suite.label,
+      routerText: stored.toolRouter ? 'tool router ' + stored.toolRouter : '',
       overallText: TestReportCard.percent(report.overall),
       overallTone: TestReportCard.scoreTone(report.overall) + ' mt-score',
       bandText: (report.band || '') + (stored.canceled ? ', canceled early' : ''),
@@ -49,8 +52,13 @@ export default class TestReportCard {
       label: group.label || group.key,
       scoreText: TestReportCard.percent(group.score),
       scoreTone: TestReportCard.scoreTone(group.score),
-      detail: group.derived ? String(group.detail || '') : group.passed + '/' + group.n + ' passed',
+      detail: group.derived ? String(group.detail || '') : TestReportCard._passedText(group),
     };
+  }
+
+  static _passedText(group) {
+    const failed = (group.failures || []).map((failure) => failure.taskId);
+    return group.passed + '/' + group.n + ' passed' + (failed.length ? ', failed: ' + failed.join(', ') : '');
   }
 
   static _coverageText(report, ranAt) {

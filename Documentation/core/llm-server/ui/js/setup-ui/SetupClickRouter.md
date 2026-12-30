@@ -7,7 +7,7 @@ One delegated click listener on the document body for the Models card head's "Se
 ## Methods
 
 - `new SetupClickRouter(ctx, { modelSearch })`; `start()` binds the listener on `document.body`.
-- `onClick(target)`: a click inside `[data-open-model-search]` calls `modelSearch.open()`.
+- `onClick(target)`: a click inside `[data-open-model-search]` calls `modelSearch.open()`; one inside `[data-open-image-search]` (the Image models card head) calls `imageSearch.open()`, the image search (CivitAI or Hugging Face, where it was last used).
 
 ## Globals
 

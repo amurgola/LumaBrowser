@@ -7,6 +7,8 @@ export default class ClearBrowsingData {
 
   static DEFAULTS = { range: 'all', history: true, cookies: false, cache: true, downloads: false };
 
+  static NAMES = { history: 'history', cookies: 'cookies and site data', cache: 'cache', downloads: 'downloads list' };
+
   constructor({ feedback, historyModal = null }) {
     this._feedback = feedback;
     this._history = historyModal;
@@ -29,8 +31,7 @@ export default class ClearBrowsingData {
   }
 
   static summary(cleared) {
-    const names = { history: 'history', cookies: 'cookies and site data', cache: 'cache', downloads: 'downloads list' };
-    const parts = (cleared || []).map((c) => names[c] || c);
+    const parts = (cleared || []).map((c) => ClearBrowsingData.NAMES[c] || c);
     return parts.length ? `Cleared ${parts.join(', ')}` : 'Nothing selected';
   }
 

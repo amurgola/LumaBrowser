@@ -1,4 +1,8 @@
+import FilePathAddress from './FilePathAddress.js';
+
 export default class OmniboxResolver {
+  static VIEW_SOURCE = /^view-source:/i;
+
   static looksLikeUrl(text) {
     const t = (text || '').trim();
     if (!t) return false;
@@ -16,10 +20,19 @@ export default class OmniboxResolver {
   static resolve(text, searchUrl) {
     const t = (text || '').trim();
     if (!t) return null;
+    if (FilePathAddress.isPath(t)) return FilePathAddress.toUrl(t);
+    if (OmniboxResolver.VIEW_SOURCE.test(t)) return OmniboxResolver._sourceAddress(t) || searchUrl(t);
     if (/^(https?|about|file|luma|chrome|data|blob|ftp|ws|wss):/i.test(t)) return t;
     if (!OmniboxResolver.looksLikeUrl(t)) return searchUrl(t);
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) return t;
     return (OmniboxResolver._plainHttp(t) ? 'http://' : 'https://') + t;
+  }
+
+  static _sourceAddress(t) {
+    const page = t.replace(OmniboxResolver.VIEW_SOURCE, '');
+    if (!OmniboxResolver.looksLikeUrl(page)) return null;
+    const url = OmniboxResolver.resolve(page, () => null);
+    return /^(https?|file):/i.test(url || '') ? `view-source:${url}` : null;
   }
 
   static _plainHttp(t) {

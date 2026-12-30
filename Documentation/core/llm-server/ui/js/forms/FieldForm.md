@@ -15,8 +15,10 @@ them back out of the DOM.
     properties `FieldTemplates.ROW_PROPS` lists for the type; only `key` is
     required. `type` names a template (`text` is the default; `boolean` and
     `string` are read as `bool` and `text`); a type without a template is
-    drawn as a text line. `options` is `[{ value, label }]`, where an entry
-    `{ label, options: [...] }` becomes an `<optgroup>`. `fields` holds the
+    drawn as a text line. `options` is `[{ value, label, disabled?, title? }]`,
+    where an entry `{ label, options: [...] }` becomes an `<optgroup>`;
+    `disabled` greys an option out and `title` is the note the opened list
+    shows for it. `fields` holds the
     nested fields of a group or section; `items` the `{ key, title, ref,
     fields }` of a repeater. `ref` is a caller's handle for `rowByRef`;
     `classes` are added to the field's root; `hidden` hides it.

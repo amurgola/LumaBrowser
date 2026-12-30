@@ -58,7 +58,7 @@ class AgentManager {
       })),
       buildTurn: (agentId) => {
         const agent = agentId ? this.store.get(agentId) : null;
-        return agent ? this.chatMode.buildTurn({ data: { agentId: agent.id } }) : null;
+        return agent ? this.chatMode.buildTurn({ data: { agentId: agent.id } }, { memory: false }) : null;
       },
       chatUiPath,
     };

@@ -29,6 +29,9 @@ per-site answers. Sec-Fetch-* headers are deliberately not forced: Chromium's
 own per-request values are right, and pinning them made subresources look
 impossible for a real browser.
 
+`hookSessions()` has [HttpAuthPrompts](../../core/browser/http-auth/HttpAuthPrompts.md) listen on the app for HTTP
+authentication, whatever the session.
+
 ## Extension worker preload
 
 `hookSessions()` also attaches the chrome extension

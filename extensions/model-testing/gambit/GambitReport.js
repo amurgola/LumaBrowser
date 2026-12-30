@@ -6,11 +6,6 @@ const Aggregator = CoreRequire.load('llm-server/eval/Aggregator');
 class GambitReport {
   static VERSION = 1;
 
-  static GROUP_ORDER = [
-    'instruction', 'conversation', 'web', 'answer',
-    'artifacts', 'validation', 'execution', 'health',
-  ];
-
   static GROUP_LABELS = {
     instruction: 'Instruction following',
     conversation: 'Conversation memory',
@@ -34,8 +29,9 @@ class GambitReport {
     return 'poor';
   }
 
-  static orderGroups(keys) {
-    const rank = (key) => GambitReport.GROUP_ORDER.indexOf(key);
+  static orderGroups(keys, labels = GambitReport.GROUP_LABELS) {
+    const order = Object.keys(labels);
+    const rank = (key) => order.indexOf(key);
     return keys.slice().sort((a, b) => {
       const ia = rank(a);
       const ib = rank(b);
@@ -46,10 +42,11 @@ class GambitReport {
     });
   }
 
-  constructor({ results = [], skipped = [], meta = {} } = {}) {
+  constructor({ results = [], skipped = [], meta = {}, groupLabels = null } = {}) {
     this._results = results;
     this._skipped = skipped;
     this._meta = meta;
+    this._labels = groupLabels || GambitReport.GROUP_LABELS;
   }
 
   build() {
@@ -78,14 +75,14 @@ class GambitReport {
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push(result);
     }
-    return GambitReport.orderGroups([...buckets.keys()])
-      .map((key) => GambitReport._taskGroup(key, buckets.get(key)));
+    return GambitReport.orderGroups([...buckets.keys()], this._labels)
+      .map((key) => GambitReport._taskGroup(key, this._labels[key] || key, buckets.get(key)));
   }
 
-  static _taskGroup(key, rows) {
+  static _taskGroup(key, label, rows) {
     return {
       key,
-      label: GambitReport.GROUP_LABELS[key] || key,
+      label,
       n: rows.length,
       score: Aggregator.mean(rows.map((r) => r.score)),
       passed: rows.filter((r) => r.passed).length,

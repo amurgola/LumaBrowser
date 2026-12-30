@@ -207,6 +207,16 @@ const ENTRIES = [
     target: at('general', '#gsNewTabMode'),
   },
   {
+    id: 'general.recent-tabs',
+    label: 'Ctrl+Tab switches to recently used tabs',
+    description: 'Ctrl+Tab goes to the tab you used last, and further back with each Tab while Ctrl is held. Off, it goes to the next tab in the strip.',
+    keywords: ['ctrl+tab', 'switch tabs', 'tab order', 'recent tabs', 'last tab', 'previous tab', 'most recently used', 'mru', 'cycle tabs'],
+    path: ['General', 'Browsing'],
+    kind: 'toggle',
+    key: 'core.browser.recentTabSwitching',
+    target: at('general', '#gsRecentTabs'),
+  },
+  {
     id: 'general.start-page',
     label: 'Start page',
     description: 'The address of your start page. New tabs open it when New tabs open is set to My start page.',
@@ -227,6 +237,15 @@ const ENTRIES = [
     target: at('general', '#gsSearchEngine'),
   },
   {
+    id: 'general.custom-search-engines',
+    label: 'Your search engines',
+    description: 'Add a search engine of your own by its search address, such as Kagi, a SearXNG server or a company search, and change or remove the ones you added.',
+    keywords: ['add search engine', 'custom search engine', 'kagi', 'searxng', 'own search engine', 'search address', '%s'],
+    path: ['General', 'Browsing'],
+    kind: 'list',
+    target: at('general', '#gsEngineAdd'),
+  },
+  {
     id: 'general.dns-provider',
     label: 'DNS provider',
     description: 'Resolves web addresses through the system resolver, or with encrypted DNS over HTTPS from Google or Cloudflare. Applies to new page loads.',
@@ -245,6 +264,25 @@ const ENTRIES = [
     kind: 'toggle',
     key: 'core.adblocker.enabled',
     target: at('privacy', '#gsAdblockerEnabled'),
+  },
+  {
+    id: 'general.block-annoyances',
+    label: 'Block cookie banners and other annoyances',
+    description: 'Also hides cookie notices and similar annoyances, using the EasyList Cookie and uBlock annoyances lists. Shown while Block ads and trackers is on.',
+    keywords: ['cookie banner', 'cookie notice', 'cookie popup', 'consent', 'gdpr', 'annoyances', 'ad blocker', 'easylist cookie'],
+    path: ['Privacy & permissions', 'Protection'],
+    kind: 'toggle',
+    key: 'core.adblocker.blockAnnoyances',
+    target: at('privacy', '#gsBlockAnnoyances'),
+  },
+  {
+    id: 'general.my-filters',
+    label: 'My filters',
+    description: 'Your own ad blocking rules in the usual filter syntax, one per line: block requests to a site or hide an element on a page. Shown while Block ads and trackers is on.',
+    keywords: ['custom filters', 'filter rules', 'filter list', 'ad blocker', 'adblock', 'hide element', 'block element', 'cosmetic filter', 'ublock'],
+    path: ['Privacy & permissions', 'Protection'],
+    kind: 'text',
+    target: at('privacy', '#gsMyFilters'),
   },
   {
     id: 'general.bookmarks-bar',
@@ -420,6 +458,15 @@ const ENTRIES = [
     kind: 'toggle',
     target: at('privacy', '#gsClearDownloads'),
   },
+  {
+    id: 'general.clear-on-exit',
+    label: 'Clear when LumaBrowser closes',
+    description: 'Clears the kinds of browsing data you tick (history, cookies and site data, the cache, the downloads list) every time you quit. All off by default. Clearing cookies signs you out of every site, persisted tabs included.',
+    keywords: ['clear on exit', 'clear on close', 'clear on quit', 'delete history on exit', 'delete cookies on exit', 'clear cookies when closing', 'automatic cleanup', 'forget everything', 'privacy cleanup'],
+    path: ['Privacy & permissions', 'Browsing data'],
+    kind: 'button',
+    target: at('privacy', '#gsClearOnExitToggle'),
+  },
 
   {
     id: 'general.terminal',
@@ -456,6 +503,16 @@ const ENTRIES = [
     path: ['Editors & agents', 'Terminal'],
     kind: 'toggle',
     target: at('integrations', '#gsTerminalAgent'),
+  },
+
+  {
+    id: 'general.files-agent',
+    label: 'Let AI look at files on this computer',
+    description: 'Lets the assistant, and AI tools connected through MCP, list folders, find files by name and read their text. They cannot change or delete files this way. Off until you turn it on.',
+    keywords: ['ai files', 'file access', 'file tools', 'read files', 'find files', 'file explorer', 'agent files', 'computer use'],
+    path: ['Editors & agents', 'Files'],
+    kind: 'toggle',
+    target: at('integrations', '#gsFilesAgent'),
   },
 
   {

@@ -10,7 +10,7 @@ enveloped), the shapes the renderer has always read.
 
 - `new SettingsIpcHandlers({ db, restGateway, mcpAggregator, apiSecurity,
   mainWindowGetter, rootDir, onSetupFinalized?, cliShim?, idePlugin?, vscodeExtension?, windhawkMods? })`.
-- `register()` registers the 58 channels below.
+- `register()` registers the 60 channels below.
 
 ## Channels
 
@@ -22,7 +22,7 @@ enveloped), the shapes the renderer has always read.
 | `windhawkMods.status/install(ids)/uninstall(ids)` | OptionalServiceCall over [WindhawkModInstaller](WindhawkModInstaller.md); install and uninstall show one UAC prompt |
 | `getApiPort`, `getEffectiveApiPort`, `getApiStatus`, `setApiPort`, `get/setApiEnabled`, `get/setMcpEnabled` | [ApiServerSettings](settings/ApiServerSettings.md) |
 | `getPersona`, `setPersona` | [OnboardingPersona](settings/OnboardingPersona.md) |
-| `get/setAutoCheckUpdates`, `get/setDnsProvider`, `get/setShowBookmarksBar` | [AppPreferences](settings/AppPreferences.md) |
+| `get/setAutoCheckUpdates`, `get/setDnsProvider`, `get/setShowBookmarksBar`, `get/setRecentTabSwitching` | [AppPreferences](settings/AppPreferences.md) |
 | `getGuide(type)` | [SettingsGuides](settings/SettingsGuides.md) |
 | `get/setRunOnStartup`, `getStartupConfig`, `setStartHidden`, `setRestoreTabs` | [StartupSettings](settings/StartupSettings.md) (`forApp`: the autostart entry on Linux) |
 | `relaunch` | `app.relaunch()` then `app.exit(0)`; the "Restart now" link |

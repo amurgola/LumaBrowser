@@ -72,6 +72,7 @@ class TabViewFactory {
       nodeIntegration: false,
       sandbox: !preloadPath,
       backgroundThrottling: !silent && !keepAlive,
+      focusOnNavigation: false,
     };
   }
 

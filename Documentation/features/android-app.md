@@ -2,7 +2,8 @@
 
 LumaBrowser for Android puts your own LumaBrowser on your phone: the chat you already use in the browser, the
 Dashboard (with the Hub's inbox, tasks and settings), and real Android notifications when something on your computer
-needs you. It talks only to your computer: no Google services, no cloud push, no tracking.
+needs you. It talks only to your computer: no cloud push, no tracking. With a Wear OS watch you can also talk to
+your computer from your wrist ([On your watch](#on-your-watch)).
 
 ## What you need
 
@@ -50,8 +51,8 @@ both are open (see [sharing](sharing.md)). Without it the phone keeps its own ch
   the app's **Settings**.
 - The app opens on the LumaBrowser mark and goes straight to your chat once it is ready. You do not see the sign-in
   card unless the key no longer works.
-- The chat list opens over the chat as a drawer from the button at the top left. It starts closed every time you
-  open the app. Tapping outside it, opening a chat, starting a new one or pressing Back closes it.
+- The chat list opens over the chat as a drawer from the button at the top left. Closed, it is off the screen, so
+  the chat has the whole width. It starts closed every time you open the app. Tapping outside it, opening a chat, starting a new one or pressing Back closes it.
 - Notifications come in per kind: web notifications from your tabs, Hub alerts (an account signed out, a task
   tracker refusing a change), Hub items, approvals an agent is waiting for, page watches, app notices (a new device
   paired, a tab asking for you, desktop integration messages: whatever your computer shows as a notification) and
@@ -93,4 +94,46 @@ assistant.
 - The first connection to a local address learns the certificate over the network; someone already intercepting
   that network at that moment could slip in their own. Comparing the fingerprints once rules that out.
 
-Technical details: [mobile/android/AndroidApp](../mobile/android/AndroidApp.md).
+## On your watch
+
+LumaBrowser for Wear OS is a voice conversation with your computer on your wrist: speak, hear the answer from the
+watch (or the headphones connected to it), and keep talking. Speech is recognised, answered and spoken by your
+computer; the watch only listens and plays.
+
+What you need: the phone app signed in as above, voice conversation set up on your computer (the microphone button
+in its chat, once), and the watch on Wi-Fi it knows when your computer is only reachable on your home network.
+
+1. Install `LumaBrowser-<version>-wear.apk` from the same release as the phone app. A watch app from outside
+   Google Play is installed from a computer with adb: on the watch turn on Developer options (Settings, System,
+   About, tap the build number seven times), then Developer options, Wireless debugging, Pair new device, and on
+   the computer `adb pair`, `adb connect` and `adb install -r LumaBrowser-<version>-wear.apk` with the addresses the
+   watch shows.
+2. Open LumaBrowser on the watch. It asks your phone for the sign-in and connects by itself; nothing is typed on
+   the watch. If it says the phone was not found, open the phone app's Settings and tap "Send the sign-in to my
+   watch now".
+3. Allow the microphone, and notifications (they let a conversation stay on your wrist, below).
+
+Using it:
+
+- Opening the app starts listening at once. A tick on the wrist means "go ahead"; another means you were heard.
+- Tap the screen to interrupt an answer. Talking over an answer that is being spoken does not interrupt it (the
+  watch would hear its own loudspeaker); talking while it is still thinking does.
+- **Raise to talk**: lower your wrist and the conversation rests with the microphone off; an answer under way is
+  still finished and spoken. Raise your wrist and it is listening again, with no tap. A conversation left resting
+  for three minutes ends and the watch goes back to its face. Pixel Watch's own raise to talk from the watch face
+  belongs to Google's assistant and cannot be given to another app.
+- Swipe right for the list: your recent chats (tap one to read it, and the microphone to continue it by voice) and
+  Settings. Chats appear here, and what you say on the watch is kept on your computer, when **Conversations** is
+  allowed for your user; otherwise a watch conversation lasts until you leave it.
+- Add the **Talk** tile, or the LumaBrowser complication on your watch face, for one tap to a new conversation.
+- If your watch lets you choose its digital assistant app (Settings, Apps, Default apps), LumaBrowser is offered
+  there, and the assistant button then starts a conversation.
+- Signing out in the phone app signs the watch out too. Disconnect in the watch's Settings forgets it on the watch
+  only.
+
+How the sign-in gets to the watch: the phone app hands it over through Wear OS's own phone to watch link, directly
+between the two devices while they are connected. That link is part of Google Play services, and it is the only
+thing either app uses from Google.
+
+Technical details: [mobile/android/AndroidApp](../mobile/android/AndroidApp.md) and
+[mobile/android/WearApp](../mobile/android/WearApp.md).

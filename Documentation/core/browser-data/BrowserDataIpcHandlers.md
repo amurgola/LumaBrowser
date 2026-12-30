@@ -9,7 +9,7 @@ dark mode. It only routes; the logic lives in the services it calls.
 
 - `new BrowserDataIpcHandlers({ historyService, bookmarkService, db, getMainWindow, faviconCache })`.
   `faviconCache` is optional.
-- `register()` registers 23 channels and, once the app is ready, applies the
+- `register()` registers 25 channels and, once the app is ready, applies the
   stored dark mode:
   - `history:suggest(query, opts)`, `history:list(opts)`, `history:delete(id)`,
     `history:delete-url(url)`, `history:clear(opts)` -> HistoryService (`opts` default `{}`)
@@ -23,6 +23,10 @@ dark mode. It only routes; the logic lives in the services it calls.
     `settings:list-search-engines`, `settings:search-url(query)`,
     `settings:get-dark-mode`, `settings:set-dark-mode(enabled)` ->
     [BrowserDataPreferences](BrowserDataPreferences.md)
+  - `settings:save-search-engine(engine)`, `settings:remove-search-engine(id)` ->
+    [CustomSearchEngines](CustomSearchEngines.md). After these two and
+    `settings:set-search-engine`, `settings:search-engines-changed` is sent to every
+    window (`RendererBroadcast`), so open private and detached windows follow.
   - `browser-data:get-favicon(host)`, `browser-data:get-favicons(hosts)` ->
     [FaviconLookup](FaviconLookup.md)
 

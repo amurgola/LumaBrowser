@@ -1,17 +1,22 @@
 class ShutdownSequence {
+  static CLEAR_DEADLINE_MS = 4000;
+
   constructor(ctx, { log = console } = {}) {
+    this._ctx = ctx;
     this._s = ctx.services;
     this._log = log;
   }
 
   async run() {
     this._log.log('Cleaning up before exit...');
+    const clearBy = Date.now() + ShutdownSequence.CLEAR_DEADLINE_MS;
     this._stopBackgroundWork();
     await this._s.extensionManager.deactivate();
     await this._storeSecrets();
     if (this._s.networkInterceptor) this._s.networkInterceptor.detachAll();
     await this._stopModelServers();
     await this._stopNetworkSurfaces();
+    await this._warnOnFailure('clear on exit', () => this._clearBrowsingData(clearBy));
   }
 
   _stopBackgroundWork() {
@@ -55,6 +60,14 @@ class ShutdownSequence {
     await ShutdownSequence._quietly(() => s.sharingClientService.shutdown());
     await ShutdownSequence._quietly(() => s.localApiServer.stop());
     await s.restGateway.stop();
+  }
+
+  async _clearBrowsingData(clearBy) {
+    const { clearOnExit } = this._s;
+    const limitMs = clearBy - Date.now();
+    if (limitMs <= 0 || !clearOnExit.isOwed()) return;
+    if (this._ctx.tabViewManager) this._ctx.tabViewManager.destroyAll();
+    await clearOnExit.clearAtQuit(limitMs);
   }
 
   async _warnOnFailure(label, step) {

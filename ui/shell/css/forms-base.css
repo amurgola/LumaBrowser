@@ -43,6 +43,19 @@
     cursor: not-allowed;
 }
 select option { background: var(--surface-pop); color: var(--text-primary); }
+.menu-button {
+    background-image: var(--select-chevron) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 14px 14px !important;
+    padding-right: 28px !important;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.menu-button[aria-expanded="true"] { border-color: var(--accent); box-shadow: var(--focus-ring); }
 
 .form-row { display: flex; align-items: flex-end; gap: var(--space-2); }
 .form-row .form-group { flex: 1; margin-bottom: 0; }

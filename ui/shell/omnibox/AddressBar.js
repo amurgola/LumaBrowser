@@ -1,4 +1,6 @@
 import UrlSecurityBadge from '../nav/UrlSecurityBadge.js';
+import KeyboardHolder from '../keyboard/KeyboardHolder.js';
+import FilePathAddress from './FilePathAddress.js';
 
 export default class AddressBar {
   constructor({ el, store }) {
@@ -17,7 +19,8 @@ export default class AddressBar {
   }
 
   static displayUrl(url) {
-    return /^luma:\/\/newtab(\/|$)/i.test(url || '') ? '' : (url || '');
+    if (/^luma:\/\/newtab(\/|$)/i.test(url || '')) return '';
+    return FilePathAddress.pathOf(url) || url || '';
   }
 
   showUrlUnlessEditing(url) {
@@ -31,7 +34,7 @@ export default class AddressBar {
 
   focusAndSelect() {
     if (!this.el) return;
-    if (window.tabAPI && typeof window.tabAPI.focusChrome === 'function') window.tabAPI.focusChrome();
+    KeyboardHolder.toChrome();
     this.el.focus();
     this.el.select();
   }
@@ -39,7 +42,7 @@ export default class AddressBar {
   handToPage() {
     if (!this.el) return;
     this.el.blur();
-    if (window.tabAPI && typeof window.tabAPI.focusPage === 'function') window.tabAPI.focusPage();
+    KeyboardHolder.toPage();
   }
 
   setPlaceholder(text) {

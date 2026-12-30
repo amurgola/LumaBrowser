@@ -24,6 +24,8 @@ class ImageLaunchPlanner extends MediaLaunchPlanner {
   static EAGER_LOAD_FLAG = '--eager-load';
   static BACKEND_FLAG = '--backend';
 
+  static REF_IMAGE_ARGS_FLAG = '--ref-image-args';
+
   static VAE_TILE_SIZE_FLAG = '--vae-tile-size';
 
   static inferLoaderFlag(filePath) {
@@ -93,6 +95,7 @@ class ImageLaunchPlanner extends MediaLaunchPlanner {
       sageAttention: args.includes(ImageLaunchPlanner.SAGE_ATTENTION_FLAG),
       int8Weights: this._int8Weights,
       eagerLoad: args.includes(ImageLaunchPlanner.EAGER_LOAD_FLAG),
+      refImageArgs: !!this._overrides.refImageArgs,
       vaeTileSize: ImageLaunchPlanner._valueAfter(args, ImageLaunchPlanner.VAE_TILE_SIZE_FLAG),
       files: ImageLaunchPlanner._fileBasenames(model.files),
     };

@@ -2,6 +2,7 @@ const path = require('path');
 const KnowledgeLookup = require('./KnowledgeLookup');
 const RagFileIngestor = require('./RagFileIngestor');
 const RagStore = require('./RagStore');
+const RagTextIngestor = require('./RagTextIngestor');
 
 class RagService {
   static DEFAULT_SCOPE = 'kb';
@@ -24,6 +25,10 @@ class RagService {
     } catch (err) {
       return { success: false, error: `Ingest failed: ${err.message}` };
     }
+  }
+
+  async ingestText({ title, text } = {}, { scope = RagService.DEFAULT_SCOPE } = {}) {
+    return new RagTextIngestor(this.store).ingest({ title, text }, scope);
   }
 
   async search(query, { scope = RagService.DEFAULT_SCOPE, k = RagService.DEFAULT_K } = {}) {

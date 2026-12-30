@@ -8,7 +8,8 @@ leave a listener that tears down the next menu on its opening click.
 
 ## Methods
 
-- `arm()`: on the next tick, the next document click closes everything.
+- `arm(onDismissed?)`: on the next tick, the next document click closes everything and then calls `onDismissed`
+  (a close by `closeAll` does not).
 - `closeAll()`: disarms, removes `.cm-model-pop` and `.cm-menu` inside the root
   and `.cm-menu` on the document.
 - `showMenuAt(menu, event, reserve)`: appends to `<body>` at the click point,

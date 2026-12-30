@@ -7,19 +7,25 @@ command through the `status` action.
 
 ## Shape
 
-`{ running: true, modelPath, suiteIds, startedAt, server, suiteId, total, done, taskId, group, turn, capabilities, outcomes }`
+`{ running: true, modelPath, suiteIds, toolRouterStates, startedAt, server, router, suiteId, toolRouter, total, done, taskId, group, turn, capabilities, outcomes }`
 
+- `toolRouterStates`: the router states the run plays its suites with, in order
+  (`['off', 'on']` when it tests both).
 - `server`: `'starting'`, `'started'` or `'failed'` while the chat server is brought up on
   the model; null when it was already up.
-- `suiteId`, `total`, `done`, `taskId`, `group`, `turn`, `capabilities`: the suite being
-  played; reset by `beginSuite(suiteId)`.
+- `router`: the same steps while the tool router is brought up for an "on" pass; null
+  when it was up or is not wanted.
+- `suiteId`, `toolRouter`, `total`, `done`, `taskId`, `group`, `turn`, `capabilities`: the
+  suite being played and the router state it is played with; reset by
+  `beginSuite(suiteId, toolRouter)`.
 - `outcomes`: one entry per finished task across the whole run,
-  `{ suiteId, taskId, group, score, passed }` or `{ suiteId, taskId, group, skipped: <reason> }`.
+  `{ suiteId, toolRouter, taskId, group, score, passed }` or
+  `{ suiteId, toolRouter, taskId, group, skipped: <reason> }`.
 
 ## Methods
 
-- `new TestRunLive({ modelPath, suiteIds, startedAt })`.
-- `noteServer(state)`, `beginSuite(suiteId)`.
+- `new TestRunLive({ modelPath, suiteIds, toolRouterStates, startedAt })`.
+- `noteServer(state)`, `noteRouter(step)`, `beginSuite(suiteId, toolRouter)`.
 - `apply(progress)` mirrors one suite progress event (`resolved`, `task`, `turn`,
   `result`, `skip`).
 

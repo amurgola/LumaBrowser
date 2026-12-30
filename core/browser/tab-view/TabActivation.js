@@ -57,6 +57,12 @@ class TabActivation {
     return { success: true };
   }
 
+  focusPageOf(tabId) {
+    const entry = this._registry.get(tabId);
+    if (!entry || this._registry.activeIn(entry.hostId) !== tabId) return { success: false };
+    return this.focusPage(entry.hostId);
+  }
+
   _endKeyboardHold(entry) {
     if (!entry.chromeHoldsKeyboard) return;
     entry.chromeHoldsKeyboard = false;

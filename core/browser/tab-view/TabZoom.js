@@ -17,7 +17,7 @@ class TabZoom {
     if (!entry) return { success: false };
     const factor = TabZoom._clamp(zoomLevel);
     TabZoom._applyFactor(entry, factor);
-    this._remember(entry.url, factor);
+    if (!entry.isPrivate()) this._remember(entry.url, factor);
     this._applyToSameHost(entry, factor);
     this._channel.broadcast(entry);
     return { success: true, zoomLevel: factor };
@@ -62,6 +62,7 @@ class TabZoom {
     if (!host) return;
     for (const other of this._registry.tabs.values()) {
       if (other === entry || other.isInternal() || FaviconCache.hostOf(other.url) !== host) continue;
+      if (other.isPrivate() !== entry.isPrivate()) continue;
       other.zoomLevel = factor;
       try { other.webContents.setZoomFactor(factor); } catch (_) {}
       this._channel.broadcast(other);

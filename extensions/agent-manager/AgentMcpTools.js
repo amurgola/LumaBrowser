@@ -85,6 +85,7 @@ class AgentMcpTools {
       agent,
       messages: [{ role: 'user', content: String(message) }],
       images: Array.isArray(args.images) ? args.images : [],
+      allowMemory: !(opts.chat && opts.chat.forGuest === true),
       emit: (p) => AgentMcpTools._forward(p, { emit, bubbler, invocationId, agentName: agent.name }),
     });
     if (emit) emit({ phase: error ? 'error' : 'done', invocationId, agentName: agent.name, message: error || undefined });

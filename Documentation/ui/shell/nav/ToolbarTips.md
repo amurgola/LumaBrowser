@@ -35,6 +35,8 @@ over it.
 - `new ToolbarTips({ host, container, above })` (`container` defaults to `.toolbar`
   and may be a single button; `above` puts the label `GAP` over the element
   instead of under it, for a strip at the window's bottom edge), `install()`.
+- `say(element, text)`: one sentence under an element for `SAY_MS` (4 s), as the answer to something the user just
+  did there (the tab menu's picture in picture). Works on an instance that is not installed.
 
 Built and installed by [ShellApp](../app/ShellApp.md) (field `toolbarTips`).
 Titles elsewhere in the window (tabs, Settings) still use the system tooltip.

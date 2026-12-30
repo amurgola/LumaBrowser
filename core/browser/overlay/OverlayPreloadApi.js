@@ -13,6 +13,8 @@ class OverlayPreloadApi {
       sendAction: (payload) => ipcRenderer.send('chrome-overlay:action', payload),
       sendHover: (payload) => ipcRenderer.send('chrome-overlay:hover', payload),
       dismiss: () => ipcRenderer.send('chrome-overlay:dismiss'),
+      signIn: (answer) => ipcRenderer.invoke('core.httpAuth.signIn', answer),
+      cancelSignIn: (answer) => ipcRenderer.invoke('core.httpAuth.cancel', answer),
     };
   }
 }

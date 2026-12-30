@@ -59,3 +59,8 @@ The textarea also carries the app's text editor ([ComposerEditor](ComposerEditor
 ## Held conversations (2026-12-08)
 
 `refreshPlaceholder()` (was the private `_refreshReplyPlaceholder`) is public so [ReactionHold](../modes/ReactionHold.md) can repaint it. Enter and the Send button queue instead of sending whenever `state.busy()`, which covers a conversation held for its mode's reaction as well as a streaming turn.
+
+## Memory pill (2026-12-30)
+
+The views' `memoryOff` handler, the x of the "Memory" pill, calls
+[MemorySwitch](MemorySwitch.md)`.disable()`, as `docsOff` does for the documentation pill.

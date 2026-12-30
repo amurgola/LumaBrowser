@@ -22,8 +22,9 @@ Runs one admitted tool call on whatever owns it.
   task; a falsy result reads `{ success: true }`); else an
   allowed extension/MCP tool through `mcpAggregator.handleToolCall(name,
   params, { ignoreDisabled: true, emit, onProgress, chat: { conversationId,
-  assistantMessageId, onArtifact, isAborted } })` (`isAborted()` reads the
-  run's Stop, so a delegation can stop its sub-conversation; `onProgress` is
+  assistantMessageId, onArtifact, isAborted, forGuest } })` (`isAborted()` reads the
+  run's Stop, so a delegation can stop its sub-conversation; `forGuest` is true on a
+  turn run for someone else, so a delegating tool leaves the user's memory out; `onProgress` is
   [ToolProgress](ToolProgress.md)`.reporter(ctx, name)`, so an MCP server's
   progress notifications tick the card), unwrapped by
   [McpResultUnwrapper](McpResultUnwrapper.md); else `BrowserTools.executeTool`,

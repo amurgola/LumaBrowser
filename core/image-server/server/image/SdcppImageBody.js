@@ -1,5 +1,6 @@
 const ImageBytes = require('./ImageBytes');
 const RefImageClamp = require('./RefImageClamp');
+const SdcppPayload = require('./SdcppPayload');
 
 class SdcppImageBody {
   static DEFAULT_SIZE = 512;
@@ -30,7 +31,7 @@ class SdcppImageBody {
       preview: SdcppImageBody.PREVIEW.mode,
       preview_interval: SdcppImageBody.PREVIEW.interval,
       sample_params: {
-        sample_steps: steps || SdcppImageBody.DEFAULT_STEPS,
+        sample_steps: SdcppPayload.stepCount(steps, SdcppImageBody.DEFAULT_STEPS),
         sample_method: sampler || SdcppImageBody.DEFAULT_SAMPLER,
         ...(scheduler ? { scheduler } : {}),
         guidance: { txt_cfg: typeof cfgScale === 'number' ? cfgScale : SdcppImageBody.DEFAULT_CFG },

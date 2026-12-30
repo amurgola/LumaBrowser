@@ -19,6 +19,7 @@
 
 .mt-results { display: flex; flex-direction: column; gap: var(--space-5); max-width: 760px; }
 .mt-result-title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.mt-router { margin-left: var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--text-muted); }
 .mt-headline { display: flex; align-items: baseline; gap: var(--space-3); margin: var(--space-2) 0 var(--space-1); }
 .mt-score { font-size: var(--text-lg); font-weight: var(--weight-semibold); padding: 2px 10px; }
 .mt-band { font-size: var(--text-sm); color: var(--text-secondary); }

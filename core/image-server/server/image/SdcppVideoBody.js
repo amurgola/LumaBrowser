@@ -1,4 +1,5 @@
 const ImageBytes = require('./ImageBytes');
+const SdcppPayload = require('./SdcppPayload');
 
 class SdcppVideoBody {
   static DEFAULT_WIDTH = 832;
@@ -16,7 +17,7 @@ class SdcppVideoBody {
   }
 
   static fps(fps) {
-    return Number(fps) > 0 ? Number(fps) : SdcppVideoBody.DEFAULT_FPS;
+    return Number(fps) > 0 ? Math.max(1, Math.round(Number(fps))) : SdcppVideoBody.DEFAULT_FPS;
   }
 
   static build(request) {
@@ -45,7 +46,7 @@ class SdcppVideoBody {
 
   static _sampleParams({ steps, sampler, scheduler, cfgScale, flowShift }) {
     const params = {
-      sample_steps: steps || SdcppVideoBody.DEFAULT_STEPS,
+      sample_steps: SdcppPayload.stepCount(steps, SdcppVideoBody.DEFAULT_STEPS),
       sample_method: sampler || 'euler',
       ...(scheduler ? { scheduler } : {}),
       guidance: { txt_cfg: typeof cfgScale === 'number' ? cfgScale : SdcppVideoBody.DEFAULT_CFG },
@@ -67,7 +68,7 @@ class SdcppVideoBody {
   static _addHighNoise(body, { highNoiseSteps, highNoiseCfgScale, highNoiseSampler }) {
     const hn = {};
     const steps = Number(highNoiseSteps);
-    if (steps > 0 || steps === -1) hn.sample_steps = Math.floor(steps);
+    if (steps > 0 || steps === -1) hn.sample_steps = steps === -1 ? -1 : SdcppPayload.stepCount(Math.floor(steps));
     if (typeof highNoiseCfgScale === 'number' && Number.isFinite(highNoiseCfgScale)) hn.guidance = { txt_cfg: highNoiseCfgScale };
     if (highNoiseSampler) hn.sample_method = String(highNoiseSampler);
     if (Object.keys(hn).length) body.high_noise_sample_params = hn;

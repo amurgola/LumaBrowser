@@ -16,6 +16,8 @@ already in the conversation is a chip of its own, `.cm-att-region`).
 Each chip removes its item. While the conversation's documentation source is
 on, the "LumaBrowser documentation" pill ([DocsSourceContext](DocsSourceContext.md),
 `.cm-att.docs`, before the file chips) shows it; its x turns the source off.
+The "Memory" pill ([MemorySwitch](MemorySwitch.md)) follows it while the chat uses
+memory, and its x turns that off.
 The tab the user was just on is offered last as a dashed "Ask about <page>"
 chip ([TabContext](TabContext.md)): clicking it stages the page, its x
 dismisses it.
@@ -23,7 +25,7 @@ dismisses it.
 ## Methods
 
 - `add(files)`, `render()`: builds the chip rows (context, the documentation
-  pill, files, the suggested tab; each `{ key, kind, ... }`, drawn by
+  and memory pills, files, the suggested tab; each `{ key, kind, ... }`, drawn by
   [ComposerTemplates](ComposerTemplates.md)) and hands them to
   [ComposerView](ComposerView.md)`.draw`. `[data-att-region]` buttons call
   `ctx.regions.edit(index)`.

@@ -61,6 +61,8 @@ class ImageApi extends PreloadSection {
       civitaiPreview: (args) => ipcRenderer.invoke('core.imageServer.civitaiPreview', args),
       getCivitaiSettings: () => ipcRenderer.invoke('core.imageServer.getCivitaiSettings'),
       setCivitaiSettings: (patch) => ipcRenderer.invoke('core.imageServer.setCivitaiSettings', patch),
+      hfImageSearch: (args) => ipcRenderer.invoke('core.imageServer.hfImageSearch', args || {}),
+      hfImagePreview: (args) => ipcRenderer.invoke('core.imageServer.hfImagePreview', args),
       pickImportFile: () => ipcRenderer.invoke('core.imageServer.pickImportFile'),
       scanExistingLibraries: (args) => ipcRenderer.invoke('core.imageServer.scanExistingLibraries', args || {}),
       importExistingModel: (args) => ipcRenderer.invoke('core.imageServer.importExistingModel', args),

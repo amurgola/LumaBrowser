@@ -22,6 +22,9 @@ host, the placement test, Luma On Demand and the extension chat surface.
 - `getDocsKnowledgeBase`: lazy `() => DocsKnowledgeBase | null`, the shipped
   documentation index behind the "@lumabrowser-documentation" source, handed to
   [ChatTurn](router/ChatTurn.md) as `getDocs` (default: none).
+- `getMemoryService`: lazy `() => MemoryService | null`, the user's memory
+  ([MemoryService](../../memory/MemoryService.md)) for turns that have it switched
+  on, handed to ChatTurn as `getMemory` (default: none).
 - Test seams, each with its production default: `agentBridge` (new
   AgentChatBridge over this router), `modeRegistry` (`ChatModeRegistry.shared`),
   `compaction` (new Compaction), `launcher` (`ServerLauncher.shared`), `scanner`

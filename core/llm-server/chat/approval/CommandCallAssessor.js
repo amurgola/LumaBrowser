@@ -17,6 +17,11 @@ class CommandCallAssessor {
       cwd: () => null,
       shell: () => null,
     },
+    ssh_run: {
+      command: (p) => p && p.command,
+      cwd: () => null,
+      shell: () => 'bash',
+    },
   };
 
   static isCommandTool(toolName) {

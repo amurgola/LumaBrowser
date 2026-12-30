@@ -1,24 +1,24 @@
 export default class SearchEngineChoice {
   static DEFAULT = 'duckduckgo';
 
-  static ENGINES = {
-    duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s' },
-    google: { name: 'Google', url: 'https://www.google.com/search?q=%s' },
-    bing: { name: 'Bing', url: 'https://www.bing.com/search?q=%s' },
-    brave: { name: 'Brave Search', url: 'https://search.brave.com/search?q=%s' },
-    startpage: { name: 'Startpage', url: 'https://www.startpage.com/do/search?q=%s' },
-  };
+  static FALLBACK = { id: SearchEngineChoice.DEFAULT, name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s' };
 
   constructor() {
+    this.engines = [SearchEngineChoice.FALLBACK];
     this.id = SearchEngineChoice.DEFAULT;
   }
 
-  static isKnown(id) {
-    return !!(id && SearchEngineChoice.ENGINES[id]);
+  use(engines, id) {
+    this.engines = engines;
+    if (!this.select(id)) this.id = SearchEngineChoice.DEFAULT;
+  }
+
+  isKnown(id) {
+    return this.engines.some((engine) => engine.id === id);
   }
 
   select(id) {
-    if (!SearchEngineChoice.isKnown(id)) return false;
+    if (!this.isKnown(id)) return false;
     this.id = id;
     return true;
   }
@@ -36,6 +36,6 @@ export default class SearchEngineChoice {
   }
 
   _engine() {
-    return SearchEngineChoice.ENGINES[this.id] || SearchEngineChoice.ENGINES[SearchEngineChoice.DEFAULT];
+    return this.engines.find((engine) => engine.id === this.id) || SearchEngineChoice.FALLBACK;
   }
 }

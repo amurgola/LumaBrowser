@@ -1,5 +1,6 @@
 const { clipboard, shell } = require('electron');
 const SearchEngines = require('../../browser/SearchEngines');
+const ViewSource = require('../../browser/ViewSource');
 
 class ContextMenuTemplate {
   static SEPARATOR = Object.freeze({ type: 'separator' });
@@ -57,6 +58,8 @@ class ContextMenuTemplate {
     this._imageUrl = p.srcURL || '';
     this._saveUrl = this._imageUrl || p.recoveredSrcURL || '';
     this._isBrowsingPage = this._tab.isTabPage && !this._tab.isInternal;
+    this._isPlainPage = this._isBrowsingPage && !this._isLink && !this._isImage && !this._isEditable && !this._hasSelection;
+    this._hasSource = this._isPlainPage && !!ViewSource.addressFor(this._tab.url);
   }
 
   _push(...items) {
@@ -80,7 +83,7 @@ class ContextMenuTemplate {
   }
 
   _addNavigation() {
-    if (!this._isBrowsingPage || this._isLink || this._isImage || this._isEditable || this._hasSelection) return;
+    if (!this._isPlainPage) return;
     const tab = this._tab;
     this._push(
       { label: 'Back', enabled: tab.canGoBack, click: () => tab.goBack() },
@@ -88,6 +91,7 @@ class ContextMenuTemplate {
       { label: 'Reload', click: () => tab.reload() },
       ContextMenuTemplate.SEPARATOR,
     );
+    if (this._hasSource) this._push({ label: 'Save page as', click: () => tab.runPageCommand('save-page') }, ContextMenuTemplate.SEPARATOR);
   }
 
   _addLink() {
@@ -144,11 +148,11 @@ class ContextMenuTemplate {
   _addSearch() {
     if (!this._hasSelection || !this._tab.isTabPage) return;
     const engineId = SearchEngines.currentId(this._db);
-    const engine = SearchEngines.byId(engineId);
+    const engine = SearchEngines.byId(engineId, this._db);
     const query = this._selection;
     this._push(ContextMenuTemplate.SEPARATOR, {
       label: `Search ${engine.name} for "${ContextMenuTemplate.truncate(query)}"`,
-      click: () => this._tab.openInNewTab(SearchEngines.urlFor(engineId, query), true),
+      click: () => this._tab.openInNewTab(SearchEngines.urlFor(engineId, query, this._db), true),
     });
   }
 
@@ -186,7 +190,9 @@ class ContextMenuTemplate {
     if (!this._isBrowsingPage) return;
     const { x, y } = this._params;
     const wc = this._webContents;
-    this._push(ContextMenuTemplate.SEPARATOR, {
+    this._push(ContextMenuTemplate.SEPARATOR);
+    if (this._hasSource) this._push({ label: 'View page source', click: () => this._tab.runPageCommand('view-source') });
+    this._push({
       label: 'Inspect element',
       click: () => {
         ContextMenuTemplate._quietly(() => wc.inspectElement(x, y));

@@ -237,7 +237,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: android-app-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mobile/android/build.gradle.kts', 'mobile/android/app/build.gradle.kts', 'mobile/android/gradle.properties', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          key: android-app-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mobile/android/build.gradle.kts', 'mobile/android/app/build.gradle.kts', 'mobile/android/shared/build.gradle.kts', 'mobile/android/wear/build.gradle.kts', 'mobile/android/gradle.properties', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
 
       - name: Build Android app
         env:

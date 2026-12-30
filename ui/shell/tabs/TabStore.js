@@ -10,6 +10,7 @@ export default class TabStore {
       tabElement: null,
       url: state.url || '',
       title: state.title || 'New Tab',
+      customTitle: state.customTitle || '',
       loading: !!state.loading,
       canGoBack: !!state.canGoBack,
       canGoForward: !!state.canGoForward,

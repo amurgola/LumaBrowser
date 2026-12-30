@@ -4,6 +4,7 @@ import ReadmeRenderer from '../models/ReadmeRenderer.js';
 import CivitaiDownloadSource from './CivitaiDownloadSource.js';
 import CivitaiModalMarkup from './CivitaiModalMarkup.js';
 import CivitaiResultRow from './CivitaiResultRow.js';
+import ImageSearchSources from './ImageSearchSources.js';
 
 export default class CivitaiModal extends ModelBrowserWindow {
   static DEBOUNCE_MS = 250;
@@ -62,7 +63,7 @@ export default class CivitaiModal extends ModelBrowserWindow {
     this._libraryVersions = new Set();
     this._installedHere = new Map();
     this._addedLoras = [];
-    this._show();
+    this._show({ query: options.query || '', ...ImageSearchSources.state(ImageSearchSources.CIVITAI, options.sources) });
     this._paintFilters(options.type);
     Promise.all([this._loadSettings(), this._loadLibrary()]).then(() => this.search());
   }
@@ -91,6 +92,7 @@ export default class CivitaiModal extends ModelBrowserWindow {
       state: {
         subtitle: '', query: '', sort: '', sortOptions: [], period: CivitaiModalMarkup.ANY_TIME, periodOptions: CivitaiModalMarkup.PERIOD_OPTIONS.slice(),
         type: '', typeOptions: [], base: '', baseOptions: [], nsfw: false, statusText: '', hiddenText: '', hiddenTitle: null,
+        ...ImageSearchSources.state(ImageSearchSources.CIVITAI, false),
         rows: [], moreShown: false, keyState: '', token: '', pane: [{ key: 'empty', kind: 'empty' }],
       },
       handlers: {
@@ -99,6 +101,7 @@ export default class CivitaiModal extends ModelBrowserWindow {
         saveKey: () => this._saveSettings({ token: this.view.state.token }),
         clearKey: () => { this.view.state.token = ''; this._saveSettings({ token: '' }); },
         more: () => this.search({ more: true }),
+        sourcePicked: (_item, event) => this._panel.switchModelSearch(this, ImageSearchSources.picked(event)),
       },
     };
   }

@@ -30,6 +30,7 @@ class AgentTurnDispatch {
     const sessionTools = [
       ...[t.docsGrant, planTool].filter(Boolean).map((source) => source.extraTool),
       ...(taskTools ? taskTools.extraTools : []),
+      ...(t.memoryGrant ? t.memoryGrant.extraTools : []),
     ];
     const modeTools = t.modeTurn && Array.isArray(t.modeTurn.tools) ? t.modeTurn.tools.filter((tool) => tool && tool.name) : [];
     const tools = AgentTurnDispatch._admitting(this._toolAccess(t.modeTurn, t.evalOverrides, t.convId, deps), [...modeTools, ...sessionTools]);
@@ -46,7 +47,7 @@ class AgentTurnDispatch {
       priorMessages: this._priorMessages(t.convId, t.asstId),
       allowTakeover: !t.evalOverrides,
       systemRole: t.modeTurn ? null : ChatAssistantText.ROLE_TOOLS,
-      modeSystemPrompt: AgentTurnDispatch._promptAppend(t.modeTurn, t.choicesOn, t.voiceOn, t.docsGrant, planTool, taskTools),
+      modeSystemPrompt: AgentTurnDispatch._promptAppend(t.modeTurn, t.choicesOn, t.voiceOn, t.docsGrant, planTool, taskTools, t.memoryGrant),
       turnReminder: AgentTurnDispatch._turnReminder(t.voiceOn, this._otherJobs(t.convId)),
       requestReminder: AgentTurnDispatch._requestReminder(t.modeTurn),
       stepReminder: AgentTurnDispatch._stepReminder(planTool, taskTools),
@@ -96,9 +97,9 @@ class AgentTurnDispatch {
   static _withDefaults(turn) {
     const {
       modeTurn = null, images = [], llmExtra = null, choicesOn = false, voiceOn = false, docsGrant = null,
-      evalOverrides = null, approvalOverride = null, runApprovals = null,
+      memoryGrant = null, evalOverrides = null, approvalOverride = null, runApprovals = null,
     } = turn;
-    return { ...turn, modeTurn, images, llmExtra, choicesOn, voiceOn, docsGrant, evalOverrides, approvalOverride, runApprovals };
+    return { ...turn, modeTurn, images, llmExtra, choicesOn, voiceOn, docsGrant, memoryGrant, evalOverrides, approvalOverride, runApprovals };
   }
 
   static requireDeps(getAgentDeps) {
@@ -145,7 +146,7 @@ class AgentTurnDispatch {
     };
   }
 
-  static _promptAppend(modeTurn, choicesOn, voiceOn, docsGrant = null, planTool = null, taskTools = null) {
+  static _promptAppend(modeTurn, choicesOn, voiceOn, docsGrant = null, planTool = null, taskTools = null, memoryGrant = null) {
     return [
       modeTurn && modeTurn.systemPrompt ? String(modeTurn.systemPrompt) : null,
       docsGrant ? docsGrant.note : null,
@@ -155,6 +156,7 @@ class AgentTurnDispatch {
       !modeTurn && !voiceOn ? ChatStyleDocs.WIDGETS : null,
       choicesOn ? ChatStyleDocs.CHOICES : null,
       voiceOn ? ChatStyleDocs.VOICE : null,
+      memoryGrant ? memoryGrant.note : null,
     ].filter(Boolean).join('\n\n') || null;
   }
 

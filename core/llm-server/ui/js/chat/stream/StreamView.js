@@ -19,6 +19,7 @@ export default class StreamView {
     this._fade = new StreamFade();
     this._images = new StreamImages();
     this._observer = null;
+    this._liveBody = null;
   }
 
   append(opts) {
@@ -66,6 +67,8 @@ export default class StreamView {
 
   settle(body) {
     this._unwatch();
+    this._ctx.replyTables.carry(this._liveBody, body);
+    this._liveBody = null;
     if (body) this._images.apply(body);
     this._images.reset();
     this._fade.settle(body);
@@ -103,6 +106,7 @@ export default class StreamView {
 
   _watch(body) {
     this._unwatch();
+    this._liveBody = body || null;
     if (!body || typeof MutationObserver !== 'function') return;
     const observer = new MutationObserver(() => {
       this._images.apply(body);

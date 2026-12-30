@@ -28,6 +28,9 @@ A poll or an action re-reads `status` and updates the values; cards, rows and th
   a job runs (polled every 700 ms); a CPU-build warning.
 - Voice cards (the built-in Chatterbox Turbo when available, then cloned
   voices): Play clip, Preview, Use in chat / In use, Edit, Delete (confirmed).
+  Preview and Play clip turn into their own stop button while they run
+  (`Stop (synthesizing…)`, `Stop preview`, `Stop clip`), and one card sound
+  plays at a time.
 - The add/edit form takes a reference clip from a file or a microphone
   recording (up to 30 s), decodes it with Web Audio, mixes to mono, resamples
   to 24 kHz and sends a 16-bit WAV as base64; it can transcribe and analyse

@@ -12,7 +12,9 @@ page: the session's `LUMA_TAB_ID` never goes stale, and `luma` started there wor
 
 - Only a web page can have one: not the LLM tab or the Dashboard, and not a tab that is itself a terminal.
 - Hiding it (the close button, Ctrl+backtick) is remembered per tab and does not end the shell.
-- The picker starts another profile (a shell or a CLI app) in place of the front tab's terminal.
+- **New terminal** lists the profiles (shells and CLI apps, read when it is pressed) and starts the picked one in place
+  of the front tab's terminal. The list is a popup menu over the page ([MenuButton](../overlay/MenuButton.md)): the dock
+  can be too low to hold a list.
 - **Open in tab** hands the live session to a terminal tab and takes it out of the dock.
 - A shell that ended cleanly leaves the dock; a failure stays up to be read.
 - The dock learns which tab is in front and which closed from `tabEvents` (`window.tabAPI.onSwitched` / `onClosed`).
@@ -21,18 +23,18 @@ page: the session's `LUMA_TAB_ID` never goes stale, and `luma` started there wor
 - The terminal is drawn on the dock's own surface colour instead of the palette's page background. The colour is read
   from the panel again when the theme switches, so an open terminal follows the dock between dark and light.
 - `keepsKey(event, action)`: inside the dock the shell owns unshifted chords (Ctrl+R, Ctrl+W, Escape...), except the
-  dock's own, tab switching, zoom, fullscreen and devtools. `ChromeKeyboard` asks before running a shortcut.
+  dock's own, tab switching, zoom, fullscreen and devtools. Ctrl+Shift+C stays the terminal's copy. `ChromeKeyboard` asks before running a shortcut.
 
 ## How it is drawn
 
 `PANEL_HTML` is inserted once before the Settings modal; a
 [ResonantView](../../../core/llm-server/ui/js/resonant/ResonantView.md) made without markup binds its header: the
-title text and tooltip (`title`), the profile picker (`pick` with `res-options="profiles"`, the "New terminal..."
-prompt first) and the Open in tab and hide buttons. The panel's `active` class comes from the view's `open`
+title text and tooltip (`title`), the New terminal button (`picking`: its menu is open) and the Open in tab and hide
+buttons. The panel's `active` class comes from the view's `open`
 (`res-style` on the panel). The xterm stage stays outside Resonant.
 
 ## Methods
 
-- `new TerminalDock({ ipc, store, loadXterm, tabEvents, doc })`, `install()`, `isOpen()`, `toggle()`, `show()`,
+- `new TerminalDock({ ipc, store, loadXterm, popupMenu, host, tabEvents, doc })`, `install()`, `isOpen()`, `toggle()`, `show()`,
   `hide()`.
 - Static `keepsKey(event, action)`.

@@ -53,11 +53,16 @@ export default class VoiceCard {
       preset: kitten ? kitten.preset : '',
       presetGroups: kitten ? (kitten.groups || []).map((group) => ({ label: group.name, options: group.voices })) : [],
       clipLabel: context.playingClipId === voice.id ? 'Stop clip' : 'Play clip',
-      previewLabel: context.previewing === voice.id ? 'Synthesizing…' : 'Preview',
-      previewBusy: !!context.previewing,
+      previewLabel: VoiceCard._previewLabel(voice.id, context),
+      previewBusy: !!context.previewing && context.previewing !== voice.id,
       active,
       useLabel: active ? 'In use' : 'Use in chat',
     };
+  }
+
+  static _previewLabel(id, context) {
+    if (context.previewing === id) return 'Stop (synthesizing…)';
+    return context.playingPreviewId === id ? 'Stop preview' : 'Preview';
   }
 
   static _kitten(kitten) {

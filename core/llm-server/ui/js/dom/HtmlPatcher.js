@@ -1,4 +1,10 @@
 export default class HtmlPatcher {
+  static _islands = new WeakMap();
+
+  static island(el, adopt) {
+    HtmlPatcher._islands.set(el, adopt);
+  }
+
   static apply(el, html) {
     const template = el.ownerDocument.createElement('template');
     template.innerHTML = String(html == null ? '' : html);
@@ -8,17 +14,35 @@ export default class HtmlPatcher {
   static _patchChildren(el, fresh) {
     const have = [...el.childNodes];
     let kept = 0;
-    while (kept < fresh.length && kept < have.length && HtmlPatcher._same(have[kept], fresh[kept])) kept++;
-    if (kept < fresh.length && kept < have.length && HtmlPatcher._sameShell(have[kept], fresh[kept])) {
-      HtmlPatcher._patchChildren(have[kept], [...fresh[kept].childNodes]);
+    while (kept < fresh.length && kept < have.length) {
+      if (!HtmlPatcher._same(have[kept], fresh[kept])) {
+        if (!HtmlPatcher._sameShell(have[kept], fresh[kept])) break;
+        HtmlPatcher._patchChildren(have[kept], [...fresh[kept].childNodes]);
+      }
       kept++;
     }
-    for (let i = have.length - 1; i >= kept; i--) have[i].remove();
-    for (let i = kept; i < fresh.length; i++) el.appendChild(fresh[i]);
+    const old = have.slice(kept);
+    const next = HtmlPatcher._withIslands(old, fresh.slice(kept));
+    for (const node of old) if (!next.includes(node)) node.remove();
+    let cursor = el.childNodes[kept] || null;
+    for (const node of next) {
+      if (node === cursor) cursor = cursor.nextSibling;
+      else el.insertBefore(node, cursor);
+    }
     return kept;
   }
 
+  static _withIslands(old, fresh) {
+    const islands = old.filter((node) => HtmlPatcher._islands.has(node));
+    return fresh.map((node) => {
+      if (islands.length && HtmlPatcher._islands.get(islands[0])(node) === true) return islands.shift();
+      return node;
+    });
+  }
+
   static _same(a, b) {
+    const adopt = HtmlPatcher._islands.get(a);
+    if (adopt) return adopt(b) === true;
     if (a.nodeType !== b.nodeType) return false;
     if (a.nodeType === 3) return a.nodeValue === b.nodeValue;
     if (a.nodeType === 1) return a.outerHTML === b.outerHTML;

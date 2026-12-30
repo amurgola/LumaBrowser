@@ -50,6 +50,22 @@ class MergedSourceTable {
         + 'and android_open_app open an app, android_notifications reads what the device has raised, and '
         + 'android_show_device puts the device in a tab for the user to watch.',
     }),
+    'ext.moonlight': Object.freeze({
+      key: 'moonlight',
+      label: 'Remote computers',
+      stub: 'See and operate another computer of the user over Moonlight (a PC that runs Sunshine or Apollo): '
+        + 'moonlight_list_hosts -> moonlight_open (connects, in a tab) -> moonlight_screenshot -> moonlight_click / '
+        + 'moonlight_type / moonlight_press_key / moonlight_scroll, looking again after each step since only the '
+        + 'picture shows what happened; moonlight_wake switches on a host that is offline and moonlight_close '
+        + 'disconnects.',
+    }),
+    'ext.ssh': Object.freeze({
+      key: 'ssh',
+      label: 'SSH',
+      stub: 'Run commands on the servers of the user over the SSH connections they saved: ssh_list_connections '
+        + 'names them, ssh_run runs one command line on one (it connects by itself and replies with the exit code '
+        + 'and the output), ssh_connect checks or retries a sign-in, ssh_disconnect closes a connection.',
+    }),
     'ext.lora-trainer': Object.freeze({
       key: 'lora_training',
       label: 'LoRA training',

@@ -27,6 +27,7 @@ class AgentStore extends JsonCollectionStore {
       systemPrompt: String(input.systemPrompt || '').trim(),
       tools: AgentStore._toolNames(input.tools),
       modelRef: input.modelRef ? String(input.modelRef) : null,
+      memory: input.memory === true,
       createdAt: now,
       updatedAt: now,
     });
@@ -40,6 +41,7 @@ class AgentStore extends JsonCollectionStore {
     if (patch.systemPrompt != null) current.systemPrompt = String(patch.systemPrompt).trim();
     if (patch.tools != null) current.tools = AgentStore._toolNames(patch.tools);
     if ('modelRef' in patch) current.modelRef = patch.modelRef ? String(patch.modelRef) : null;
+    if ('memory' in patch) current.memory = patch.memory === true;
     current.updatedAt = Date.now();
     return this._put(id, current);
   }

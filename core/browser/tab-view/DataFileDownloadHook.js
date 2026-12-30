@@ -30,8 +30,9 @@ class DataFileDownloadHook {
   _onDownload(event, item, webContents) {
     const info = DataFileDownloadHook._describe(item);
     if (!info) return;
+    const savesFile = this._takeSaveRequest(webContents);
     if (this._isSilentTab(webContents)) this._handleAgentDownload(event, item, webContents, info);
-    else if (DataFileRender.isRenderableDataFile(info)) this._renderInline(item, webContents, info);
+    else if (!savesFile && DataFileRender.isRenderableDataFile(info)) this._renderInline(item, webContents, info);
     else this._trackRegular(item, webContents);
   }
 
@@ -55,6 +56,17 @@ class DataFileDownloadHook {
     } catch (_) {
       return null;
     }
+  }
+
+  saveNextAsFile(entry) {
+    entry._savesNextDownload = true;
+  }
+
+  _takeSaveRequest(webContents) {
+    const entry = webContents ? this._registry.get(this._registry.findIdByWebContents(webContents)) : null;
+    const asked = !!(entry && entry._savesNextDownload);
+    if (asked) entry._savesNextDownload = false;
+    return asked;
   }
 
   _isSilentTab(webContents) {

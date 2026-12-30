@@ -40,6 +40,8 @@ class MenuTab {
 
   reload() { this._tvm.reload(this._entry.id); }
 
+  runPageCommand(command) { this._tvm.runPageCommand(this._entry.id, command); }
+
   openInNewTab(url, activate = false) {
     if (!this._tvm || !url) return;
     this._tvm.createTab(url, {

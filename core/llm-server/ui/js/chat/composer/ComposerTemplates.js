@@ -21,6 +21,13 @@ export default class ComposerTemplates {
     + 'res-onclick="res.docsOff">×</button>'
     + '</span>';
 
+  static MEMORY = '<span class="cm-att docs" res-attr="{ title: title }">'
+    + `<span class="cm-att-ic">${ChatIcons.memory}</span>`
+    + '<span class="cm-att-name" res-prop="name"></span>'
+    + '<button class="cm-att-x" data-memory-off type="button" title="Stop using memory in this chat" '
+    + 'res-onclick="res.memoryOff">×</button>'
+    + '</span>';
+
   static FILE = '<span class="cm-att" res-style="classes" res-attr="{ title: title }">'
     + CaretMenu.iconSlot('cm-att-ic')
     + '<span class="cm-att-name" res-prop="name"></span>'
@@ -64,6 +71,7 @@ export default class ComposerTemplates {
     chip: ComposerTemplates.FILE,
     'chip:context': ComposerTemplates.CONTEXT,
     'chip:docs': ComposerTemplates.DOCS,
+    'chip:memory': ComposerTemplates.MEMORY,
     'chip:file': ComposerTemplates.FILE,
     'chip:image': ComposerTemplates.IMAGE,
     'chip:region': ComposerTemplates.REGION,

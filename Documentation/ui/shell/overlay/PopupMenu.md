@@ -6,7 +6,7 @@ Every popup menu (context menus, gear menu, bookmark folders): one open path, on
 
 ## Methods
 
-- `open(mode, items, actionMap, { x, y, width, secondaryMap })`, `openFolder(children, surface, geometry)` (the folder's surface from [BookmarkFolderMenu](../bookmarks/BookmarkFolderMenu.md)), `folderChild(i)`, `runAction(action, secondary)`, `setActive(i)`, `handleKeydown(e)`, `bindChooser(fn)`.
+- `open(mode, items, actionMap, { x, y | bottom, width, secondaryMap })`, `PopupMenu.estimateHeight(items)`, `openFolder(children, surface, geometry)` (the folder's surface from [BookmarkFolderMenu](../bookmarks/BookmarkFolderMenu.md)), `folderChild(i)`, `runAction(action, secondary)`, `setActive(i)`, `handleKeydown(e)`, `bindChooser(fn)`.
 - `secondaryMap` (optional) maps an action to the handler a right-click on that item runs; `runAction(action, true)` is that right-click. An item without a secondary handler, and every item of a menu opened without the map, is picked by a right-click as by a click. The extensions group's list uses it to offer pinning ([ExtensionToolbarGroup](../nav/ExtensionToolbarGroup.md)).
 
 ## Globals

@@ -12,7 +12,7 @@ class PersistedTabList extends SettingsValueStore {
   }
 
   write(entries) {
-    this._write(entries.map((entry) => ({ url: entry.url, title: entry.title, partition: entry.partition })));
+    this._write(entries.map((entry) => ({ url: entry.url, title: entry.title, customTitle: entry.customTitle || undefined, partition: entry.partition })));
   }
 
   _emptyValue() {

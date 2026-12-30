@@ -17,12 +17,12 @@ What the product does, for people rather than for code. The README links here in
 - [features/browser.md](features/browser.md): everyday browsing, ad blocking and Chrome extensions, password manager, search palette, Luma Live, Dashboard and Hub, site extensions.
 - [features/people.md](features/people.md): the Dashboard's People tab: one person across companies (identities, ties with roles, relations), how items are filed by the address they came through, merges and undo, the timeline, and what a later relationship assistant needs.
 - [features/local-models.md](features/local-models.md): model search and fit, runtimes per GPU vendor, placement, drafters, helper model, per-model settings, the Model Testing add-on, other providers and the local API.
-- [features/media.md](features/media.md): image models, CivitAI, image editing, media viewer, video, music and voice.
-- [features/agents.md](features/agents.md): chat tools, agents, Code mode, Tool Forge, Site APIs, Roleplay, and MCP, ACP, WebDriver and CDP setup.
-- [features/computer-use.md](features/computer-use.md): desktop control and its safeguards, window tabs, Android devices, Lumabyte, system-wide hotkeys, Desktop Integration API.
+- [features/media.md](features/media.md): image models, CivitAI, image editing, media viewer, video, music, voice and 3D models.
+- [features/agents.md](features/agents.md): chat tools, agents, Code mode, Tool Forge, Site APIs, SSH, Roleplay, and MCP, ACP, WebDriver and CDP setup.
+- [features/computer-use.md](features/computer-use.md): desktop control and its safeguards, window tabs, Android devices, remote computers (Moonlight), Lumabyte, system-wide hotkeys, Desktop Integration API.
 - [features/automation.md](features/automation.md): notification and network forwarding, page watches, recurring tasks, triggers, ntfy.
 - [features/sharing.md](features/sharing.md): Network Sharing (PIN pairing and named users with access keys), the web app and login links, Tab Share and its experimental Live page.
-- [features/android-app.md](features/android-app.md): the Android app: setup, notifications, the Dashboard on a phone, transport security.
+- [features/android-app.md](features/android-app.md): the Android app: setup, notifications, the Dashboard on a phone, transport security, and the Wear OS app (voice conversation on a watch, raise to talk).
 
 ## core/shared
 
@@ -243,10 +243,11 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/PermissionManager.md](core/browser/PermissionManager.md): deny-by-default web permission policy with camera/microphone/notification/local model prompts, and clipboard writes (a site's Copy button) granted; has `install`, `attachSession`, `handleRequest`, `check`, `decideMedia`, `decideSiteAccess`, `siteBlocked`, `respond`, site list methods.
 - [core/browser/PermissionKinds.md](core/browser/PermissionKinds.md): permission request origin, media kinds and prompt wording; has `originOf`, `kindsOf`, `kindsOfCheck`, `describe`, `hostOf`.
 - [core/browser/SitePermissionStore.md](core/browser/SitePermissionStore.md): remembered allow/block answers per origin (camera, microphone, pop-ups, notifications, local model); has `answerFor`, `remember`, `list`, `clear`, `clearAll`.
-- [core/browser/SearchEngines.md](core/browser/SearchEngines.md): omnibox search engines and their query URLs; has `byId`, `urlFor`, `currentId`.
+- [core/browser/SearchEngines.md](core/browser/SearchEngines.md): the search engines, built in and added by the user, and their query URLs; has `all`, `custom`, `byId`, `urlFor`, `currentId`.
 - [core/browser/TabPreviewManager.md](core/browser/TabPreviewManager.md): shows a live tab (a silent one included) inside another tab's renderer rect; has `attach`, `setRect`, `detach`, `focus`, `captureFrame`, `reapply`, `destroy`.
 - [core/browser/TabPreviewGeometry.md](core/browser/TabPreviewGeometry.md): rect mapping and fit-zoom maths for the tab preview; has `toWindowRect`, `clampZoom`, `widthZoom`, `fittedZoom`.
 - [core/browser/TabUrl.md](core/browser/TabUrl.md): the single definition of what a tab can load; has `normalize`, `isNavigable`, `isLoopbackOrPrivateHost`.
+- [core/browser/ViewSource.md](core/browser/ViewSource.md): `view-source:` addresses; has `addressFor`, `pageOf`, `committedUrl`.
 - [core/browser/extraction/ElementDigest.md](core/browser/extraction/ElementDigest.md): page script that lists visible interactive elements and tags them, whole page or inside a scope selector; has `SCRIPT`, `script`.
 - [core/browser/extraction/RowExtract.md](core/browser/extraction/RowExtract.md): page source for reading one repeating element into a row of texts and `@attribute` values; has `TEXT_OF_SRC`, `FIELD_SPEC_SRC`, `EXTRACT_ROW_SRC`.
 - [core/browser/extraction/SelectorKit.md](core/browser/extraction/SelectorKit.md): spots machine-generated class names and ids; has `isHashedToken`, `HASHED_TOKEN_SRC`.
@@ -261,7 +262,8 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/BrowserRoutes.md](core/browser/BrowserRoutes.md): /api/browser REST controller derived from BrowserActions; has `create`.
 - [core/browser/ChromeIdentity.md](core/browser/ChromeIdentity.md): single source of the Chrome identity spoof; has `USER_AGENT`, `CHROME_VERSION`, `UA_METADATA`, `acceptLanguage`, `applyToSession`, `overrideParams`.
 - [core/browser/identity/ChromeBrandList.md](core/browser/identity/ChromeBrandList.md): Chromium's GREASE brand list; has `build`, `toHeader`.
-- [core/browser/identity/WindowsPlatformVersion.md](core/browser/identity/WindowsPlatformVersion.md): real sec-ch-ua-platform-version from the OS build; has `detect`, `fromBuild`.
+- [core/browser/identity/ChromePlatform.md](core/browser/identity/ChromePlatform.md): the host OS as Chrome names it (UA token, Sec-CH-UA-Platform name, platform version); has `forHost`, `version`, `prefetchVersion`, `macVersion`.
+- [core/browser/identity/WindowsPlatformVersion.md](core/browser/identity/WindowsPlatformVersion.md): real sec-ch-ua-platform-version from the Windows build; has `detect`, `fromBuild`.
 - [core/browser/identity/ClientHintHeaders.md](core/browser/identity/ClientHintHeaders.md): rewrites Sec-CH-UA headers to match the spoof, in Chrome's place and order; has `rewrite`.
 - [core/browser/identity/AcceptChStore.md](core/browser/identity/AcceptChStore.md): which client hints each origin asked for with Accept-CH; has `recordResponse`, `requestedFor`, `clear`.
 - [core/browser/identity/IdentityOverride.md](core/browser/identity/IdentityOverride.md): CDP identity override per webContents and child targets; has `apply`.
@@ -309,12 +311,17 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/widgets/SliderKeyDriver.md](core/browser/widgets/SliderKeyDriver.md): moves an ARIA slider by trusted keys; has `execute`.
 - [core/browser/widgets/ListCollector.md](core/browser/widgets/ListCollector.md): collect_list over infinite, virtualized or load-more lists; has `execute`.
 - [core/browser/widgets/ListRowLedger.md](core/browser/widgets/ListRowLedger.md): rows seen once per key with virtualization detection; has `absorb`, `rows`.
-- [core/browser/TabViewManager.md](core/browser/TabViewManager.md): facade owning every tab view (lifecycle, strip, layout, focus, navigation, persistence); has `createTab`, `closeTab`, `switchToTab`, `navigate`, `goBack`, `goForward`, `setZoom`, `getAllTabs`, `findTabIdByWebContents`, `performAccelerator`.
+- [core/browser/TabViewManager.md](core/browser/TabViewManager.md): facade owning every tab view (lifecycle, strip, layout, focus, navigation, persistence); has `createTab`, `closeTab`, `switchToTab`, `navigate`, `chromeNavigation`, `goBack`, `goForward`, `setZoom`, `getAllTabs`, `findTabIdByWebContents`, `performAccelerator`.
 - [core/browser/site-info/SiteInfo.md](core/browser/site-info/SiteInfo.md): the site info popup's main side: permissions, per-site ad blocker, site cookies and data.
 - [core/browser/site-info/SiteInfoIpcHandlers.md](core/browser/site-info/SiteInfoIpcHandlers.md): core.siteInfo.* for the chrome.
+- [core/browser/http-auth/HttpAuthPrompts.md](core/browser/http-auth/HttpAuthPrompts.md): the sign-in prompt for HTTP authentication (basic, digest, proxy): one line of challenges per tab, cancelled by closing, navigating or Stop; silent tabs and what a page embeds from another site keep Electron's cancel; has `listen`, `attachTabs`, `stateFor`, `signIn`, `cancel`.
+- [core/browser/http-auth/HttpAuthChallenge.md](core/browser/http-auth/HttpAuthChallenge.md): one open question of that prompt and the requests waiting on its answer.
+- [core/browser/http-auth/HttpAuthLogins.md](core/browser/http-auth/HttpAuthLogins.md): the saved logins the prompt may offer: the site's own, never over plain HTTP or while the vault is locked.
+- [core/browser/http-auth/HttpAuthIpcHandlers.md](core/browser/http-auth/HttpAuthIpcHandlers.md): `core.httpAuth.state` for the chrome, `core.httpAuth.signIn` and `core.httpAuth.cancel` only from an overlay layer of the window that owns the tab.
 - [core/browser/newtab/NewTabPage.md](core/browser/newtab/NewTabPage.md): the luma://newtab page (search box, most visited sites), its scheme and the New tabs open setting.
 - [core/browser/newtab/NewTabIpcHandlers.md](core/browser/newtab/NewTabIpcHandlers.md): new tab IPC, page calls only from luma://newtab, settings only from the chrome.
-- [core/browser/LumaPages.md](core/browser/LumaPages.md): the app's own `luma:` pages (newtab, terminal, downloads) registered together on every tab session; has `attach`, `source`, `serve`.
+- [core/browser/LumaPages.md](core/browser/LumaPages.md): the app's own `luma:` pages (newtab, terminal, downloads, files) registered together on every tab session; has `attach`, `source`, `serve`.
+- [core/browser/LumaPageFolder.md](core/browser/LumaPageFolder.md): one `luma:` page served from one folder: its `protocol.registerSource` route and the handler fallback that serves files of that folder only; has `routes`, `serve`, `fileFor`.
 - [core/browser/SharedUiRoute.md](core/browser/SharedUiRoute.md): the shared UI folder (`resonant.js`, tokens, shared modules) served under `/llm-ui/` of every `luma:` page's own host; has `routeFor`, `fileFor`.
 - [core/browser/downloads/DownloadsPage.md](core/browser/downloads/DownloadsPage.md): the luma://downloads page: its address, the test for its tab, the folder it is served from; has `isDownloads`, `routes`, `serve`.
 - [core/browser/downloads/DownloadsPageViewers.md](core/browser/downloads/DownloadsPageViewers.md): one downloads tab per window, and the list's changes sent to the pages showing it; has `openTab`, `watch`, `downloads`.
@@ -329,7 +336,7 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/tab-view/TabHosts.md](core/browser/tab-view/TabHosts.md): the windows tabs can live in (main plus detached), their bounds, and which window an IPC sender is; has `add`, `remove`, `windowOf`, `idForSender`.
 - [core/browser/tab-view/HiddenTabState.md](core/browser/tab-view/HiddenTabState.md): mutes hidden tabs and lowers their priority; has `sync`.
 - [core/browser/tab-view/TabErrorPage.md](core/browser/tab-view/TabErrorPage.md): the branded tab error and crash page; has `isErrorPage`, `targetOf`, `show`.
-- [core/browser/tab-view/TabViewFactory.md](core/browser/tab-view/TabViewFactory.md): builds and parks tab views, moves them between windows and attaches per-tab services; has `createView`, `attach`, `reparent`, `attachServices`.
+- [core/browser/tab-view/TabViewFactory.md](core/browser/tab-view/TabViewFactory.md): builds and parks tab views (which never take the keyboard by navigating), moves them between windows and attaches per-tab services; has `createView`, `attach`, `reparent`, `attachServices`.
 - [core/browser/tab-view/PersistedTabList.md](core/browser/tab-view/PersistedTabList.md): the persisted-tab list in settings; has `read`, `write`.
 - [core/browser/tab-view/SessionTabList.md](core/browser/tab-view/SessionTabList.md): the last session's strip snapshot in settings; has `read`, `write`.
 - [core/browser/tab-view/SessionTabs.md](core/browser/tab-view/SessionTabs.md): records the strip for "Restore tabs on restart" (only pinned tabs when off); has `saved`, `savedPinned`, `schedule`, `save`, `seal`.
@@ -337,15 +344,25 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/tab-view/SignInFlags.md](core/browser/tab-view/SignInFlags.md): a detector's "this persisted tab is signed out" per reporter, carried on the tab state as `signIn` (the persisted-tabs button turns red); has `report`, `clear`, `dropAll`, `summary`.
 - [core/browser/tab-view/KeepAliveSweep.md](core/browser/tab-view/KeepAliveSweep.md): timed heartbeat, reload and revive of persisted tabs; has `start`, `stop`, `activateAll`.
 - [core/browser/tab-view/TabLayout.md](core/browser/tab-view/TabLayout.md): positions the active tab view and lends sized and silent tabs a place behind it; a silent tab's page is told its viewport while the window sizes nothing (minimised, in the tray), and a hidden persisted tab's always; has `setBounds`, `applyTo`.
-- [core/browser/tab-view/TabActivation.md](core/browser/tab-view/TabActivation.md): switches, raises and focuses tabs, and moves the keyboard between a window's chrome and its page (held for the address bar while a new tab's first page arrives); has `switchTo`, `cycle`, `selectByIndex`, `focusChrome`, `focusPage`.
+- [core/browser/tab-view/TabActivation.md](core/browser/tab-view/TabActivation.md): switches, raises and focuses tabs, and moves the keyboard between a window's chrome and its page (the only thing that moves it besides a click: no page takes it by navigating); has `switchTo`, `cycle`, `selectByIndex`, `focusChrome`, `focusPage`, `focusPageOf`.
 - [core/browser/tab-view/TabLifecycle.md](core/browser/tab-view/TabLifecycle.md): creates, closes, moves and destroys tabs; has `create`, `close`, `reopenClosed`, `move`, `destroyAll`.
 - [core/browser/tab-view/TabTransfer.md](core/browser/tab-view/TabTransfer.md): moves tabs between windows and empties a closing detached window; has `move`, `evacuate`, `resync`.
 - [core/browser/tab-view/TabFullscreen.md](core/browser/tab-view/TabFullscreen.md): page fullscreen covers the window and leaves cleanly (Esc, tab switch, F11-aware).
+- [core/browser/tab-view/LinkTargetRelay.md](core/browser/tab-view/LinkTargetRelay.md): tells each window where the link under the pointer in its active tab leads (`update-target-url`); cleared on navigate and tab switch.
 - [core/browser/tab-view/TabPinning.md](core/browser/tab-view/TabPinning.md): user-pinned tabs (front block, icon only, reopened at start); has `setPinned`, `boundary`, `clampMove`.
+- [core/browser/tab-view/TabNaming.md](core/browser/tab-view/TabNaming.md): the user's own name for a tab beside the page's real title; has `rename`, `clean`.
 - [core/browser/tab-view/TabZoom.md](core/browser/tab-view/TabZoom.md): per-host tab zoom; has `set`, `get`, `by`.
 - [core/browser/tab-view/TabLoader.md](core/browser/tab-view/TabLoader.md): loads, reloads and stops tabs; has `navigate`, `waitForLoad`, `reload`, `stop`.
 - [core/browser/tab-view/TabHistory.md](core/browser/tab-view/TabHistory.md): tab session history; has `goBack`, `goForward`, `list`, `goToIndex`.
 - [core/browser/tab-view/TabPageTools.md](core/browser/tab-view/TabPageTools.md): find, print and DevTools; has `findInPage`, `print`, `toggleDevTools`.
+- [core/browser/tab-view/TabPictureInPicture.md](core/browser/tab-view/TabPictureInPicture.md): floats a tab's largest playing video, in any frame, and brings it back; has `state`, `toggle`.
+- [core/browser/tab-view/PageCommands.md](core/browser/tab-view/PageCommands.md): view source, save page as and copy address on a tab; has `run`.
+- [core/browser/tab-view/PageFirstKeys.md](core/browser/tab-view/PageFirstKeys.md): Ctrl+U, Ctrl+S and Ctrl+Shift+C go to the page first; has `leaveToPage`, `takeUnclaimed`.
+- [core/browser/tab-view/SavePageAs.md](core/browser/tab-view/SavePageAs.md): the save dialog, `savePage`, and downloading documents that are not pages; has `save`.
+- [core/browser/tab-view/SavedPageFile.md](core/browser/tab-view/SavedPageFile.md): the suggested file name and the format an extension stands for.
+- [core/browser/tab-view/SavedPageDownload.md](core/browser/tab-view/SavedPageDownload.md): a saved page as an entry of the downloads list.
+- [core/browser/tab-view/RecentTabKeys.md](core/browser/tab-view/RecentTabKeys.md): Ctrl+Tab in recently used order (setting `core.browser.recentTabSwitching`); has `handle`, `watchChrome`.
+- [core/browser/tab-view/RecentTabWalk.md](core/browser/tab-view/RecentTabWalk.md): the snapshot of the recency order while Ctrl is held; has `step`, `end`.
 - [core/browser/tab-view/TabConsoleLog.md](core/browser/tab-view/TabConsoleLog.md): bounded per-tab console log; has `add`, `list`.
 - [core/browser/tab-view/TabLoadEvents.md](core/browser/tab-view/TabLoadEvents.md): keeps tab loading state in step with load events; has `wire`.
 - [core/browser/tab-view/TabPageEvents.md](core/browser/tab-view/TabPageEvents.md): crash recovery, shortcuts, find, favicon and console events; has `wire`.
@@ -370,6 +387,7 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/tab-manager/TabControl.md](core/browser/tab-manager/TabControl.md): tab lifecycle and update actions; has `getAllTabs`, `createTab`, `getConsoleLogs`, `update`.
 - [core/browser/tab-manager/PageSource.md](core/browser/tab-manager/PageSource.md): page source by extraction type, whole or narrowed by a selector; has `read`.
 - [core/browser/tab-manager/PageSourceScripts.md](core/browser/tab-manager/PageSourceScripts.md): in-page source scripts per type, with selector-narrowed variants; has `forType`, `canScope`, `matchCount`.
+- [core/browser/tab-manager/PictureInPictureScripts.md](core/browser/tab-manager/PictureInPictureScripts.md): the per-frame page scripts of picture in picture; has `survey`, `enter`, `exit`.
 - [core/browser/tab-manager/PageAnalysisScript.md](core/browser/tab-manager/PageAnalysisScript.md): framework and selector-stability analysis script; has `SOURCE`.
 - [core/browser/tab-manager/ElementDigestFormatter.md](core/browser/tab-manager/ElementDigestFormatter.md): element digest to budgeted model text; has `format`.
 - [core/browser/tab-manager/PageObserver.md](core/browser/tab-manager/PageObserver.md): observe_page numbered element inventory; has `observe`.
@@ -401,6 +419,9 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/ui/overlay/OverlayPanelTemplates.md](core/browser/ui/overlay/OverlayPanelTemplates.md): the overlay's downloads popup and notification dock list templates.
 - [core/browser/ui/overlay/OverlayPromptTemplates.md](core/browser/ui/overlay/OverlayPromptTemplates.md): the overlay's permission prompt, save-password bubble, hover label and full screen hint templates.
 - [core/browser/ui/overlay/OverlaySetupTemplates.md](core/browser/ui/overlay/OverlaySetupTemplates.md): the site-setup island's pill, running pill and card templates (with the text box's `draft`).
+- [core/browser/ui/overlay/OverlaySignIn.md](core/browser/ui/overlay/OverlaySignIn.md): the HTTP sign-in prompt's handlers in the overlay page; the answer goes straight to main, past the shell.
+- [core/browser/ui/overlay/OverlaySignInTemplates.md](core/browser/ui/overlay/OverlaySignInTemplates.md): the HTTP sign-in prompt's card and saved login row templates.
+- [core/browser/ui/overlay/OverlayZoomTemplates.md](core/browser/ui/overlay/OverlayZoomTemplates.md): the page zoom popup's templates (minus, percentage, plus, Reset).
 - [core/browser/ui/overlay/OverlayTips.md](core/browser/ui/overlay/OverlayTips.md): the overlay's own hover label for its rows and buttons (in place of the system tooltip): a title that explains, a download's path, an icon's name, text that is cut off; placed under or above the element inside the layer.
 - [core/browser/ui/overlay/OverlayUi.md](core/browser/ui/overlay/OverlayUi.md): the ChromeOverlay layer page (`core/browser/overlay/overlay.html`): drawn from data with ResonantJs; the surface data contract (kinds, row fields), what comes back (actions, hover), its CSP and stylesheets.
 - [core/browser/ui/overlay/OverlayView.md](core/browser/ui/overlay/OverlayView.md): the overlay's one ResonantJs view: draws the pushed surface, keeps a re-sent surface's elements and typed text, measures, moves the keyboard-active row; has `attach`, `render`, `current`, `measure`, `setActive`.
@@ -416,8 +437,10 @@ Small building blocks shared by more than one subsystem.
 - [core/browser/tab-preload/NewTabBridge.md](core/browser/tab-preload/NewTabBridge.md): window.lumaNewTab, exposed only on luma://newtab.
 - [core/browser/tab-preload/TerminalPageBridge.md](core/browser/tab-preload/TerminalPageBridge.md): window.lumaTerminal, exposed only on luma://terminal.
 - [core/browser/tab-preload/DownloadsPageBridge.md](core/browser/tab-preload/DownloadsPageBridge.md): window.lumaDownloads, exposed only on luma://downloads.
+- [core/browser/tab-preload/FilesPageBridge.md](core/browser/tab-preload/FilesPageBridge.md): window.lumaFiles, exposed only on luma://files.
 - [core/browser/tab-preload/AddressFormWatcher.md](core/browser/tab-preload/AddressFormWatcher.md): address autofill page side: reports focus in address forms and submitted addresses, fills a picked profile.
 - [core/browser/tab-preload/FieldMenuKeys.md](core/browser/tab-preload/FieldMenuKeys.md): arrow keys, Enter and Escape drive the autofill list from the page's field.
+- [core/browser/tab-preload/UnclaimedKeys.md](core/browser/tab-preload/UnclaimedKeys.md): reports a page shortcut the page did not take.
 - [core/browser/tab-preload/FullscreenEscape.md](core/browser/tab-preload/FullscreenEscape.md): Esc always leaves page fullscreen.
 - [core/browser/tab-preload/LoginFormWatcher.md](core/browser/tab-preload/LoginFormWatcher.md): the password manager's page side: reports sign-in field focus and submitted sign-ins, fills what main sends.
 - [core/browser/ui/BrowserRenderer.md](core/browser/ui/BrowserRenderer.md): read-only tab view and tab events for extension renderers.
@@ -439,6 +462,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/eval/GoldenSet.md](core/llm-server/eval/GoldenSet.md): loads and checks golden eval tasks; has `loadGoldenTasks`, `validateTask`.
 - [core/llm-server/eval/Scorer.md](core/llm-server/eval/Scorer.md): scores a task's transcripts to 0..1 with a per-check breakdown; has `scoreTask`, `normalizeTurns`, `harvestHealth`.
 - [core/llm-server/eval/TurnChecks.md](core/llm-server/eval/TurnChecks.md): builds the weighted checks for one turn's expect block; has `collect`.
+- [core/llm-server/eval/JsonAnswerCheck.md](core/llm-server/eval/JsonAnswerCheck.md): grades a reply asked for as JSON (valid, only the JSON, the expected value, keys or field types); has `results`, `find`, `same`, `matches`.
 - [core/llm-server/eval/ExpectationMatcher.md](core/llm-server/eval/ExpectationMatcher.md): JSON value, param and tool-call matchers, shared with trigger gating; has `matchValue`, `matchParams`, `callMatches`, `safeRegex`.
 - [core/llm-server/eval/TranscriptHealth.md](core/llm-server/eval/TranscriptHealth.md): rolls up health signals from transcripts; has `harvest`.
 - [core/llm-server/models/CuratedModelCatalog.md](core/llm-server/models/CuratedModelCatalog.md): curated GGUF picks for onboarding with download URLs; has `resolveUrl`, `listCatalog`.
@@ -1018,7 +1042,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/dom/Clipboard.md](core/llm-server/ui/js/dom/Clipboard.md): copies text to the clipboard with a fallback.
 - [core/llm-server/ui/js/dom/CaretMenu.md](core/llm-server/ui/js/dom/CaretMenu.md): the typing pick list shared by the chat's / and @ menus and the editor's @mentions; has `show`, `close`, `isOpen`, `onKey`.
 - [core/llm-server/ui/js/dom/Dom.md](core/llm-server/ui/js/dom/Dom.md): the one element factory and id lookup for renderer code.
-- [core/llm-server/ui/js/dom/HtmlPatcher.md](core/llm-server/ui/js/dom/HtmlPatcher.md): writes new HTML into an element keeping the leading nodes that did not change; has `apply`.
+- [core/llm-server/ui/js/dom/HtmlPatcher.md](core/llm-server/ui/js/dom/HtmlPatcher.md): writes new HTML into an element keeping the nodes that did not change and the islands a component drew in place of a node; has `apply`, `island`.
 - [core/llm-server/ui/js/dom/Stylesheet.md](core/llm-server/ui/js/dom/Stylesheet.md): adds a feature's styles to a page once; has `link`, `css`.
 - [core/llm-server/ui/js/format/ByteFormatter.md](core/llm-server/ui/js/format/ByteFormatter.md): the renderer's byte ladder and gigabyte card label.
 - [core/llm-server/ui/js/format/DurationText.md](core/llm-server/ui/js/format/DurationText.md): how long something took; has `elapsed`, `precise`.
@@ -1035,7 +1059,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/markdown/MarkdownInline.md](core/llm-server/ui/js/markdown/MarkdownInline.md): the chat markdown's inline rules, applied to text that is already escaped.
 - [core/llm-server/ui/js/markdown/MarkdownRenderer.md](core/llm-server/ui/js/markdown/MarkdownRenderer.md): the chat's bespoke markdown renderer, used by the chat, the web client, the Dashboard, On Demand and the share viewer.
 - [core/llm-server/ui/js/markdown/StatsWidget.md](core/llm-server/ui/js/markdown/StatsWidget.md): the ```stats fence: up to four stat tiles (label, value, a delta with a direction arrow).
-- [core/llm-server/ui/js/markdown/StreamingMarkdown.md](core/llm-server/ui/js/markdown/StreamingMarkdown.md): closes the markdown a streaming reply has left open (code fence, inline code, bold, a link still arriving) so live renders never flash raw syntax.
+- [core/llm-server/ui/js/markdown/StreamingMarkdown.md](core/llm-server/ui/js/markdown/StreamingMarkdown.md): closes the markdown a streaming reply has left open (code fence, inline code, bold, a link still arriving, a table's header and the row being typed) so live renders never flash raw syntax.
 - [core/llm-server/ui/js/forms/FieldForm.md](core/llm-server/ui/js/forms/FieldForm.md): a form drawn from a list of typed fields through ResonantJs, each from the template of its type, nested fields in nested lists, edits reported on commit; family `field` or `tune`; has `mount`, `values`, `setValues`, `rowOf`, `rowByRef`, `itemRow`, `settled`.
 - [core/llm-server/ui/js/forms/FieldTemplates.md](core/llm-server/ui/js/forms/FieldTemplates.md): the one set of ResonantJs templates for a typed form field: the plain kinds (`field`, `field:number`, `field:bool`, `field:select`, `field:textarea`, `field:secret`), the chat-mode setup kinds (toggle, folder, assist, button, group, section, repeater, image, charart) and the Tune dialog rows (`tune`, `tune:number`, `tune:select`, `tune:section`); `ROW_PROPS`, `FAMILY_PROPS`.
 - [core/llm-server/ui/js/monaco/MonacoDiagnostics.md](core/llm-server/ui/js/monaco/MonacoDiagnostics.md): turns on Monaco's built-in squiggles, tuned for standalone snippets.
@@ -1072,6 +1096,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/setup/SystemLibraries.md](core/llm-server/ui/js/setup/SystemLibraries.md): the Linux system-library preflight, run before any download.
 - [core/llm-server/ui/js/setup/WritingHelpSetting.md](core/llm-server/ui/js/setup/WritingHelpSetting.md): the "Writing help" choice (AI help in the app's text boxes on or off, and the writing model) as the setup surfaces read and save it; has `read`, `save`, `models`, `fromCapabilities`.
 - [core/llm-server/ui/resonant.md](core/llm-server/ui/resonant.md): ResonantJs, the owner's reactive templating framework, vendored byte for byte from `amurgola/ResonantJs` (allowed exception: not one class per file, not a module, and it keeps its em-dashes because the owner's rule is "copy it unchanged"); an edited array row is updated in place, a row follows its item, a redraw touches only what changed, `settled()` / `flush()` say when the page is up to date, and a list row takes the template its item names (`res-use-by`) with bound attributes (`res-attr`) and select options (`res-options`).
+- [core/llm-server/ui/opengrid.md](core/llm-server/ui/opengrid.md): OpenGridJs, the owner's data grid, vendored byte for byte from `amurgola/OpenGridJs` with its stylesheet (allowed exception, like resonant.js); the chat draws reply tables with it in the `lumabrowser` theme, and `css/table-grid.css` points its colors at the design tokens.
 - [core/llm-server/ui/js/image-setup/CatalogModelRow.md](core/llm-server/ui/js/image-setup/CatalogModelRow.md): `CatalogModelRow.view(model, installed, activeDl, vramBytes)` builds the mlRow data of an image catalog model: category and NC pills, the graphics-memory line, the quant picker (when downloadable and idle), the size chip of the selected quant, and Auto-download, Download (NC), a disabled Download while another runs, or Cancel on the downloading row (which opens to show [DownloadDetail](core/llm-server/ui/js/image-setup/DownloadDetail.md)).
 - [core/llm-server/ui/js/image-setup/DownloadDetail.md](core/llm-server/ui/js/image-setup/DownloadDetail.md): `DownloadDetail.blocks(dl)`: the in-row progress block (row data) of the downloading catalog row ("File n of m · role", bar, percent and bytes, or "starting…").
 - [core/llm-server/ui/js/image-setup/HfRepoUrl.md](core/llm-server/ui/js/image-setup/HfRepoUrl.md): `HfRepoUrl.isRepoUrl(url)`: true for a huggingface.co owner/repo page URL without a `/resolve/` or `/blob/` segment.
@@ -1089,6 +1114,11 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/image-setup/CivitaiDownloadSource.md](core/llm-server/ui/js/image-setup/CivitaiDownloadSource.md): what a CivitAI download is to the shared download bar: its record by model page address, checkpoint install or LoRA for the library, Show in Models; has `idsOf`.
 - [core/llm-server/ui/js/image-setup/CivitaiModalMarkup.md](core/llm-server/ui/js/image-setup/CivitaiModalMarkup.md): what Browse CivitAI adds to the shared model browser markup: its periods, its filters (type, base, Adult), Load more and the API key fold, its pane words.
 - [core/llm-server/ui/js/image-setup/CivitaiResultRow.md](core/llm-server/ui/js/image-setup/CivitaiResultRow.md): the rows, pane and download pick of Browse CivitAI in the shared model browser shapes, as plain data: `row`, `pane`, `bar`, `pick`, `verdictText`, `loraNote`, `statusText`.
+- [core/llm-server/ui/js/image-setup/ImageSearchSources.md](core/llm-server/ui/js/image-setup/ImageSearchSources.md): the places the image search looks in (CivitAI, Hugging Face) and the source tabs every image search window carries above its box; has `OPTIONS`, `TABS`, `state`, `picked`.
+- [core/llm-server/ui/js/image-setup/HfImageModal.md](core/llm-server/ui/js/image-setup/HfImageModal.md): "Search Hugging Face", a ModelBrowserWindow over the Hub's image repos: generation or editing repos kept to what installs here, a pasted address, the picked repo's card and checkpoint files with their verdicts, Downloaded marks and the shared download bar; has `open`, `search`, `select`, `holds`, `modelIdOf`.
+- [core/llm-server/ui/js/image-setup/HfImageModalMarkup.md](core/llm-server/ui/js/image-setup/HfImageModalMarkup.md): what Search Hugging Face adds to the shared model browser markup: the source tabs above the box, the Hub's orders and periods, its filters (kind, Installs here), its pane words.
+- [core/llm-server/ui/js/image-setup/HfImageResultRow.md](core/llm-server/ui/js/image-setup/HfImageResultRow.md): the rows, pane and download pick of Search Hugging Face in the shared model browser shapes, as plain data: `row`, `pane`, `picker`, `bar`, `pick`, `verdictText`, `status`.
+- [core/llm-server/ui/js/image-setup/HfImageDownloadSource.md](core/llm-server/ui/js/image-setup/HfImageDownloadSource.md): what a Hugging Face image download is to the shared download bar: a catalog model's install or an import of one repo file, found in the downloads list by model id or by repo page and file name.
 - [core/llm-server/ui/js/image-setup/ImportModelMarkup.md](core/llm-server/ui/js/image-setup/ImportModelMarkup.md): template of the Import custom image model modal (`MARKUP`, `BASES`).
 - [core/llm-server/ui/js/image-setup/ImportModelModal.md](core/llm-server/ui/js/image-setup/ImportModelModal.md): "Import custom image model": from a Hugging Face model page (recipe resolver, no name needed), a direct file URL or a local file, with the base architecture, a prompt style for bases that have profiles, and the Qwen and Anima notes.
 - [core/llm-server/ui/js/image-setup/InstalledModelRow.md](core/llm-server/ui/js/image-setup/InstalledModelRow.md): `InstalledModelRow.view(model, defaults, downloading, int8Build?)` builds the mlRow data of an installed image model: category pill ("generation + edit" for unified weights), default badges, file-update pills, NC and imported pills, the faster (INT8) weights block, and the actions Pin, Pin as edit default (unified only), Update <file>, Move to <other categories> (never Edit for a unified model), Tune, LoRAs / speed and Remove; listed in the shared model tree with family and line headings.
@@ -1110,6 +1140,9 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/music-setup/MusicRuntimeMarkup.md](core/llm-server/ui/js/music-setup/MusicRuntimeMarkup.md): template and variables of the Music Runtime card: name, version and status rows, hardware / WSL2 / GPU-in-WSL pills, the install progress, the "Rebuild needed" notice, and Install, Update to X, Reinstall, Cancel, Check for updates, Uninstall and Stop server.
 - [core/llm-server/ui/js/music-setup/MusicSetupPanel.md](core/llm-server/ui/js/music-setup/MusicSetupPanel.md): the Music section of the LLM tab's Setup view (cards `cardMusicRuntime`, `cardMusicModels`, `cardMusicDefaults`, `cardMusicTry`) for the managed SGLang-Omni server (WSL2-wrapped on Windows).
 - [core/llm-server/ui/js/music-setup/MusicTryCard.md](core/llm-server/ui/js/music-setup/MusicTryCard.md): the Music "Try it" card as a view: lyrics and style with AI drafting (the values come back through its variables), Generate and Cancel, the status line ("Loading model…", "Switching model…", "Composing… Ns", "Failed: …") and an audio player for the returned WAV.
+- [core/llm-server/ui/js/knowledge-setup/KnowledgeSetupPanel.md](core/llm-server/ui/js/knowledge-setup/KnowledgeSetupPanel.md): the Knowledge view of Setup: the Documents and Memory cards, reloaded on every visit; has `open`.
+- [core/llm-server/ui/js/knowledge-setup/KnowledgeDocumentsCard.md](core/llm-server/ui/js/knowledge-setup/KnowledgeDocumentsCard.md): the Documents card of Setup > Knowledge: add files, a folder, dropped files or pasted text, one result line per document; has `open`, `refresh`.
+- [core/llm-server/ui/js/knowledge-setup/MemoryCard.md](core/llm-server/ui/js/knowledge-setup/MemoryCard.md): the Memory card of Setup > Knowledge: every entry with its date and origin, to add, reword, delete or clear; has `open`, `refresh`.
 - [core/llm-server/ui/js/grounding-setup/GroundingCardModel.md](core/llm-server/ui/js/grounding-setup/GroundingCardModel.md): what the Visual grounding card shows (pill, status lines, recommended models and their actions, buttons, fold) from the server view.
 - [core/llm-server/ui/js/grounding-setup/GroundingTemplates.md](core/llm-server/ui/js/grounding-setup/GroundingTemplates.md): markup and templates of the Visual grounding card.
 - [core/llm-server/ui/js/grounding-setup/GroundingSetupCard.md](core/llm-server/ui/js/grounding-setup/GroundingSetupCard.md): the "Visual grounding" card of the LLM tab settings, a view on its body.
@@ -1401,7 +1434,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/setup-ui/models/ModelOwnSettings.md](core/llm-server/ui/js/setup-ui/models/ModelOwnSettings.md): a model's own settings on its Setup row: the line saying what it is set to and where filled-in values came from, and the "Detect settings" action with its outcome; has `lines`, `actions`, `run`, `blocks`, `forget`.
 - [core/llm-server/ui/js/setup-ui/models/ModelFrameworkPin.md](core/llm-server/ui/js/setup-ui/models/ModelFrameworkPin.md): the per-model "Framework" select where two or more installed frameworks load the format, saved through setModelFramework; has `entries`, `save`.
 - [core/llm-server/ui/js/setup-ui/nav/SetupJumpButton.md](core/llm-server/ui/js/setup-ui/nav/SetupJumpButton.md): the "Jump to a setting" button in the Setup title row: opens the search palette and shows the Shift Shift shortcut while it is on.
-- [core/llm-server/ui/js/setup-ui/nav/SetupNavigator.md](core/llm-server/ui/js/setup-ui/nav/SetupNavigator.md): switches the Setup surface's sub-views (LLM, Image, Music, Advanced and extension tabs): the active nav button, the page header, which panes and card groups show, and each view's lazy init.
+- [core/llm-server/ui/js/setup-ui/nav/SetupNavigator.md](core/llm-server/ui/js/setup-ui/nav/SetupNavigator.md): switches the Setup surface's sub-views (LLM, Image, Music, Knowledge, Advanced and extension tabs): the active nav button, the page header, which panes and card groups show, and each view's lazy init.
 - [core/llm-server/ui/js/setup-ui/plan/PlanExplainer.md](core/llm-server/ui/js/setup-ui/plan/PlanExplainer.md): the "How your model is running" card: the launch planner's decision notes for the current or last start, the interpreted failure, a live server-log tail and Start / Stop.
 - [core/llm-server/ui/js/setup-ui/plan/GpuProcessPanel.md](core/llm-server/ui/js/setup-ui/plan/GpuProcessPanel.md): the "What is using GPU memory" panel under an out-of-memory failure, with End process; has `show`, `available`, `shortfallText`.
 - [core/llm-server/ui/js/setup-ui/plan/PlanExplainerState.md](core/llm-server/ui/js/setup-ui/plan/PlanExplainerState.md): what the launch-plan card shows for one server status: pill, headline, promoted decision, failure with shortfall, notes, Start or Stop.
@@ -1461,8 +1494,9 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/chat/composer/ComposerEditorFeature.md](core/llm-server/ui/js/chat/composer/ComposerEditorFeature.md): what the chat adds to the composer's editor: the conversation as context, and when nothing is suggested (menu open, reply being written, a suggestion would cost the conversation's prompt cache); has `contexts`, `holdsCursor`, `costsPromptCache`.
 - [core/llm-server/ui/js/chat/composer/ContextOptionText.md](core/llm-server/ui/js/chat/composer/ContextOptionText.md): text for the model picker's context chips, keeping a measured fit apart from an estimate and a measured speed apart from a predicted one ("~").
 - [core/llm-server/ui/js/chat/composer/DocsSourceContext.md](core/llm-server/ui/js/chat/composer/DocsSourceContext.md): the "@lumabrowser-documentation" source: a conversation-wide pill (no attachment text) that makes every turn carry `docsSource: true`, kept in the conversation meta and restored on reopen; hidden where the host has no index; has `load`, `available`, `matches`, `set`, `enable`, `disable`, `restore`, `chip`.
+- [core/llm-server/ui/js/chat/composer/MemorySwitch.md](core/llm-server/ui/js/chat/composer/MemorySwitch.md): "Use memory in this chat": the gear panel's switch and the pill that shows it is on, off for every new chat, kept in the conversation meta; has `available`, `on`, `set`, `disable`, `restore`, `chip`.
 - [core/llm-server/ui/js/chat/composer/DashboardContext.md](core/llm-server/ui/js/chat/composer/DashboardContext.md): ask about the Dashboard: "@dashboard" or "/dashboard" reads every placed widget on the host and stages the text as one chip (a second mention refreshes it; a failed read is a red chip with the reason); has `available`, `attach`, `attachment`.
-- [core/llm-server/ui/js/chat/composer/GearPanel.md](core/llm-server/ui/js/chat/composer/GearPanel.md): the composer's gear panel, this chat's options: Attach a file (desktop), the model row (keeps the `cm-model-pill` class the picker anchors to and the PWA's info intercept reads) with a one-line launch-plan summary, this chat's image, image editor and video model, Suggest replies, Watch the browser tab live (a global preference), and the per-chat tool list.
+- [core/llm-server/ui/js/chat/composer/GearPanel.md](core/llm-server/ui/js/chat/composer/GearPanel.md): the composer's gear panel, this chat's options: Attach a file (desktop), the model row (keeps the `cm-model-pill` class the picker anchors to and the PWA's info intercept reads) with a one-line launch-plan summary, this chat's image, image editor and video model, Suggest replies, Use memory in this chat, Watch the browser tab live (a global preference), and the per-chat tool list.
 - [core/llm-server/ui/js/chat/composer/MediaModelChoice.md](core/llm-server/ui/js/chat/composer/MediaModelChoice.md): the gear panel's "Media models" rows: this chat's own image, image editor and video model, shown once the image engine is set up, kept in the conversation meta and carried on every turn; a chat mode can place the same rows bound to its own storage; each select grouped per family and line with a Tune button; has `available`, `restore`, `render`.
 - [core/llm-server/ui/js/chat/composer/GearToolList.md](core/llm-server/ui/js/chat/composer/GearToolList.md): the gear panel's per-chat agent tool checklist: collapsible groups (collapsed by default) with a tri-state group box and an on/total count.
 - [core/llm-server/ui/js/chat/composer/GearTemplates.md](core/llm-server/ui/js/chat/composer/GearTemplates.md): the gear panel's ResonantJs templates: section headings, checkbox rows, Attach, the model pill, the plan line and the slots for media models, a mode's section and the tool list.
@@ -1470,6 +1504,8 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/chat/composer/PeerRouteText.md](core/llm-server/ui/js/chat/composer/PeerRouteText.md): the chat's words for where a paired computer's model runs and whether the connection is encrypted (the picker's chip, its tooltip, the landing's sentence); has `chip`, `tone`, `tip`, `sentence`.
 - [core/llm-server/ui/js/chat/composer/LocalModelRows.md](core/llm-server/ui/js/chat/composer/LocalModelRows.md): the picker's Local group: one compact row per model with its context as a small button, sizes opened in place under one model.
 - [core/llm-server/ui/js/chat/composer/ModelPickerTemplates.md](core/llm-server/ui/js/chat/composer/ModelPickerTemplates.md): the model picker's ResonantJs templates by kind: group and family headings, a local model's block (row, context sizes, profiles), a provider's model with its profiles.
+- [core/llm-server/ui/js/chat/composer/ModelPickerCursor.md](core/llm-server/ui/js/chat/composer/ModelPickerCursor.md): the filter box and the highlighted row of the open model picker, by the shared dropdown's rules; has `start`, `focus`, `redraw`, `filter`, `move`, `point`.
+- [core/llm-server/ui/js/chat/composer/ModelPickerOptions.md](core/llm-server/ui/js/chat/composer/ModelPickerOptions.md): what can be picked in the model picker's rows, what a typed filter keeps and how the drawn rows are marked; has `of`, `filter`, `marked`, `wantsFilter`.
 - [core/llm-server/ui/js/chat/composer/ModelSettingsDetect.md](core/llm-server/ui/js/chat/composer/ModelSettingsDetect.md): the picker's "Detect settings" on a downloaded model with none from its card: the button's state per row and the outcome line; has `fields`, `run`, `forget`, `outcome`, `available`.
 - [core/llm-server/ui/js/chat/composer/ModelTunePanel.md](core/llm-server/ui/js/chat/composer/ModelTunePanel.md): the Tune dialog for one model or profile: inherit-or-override settings (thinking, temperature, reply limit; KV cache and extra flags for a local model), save as profile, rename or delete a profile.
 - [core/llm-server/ui/js/chat/composer/TuneDialog.md](core/llm-server/ui/js/chat/composer/TuneDialog.md): the shared body of the chat and image Tune dialogs: inherit-or-override rows with the dot, the modal shell and keys, the outline, reading the form back sparse.
@@ -1555,6 +1591,10 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/chat/turns/RuntimeFixCard.md](core/llm-server/ui/js/chat/turns/RuntimeFixCard.md): a one-click fix under a turn that failed with `RUNTIME_NOT_INSTALLED`: download the runtime with live progress (`api.onRuntimeEvent`), then regenerate the turn.
 - [core/llm-server/ui/js/chat/turns/SettingLink.md](core/llm-server/ui/js/chat/turns/SettingLink.md): the error card's "Edit setting" button: opens the setting behind a failure outlined, in the chat model's Tune dialog (`{ tune: field }`) or on a Setup page (`{ setup: page, selector? }`).
 - [core/llm-server/ui/js/chat/turns/TableSort.md](core/llm-server/ui/js/chat/turns/TableSort.md): click a reply table's header to sort by that column (numbers as numbers), ascending then descending.
+- [core/llm-server/ui/js/chat/tables/ReplyTables.md](core/llm-server/ui/js/chat/tables/ReplyTables.md): draws the tables of chat replies as grids: swaps each table in the thread for a TableGrid (at once in the streaming turn and near the visible thread, otherwise when it scrolls near), keeps the streaming turn's grids fed through HtmlPatcher and moves them into the settled turn; has `install`, `carry`.
+- [core/llm-server/ui/js/chat/tables/TableGrid.md](core/llm-server/ui/js/chat/tables/TableGrid.md): one reply table as an OpenGridJs grid in the lumabrowser theme (content-sized columns, rows as tall as their text, capped height with a "more rows" strip, copy actions), kept in step with the table as it streams; has `update`, `restoreScroll`.
+- [core/llm-server/ui/js/chat/tables/ReplyTableReader.md](core/llm-server/ui/js/chat/tables/ReplyTableReader.md): reads a reply's `<table>` as columns and rows (cell HTML and text, alignment) and says which tables a grid can hold; has `gridable`, `read`.
+- [core/llm-server/ui/js/chat/tables/TableText.md](core/llm-server/ui/js/chat/tables/TableText.md): a reply table as tab-separated text for the clipboard; has `table`, `line`.
 - [core/llm-server/ui/js/chat/turns/TabPreviewCard.md](core/llm-server/ui/js/chat/turns/TabPreviewCard.md): the browser-tab card at the end of a tool chain: live (an empty slot the native view covers, the last still frame underneath, Open tab) while the agent drives it, then the final frame.
 - [core/llm-server/ui/js/chat/turns/ThinkPane.md](core/llm-server/ui/js/chat/turns/ThinkPane.md): the collapsible reasoning pane above a reply.
 - [core/llm-server/ui/js/chat/turns/TaskNoticeView.md](core/llm-server/ui/js/chat/turns/TaskNoticeView.md): the slim thread line for the app's background-task results message, unfolding to each task and the text the model was given, joined to the reply that started the tasks while nothing was said in between, with a "2 images shown earlier" link back up once the user went on; has `isNotice`, `render`, `tasks`, `headline`, `detail`, `duration`, `shownEarlier`, `shownLabel`.
@@ -1585,6 +1625,7 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/preload/ModelSetupApi.md](core/llm-server/preload/ModelSetupApi.md): llmDiagAPI section: the onboarding catalog, Hugging Face search, hardware and recommendation, Automatic Local Setup, resumable model downloads (progress on onModelEvent) and extension add-on models.
 - [core/llm-server/preload/DownloadsApi.md](core/llm-server/preload/DownloadsApi.md): llmDiagAPI section: the app's downloads list for the tab's model windows (`downloads.list`, `cancel`, `pause`, `resume`, `show`, `onEvent`).
 - [core/llm-server/preload/ModalDockApi.md](core/llm-server/preload/ModalDockApi.md): llmDiagAPI section: the window's bottom rail for the tab's minimised modals (`modalDock.set`, `onAction`).
+- [core/llm-server/preload/KnowledgeApi.md](core/llm-server/preload/KnowledgeApi.md): llmDiagAPI sections `knowledge` (the general documents: files, folder, dropped files, text) and `memory` (the memory entries).
 - [core/llm-server/preload/ModelTestApi.md](core/llm-server/preload/ModelTestApi.md): llmDiagAPI section: the fit test (a measured context by KV-precision sweep) with its run, cancel, status, results and events, and the chat model picker's context options.
 - [core/llm-server/preload/MusicApi.md](core/llm-server/preload/MusicApi.md): llmDiagAPI section `music`: the managed SGLang-Omni music server (inside WSL2 on Windows) runtime, models, defaults and status, and `music.gen` for generation.
 - [core/llm-server/preload/PlacementApi.md](core/llm-server/preload/PlacementApi.md): llmDiagAPI section `placement`: the Advanced tab's manual VRAM placement (layout, auto-arrange, measured fits, hotswap info, start and stop) and its timing test with events.
@@ -1595,7 +1636,12 @@ Small building blocks shared by more than one subsystem.
 - [core/llm-server/ui/js/page/ChatWiring.md](core/llm-server/ui/js/page/ChatWiring.md): builds the LLM tab's chat side for [LlmTabPage](core/llm-server/ui/js/page/LlmTabPage.md): the `window.LumaChatExt` contract with the two core chat modes registered on it, the chat surface and the Code editor, each wired to the others.
 - [core/llm-server/ui/js/page/LlmTabPage.md](core/llm-server/ui/js/page/LlmTabPage.md): `core/llm-server/ui/js/page/LlmTabPage.js` (started by [entry.js](core/llm-server/ui/js/entry.md)).
 - [core/llm-server/ui/js/page/PageTips.md](core/llm-server/ui/js/page/PageTips.md): hover labels for every `title` in the LLM page, drawn in the page in place of the system tooltip (which can stay on screen over other programs); has `install`.
-- [core/llm-server/ui/js/page/SetupWiring.md](core/llm-server/ui/js/page/SetupWiring.md): builds the LLM tab's Setup side for [LlmTabPage](core/llm-server/ui/js/page/LlmTabPage.md): the [SetupMain](core/llm-server/ui/js/setup-ui/SetupMain.md) panel with its model list, model search and the lazy Image and Music panels, plus the visual grounding card and the Easy Setup launch button.
+- [core/llm-server/ui/js/select/SelectMenu.md](core/llm-server/ui/js/select/SelectMenu.md): the one dropdown of the app: installed once per document, it draws the opened list of every native select there in the app's style, with a filter box on long lists, and keeps the list's keys and clicks from the page; has `install`, `takes`, `open`, `close`.
+- [core/llm-server/ui/js/select/SelectMenuView.md](core/llm-server/ui/js/select/SelectMenuView.md): the shared dropdown list as drawn: filter box, option rows under group headings, "No matches", the highlighted option's note; has `show`, `hide`, `setRows`, `setActive`, `keyAt`, `measure`, `place`.
+- [core/llm-server/ui/js/select/SelectMenuRows.md](core/llm-server/ui/js/select/SelectMenuRows.md): the rows read from a native select, what a typed filter keeps and where the cursor goes; has `fromSelect`, `filter`, `wantsFilter`, `startIndex`, `step`, `edge`, `startingWith`.
+- [core/llm-server/ui/js/select/SelectMenuKeys.md](core/llm-server/ui/js/select/SelectMenuKeys.md): what a key means to the shared dropdown list, closed and open; has `opening`, `intent`.
+- [core/llm-server/ui/js/select/SelectMenuPlacement.md](core/llm-server/ui/js/select/SelectMenuPlacement.md): where the shared dropdown list goes (under its control or above it, inside the window); has `place`.
+- [core/llm-server/ui/js/page/SetupWiring.md](core/llm-server/ui/js/page/SetupWiring.md): builds the LLM tab's Setup side for [LlmTabPage](core/llm-server/ui/js/page/LlmTabPage.md): the [SetupMain](core/llm-server/ui/js/setup-ui/SetupMain.md) panel with its model list, model search and the lazy Image, Music and Knowledge panels, plus the visual grounding card and the Easy Setup launch button.
 - [core/llm-server/llm-tab-preload.md](core/llm-server/llm-tab-preload.md): the pinned LLM tab's preload entry (unsandboxed tab view, so split into classes).
 - [core/llm-server/ui/LlmTabUi.md](core/llm-server/ui/LlmTabUi.md): the LLM tab page, its stylesheets, import map and module graph.
 - [core/llm-server/ui/js/entry.md](core/llm-server/ui/js/entry.md): LLM tab module entry; starts LlmTabPage.
@@ -1866,7 +1912,7 @@ Small building blocks shared by more than one subsystem.
 - [core/network-sharing/webapp/public/js/transport/VoiceApi.md](core/network-sharing/webapp/public/js/transport/VoiceApi.md): the host's speech engines over `/sharing/voice`.
 - [core/network-sharing/webapp/public/js/web/MobileModelInfo.md](core/network-sharing/webapp/public/js/web/MobileModelInfo.md): phone-only behaviour: `web-overrides.css` restyles the chat's model pill (`.cm-model-pill`, kept by GearPanel) as an "Info" button; a remote device cannot change the host's model, so a tap shows what the host runs instead of the picker.
 - [core/network-sharing/webapp/public/js/web/PairingGate.md](core/network-sharing/webapp/public/js/web/PairingGate.md): the sign-in card in front of the chat (PIN, access key, or username and password when the host offers it): the page opens on a connecting view, the card shows only once no valid token exists, else the real chat surface mounts over the shim; tells the Android app when the page is ready.
-- [core/network-sharing/webapp/public/js/web/MobileDrawer.md](core/network-sharing/webapp/public/js/web/MobileDrawer.md): the chat list as a phone drawer: closed on every phone launch, a scrim tap or any destination closes it, and `window.LumaHandleBack` lets Android's back button close it first.
+- [core/network-sharing/webapp/public/js/web/MobileDrawer.md](core/network-sharing/webapp/public/js/web/MobileDrawer.md): the chat list as a phone drawer: closed on every phone launch and then off the screen, a button at the top left opens it, a scrim tap or any destination closes it, and `window.LumaHandleBack` lets Android's back button close it first; has `prepare`, `attach`, `openIfClosed`, `closeIfOpen`.
 - [core/network-sharing/webapp/public/js/web/ServiceWorkerRegistrar.md](core/network-sharing/webapp/public/js/web/ServiceWorkerRegistrar.md): `ServiceWorkerRegistrar.register(win)`: when `navigator.serviceWorker` exists, registers `sw.js` (relative to the page) on `load`, ignoring failures (it only installs in a secure context, and the app is online-first).
 - [core/network-sharing/webapp/public/js/web/VoiceLaunch.md](core/network-sharing/webapp/public/js/web/VoiceLaunch.md): `/?voice=1` and the `luma-start-voice` / `luma-stop-voice` events start and end a voice conversation in a new web chat (the Android app's assistant launch).
 - [core/network-sharing/webapp/public/js/web/ConversationDeepLink.md](core/network-sharing/webapp/public/js/web/ConversationDeepLink.md): `/?conversation=<id>` opens that web chat once the chat has mounted.
@@ -2081,7 +2127,7 @@ Small building blocks shared by more than one subsystem.
 - [core/image-server/ipc/ImportBases.md](core/image-server/ipc/ImportBases.md): import base architectures and defaults; has `get`, `names`.
 - [core/image-server/ipc/ImportedEntryBuilder.md](core/image-server/ipc/ImportedEntryBuilder.md): catalog-shaped entry for an imported checkpoint; has `build`.
 - [core/image-server/ipc/AllInOneCheckpoint.md](core/image-server/ipc/AllInOneCheckpoint.md): detects baked VAE or CLIP in a checkpoint; has `hasBakedVaeOrClip`.
-- [core/image-server/ipc/ImportCompanions.md](core/image-server/ipc/ImportCompanions.md): links companion files into an import; has `attach`.
+- [core/image-server/ipc/ImportCompanions.md](core/image-server/ipc/ImportCompanions.md): links companion files (Qwen, Anima, Flux and Chroma sets) into an import; has `attach`, `check`.
 - [core/image-server/ipc/HfRepoRecipes.md](core/image-server/ipc/HfRepoRecipes.md): HF model page to a multi-file recipe; has `parseRepoUrl`, `resolve`.
 - [core/image-server/ipc/HfRepoSiblings.md](core/image-server/ipc/HfRepoSiblings.md): lists an HF repo's files from a pinned listing with sizes and digests; has `fetch`, `fetchListing`.
 - [core/image-server/civitai/CivitaiClient.md](core/image-server/civitai/CivitaiClient.md): CivitAI REST client for model listing, versions, hash lookup and sample-image meta; has `listModels`, `getModel`, `getVersion`, `getVersionByHash`, `listImages`, `enums`, `downloadUrl`, `primaryFile`.
@@ -2098,8 +2144,14 @@ Small building blocks shared by more than one subsystem.
 - [core/image-server/civitai/CivitaiSiteSetup.md](core/image-server/civitai/CivitaiSiteSetup.md): the civitai.com site-setup offer: installs the page's checkpoint or LoRA through the Browse CivitAI pipeline and opens Image setup at it; Stop or tab close cancels its download; has `offer`, `isBound`, `plan`, `run`.
 - [core/image-server/civitai/CivitaiSetupPlan.md](core/image-server/civitai/CivitaiSetupPlan.md): the CivitAI site setup's plan card wording (version, file, size, base on this PC, folder, derived settings; space, early-access key, licence, companion and no-fitting-model warnings); has `build`, `fittingModels`.
 - [core/image-server/civitai/CivitaiSetupProgress.md](core/image-server/civitai/CivitaiSetupProgress.md): image pipeline events to the setup island's progress lines, forwarding every event; has `send`, `handle`.
+- [core/image-server/hf/HfImageHub.md](core/image-server/hf/HfImageHub.md): the Hub's image repos for the image search: a listing by task, order, query and first publication, and one repo's facts, each cut to the browser's fields; has `search`, `info`, `repo`, `pipelineOf`.
+- [core/image-server/hf/HfImageBaseMap.md](core/image-server/hf/HfImageBaseMap.md): which base a Hugging Face image repo is (from its id, tags and GGUF architecture), in the base names CivitaiBaseMap maps to import bases; has `baseModel`, `resolve`.
+- [core/image-server/hf/HfImageFiles.md](core/image-server/hf/HfImageFiles.md): the files of a Hugging Face repo that are a checkpoint on their own (not a VAE, encoder, LoRA or diffusers component) and the one offered first; has `isCheckpointPath`, `checkpoints`, `recommended`.
+- [core/image-server/hf/HfImageResolver.md](core/image-server/hf/HfImageResolver.md): a Hugging Face image repo to what installs from it: each checkpoint file's verdict (a catalog model's file, an import on the repo's base, why not) and the import entry of one file with its pinned URL, expectations and origin block; has `read`, `variants`, `catalogRows`, `resolve`, `verdict`, `origin`, `expectations`, `licenseNote`, `pageUrl`.
+- [core/image-server/hf/HfImageSearchView.md](core/image-server/hf/HfImageSearchView.md): Hugging Face repos shaped for the renderer: listing rows with their install promise and note, and one repo's detail; has `isModelRepo`, `row`, `detail`.
+- [core/image-server/hf/HfImageBrowser.md](core/image-server/hf/HfImageBrowser.md): the image search's Hugging Face side: cached listings as rows (add-ons left out, repos nothing installs from on request), a pasted address, and cached repo details; has `search`, `preview`.
 - [core/image-server/ipc/FileCopyProgress.md](core/image-server/ipc/FileCopyProgress.md): file copy with throttled progress; has `copy`.
-- [core/image-server/ipc/ImageModelImporter.md](core/image-server/ipc/ImageModelImporter.md): imports custom checkpoints from a URL, file or HF page; has `fromUrl`, `fromFile`, `fromRepo`.
+- [core/image-server/ipc/ImageModelImporter.md](core/image-server/ipc/ImageModelImporter.md): imports custom checkpoints from a URL, a file, an HF page (a recipe's set, else one checkpoint file of the repo) or CivitAI; has `fromUrl`, `fromFile`, `fromRepo`, `fromCivitai`.
 - [core/image-server/ipc/ExistingModelAdopter.md](core/image-server/ipc/ExistingModelAdopter.md): scans and links checkpoints from other image tools; has `scan`, `adopt`.
 - [core/image-server/ipc/InstalledModelRemover.md](core/image-server/ipc/InstalledModelRemover.md): deletes an installed image model safely; has `remove`.
 - [core/llm-server/ipc/InstalledLlmModelRemover.md](core/llm-server/ipc/InstalledLlmModelRemover.md): deletes an installed language model's own files (weights, its projector, MTP head and paired drafter, or a folder model's folder) after stopping a server that runs it, clears it as the default and removes its tuned versions; has `remove`, `targets`, `tuneRef`.
@@ -2653,16 +2705,23 @@ Small building blocks shared by more than one subsystem.
 
 ## core/adblocker
 
-- [core/adblocker/AdblockerService.md](core/adblocker/AdblockerService.md): native ad and tracker blocker on every session; has `init`, `applyToSession`, `setEnabled`, `isEnabled`.
+- [core/adblocker/AdblockerService.md](core/adblocker/AdblockerService.md): native ad and tracker blocker on every session, with the optional annoyances lists and the user's own rules; has `init`, `applyToSession`, `setEnabled`, `isEnabled`, `setBlockAnnoyances`, `setUserFilters`.
+- [core/adblocker/UserFilters.md](core/adblocker/UserFilters.md): reads the "My filters" rules and tells the lines that apply from the ones that do not; has `inspect`.
+- [core/adblocker/ImportantRuleGuard.md](core/adblocker/ImportantRuleGuard.md): makes the per-site off switch hold against `$important` rules; has `install`.
 - [core/adblocker/ScriptletScope.md](core/adblocker/ScriptletScope.md): wraps each ad-blocker scriptlet in its own scope so the helpers they all declare do not collide in the page (the collision broke Function.prototype.toString on facebook.com); has `wrap`, `install`.
-- [core/adblocker/FilterWorkerLauncher.md](core/adblocker/FilterWorkerLauncher.md): builds the filter engine in a short-lived worker with a timeout; has `build`.
-- [core/adblocker/FilterBuildWorker.md](core/adblocker/FilterBuildWorker.md): the worker side of the filter engine build; has `run`, `build`.
-- [core/adblocker/AdblockerIpcHandlers.md](core/adblocker/AdblockerIpcHandlers.md): IPC controller for the ad blocker toggle; has `register`.
+- [core/adblocker/FilterWorkerLauncher.md](core/adblocker/FilterWorkerLauncher.md): builds the filter engine in a short-lived worker with a timeout, and refreshes old lists the same way; has `build`, `refreshOldLists`.
+- [core/adblocker/FilterEngineCache.md](core/adblocker/FilterEngineCache.md): a list set's engine files on disk, the lists alone and the finished engine for the user's rules, and when the lists are old; has `listsAreOld`, `readFinished`, `writeFinished`, `writeLists`.
+- [core/adblocker/FilterBuildWorker.md](core/adblocker/FilterBuildWorker.md): the worker side of the filter engine build and of the list refresh; has `run`, `build`, `refresh`.
+- [core/adblocker/AdblockerIpcHandlers.md](core/adblocker/AdblockerIpcHandlers.md): IPC controller for the ad blocker's rows in Settings; has `register`.
 
 ## core/bookmarks
 
 - [core/bookmarks/BookmarkStore.md](core/bookmarks/BookmarkStore.md): reads and writes the bookmarks tree; has `create`, `getById`, `children`, `tree`, `findByUrl`, `update`, `remove`.
-- [core/bookmarks/BookmarkService.md](core/bookmarks/BookmarkService.md): bookmarks API over BookmarkStore; has `getTree`, `addBookmark`, `addFolder`, `update`, `move`, `remove`, `toggleUrl`, `getStartupBookmarks`.
+- [core/bookmarks/BookmarkService.md](core/bookmarks/BookmarkService.md): bookmarks API over BookmarkStore; has `getTree`, `addBookmark`, `addFolder`, `update`, `move`, `remove`, `toggleUrl`, `getStartupBookmarks`, `addTrees`.
+- [core/bookmarks/BookmarkFiles.md](core/bookmarks/BookmarkFiles.md): imports another browser's bookmark file and exports the tree to one; has `importFrom`, `importText`, `exportTo`.
+- [core/bookmarks/file/BookmarkFileParser.md](core/bookmarks/file/BookmarkFileParser.md): reads the Netscape bookmark HTML file into a tree, tolerant of malformed markup; has `parse`.
+- [core/bookmarks/file/BookmarkFileWriter.md](core/bookmarks/file/BookmarkFileWriter.md): writes the bookmark tree as a Netscape bookmark HTML file; has `write`.
+- [core/bookmarks/file/BookmarkMerge.md](core/bookmarks/file/BookmarkMerge.md): where an imported file's folders and links go and which are left out (already there, or not openable here); has `plan`.
 
 ## core/chrome-extensions
 
@@ -2887,6 +2946,32 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/terminal/workspace/WorkspaceInstructions.md](core/terminal/workspace/WorkspaceInstructions.md): the workspace's AGENTS.md (where the agent runs, the tab beside it, MCP tools, REST API, `LUMA_*` variables); has `text`.
 - [core/terminal/workspace/WorkspaceAgentConfigs.md](core/terminal/workspace/WorkspaceAgentConfigs.md): CLAUDE.md, GEMINI.md and the project MCP configs for Claude Code, Copilot CLI, Gemini CLI, Codex, opencode and aider; has `files`.
 
+## core/files
+
+The files system: one service over the files on this computer, shown as a file explorer in files tabs (`luma://files`)
+and read by AI through the `files_*` tools once the user allows it.
+
+- [core/files/FilesService.md](core/files/FilesService.md): the app's one way to the files on this computer, with answers in words for the user; has `places`, `list`, `info`, `find`, `preview`, `read`, `createFolder`, `rename`, `trash`, `resolve`.
+- [core/files/FilePathInput.md](core/files/FilePathInput.md): a written location (`~/Documents`, a file: address, a quoted or relative path) to one absolute path; has `resolve`, `parentOf`.
+- [core/files/FilePlaces.md](core/files/FilePlaces.md): the user's home and the folders the system keeps for them (Desktop, Documents, Downloads, ...); has `home`, `list`.
+- [core/files/FileVolumes.md](core/files/FileVolumes.md): the drives and network shares worth showing, without the system's own mounts; has `list`.
+- [core/files/FolderListing.md](core/files/FolderListing.md): reads one folder into entries, folders first, cut at 5000; has `list`, `entry`.
+- [core/files/FileEntry.md](core/files/FileEntry.md): the record of one file or folder (kind, size, last change, hidden, link); has `from`, `isHidden`, `compare`.
+- [core/files/FileKinds.md](core/files/FileKinds.md): the kind of file a name's extension says it is, for the page and the tools; has `of`, `extension`, `isKind`.
+- [core/files/FileFinder.md](core/files/FileFinder.md): finds by name under a folder, nearest folders first, within a time budget and in short bursts; has `find`.
+- [core/files/FileNameQuery.md](core/files/FileNameQuery.md): what was typed to find a file (words or a `*` pattern) and how closely a name answers it; has `parse`, `score`, `fold`.
+- [core/files/FilePreview.md](core/files/FilePreview.md): a picture as a data URL or a text file's first lines, for the details pane; has `read`.
+- [core/files/FileTextReader.md](core/files/FileTextReader.md): a file's text in parts (plain text, PDF, Excel, CSV, TSV), for the `files_read` tool; has `read`.
+- [core/files/FileOperations.md](core/files/FileOperations.md): a new folder, a new name, a move to the trash, never overwriting; has `createFolder`, `rename`, `trash`, `nameProblem`.
+- [core/files/FileOpener.md](core/files/FileOpener.md): opens a file in a tab when the browser can show it, else in the system's program; has `open`, `reveal`, `copyPath`, `showsInTab`.
+- [core/files/FolderWatch.md](core/files/FolderWatch.md): watches the folder each viewer shows and reports a burst of changes once; has `start`, `stop`.
+- [core/files/FilesPage.md](core/files/FilesPage.md): the `luma://files` address (folder, picked entry), the is-this-a-files-tab test and the page's served folder; has `isFiles`, `url`, `routes`, `serve`.
+- [core/files/FilesPageViewers.md](core/files/FilesPageViewers.md): opens files tabs, tells a page when its folder changed, and ends a page's older search; has `isPage`, `openTab`, `windowIdOf`, `follow`, `beginSearch`.
+- [core/files/FilesIpcHandlers.md](core/files/FilesIpcHandlers.md): `core.files.*` IPC: files pages list, find, open and change files, the chrome opens a files tab and sets the AI switch, no other page is answered; has `register`.
+- [core/files/FilesSettings.md](core/files/FilesSettings.md): the AI access switch (`core.files.agentAccess`, off by default), hidden files and the sort order; has `view`, `update`, `agentAccess`, `sort`.
+- [core/files/FilesMcpTools.md](core/files/FilesMcpTools.md): the read-only `files_list`, `files_find`, `files_info`, `files_read`, `files_show` tools and their safeguards; has `handler`.
+- [core/files/FilesToolText.md](core/files/FilesToolText.md): the plain text those tools answer with; has `entryLine`, `places`, `listing`, `found`, `part`, `size`.
+
 ## core/palette
 
 - [core/palette/SearchPalette.md](core/palette/SearchPalette.md): the Shift Shift universal search palette: how to use it (settings, conversations, artifacts, tabs, commands, Recent, Dig deeper, the off switch) and the developer guide (data flow, catalogs, index, IPC, adding settings).
@@ -2923,7 +3008,7 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 
 - [core/rag/RagEmbedder.md](core/rag/RagEmbedder.md): the seam where a dense embedder plugs in; has `set`, `isConfigured`, `embed`.
 - [core/rag/EmbeddingVector.md](core/rag/EmbeddingVector.md): cosine similarity and float32 BLOB packing; has `cosine`, `pack`, `unpack`.
-- [core/rag/RagDocumentImporter.md](core/rag/RagDocumentImporter.md): adds knowledge-base documents from a picker or paths; has `pickAndIngest`, `ingest`.
+- [core/rag/RagDocumentImporter.md](core/rag/RagDocumentImporter.md): adds knowledge-base documents from a file or folder picker, paths or typed text; has `pickAndIngest`, `pickFolderAndIngest`, `ingest`, `addText`.
 - [core/rag/KnowledgePathExpander.md](core/rag/KnowledgePathExpander.md): a folder path stands for every supported document inside it (recursive, sorted, hidden skipped), files pass through; has `expand`, `isFolder`, `emptyFolderResult`.
 - [core/rag/RagIpcHandlers.md](core/rag/RagIpcHandlers.md): IPC controller for `core.rag.*`; has `register`.
 - [core/rag/TextChunker.md](core/rag/TextChunker.md): Markdown-aware, sentence-safe chunking of document pages with heading trails; has `chunkText`, `chunkDocument`.
@@ -2950,7 +3035,7 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/rag/PassageSimilarity.md](core/rag/PassageSimilarity.md): embedding cosine or word overlap between passages; has `between`.
 - [core/rag/DiversitySelector.md](core/rag/DiversitySelector.md): MMR selection with a soft per-document cap; has `select`.
 - [core/rag/RagSchema.md](core/rag/RagSchema.md): knowledge-base tables, FTS5 index and triggers; has `ensure`.
-- [core/rag/RagStore.md](core/rag/RagStore.md): knowledge-base repository (raw SQL); has `addDocument`, `addChunks`, `findKeywordPassages`, `denseCandidates`, `documentsInScope`, `removeDocument`; `readOnly` opens a prebuilt file as is.
+- [core/rag/RagStore.md](core/rag/RagStore.md): knowledge-base repository (raw SQL); has `addDocument`, `addChunks`, `findKeywordPassages`, `denseCandidates`, `documentsInScope`, `entriesInScope`, `removeDocument`; `readOnly` opens a prebuilt file as is.
 - [core/rag/ReadOnlyRagStore.md](core/rag/ReadOnlyRagStore.md): a RagStore over a prebuilt, read-only knowledge base (the shipped docs index); scope from its metadata, writes throw; has `openIfPresent`, `scope`, `meta`.
 - [core/rag/DocsKnowledgeBase.md](core/rag/DocsKnowledgeBase.md): the app's own documentation as a knowledge base: the shipped prebuilt index opened read-only on first use, "not available" when the build has none; has `resolvePath`, `available`, `status`, `search`, `close`.
 - [core/rag/PrebuiltRagMeta.md](core/rag/PrebuiltRagMeta.md): the `prebuilt_meta` key/value table of a prebuilt knowledge base (scope, content hash, build time, counts); has `ensure`, `write`, `read`, `exists`.
@@ -2960,8 +3045,18 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/rag/PassageCitationRenderer.md](core/rag/PassageCitationRenderer.md): [S1]-tagged, fenced passages for the model; has `render`.
 - [core/rag/SourceCardBuilder.md](core/rag/SourceCardBuilder.md): source cards for the citations event; has `build`.
 - [core/rag/ExcerptWindow.md](core/rag/ExcerptWindow.md): highlighted passage previews for the sources UI; has `cut`.
-- [core/rag/RagService.md](core/rag/RagService.md): app-wide knowledge base service; has `store`, `ingestFile`, `search`, `documentsInScope`, `removeDocument`, `count`, `close`.
-- [core/rag/RagFileIngestor.md](core/rag/RagFileIngestor.md): parses, chunks, embeds and stores one file; has `ingest`.
+- [core/rag/RagService.md](core/rag/RagService.md): app-wide knowledge base service; has `store`, `ingestFile`, `ingestText`, `search`, `documentsInScope`, `removeDocument`, `count`, `close`.
+- [core/rag/RagFileIngestor.md](core/rag/RagFileIngestor.md): parses one file and stores it through RagPageWriter, deduplicated by content; has `ingest`.
+- [core/rag/RagPageWriter.md](core/rag/RagPageWriter.md): chunks, embeds and stores parsed pages as one document, for the file and text ingestors; has `write`.
+- [core/rag/RagTextIngestor.md](core/rag/RagTextIngestor.md): typed or pasted text stored as one titled document, deduplicated by content; has `ingest`, `titleFor`.
+
+## core/memory
+
+- [core/memory/MemoryService.md](core/memory/MemoryService.md): the user's memory: short dated facts kept in the knowledge store's `memory` scope, saved only on request and never cut; has `list`, `add`, `update`, `replace`, `remove`, `clear`, `search`.
+- [core/memory/MemoryGrant.md](core/memory/MemoryGrant.md): what a turn with memory on gets: the memory tools and the note with the saved entries, or the entries to read when Tools are off; null when memory is off; has `forTurn`, `extraTools`, `note`, `plainDoc`.
+- [core/memory/MemoryTools.md](core/memory/MemoryTools.md): the session tools `remember`, `search_memory` and `forget_memory`; has `definitions`.
+- [core/memory/MemoryBlock.md](core/memory/MemoryBlock.md): the `<memory>` block a model reads: dated entries with ids, newest first, whole entries within a budget; has `render`, `line`, `idOf`, `parseId`.
+- [core/memory/MemoryIpcHandlers.md](core/memory/MemoryIpcHandlers.md): IPC controller for `core.memory.*`, behind the Memory card of Setup; has `register`.
 
 ## core/roleplay-lab
 
@@ -2992,10 +3087,14 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/vault/VaultCsv.md](core/vault/VaultCsv.md): password CSV import (Chrome, Edge, Firefox, Bitwarden) and export.
 - [core/vault/PasswordGenerator.md](core/vault/PasswordGenerator.md): 20-character random passwords with every character class.
 - [core/browser-data/BrowsingDataClearer.md](core/browser-data/BrowsingDataClearer.md): clear history and downloads by time range, cookies, site data and cache on every browsing session.
-- [core/browser-data/BrowsingDataClearIpc.md](core/browser-data/BrowsingDataClearIpc.md): core.browsingData.clear for the chrome.
+- [core/browser-data/BrowsingDataClearIpc.md](core/browser-data/BrowsingDataClearIpc.md): core.browsingData.clear, getClearOnExit and setClearOnExit for the chrome.
+- [core/browser-data/ClearOnExit.md](core/browser-data/ClearOnExit.md): clears the ticked browsing data at quit, or at the next start after a run that ended without it; when a clear is owed.
+- [core/browser-data/ClearOnExitStore.md](core/browser-data/ClearOnExitStore.md): the ticked kinds and the owed mark (`core.browsingData.clearOnExit`).
 - [core/browser-data/BrowserDataIpcHandlers.md](core/browser-data/BrowserDataIpcHandlers.md): IPC controller for history, bookmarks, start page, search engine, favicons and dark mode; has `register`.
 - [core/browser-data/BrowserDataPreferences.md](core/browser-data/BrowserDataPreferences.md): start page, search engine and dark-mode preferences; has `getStartPage`, `setStartPage`, `getSearchEngine`, `setSearchEngine`, `searchUrl`, `getDarkMode`, `setDarkMode`.
+- [core/browser-data/CustomSearchEngines.md](core/browser-data/CustomSearchEngines.md): checks, adds, changes and removes the user's own search engines; has `save`, `remove`.
 - [core/browser-data/FaviconLookup.md](core/browser-data/FaviconLookup.md): renderer favicon lookups with host normalising; has `get`, `getMany`.
+- [core/browser-data/BookmarkFileIpc.md](core/browser-data/BookmarkFileIpc.md): the file dialogs and the two channels of bookmark import and export; has `register`.
 - [core/browser-data/BookmarkChangeNotifier.md](core/browser-data/BookmarkChangeNotifier.md): broadcasts bookmark changes to the main window; has `notify`, `afterMutation`.
 
 ## core/grounding-server
@@ -3219,7 +3318,7 @@ dock under the page, and driven by AI through the `terminal_*` tools once the us
 - [core/llm-server/chat/router/ProxyTurns.md](core/llm-server/chat/router/ProxyTurns.md): turns run for a paired Network Sharing client: never persisted, never touching the host user's in-flight turn; agent turns go through GuestTurnDispatch, a web chat's plain turn gets the desktop prompt.
 - [core/llm-server/chat/router/GuestTurnDispatch.md](core/llm-server/chat/router/GuestTurnDispatch.md): a Network Sharing client's agent turn run like the host's own chat turn (chat role, answering guidance, native history, context window, update_plan) under the guest limits; has `run`, `conversationId`.
 - [core/llm-server/chat/router/GuestConversationMeta.md](core/llm-server/chat/router/GuestConversationMeta.md): in-memory meta of a conversation the host does not keep, seeded with the client's plan and media picks; has `getMeta`, `setMeta`.
-- [core/llm-server/chat/router/HostOnlyTools.md](core/llm-server/chat/router/HostOnlyTools.md): the tools (the terminal) withheld from turns run for someone else; has `isHostOnly`.
+- [core/llm-server/chat/router/HostOnlyTools.md](core/llm-server/chat/router/HostOnlyTools.md): the tools (terminal, files, Android, SSH, Moonlight and a few named ones) withheld from turns run for someone else; has `isHostOnly`.
 - [core/llm-server/chat/router/RemoteStream.md](core/llm-server/chat/router/RemoteStream.md): streams one chat request to a remote provider config through an ephemeral provider that never writes the user's settings.
 - [core/llm-server/chat/router/RequestSettings.md](core/llm-server/chat/router/RequestSettings.md): applies a model's or profile's temperature and reply cap to one model call; has `apply`, `maxTokens`.
 - [core/llm-server/chat/router/SideCompletion.md](core/llm-server/chat/router/SideCompletion.md): one-shot side completions for extension chat modes and AI-fill fields (`context.chat.complete` and its streaming twin).
@@ -3385,6 +3484,38 @@ Android devices (emulators from the user's Android SDK) live in a browser tab: t
 - [extensions/android/ui/settings/AndroidSettingsTab.md](extensions/android/ui/settings/AndroidSettingsTab.md): the Android settings tab: the SDK line, the devices with their buttons, New device and the add-on's switches, saved as they change.
 - [extensions/android/ui/settings/DeviceRows.md](extensions/android/ui/settings/DeviceRows.md): the Android settings tab's device list rows and templates.
 
+## extensions/moonlight
+
+Other computers of the user (Sunshine or Apollo hosts) live in a browser tab: the user and agent tools drive them, through a local relay the add-on installs.
+
+- [extensions/moonlight/manifest.md](extensions/moonlight/manifest.md): the add-on's manifest: id `moonlight`, distributable, its dependencies and entry files.
+- [extensions/moonlight/main.md](extensions/moonlight/main.md): main entry of the add-on; has `activate`, `deactivate`, `getExtension`.
+- [extensions/moonlight/mcp-tools.md](extensions/moonlight/mcp-tools.md): MCP tools entry of the add-on; has `tools`, `handler`.
+- [extensions/moonlight/MoonlightExtension.md](extensions/moonlight/MoonlightExtension.md): main-process side of the Moonlight extension, and the add-on's overview: design decisions, what was verified; has `activate`, `deactivate`, `toolCalls`.
+- [extensions/moonlight/MoonlightControl.md](extensions/moonlight/MoonlightControl.md): what the settings tab does that takes more than one service; has `overview`, `install`, `saveSettings`, `removeHost`, `openHost`, `openPinPage`.
+- [extensions/moonlight/MoonlightIpcHandlers.md](extensions/moonlight/MoonlightIpcHandlers.md): controller for the settings tab's `ext.moonlight.*` calls; has `register`.
+- [extensions/moonlight/renderer.md](extensions/moonlight/renderer.md): the module entry of the add-on's renderer: builds the Moonlight settings tab behind `window.__ext_moonlight`.
+- [extensions/moonlight/settings/MoonlightSettings.md](extensions/moonlight/settings/MoonlightSettings.md): the extension's stored settings; has `read`, `save`, `sizeOf`.
+- [extensions/moonlight/relay/RelayRelease.md](extensions/moonlight/relay/RelayRelease.md): data only: the pinned relay version with each platform's archive and sha256; has `archiveFor`, `programName`.
+- [extensions/moonlight/relay/RelayFolders.md](extensions/moonlight/relay/RelayFolders.md): where the relay's program, config, store and log live on disk; has `defaultRoot`, `archivePath`.
+- [extensions/moonlight/relay/RelayInstaller.md](extensions/moonlight/relay/RelayInstaller.md): downloads the pinned relay, checks its sha256 and moves it into place; has `isInstalled`, `isInstalling`, `progress`, `install`.
+- [extensions/moonlight/relay/RelayConfigFile.md](extensions/moonlight/relay/RelayConfigFile.md): writes the config the relay is started with (this computer only, no outside servers); has `write`, `contents`.
+- [extensions/moonlight/relay/RelayAccount.md](extensions/moonlight/relay/RelayAccount.md): the one account the add-on has on its relay, made up on first use; has `read`.
+- [extensions/moonlight/relay/RelayClient.md](extensions/moonlight/relay/RelayClient.md): calls the relay's web API as the add-on's account; has `isAnswering`, `sessionToken`, `signIn`, `forgetSession`, `hosts`, `host`, `addHost`, `removeHost`, `apps`, `wake`, `quitApp`, `pair`.
+- [extensions/moonlight/relay/RelayProcess.md](extensions/moonlight/relay/RelayProcess.md): the relay as a child process of the app; has `isRunning`, `start`, `stop`.
+- [extensions/moonlight/relay/Relay.md](extensions/moonlight/relay/Relay.md): the relay as the rest of the add-on sees it, started on first use; has `create`, `status`, `isInstalled`, `isRunning`, `install`, `onStarted`, `client`, `origin`, `ensureRunning`, `stop`.
+- [extensions/moonlight/hosts/Pairings.md](extensions/moonlight/hosts/Pairings.md): the pairings under way, one per host, with the PIN to enter; has `start`, `of`, `isWaiting`, `forget`.
+- [extensions/moonlight/hosts/HostDirectory.md](extensions/moonlight/hosts/HostDirectory.md): the hosts the relay knows, with their state and apps, refreshed in the background; has `overview`, `add`, `remove`, `pair`, `wake`, `quitApp`, `find`, `appOf`.
+- [extensions/moonlight/tabs/StreamUrl.md](extensions/moonlight/tabs/StreamUrl.md): the addresses of the relay's pages; has `origin`, `signInPage`, `stream`, `parse`.
+- [extensions/moonlight/tabs/StreamPageScripts.md](extensions/moonlight/tabs/StreamPageScripts.md): data only: the functions run inside a stream tab for the session, status, picture and input; has `call`.
+- [extensions/moonlight/tabs/StreamPage.md](extensions/moonlight/tabs/StreamPage.md): waits for a stream tab's picture (restarting a blank one), captures it and sends input; has `status`, `waitUntilStreaming`, `frame`, `click`, `scroll`, `type`, `pressKeys`.
+- [extensions/moonlight/tabs/StreamTabs.md](extensions/moonlight/tabs/StreamTabs.md): shows a host in an ordinary tab, signed in to the relay; has `open`, `tabOf`, `streams`, `close`, `reconnectAll`.
+- [extensions/moonlight/tools/ToolReply.md](extensions/moonlight/tools/ToolReply.md): the MCP result envelope of the moonlight_* tools; has `done`, `error`, `image`.
+- [extensions/moonlight/tools/MoonlightToolSet.md](extensions/moonlight/tools/MoonlightToolSet.md): data only: the nine `moonlight_*` tool definitions; has `TOOLS`.
+- [extensions/moonlight/tools/MoonlightToolCalls.md](extensions/moonlight/tools/MoonlightToolCalls.md): answers the `moonlight_*` tool calls; has `handle`.
+- [extensions/moonlight/ui/settings/HostRows.md](extensions/moonlight/ui/settings/HostRows.md): the Moonlight settings tab's computer list rows and templates; has `rows`, `emptyText`, `describe`, `actionsFor`.
+- [extensions/moonlight/ui/settings/MoonlightSettingsTab.md](extensions/moonlight/ui/settings/MoonlightSettingsTab.md): the Moonlight settings tab: the helper, the computers with their buttons, adding one, and the settings, saved as they change; has `activate`, `deactivate`, `relayLine`.
+
 ## extensions/on-demand-mode
 
 - [extensions/on-demand-mode/OnDemandExtension.md](extensions/on-demand-mode/OnDemandExtension.md): activates Luma On Demand (seeds KB, registers the hidden mode); has `activate`, `deactivate`.
@@ -3516,6 +3647,30 @@ Android devices (emulators from the user's Android SDK) live in a browser tab: t
 - [extensions/mcp-connector/ui/McpServerCard.md](extensions/mcp-connector/ui/McpServerCard.md): one MCP server as a ResonantJs row template (`mcpServer`, `mcpTool`) and `row(server)`: status badge, chips, target, error, tool names, Enable/Disable, Reconnect, Edit, Remove.
 - [extensions/mcp-connector/ui/McpServerForm.md](extensions/mcp-connector/ui/McpServerForm.md): the add/edit form markup bound to a draft (`draft(server)`), both transport groups, and `collect(draft)` into a server patch.
 - [extensions/mcp-connector/ui/McpServersTab.md](extensions/mcp-connector/ui/McpServersTab.md): the "MCP Servers" tab: configured external MCP servers with live status and discovered tools, and an add/edit form.
+
+## extensions/ssh
+
+The SSH add-on (`distributable: true`, shipped as its own zip): the user saves SSH connections to their servers in an "SSH" tab in LLM Setup, a connection manager opens each one when it is first used and keeps it open, and the chat agent, MCP clients and the REST API (`/api/ext/ssh`) run commands on them. Secrets are sealed by the OS keychain and never reach a model; host keys are trusted on first use and refused when they change.
+
+- [extensions/ssh/main.md](extensions/ssh/main.md): `extensions/ssh/manifest.js`, `extensions/ssh/main.js`: the add-on, its parts, its flow, its safeguards, the ssh2 dependency and what is not built.
+- [extensions/ssh/SshExtension.md](extensions/ssh/SshExtension.md): activation wiring: opens the sealed secrets, builds the store, credentials, host keys, manager and service, and answers the Setup tab; has `activate`, `deactivate`, `getService`.
+- [extensions/ssh/SshConnectionConfig.md](extensions/ssh/SshConnectionConfig.md): shapes and checks a connection before it is stored (name, host, port, username, sign-in by key file, password or ssh-agent); has `normalize`, `validate`.
+- [extensions/ssh/SshConnectionStore.md](extensions/ssh/SshConnectionStore.md): the saved connections as one JSON array under `ssh.connections`, names unique; has `create`, `update`, `find` (by id or name).
+- [extensions/ssh/SshCredentials.md](extensions/ssh/SshCredentials.md): each connection's password or key passphrase in the sealed secret store, only the one its sign-in method uses; has `save`, `read`, `stored`, `remove`.
+- [extensions/ssh/SshHostKeys.md](extensions/ssh/SshHostKeys.md): trusted host key fingerprints per host and port under `ssh.hostKeys`, trusted on first use and refused when changed; has `verify`, `fingerprintOf`, `forget`, `fingerprint`.
+- [extensions/ssh/SshConnectOptions.md](extensions/ssh/SshConnectOptions.md): what the ssh2 client is given to dial a connection: target, 30 s keepalive, host key check and the sign-in fields of the chosen method; has `build`.
+- [extensions/ssh/SshSession.md](extensions/ssh/SshSession.md): one live connection over an ssh2 client: opens it, answers password prompts, runs commands, reports its end and why; has `open`, `run`, `close`.
+- [extensions/ssh/SshCommandRun.md](extensions/ssh/SshCommandRun.md): one command on an open connection, stopped at its timeout, output capped at 1 MB with the whole of it spilled to a log file; has `execute`.
+- [extensions/ssh/SshConnectionManager.md](extensions/ssh/SshConnectionManager.md): the live sessions, one per connection: dials on first use, shares the session, awaits a dial in flight, notices a drop and keeps each connection's state; has `connect`, `session`, `disconnect`, `disconnectAll`, `statusOf`.
+- [extensions/ssh/SshService.md](extensions/ssh/SshService.md): the operations every front end shares, by connection id or name: rows without secrets, create, update, remove, connect, disconnect, run, forget host key.
+- [extensions/ssh/SshSetupActions.md](extensions/ssh/SshSetupActions.md): backend of the "SSH" Setup tab over the auth-free `setup.invoke` IPC; every reply carries the refreshed rows.
+- [extensions/ssh/SshTools.md](extensions/ssh/SshTools.md): the `ssh_list_connections`, `ssh_run`, `ssh_connect` and `ssh_disconnect` MCP tools and their model-readable replies; has `handle`.
+- [extensions/ssh/mcp-tools.md](extensions/ssh/mcp-tools.md): the MCP tools entry the manifest names, dispatching onto the running service.
+- [extensions/ssh/routes.md](extensions/ssh/routes.md): the REST routes at `/api/ext/ssh`: connections CRUD, connect, disconnect, run and forget host key.
+- [extensions/ssh/setup-ui.md](extensions/ssh/setup-ui.md): `extensions/ssh/setup-ui.js`, `extensions/ssh/setup-ui.css`: the "SSH" Setup tab entry (ES module) and its stylesheet.
+- [extensions/ssh/ui/SshConnectionsTab.md](extensions/ssh/ui/SshConnectionsTab.md): the "SSH" tab as one ResonantJs view: the connection cards with live state and the add/edit form.
+- [extensions/ssh/ui/SshConnectionCard.md](extensions/ssh/ui/SshConnectionCard.md): one connection as a row template: status badge, sign-in chip, target, trusted host key, error, Connect/Disconnect, Edit, Forget host key, Remove.
+- [extensions/ssh/ui/SshConnectionForm.md](extensions/ssh/ui/SshConnectionForm.md): the add/edit form bound to a draft and `collect(draft)` into a patch; a saved secret is never sent back to the form.
 
 ## extensions/activity-log
 
@@ -4887,6 +5042,7 @@ Small per-site scripts (CSS and JavaScript) that change how a site looks and beh
 - [app/services/ExtensionHost.md](app/services/ExtensionHost.md): builds the [ExtensionManager](core/shell/ExtensionManager.md) and the coreServices map extensions receive as `context.sharedServices`.
 - [app/services/FoundationServices.md](app/services/FoundationServices.md): builds the services everything else leans on, over the one settings database.
 - [app/services/TerminalServices.md](app/services/TerminalServices.md): builds the terminal profile registry, settings, service (with its workspace folders) and viewer sessions.
+- [app/services/FilesServices.md](app/services/FilesServices.md): builds the files service with its parts, its settings, the opener, the folder watch and the files tabs' viewers.
 - [app/services/GatewayServices.md](app/services/GatewayServices.md): builds the app's outward surfaces.
 - [app/services/LeftoverServers.md](app/services/LeftoverServers.md): settles the model servers a killed session left running: reconnects to the chat model, ends the rest.
 - [app/services/ModelServers.md](app/services/ModelServers.md): builds the local model supervisors and ties them into LLM slot routing.
@@ -4905,6 +5061,7 @@ Small per-site scripts (CSS and JavaScript) that change how a site looks and beh
 - [app/window/BackgroundWindows.md](app/window/BackgroundWindows.md): with LUMA_BACKGROUND_WINDOWS=1 (every e2e instance) windows open on a non-primary display and are never activated; has `enabled`, `install`, `placement`.
 - [app/window/StartupTabs.md](app/window/StartupTabs.md): opens the first tabs once the shell has painted.
 - [app/window/WindowKeys.md](app/window/WindowKeys.md): keyboard handling on the shell renderer.
+- [app/window/MouseNavigation.md](app/window/MouseNavigation.md): the mouse's back and forward buttons over the browser chrome, and the macOS swipe; has `attach`.
 - [app/window/TabWindows.md](app/window/TabWindows.md): windows tabs are dragged out into: tear-off under the cursor, joining another window's strip, move-to-new-window, closing emptied windows.
 - [app/window/WindowStateRelay.md](app/window/WindowStateRelay.md): sends a window's maximized / full-screen state to its chrome renderer.
 - [app/window/WindowTheme.md](app/window/WindowTheme.md): keeps a shell window's own fill and, on Windows, its caption buttons on the app theme (dark or light) when it opens and when the theme is switched; has `isDark`, `attach`, `paint`.
@@ -5079,6 +5236,16 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/downloads/DownloadRowView.md](ui/downloads/DownloadRowView.md): one download's row as ResonantJs templates by shape (kind icon, name, status, source, progress, actions by state), kept in place while it runs; has `TEMPLATES`, `row`.
 - [ui/downloads/FileKind.md](ui/downloads/FileKind.md): the kind of file a name's extension says it is, for the row icon; has `of`.
 - [ui/downloads/DownloadText.md](ui/downloads/DownloadText.md): sizes, statuses, percentages, saved name and source site the downloads UI shows.
+- [ui/files/files.md](ui/files/files.md): the files page's HTML (with its icon sprite), CSS, script and icon.
+- [ui/files/FilesView.md](ui/files/FilesView.md): the files page: a folder's list, places and drives, path steps, filter and search, details, right-click menu, rename, new folder and trash, as a ResonantJs view over the page markup; has `start`, `show`, `refresh`, `up`, `open`, `search`, `newFolder`, `render`, `settled`.
+- [ui/files/FileRowView.md](ui/files/FileRowView.md): one file or folder's row as ResonantJs templates, with a name box while it is renamed; has `TEMPLATES`, `row`, `rowClass`.
+- [ui/files/FileDetails.md](ui/files/FileDetails.md): what the side pane says about the picked entry: facts, preview, buttons; has `of`, `none`.
+- [ui/files/FileText.md](ui/files/FileText.md): the words for a kind, a size and a date, the status line and the empty list; has `kind`, `size`, `modified`, `folderStatus`, `searchStatus`, `empty`, `items`.
+- [ui/files/FileSort.md](ui/files/FileSort.md): folders first, then by the chosen column; has `sort`.
+- [ui/files/FileCrumbs.md](ui/files/FileCrumbs.md): a folder's path as the steps that lead to it; has `of`, `parentOf`, `nameOf`, `separatorOf`.
+- [ui/files/FileKeys.md](ui/files/FileKeys.md): which key does what while the list has the keyboard; has `action`.
+- [ui/files/FilesAddress.md](ui/files/FilesAddress.md): the folder in view in the tab's address, so Back and Forward walk the folders; has `read`, `push`, `replace`, `onChange`.
+- [ui/files/FilesMenu.md](ui/files/FilesMenu.md): the right-click menu's entries for a file, a folder and the folder in view; has `forEntry`, `forFolder`.
 - [ui/terminal/TerminalView.md](ui/terminal/TerminalView.md): one xterm.js terminal wired to a session through a transport; shared by the tab page and the dock.
 - [ui/shell/MainWindowShell.md](ui/shell/MainWindowShell.md): `index.html`, `ui/shell/`, `ui/shell/css/`, `preload.js`.
 - [ui/shell/activity/AiActivityRows.md](ui/shell/activity/AiActivityRows.md): the AI Activity body's rows as data: background runs first, then each model's tasks with elapsed times; has `groups`, `modelName`, `elapsed`.
@@ -5094,7 +5261,8 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/shell/bookmarks/BookmarkDragDrop.md](ui/shell/bookmarks/BookmarkDragDrop.md): bar drag and drop: a bookmark dropped on a folder is filed there; any other drop reorders the top level.
 - [ui/shell/bookmarks/BookmarkEditBar.md](ui/shell/bookmarks/BookmarkEditBar.md): the in-flow edit bar under the toolbar: rename, move between the bar and top-level folders, remove; Enter saves, Escape closes.
 - [ui/shell/bookmarks/BookmarkFolderMenu.md](ui/shell/bookmarks/BookmarkFolderMenu.md): a folder dropdown (and the bar's overflow menu) in the overlay; picking a nested folder opens it.
-- [ui/shell/bookmarks/BookmarkManager.md](ui/shell/bookmarks/BookmarkManager.md): the bookmark manager modal: tree with rename, delete, move-to-folder and open-on-startup per bookmark, plus New folder.
+- [ui/shell/bookmarks/BookmarkManager.md](ui/shell/bookmarks/BookmarkManager.md): the bookmark manager modal: tree with rename, delete, move-to-folder and open-on-startup per bookmark, plus New folder, Import bookmarks and Export bookmarks.
+- [ui/shell/bookmarks/BookmarkFileActions.md](ui/shell/bookmarks/BookmarkFileActions.md): runs the bookmark import and export and says in words what each came to.
 - [ui/shell/bookmarks/BookmarkNodeActions.md](ui/shell/bookmarks/BookmarkNodeActions.md): rename, edit URL, toggle open-on-startup, delete (themed confirm) and new folder, shared by the bar menu and the manager.
 - [ui/shell/bookmarks/BookmarkStar.md](ui/shell/bookmarks/BookmarkStar.md): the address-bar star (and Ctrl+D): filled when the page is bookmarked; a click bookmarks if needed and opens the edit bar (a second click closes it).
 - [ui/shell/bookmarks/BookmarkTree.md](ui/shell/bookmarks/BookmarkTree.md): the renderer copy of the bookmark tree, reloaded from main; views subscribe with onChange.
@@ -5107,11 +5275,12 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/shell/entry.md](ui/shell/entry.md): entry module of the main browser window.
 - [ui/shell/favicons/FaviconCache.md](ui/shell/favicons/FaviconCache.md): favicons by hostname, learned from visited pages (never a third-party icon service), with letter badges as the fallback.
 - [ui/shell/favicons/FaviconTemplates.md](ui/shell/favicons/FaviconTemplates.md): the favicon of a bookmark or history row as a ResonantJs template piece (icon or letter badge), and the `iconFailed` handler that falls back to the letter when an icon fails to load.
-- [ui/shell/find/FindBar.md](ui/shell/find/FindBar.md): find in page: an in-flow bar beneath the toolbar driving `findInPage` for regular web tabs, with match count, next/previous and Escape.
+- [ui/shell/find/FindBar.md](ui/shell/find/FindBar.md): find in page: an in-flow bar beneath the toolbar driving `findInPage` for regular web tabs, with match count, next/previous and Escape; takes the keyboard for its box on opening and gives it back to the page on closing.
 - [ui/shell/history/HistoryDayLabel.md](ui/shell/history/HistoryDayLabel.md): today, Yesterday or the full local date for a history group.
 - [ui/shell/history/HistoryModal.md](ui/shell/history/HistoryModal.md): the History view: searchable day-grouped list, row delete, Clear for last hour / today / all time, and Clear cache.
-- [ui/shell/keyboard/AcceleratorActions.md](ui/shell/keyboard/AcceleratorActions.md): performs a shortcut action.
+- [ui/shell/keyboard/AcceleratorActions.md](ui/shell/keyboard/AcceleratorActions.md): performs a shortcut action; one pressed in a page that opens a box in the chrome takes the keyboard for the chrome first.
 - [ui/shell/keyboard/AcceleratorTable.md](ui/shell/keyboard/AcceleratorTable.md): the browser's one shortcut table (action names shared with main, which forwards page-focused chords) and the keydown-to-action lookup.
+- [ui/shell/keyboard/KeyboardHolder.md](ui/shell/keyboard/KeyboardHolder.md): asks main to move the keyboard between the window's chrome and its page (a `focus()` in the chrome only moves the caret); has `toChrome`, `toPage`.
 - [ui/shell/keyboard/ChromeKeyboard.md](ui/shell/keyboard/ChromeKeyboard.md): keyboard and wheel wiring: chrome-focused shortcuts (Escape left to the address and find bars first), main-forwarded shortcuts and the `open-settings` request from internal tabs, Ctrl+wheel and Ctrl+middle-click zoom, capture-phase popup-menu keys, the Escape fan-out for modals and Ctrl+Shift+Y.
 - [ui/shell/layout/PanelResizer.md](ui/shell/layout/PanelResizer.md): inner-edge drag handles for the right dock, bottom dock, AI activity and AI chat panels.
 - [ui/shell/terminal/TerminalDock.md](ui/shell/terminal/TerminalDock.md): the terminal panel under the page (toolbar button, Ctrl+backtick): one terminal per tab, shown only while that tab is in front; Open in tab; the keys it leaves to the shell.
@@ -5130,7 +5299,10 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/shell/nav/SiteInfoMenu.md](ui/shell/nav/SiteInfoMenu.md): the popup behind the lock: permissions, ad blocker on this site, delete site data.
 - [ui/shell/nav/ToolbarPinStore.md](ui/shell/nav/ToolbarPinStore.md): the pinned extension ids in localStorage (`lumabrowser.toolbarPins.v1`).
 - [ui/shell/nav/ToolbarTips.md](ui/shell/nav/ToolbarTips.md): hover labels for the toolbar's buttons in the chrome overlay, in the app's style, in place of the system tooltip (the `title` is lifted off while hovered).
+- [ui/shell/nav/LinkTargetBar.md](ui/shell/nav/LinkTargetBar.md): the address of the link under the pointer, on the window's bottom rail.
+- [ui/shell/nav/LinkAddress.md](ui/shell/nav/LinkAddress.md): splits a link's address into lead, host and rest for display, decoding letters where that is safe.
 - [ui/shell/nav/UrlSecurityBadge.md](ui/shell/nav/UrlSecurityBadge.md): the lock (https) or warning (http) glyph before the address; hidden for other pages.
+- [ui/shell/nav/ZoomBadge.md](ui/shell/nav/ZoomBadge.md): the zoom percentage in the address bar and its minus / plus / Reset popup.
 - [ui/shell/notifications/NotificationDock.md](ui/shell/notifications/NotificationDock.md): the notification dock (`window.addLogEntry`): a button in the window's bottom rail counts unseen entries (a new entry never opens anything); clicking it raises the list in the overlay's 'notif' layer, and minimising (chevron, Escape, a click elsewhere) marks all seen; keyboard cursor, polite count announcement, On Demand tile dodge.
 - [ui/shell/notifications/NotificationDockState.md](ui/shell/notifications/NotificationDockState.md): the dock's entries (newest first, at most 50), unseen count, open flag, entry actions and what needs attention.
 - [ui/shell/notifications/NotificationDockSurface.md](ui/shell/notifications/NotificationDockSurface.md): the dock's open list as overlay data: header with Clear and Minimise, tinted rows with their button, the Earlier divider, the keyboard cursor's row; has `build`, `timeText`.
@@ -5140,23 +5312,28 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/shell/notifications/StartupModelAlert.md](ui/shell/notifications/StartupModelAlert.md): at startup, puts each saved model choice that is gone (preflight `selection` issues) in the notification dock (count only, never opening it) with a "Choose a model" button that reveals the exact control (`core.palette.reveal`).
 - [ui/shell/notifications/WebhookNotifier.md](ui/shell/notifications/WebhookNotifier.md): the fallback `window.handleNotification` (log, then forward when a webhook URL is known) and `window.updateWebhookStatus`, until notification-interceptor takes over.
 - [ui/shell/omnibox/AddressBar.md](ui/shell/omnibox/AddressBar.md): the address input: shows the active URL (not while the user edits), reverts, takes the keyboard from the page with select-all, hands it back, carries the placeholder and the popup anchor rect.
+- [ui/shell/omnibox/AddressNote.md](ui/shell/omnibox/AddressNote.md): "Address copied" at the end of the address bar.
 - [ui/shell/omnibox/OmniboxMatches.md](ui/shell/omnibox/OmniboxMatches.md): bookmark and open-tab matches for the address bar (every word in title or address, host-prefix first).
-- [ui/shell/omnibox/OmniboxResolver.md](ui/shell/omnibox/OmniboxResolver.md): address-bar text to URL: known schemes pass, URL-shaped text gets https (http for loopback, private ranges and bare hosts), anything else is a search.
-- [ui/shell/omnibox/SearchEngineChoice.md](ui/shell/omnibox/SearchEngineChoice.md): the omnibox search engine (ids match main's `searchEngine` setting; unknown ids fall back to DuckDuckGo).
+- [ui/shell/omnibox/FilePathAddress.md](ui/shell/omnibox/FilePathAddress.md): a path typed into the address bar as a files page address, and that address shown as its path; has `isPath`, `toUrl`, `pathOf`.
+- [ui/shell/omnibox/OmniboxResolver.md](ui/shell/omnibox/OmniboxResolver.md): address-bar text to URL: a folder or file path opens the files page, known schemes pass, URL-shaped text gets https (http for loopback, private ranges and bare hosts), anything else is a search.
+- [ui/shell/omnibox/SearchEngineChoice.md](ui/shell/omnibox/SearchEngineChoice.md): the omnibox search engine, over the list of engines main hands over (unknown ids fall back to DuckDuckGo).
 - [ui/shell/omnibox/SuggestionsSurface.md](ui/shell/omnibox/SuggestionsSurface.md): the suggestion list as overlay data (tab and bookmark rows tagged, a navigate row, a search row); has `build`.
 - [ui/shell/omnibox/UrlAutocomplete.md](ui/shell/omnibox/UrlAutocomplete.md): address-bar behaviour: debounced suggestions in the chrome overlay (a go-to row for URL-shaped text, then open tabs (Switch to this tab), bookmarks and history without repeated addresses, the search fallback last), arrows/Enter/Escape, Chrome's select-all on first click, revert on blur, and navigation.
 - [ui/shell/overlay/ChromeOverlayHost.md](ui/shell/overlay/ChromeOverlayHost.md): the shell side of main's ChromeOverlay (a transparent native view above the page): which popup is open in the 'popup' layer, placement, and dismissal on outside clicks (with exemptions for self-toggling buttons; the title bar stops being a window drag handle while a menu is open, so a press on the empty tab strip counts), window blur (deferred so an overlay click's action still arrives) and resize. A hover label can borrow the layer while no popup is open (`showTip`); `redraw` draws the open popup again in place.
+- [ui/shell/overlay/MenuButton.md](ui/shell/overlay/MenuButton.md): a button in the window's own bars whose list opens as a popup menu over the page, under it or over it; the bookmark's folder and New terminal use it; has `open`, `close`, `isOpen`.
 - [ui/shell/overlay/MenuSurface.md](ui/shell/overlay/MenuSurface.md): a popup menu as overlay data (items with icons, hints and checks, separators, section headings, two-line rows) and its keyboard order; has `build`, `row`.
 - [ui/shell/overlay/OverlayActionRouter.md](ui/shell/overlay/OverlayActionRouter.md): routes overlay clicks and hovers to the permission prompt, the site-setup island, the notification dock list or the open popup (suggestions, folder, context/gear menu, downloads list).
 - [ui/shell/overlay/PopupMenu.md](ui/shell/overlay/PopupMenu.md): every popup menu (context menus, gear menu, bookmark folders): one open path, one action dispatch (a right-click can have its own handler per item, `secondaryMap`), and arrow/Home/End/Enter/Space/Escape keys.
 - [ui/shell/permissions/PermissionPrompts.md](ui/shell/permissions/PermissionPrompts.md): camera / microphone / notification prompts in the overlay's 'perm' layer, anchored under the address bar, only for the active tab; answers go back through `permissionPromptAPI.respond`.
+- [ui/shell/http-auth/HttpAuthPrompt.md](ui/shell/http-auth/HttpAuthPrompt.md): the "Sign in to <host>" prompt of a site or proxy that wants HTTP credentials, in the overlay's 'auth' layer, only for the active tab; has `install`, `onTabSwitched`, `onPageMoved`, `render`, `handleAction`.
 - [ui/shell/settings/BrowserDataSettings.md](ui/shell/settings/BrowserDataSettings.md): start page, search engine, Luma Live (on or off, listening when it opens, and waking on "Hey Luma"), bookmarks-bar visibility (migrating the old localStorage value once) and force dark mode; two ResonantViews over the Browsing and Luma Live rows of `index.html`.
+- [ui/shell/settings/SearchEngineList.md](ui/shell/settings/SearchEngineList.md): the user's own search engines in Settings, General: rows with Edit and Remove and the add form; has `mount`, `show`.
 - [ui/shell/settings/WakeWordStatus.md](ui/shell/settings/WakeWordStatus.md): words the help line of the wake word's settings row (off, downloading, what is missing, listening); has `textFor`.
 - [ui/shell/settings/BrowsingDataCleaner.md](ui/shell/settings/BrowsingDataCleaner.md): confirm-then-clear browsing history and browser cache, shared by the gear menu, General and History.
 - [ui/shell/settings/CopyButton.md](ui/shell/settings/CopyButton.md): copies a value and flashes the button's bound label (`flash`).
 - [ui/shell/settings/SettingsFeedback.md](ui/shell/settings/SettingsFeedback.md): saved/Failed ticks beside autosaving controls with a row error line, and the modal toast (tinted for a failure, which stays until dismissed; one optional action; goes to the notification log while Settings is closed); the toast is a ResonantView over its `index.html` markup.
 - [ui/shell/settings/SettingJump.md](ui/shell/settings/SettingJump.md): the action a toast, notice or log entry carries to take the user to one setting through the search palette's reveal (`core.palette.reveal`); has `action`, `reveal`.
-- [ui/shell/settings/SettingsMenu.md](ui/shell/settings/SettingsMenu.md): the gear dropdown in the overlay (its own 'settings-menu' mode, so window blur never drops a click): new tab, history, bookmarks, downloads (the downloads page), find, print, zoom, clearing data, Settings, Extensions, About, Exit.
+- [ui/shell/settings/SettingsMenu.md](ui/shell/settings/SettingsMenu.md): the gear dropdown in the overlay (its own 'settings-menu' mode, so window blur never drops a click): new tab, history, bookmarks, downloads (the downloads page), files (a files tab), find, print, zoom, clearing data, Settings, Extensions, About, Exit.
 - [ui/shell/settings/SettingsModal.md](ui/shell/settings/SettingsModal.md): the Settings control panel: open on a tab (raising `settings:open`), close from X, backdrop or Escape (raising `settings:close` once), inline `data-gs-goto` links.
 - [ui/shell/settings/SettingsJumpButton.md](ui/shell/settings/SettingsJumpButton.md): the "Jump to a setting" button at the top of the Settings sidebar; opens the search palette and shows the Shift Shift hint while it is on; a ResonantView over its `index.html` markup.
 - [ui/shell/settings/SettingsReveal.md](ui/shell/settings/SettingsReveal.md): takes the user to one setting in the Settings modal (tab, sub-tab or extension page, collapsed sections opened) and highlights it; has `reveal`, `expandAround`, `visibleRow`, `highlight`.
@@ -5164,12 +5341,16 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/shell/palette/ShellPalette.md](ui/shell/palette/ShellPalette.md): the chrome's side of the search palette: toggles it, reveals settings and runs commands it hands back, records Settings tabs, the Shift Shift switch; has `install`, `handleForwarded`, `toggle`.
 - [ui/shell/settings/ToolGroupsView.md](ui/shell/settings/ToolGroupsView.md): the shared tool allow-list (group checkbox with indeterminate state, on/total count, Customize per-tool list, locked tools); one ResonantView per container, cards kept across a refresh.
 - [ui/shell/settings/general/ClearBrowsingData.md](ui/shell/settings/general/ClearBrowsingData.md): Settings > Privacy > Clear browsing data (range and kinds); a ResonantView over the `index.html` disclosure.
+- [ui/shell/settings/general/ClearOnExitChoices.md](ui/shell/settings/general/ClearOnExitChoices.md): Settings > Privacy > Clear when LumaBrowser closes; a tick per kind, saved as it changes.
 - [ui/shell/settings/general/DefaultBrowserRow.md](ui/shell/settings/general/DefaultBrowserRow.md): Settings > Browsing > Default browser status and Make default; a ResonantView over its `index.html` row.
+- [ui/shell/settings/general/AdblockFilterRows.md](ui/shell/settings/general/AdblockFilterRows.md): the "Block cookie banners and other annoyances" switch and the "My filters" box under the ad blocker's switch; has `handlers`, `attach`, `load`.
+- [ui/shell/settings/general/FilterSelectorCheck.md](ui/shell/settings/general/FilterSelectorCheck.md): finds the "My filters" lines whose CSS selector the browser cannot read; has `invalidLines`.
 - [ui/shell/settings/general/ApiMcpGroups.md](ui/shell/settings/general/ApiMcpGroups.md): builds the API & MCP cards from the endpoint catalog (prefixed `api:` / `mcp:` names, core first) and splits the off set back into deny-lists.
 - [ui/shell/settings/general/ApiPortSetting.md](ui/shell/settings/general/ApiPortSetting.md): the local API port with its live URL and Copy button; rejected ports revert; its variables and handlers are part of GeneralSettings' API server view.
 - [ui/shell/settings/general/BoundSave.md](ui/shell/settings/general/BoundSave.md): saves a bound Settings control's new value: Saved tick, or the value put back in the view and the error shown.
 - [ui/shell/settings/general/CliShimSwitch.md](ui/shell/settings/general/CliShimSwitch.md): the `luma` terminal launcher switch (installed state, help line, disabled while installing); a ResonantView over its `index.html` row.
 - [ui/shell/settings/general/TerminalSettingsRows.md](ui/shell/settings/general/TerminalSettingsRows.md): the Default terminal select and the Let AI use the terminal switch; one ResonantView per row.
+- [ui/shell/settings/general/FilesAgentSwitch.md](ui/shell/settings/general/FilesAgentSwitch.md): the "Let AI look at files on this computer" switch; has `install`, `load`, `settled`.
 - [ui/shell/settings/general/FoldGroups.md](ui/shell/settings/general/FoldGroups.md): Settings groups that fold to one line with a state summary and a state-driven button (editor plugins, Windhawk mods, tool lists, paired clients); attention opens a group, the user's choice is remembered (`gs.fold.<key>`).
 - [ui/shell/settings/general/EndpointToolsPanel.md](ui/shell/settings/general/EndpointToolsPanel.md): the API & MCP allow-list and the chat agent tool list, saved together as deny-lists; announces `agent-tools:changed`.
 - [ui/shell/settings/general/GeneralSettings.md](ui/shell/settings/general/GeneralSettings.md): general and API & MCP settings: composes the parts below, the application switches, DNS, MCP export, guides and endpoint lists; one ResonantView per own index.html section (startup, protection, API server, guides); values reload on `settings:open`.
@@ -5216,9 +5397,10 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 - [ui/shell/tabs/ClosedTabStack.md](ui/shell/tabs/ClosedTabStack.md): recently closed regular web tabs (newest last, at most 25) for Ctrl+Shift+T.
 - [ui/shell/tabs/PersistedTabsMenu.md](ui/shell/tabs/PersistedTabsMenu.md): the persisted-tabs strip button (visible only while persisted tabs exist; red with a ringing bell while one is signed out) and its quick view (signed-out, background and open tabs in headed sections; icon, title and host per row), which shows a hidden tab or switches to a visible one.
 - [ui/shell/tabs/TabActions.md](ui/shell/tabs/TabActions.md): the shell's tab commands over `tabAPI`: open (start page by default, optional caret in the address bar), close (replacing the last tab with a fresh one), switch, navigate the active tab, zoom, sync zoom from main, reopen closed.
-- [ui/shell/tabs/TabContextMenu.md](ui/shell/tabs/TabContextMenu.md): the tab right-click menu: reload, duplicate, copy URL, mute, zoom, persist, extension items, close / close others / close to the right (never the pinned tab).
+- [ui/shell/tabs/TabContextMenu.md](ui/shell/tabs/TabContextMenu.md): the tab right-click menu: reload, duplicate, rename, copy URL, mute, picture in picture, zoom, persist, extension items, close / close others / close to the right (never the pinned tab).
 - [ui/shell/tabs/TabEventSync.md](ui/shell/tabs/TabEventSync.md): applies main's tab events: `tab:state` (mirror, strip, toolbar for the active tab, BrowserRenderer events), `tab:switched`, `tab:closed`, `tab:hidden`, `tab:moved`, and intercepted notifications to `window.handleNotification`.
 - [ui/shell/tabs/TabMenuContributors.md](ui/shell/tabs/TabMenuContributors.md): the registry behind `window.registerTabMenuContributor`: extensions add items to a regular tab's right-click menu.
+- [ui/shell/tabs/TabNameEditor.md](ui/shell/tabs/TabNameEditor.md): "Rename tab": the text box in a tab's row; has `begin`, `nameOf`.
 - [ui/shell/tabs/TabOrderCommit.md](ui/shell/tabs/TabOrderCommit.md): persists a drag-reorder: translates "dropped before tab X" into an index in main's full order, which also holds tabs with no strip element.
 - [ui/shell/tabs/TabStore.md](ui/shell/tabs/TabStore.md): the renderer's mirror of main's tabs (main is the source of truth) and the active tab id.
 - [ui/shell/tabs/TabStripInput.md](ui/shell/tabs/TabStripInput.md): mouse input on the strip: the + button, click to switch, close button and middle-click to close (not the pinned tab), right-click menu, wheel scrolling of an overflowing strip and dragging regular tabs (TabStripDrag).
@@ -5329,7 +5511,8 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 
 ## mobile/android
 
-- [mobile/android/AndroidApp.md](mobile/android/AndroidApp.md): `mobile/android/` (Kotlin, Gradle 9.6.0, Android Gradle Plugin 9.5.1, targetSdk 36, minSdk 29): the Android app (web chat and Dashboard in a web view, host notifications through a specialUse foreground service).
+- [mobile/android/AndroidApp.md](mobile/android/AndroidApp.md): `mobile/android/` (Kotlin, Gradle 9.6.0, Android Gradle Plugin 9.5.1, targetSdk 36, minSdk 29): the Android app (web chat and Dashboard in a web view, host notifications through a specialUse foreground service), the `:shared` module, and the phone's half of the watch sign-in (`WatchSessionService`, `WatchLink`).
+- [mobile/android/WearApp.md](mobile/android/WearApp.md): `mobile/android/wear/` (Compose for Wear OS): the watch app, a native voice conversation client (`VoiceSession`, host speech and chat over `/sharing`), resting with the wrist down and listening when it is raised, recent chats, tile, complication, assistant entry, sign-in handed over by the phone (`SessionHandoff`), `WifiLink`.
 
 ## ide/vscode
 
@@ -5583,7 +5766,7 @@ Desktop Integration: a local API at `/api/desktop` for desktop clients (Windhawk
 
 The Android app's release build (`npm run build:android`).
 
-- [tools/mobile/AndroidAppBuilder.md](tools/mobile/AndroidAppBuilder.md): builds `mobile/android` into `dist/LumaBrowser-<version>.apk` with the app's version, signed when `LUMA_ANDROID_KEYSTORE` names a keystore, else unsigned and named so; `--require-signed` refuses an unsigned build; has `execute`.
+- [tools/mobile/AndroidAppBuilder.md](tools/mobile/AndroidAppBuilder.md): builds `mobile/android` into `dist/LumaBrowser-<version>.apk` (phone) and `dist/LumaBrowser-<version>-wear.apk` (watch) with the app's version, signed when `LUMA_ANDROID_KEYSTORE` names a keystore, else unsigned and named so; `--require-signed` refuses an unsigned build; has `execute`.
 - [tools/mobile/AndroidVersionCode.md](tools/mobile/AndroidVersionCode.md): the Android versionCode of an app version (2.3.13 -> 20313), refusing a minor or patch of 100 and up; has `of`.
 
 ## integrations/windhawk
@@ -5640,30 +5823,91 @@ Windhawk mods that are desktop clients of Desktop Integration; install and autho
 
 ## extensions/model-testing
 
-The Model Testing add-on (`distributable: true`, not in the app by default): tests what a downloaded LLM model can do from a "Model testing" tab in LLM Setup. Its first test suite is the LumaBrowser compatibility gambit, moved here from core.
+The Model Testing add-on (`distributable: true`, not in the app by default): tests what a downloaded LLM model can do from a "Model testing" tab in LLM Setup, with the tool router on, off or both. It ships quick basic suites (math, JSON formatting, logic, reading) and the long LumaBrowser compatibility gambit, moved here from core.
 
 - [extensions/model-testing/main.md](extensions/model-testing/main.md): `extensions/model-testing/manifest.js`, `extensions/model-testing/main.js`: the add-on, its flow, the core modules it uses and how to add a test suite.
 - [extensions/model-testing/CoreRequire.md](extensions/model-testing/CoreRequire.md): loads a LumaBrowser core module from this add-on wherever it is installed.
-- [extensions/model-testing/ModelTestingExtension.md](extensions/model-testing/ModelTestingExtension.md): the active add-on; builds the session, catalog and model list when the tab first asks.
+- [extensions/model-testing/ModelTestingExtension.md](extensions/model-testing/ModelTestingExtension.md): the active add-on; builds the session, catalog, tool router switch and model list when the tab first asks.
 - [extensions/model-testing/ModelTestingActions.md](extensions/model-testing/ModelTestingActions.md): the Setup tab's `setup.invoke` actions (`state`, `run`, `cancel`, `status`, `raw`), also what `run-gambit` calls.
-- [extensions/model-testing/TestSuiteCatalog.md](extensions/model-testing/TestSuiteCatalog.md): the test suites a run can select, and the contract a suite implements; has `describe`, `pick`, `results`.
+- [extensions/model-testing/TestSuiteCatalog.md](extensions/model-testing/TestSuiteCatalog.md): the test suites a run can select (basic suites, then the gambit), and the contract a suite implements; has `definitions`, `describe`, `pick`, `results`.
 - [extensions/model-testing/TestModels.md](extensions/model-testing/TestModels.md): the downloaded chat models a run can pick, with their weights paths; has `list`.
-- [extensions/model-testing/setup-ui.md](extensions/model-testing/setup-ui.md): the "Model testing" Setup tab (ES module entry): model and test pickers, the polled run, stored reports and the raw download.
+- [extensions/model-testing/setup-ui.md](extensions/model-testing/setup-ui.md): the "Model testing" Setup tab (ES module entry): model, tool router and test pickers, the polled run, stored reports per router state and the raw download.
 - [extensions/model-testing/ui/ModelTestingTab.md](extensions/model-testing/ui/ModelTestingTab.md): the "Model testing" tab as one ResonantJs view; has `register`, `mount`, `refresh`, `startRun`, `cancelRun`, `downloadRaw`, `settled`.
-- [extensions/model-testing/ui/TestReportCard.md](extensions/model-testing/ui/TestReportCard.md): one stored test report as a ResonantJs row template; has `templates`, `row`, `percent`, `scoreTone`.
-- [extensions/model-testing/session/TestSession.md](extensions/model-testing/session/TestSession.md): runs the selected suites against one model, one run at a time and never during a fit test; has `run`, `cancel`, `status`, `raw`, `rawIndex`.
+- [extensions/model-testing/ui/TestReportCard.md](extensions/model-testing/ui/TestReportCard.md): one stored test report (per tool router state) as a ResonantJs row template; has `templates`, `row`, `percent`, `scoreTone`.
+- [extensions/model-testing/session/TestSession.md](extensions/model-testing/session/TestSession.md): runs the selected suites against one model with the tool router on, off or both, one run at a time and never during a fit test; has `run`, `cancel`, `status`, `raw`, `rawIndex`.
 - [extensions/model-testing/session/TestTarget.md](extensions/model-testing/session/TestTarget.md): loads the picked model behind the chat server for the run and puts the previous default back; has `resolve`, `restore`.
-- [extensions/model-testing/session/TestRunLive.md](extensions/model-testing/session/TestRunLive.md): the polled live snapshot of a run with one outcome per finished task.
-- [extensions/model-testing/gambit/CompatibilityGambit.md](extensions/model-testing/gambit/CompatibilityGambit.md): the compatibility gambit as a test suite: run, task filter, experiment switches and which runs are stored.
-- [extensions/model-testing/gambit/GambitRunner.md](extensions/model-testing/gambit/GambitRunner.md): runs the model compatibility suite and returns the report; has `runGambit`, `loadSuite`.
+- [extensions/model-testing/session/ToolRouterSwitch.md](extensions/model-testing/session/ToolRouterSwitch.md): puts the tool router in the state a run asked for, waits for it to answer and puts the setting back; has `current`, `describe`, `states`, `set`, `restore`.
+- [extensions/model-testing/session/TestRunLive.md](extensions/model-testing/session/TestRunLive.md): the polled live snapshot of a run (suite, tool router state, progress) with one outcome per finished task.
+- [extensions/model-testing/suite/TaskSuite.md](extensions/model-testing/suite/TaskSuite.md): a selectable suite made of task files: the run through the agent bridge, the task filter, experiment switches and which runs are stored; has `describe`, `run`, `results`, `save`.
+- [extensions/model-testing/suite/SuiteResultStore.md](extensions/model-testing/suite/SuiteResultStore.md): one suite's saved grades per model and tool router state; has `byModel`, `save`.
+- [extensions/model-testing/basic/BasicSuites.md](extensions/model-testing/basic/BasicSuites.md): the quick basic suites (math, JSON formatting, logic, reading) and their task files; has `DEFINITIONS`, `create`.
+- [extensions/model-testing/gambit/CompatibilityGambit.md](extensions/model-testing/gambit/CompatibilityGambit.md): the compatibility gambit as a test suite: a TaskSuite with the gambit's definition and legacy settings key.
+- [extensions/model-testing/gambit/GambitRunner.md](extensions/model-testing/gambit/GambitRunner.md): runs a suite's tasks against the live model and returns the report; has `runGambit`, `loadSuite`.
 - [extensions/model-testing/gambit/GambitCapabilities.md](extensions/model-testing/gambit/GambitCapabilities.md): host capabilities for the gambit with skip reasons; has `detect`, `probeWeb`.
 - [extensions/model-testing/gambit/GambitConversation.md](extensions/model-testing/gambit/GambitConversation.md): plays one gambit task as a conversation; has `play`.
 - [extensions/model-testing/gambit/GambitBridgeTurn.md](extensions/model-testing/gambit/GambitBridgeTurn.md): live gambit turns through the agent bridge; has `create`.
-- [extensions/model-testing/gambit/GambitProvenance.md](extensions/model-testing/gambit/GambitProvenance.md): the provenance block of a gambit report and the rule for which runs are stored.
+- [extensions/model-testing/gambit/GambitProvenance.md](extensions/model-testing/gambit/GambitProvenance.md): the provenance block of a suite report (context, placement, tool router state, experiment switches) and the rule for which runs are stored.
 - [extensions/model-testing/gambit/GambitReport.md](extensions/model-testing/gambit/GambitReport.md): model compatibility score with health, coverage and worst decile; has `build`, `band`, `orderGroups`.
 - [extensions/model-testing/gambit/GambitHealth.md](extensions/model-testing/gambit/GambitHealth.md): gambit health totals and clean-turn score; has `totals`, `score`.
 - [extensions/model-testing/gambit/GambitReportFormatter.md](extensions/model-testing/gambit/GambitReportFormatter.md): one-screen console summary of a gambit report; has `format`.
-- [extensions/model-testing/gambit/GambitResultStore.md](extensions/model-testing/gambit/GambitResultStore.md): saved model compatibility results, under the settings key they had in core; has `all`, `get`, `save`.
 - [extensions/model-testing/gambit/ExecutionCheck.md](extensions/model-testing/gambit/ExecutionCheck.md): runs the model's JS for a gambit task and grades each case; has `runExecutionCheck`, `extractCode`, `checkCase`.
 - [extensions/model-testing/gambit/CodeSandbox.md](extensions/model-testing/gambit/CodeSandbox.md): runs code once in a vm with sync and async timeouts; has `runOnce`.
 - [extensions/model-testing/gambit/LiveArtifactStubs.md](extensions/model-testing/gambit/LiveArtifactStubs.md): stand-ins for live-artifact globals during checks; has `create`.
+
+## extensions/models-3d
+
+3D models: the chat designs printable parts as OpenSCAD code built on this computer and makes textured models from a picture on the graphics card, and a viewer page shows them and 3D files.
+
+- [extensions/models-3d/manifest.md](extensions/models-3d/manifest.md): the add-on's manifest: id `models-3d`, distributable, its dependency, entry files and Setup tab.
+- [extensions/models-3d/main.md](extensions/models-3d/main.md): main-process entry: activates one Models3dExtension; has `activate`, `deactivate`.
+- [extensions/models-3d/mcp-tools.md](extensions/models-3d/mcp-tools.md): MCP tools entry of the add-on; has `tools`, `handler`, `bind`.
+- [extensions/models-3d/routes.md](extensions/models-3d/routes.md): REST routes entry of the add-on, mounted at `/api/ext/models-3d`.
+- [extensions/models-3d/setup-ui.md](extensions/models-3d/setup-ui.md): `extensions/models-3d/setup-ui.js`, `extensions/models-3d/setup-ui.css`: the entry and stylesheet of the "3D Models" Setup tab.
+- [extensions/models-3d/Models3dExtension.md](extensions/models-3d/Models3dExtension.md): the active add-on: builds the store, the OpenSCAD engine, the image-to-3D engine and the viewer tabs, and binds the tools and the Setup tab; how the parts fit together, why the chat artifact is HTML; has `activate`, `deactivate`.
+- [extensions/models-3d/Models3dPaths.md](extensions/models-3d/Models3dPaths.md): where the engines and weights (managed base folder) and the saved models (data folder) live; has `resolveDataDir`, `scadDir`, `scadEngineDir`, `scadFontsDir`, `scadManifestPath`.
+- [extensions/models-3d/assets/ModelFormats.md](extensions/models-3d/assets/ModelFormats.md): the 3D formats stored and served, with their content types; has `of`, `mime`, `list`.
+- [extensions/models-3d/assets/ModelAssetStore.md](extensions/models-3d/assets/ModelAssetStore.md): the saved 3D models on disk, one folder each with the file, its record and its code; has `create`, `get`, `list`, `filePath`, `source`, `remove`, `isId`.
+- [extensions/models-3d/assets/ModelShower.md](extensions/models-3d/assets/ModelShower.md): one show_3d_model call: a saved model or a file from disk, shown in the chat or a viewer tab; has `show`.
+- [extensions/models-3d/mesh/StlMesh.md](extensions/models-3d/mesh/StlMesh.md): reads a binary STL into its triangles; has `parse`.
+- [extensions/models-3d/mesh/MeshMeasurements.md](extensions/models-3d/mesh/MeshMeasurements.md): size, volume, surface, open and shared edges and pieces of a triangle mesh; has `of`.
+- [extensions/models-3d/mesh/MeasurementText.md](extensions/models-3d/mesh/MeasurementText.md): words a part's measurements and what is wrong with it for printing; has `describe`, `problems`.
+- [extensions/models-3d/mesh/GlbSummary.md](extensions/models-3d/mesh/GlbSummary.md): triangles, meshes and textures of a GLB read from its scene description; has `of`.
+- [extensions/models-3d/cad/ScadRuntimeSpec.md](extensions/models-3d/cad/ScadRuntimeSpec.md): the pinned OpenSCAD WebAssembly build and fonts, and why they are downloaded and not shipped; has `fingerprint`.
+- [extensions/models-3d/cad/ScadRuntime.md](extensions/models-3d/cad/ScadRuntime.md): whether the OpenSCAD engine is installed, and its install on first use; has `isInstalled`, `layout`, `ensure`.
+- [extensions/models-3d/cad/ScadCompiler.md](extensions/models-3d/cad/ScadCompiler.md): builds OpenSCAD code into an STL on a worker thread with a time limit; has `compile`.
+- [extensions/models-3d/cad/ScadWorker.md](extensions/models-3d/cad/ScadWorker.md): the worker thread that runs the engine over an in-memory file system; has `listen`, `build`.
+- [extensions/models-3d/cad/ScadMessages.md](extensions/models-3d/cad/ScadMessages.md): picks errors, warnings and echoes out of the engine's output; has `read`.
+- [extensions/models-3d/cad/PartDesigner.md](extensions/models-3d/cad/PartDesigner.md): one design_3d_part call: build, measure, save, show in the chat, report; has `design`.
+- [extensions/models-3d/engine/TrellisRuntimeCatalog.md](extensions/models-3d/engine/TrellisRuntimeCatalog.md): the trellis.cpp builds (CUDA, Vulkan) the add-on can install; has `availableForHost`.
+- [extensions/models-3d/engine/TrellisRuntimeInstaller.md](extensions/models-3d/engine/TrellisRuntimeInstaller.md): core's runtime installer bound to the trellis.cpp catalog.
+- [extensions/models-3d/engine/TrellisInstallation.md](extensions/models-3d/engine/TrellisInstallation.md): finds the installed trellis.cpp builds and their binary; has `find`, `binaryOf`, `releaseOf`.
+- [extensions/models-3d/engine/TrellisModels.md](extensions/models-3d/engine/TrellisModels.md): data only: the ten TRELLIS.2 weight files, pinned to one revision with size and sha256; has `urlOf`, `totalBytes`.
+- [extensions/models-3d/engine/TrellisModelStore.md](extensions/models-3d/engine/TrellisModelStore.md): the weight files on disk; has `missing`, `isComplete`, `summary`, `removeAll`, `pathOf`.
+- [extensions/models-3d/engine/TrellisInstallJob.md](extensions/models-3d/engine/TrellisInstallJob.md): one background install of a trellis.cpp build; has `start`, `state`.
+- [extensions/models-3d/engine/TrellisWeightsJob.md](extensions/models-3d/engine/TrellisWeightsJob.md): one background, resumable download of the weights; has `start`, `cancel`, `state`.
+- [extensions/models-3d/engine/TrellisLaunch.md](extensions/models-3d/engine/TrellisLaunch.md): the trellis-server command line, port and card, or the reason it cannot start; has `resolve`.
+- [extensions/models-3d/engine/TrellisServer.md](extensions/models-3d/engine/TrellisServer.md): supervises one trellis-server child on core's BaseRuntimeServer.
+- [extensions/models-3d/engine/TrellisClient.md](extensions/models-3d/engine/TrellisClient.md): the server's jobs API: hand in a picture, poll, fetch the GLB; has `generate`, `resolutionOf`.
+- [extensions/models-3d/engine/EngineGpu.md](extensions/models-3d/engine/EngineGpu.md): moves the chat model off a computer's only card, stops the image servers and claims the strongest card for a 3D job; has `claim`, `release`, `strongest`.
+- [extensions/models-3d/engine/TrellisEngine.md](extensions/models-3d/engine/TrellisEngine.md): one image-to-3D job at a time: claim, start, run, stop, release (never run on a real card yet); has `notReady`, `generate`, `stop`, `busy`.
+- [extensions/models-3d/engine/PictureSource.md](extensions/models-3d/engine/PictureSource.md): the picture a model is made from, by artifact id or file path; has `read`.
+- [extensions/models-3d/engine/ModelGenerator.md](extensions/models-3d/engine/ModelGenerator.md): one generate_3d_model call: picture, engine, save, show in the chat, report; has `generate`.
+- [extensions/models-3d/engine/EngineSetupActions.md](extensions/models-3d/engine/EngineSetupActions.md): routes the "3D Models" Setup tab's actions: status, install and remove the engine, download, stop and delete the weights; has `handle`, `status`, `blocking`, `shutdown`.
+- [extensions/models-3d/chat/ModelArtifactDocument.md](extensions/models-3d/chat/ModelArtifactDocument.md): the HTML page of a model's chat artifact, framing the viewer, with a line of text where it cannot be reached; has `render`.
+- [extensions/models-3d/chat/ModelArtifactPublisher.md](extensions/models-3d/chat/ModelArtifactPublisher.md): puts a saved model into the chat as a new artifact or the next version of its own earlier one; has `publish`.
+- [extensions/models-3d/chat/ChatArtifacts.md](extensions/models-3d/chat/ChatArtifacts.md): the add-on's way to the app's chat artifact store, through the chat router; has `store`.
+- [extensions/models-3d/web/ViewerRoutes.md](extensions/models-3d/web/ViewerRoutes.md): controller for `/api/ext/models-3d`: the saved models and the viewer page; has `create`.
+- [extensions/models-3d/web/ViewerTabs.md](extensions/models-3d/web/ViewerTabs.md): opens the viewer in a browser tab, or brings the model's tab to the front; has `urlOf`, `open`.
+- [extensions/models-3d/tools/Models3dToolSet.md](extensions/models-3d/tools/Models3dToolSet.md): data only: `design_3d_part`, `generate_3d_model` and `show_3d_model`, with the words that teach a model OpenSCAD and the way from text to 3D.
+- [extensions/models-3d/tools/Models3dToolCalls.md](extensions/models-3d/tools/Models3dToolCalls.md): routes a 3D tool call to its service and wraps the answer; has `bind`, `handle`.
+- [extensions/models-3d/ui/viewer/ViewerPage.md](extensions/models-3d/ui/viewer/ViewerPage.md): the viewer page (`index.html`, `viewer.css`): a saved model by address, or a dropped or picked file; has `start`.
+- [extensions/models-3d/ui/viewer/ViewerPanel.md](extensions/models-3d/ui/viewer/ViewerPanel.md): the panel beside the 3D view as one ResonantView: facts, modes, downloads, saved models; has `mount`, `say`, `showModel`, `dropFile`, `showSaved`.
+- [extensions/models-3d/ui/viewer/ViewerApi.md](extensions/models-3d/ui/viewer/ViewerApi.md): the page's calls to the add-on's routes; has `list`, `record`, `remove`, `fileUrl`, `file`.
+- [extensions/models-3d/ui/viewer/ModelLoaders.md](extensions/models-3d/ui/viewer/ModelLoaders.md): reads each 3D format into a three.js object, with its up axis and unit; has `formatOf`, `extensions`, `parse`.
+- [extensions/models-3d/ui/viewer/ModelScene.md](extensions/models-3d/ui/viewer/ModelScene.md): the 3D view on the canvas, drawn only when something changed; has `show`, `setMode`, `setGrid`, `resetView`, `standingModel`, `draw`.
+- [extensions/models-3d/ui/viewer/ModelStats.md](extensions/models-3d/ui/viewer/ModelStats.md): triangles, vertices and size of a loaded model; has `of`.
+- [extensions/models-3d/ui/viewer/ModelFacts.md](extensions/models-3d/ui/viewer/ModelFacts.md): words a model's format, size and measurements for the panel; has `subtitle`, `rows`.
+- [extensions/models-3d/ui/viewer/StlExport.md](extensions/models-3d/ui/viewer/StlExport.md): writes the model in the view as an STL for printing, at a height in millimetres; has `toBlob`, `toBytes`.
+- [extensions/models-3d/ui/setup/EngineSetupTab.md](extensions/models-3d/ui/setup/EngineSetupTab.md): the "3D Models" Setup tab as one ResonantView; has `register`, `mount`, `refresh`, `run`, `settled`.
+- [extensions/models-3d/ui/setup/EngineRows.md](extensions/models-3d/ui/setup/EngineRows.md): the tab's engine and weights rows as templates and the data they read; has `state`, `working`.
+- [extensions/models-3d/ui/vendor/three.md](extensions/models-3d/ui/vendor/three.md): the vendored three.js 0.188.0 files, how the page and the tests load them, and how to update them.

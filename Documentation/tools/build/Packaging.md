@@ -19,6 +19,10 @@ Identical to legacy except where the rebuild's layout needs it:
   A missing source folder is skipped with a warning.
 - `files`: everything except dev folders. Added for the rebuild: `!Documentation`,
   `!tools`, `!tmp`.
+- `npmRebuild: false`, and `postinstall` rebuilds `better-sqlite3` only (`electron-rebuild -o`; `-w` does not
+  limit it). Every native module the app loads ships prebuilt binaries. Rebuilding all of them also tried
+  `cpu-features`, an optional dependency of `ssh2`, which failed `npm ci` and the packaging (2026-12-30). `files`
+  leaves `cpu-features` out, since an `npm` that runs install scripts may still have built it; `ssh2` works without it.
 - `asarUnpack`: legacy's list (mcp-server.js, core/shell/McpServer.js, koffi,
   @koromix, ripgrep, web-tree-sitter, tree-sitter-powershell, the MCP SDK and
   axios with its dependency chain) plus the three `core/shell/mcp-stdio/*.js` files the
@@ -108,18 +112,19 @@ Outputs that are the same on every platform are built once, in jobs the legs wai
 - `addons` (ubuntu-latest) builds the add-on zips (`addon-extensions`, attached to the
   release) and the VS Code extension (`ide-vscode`: `luma-vscode.vsix`, `vscode.json`).
 
-The Android app is a build of its own that no leg waits for:
+The Android apps are a build of their own that no leg waits for:
 
 - `android` (ubuntu-latest) runs `npm run build:android`
   ([AndroidAppBuilder](../mobile/AndroidAppBuilder.md)) and uploads the `android-apk` artifact
-  (`LumaBrowser-<version>.apk`). No `npm ci`; the JDK 21 and the Android SDK (platform 36,
+  (the phone app `LumaBrowser-<version>.apk` and the Wear OS app
+  `LumaBrowser-<version>-wear.apk`, signed with the same key). No `npm ci`; the JDK 21 and the Android SDK (platform 36,
   build-tools 36.0.0) are the ones preinstalled on the runner image. The release keystore comes
   from two repo secrets, `ANDROID_KEYSTORE` (the PKCS12 file, base64) and
   `ANDROID_KEYSTORE_PASSWORD`; the key alias `lumabrowser` is fixed in the workflow. The job
   decodes the keystore into `RUNNER_TEMP` and hands it to Gradle through the environment.
-  Without the secrets a manual dispatch builds `LumaBrowser-<version>-unsigned.apk` (a build
-  check; Android will not install it), and a release run fails the job (`--require-signed`),
-  so an unsigned APK is never attached to a release.
+  Without the secrets a manual dispatch builds the two APKs unsigned (`-unsigned` in their
+  names: a build check; Android will not install them), and a release run fails the job
+  (`--require-signed`), so an unsigned APK is never attached to a release.
 
 Each leg downloads the two `ide-*` artifacts into `ide/dist` and lists the four files
 `extraResources` expects, because electron-builder skips a missing one without an error. The

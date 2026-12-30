@@ -9,7 +9,11 @@ the adapter receives.
 
 - `new ImageRequestPlanner({ lorasDir?, presize? })`; `presize` defaults to
   [RefImagePresizer](../RefImagePresizer.md)`.presize`.
-- `plan({ request, model, send? })` returns `{ params, refCount, refSizes, outputSize }`.
+- `plan({ request, model, send?, runtime? })` returns `{ params, refCount, refSizes, outputSize }`.
+  `runtime` is the launch plan of the server that will render
+  ([ImageLaunchPlanner](../server/ImageLaunchPlanner.md)); its `refImageArgs` says whether
+  the build reads a request's `ref_image_args`. Without a runtime (a preview of
+  the plan) the field is planned as if it does.
   `outputSize` is `null` unless the render canvas was enlarged (see the edit
   render step below); it is then the canvas that was asked for, which
   [LocalImageRun](LocalImageRun.md) scales the finished image back to.
@@ -36,7 +40,9 @@ the adapter receives.
      unshifted under the same step-count rule, so a speed LoRA's nodes win.
   6. Families with `presizeRefs` presize the references (refArea: caller, model,
      profile; grid: the model's, else 32); a fully sized result sends
-     `refImageArgs: 'resize_before_vae=false'`. A family whose edit profile sets
+     `refImageArgs: 'resize_before_vae=false'`. Skipped for a runtime that does
+     not read `ref_image_args`: that build sizes every reference itself, so a
+     reference shrunk here would only be scaled back up. A family whose edit profile sets
      `refMaxPixels` (MiniMax-H3-Image: 1 MP) sends that as `refMaxPixels` on a
      request with references, else `null`.
   7. LoRAs via [ImageLoraSpecs](ImageLoraSpecs.md) (a caller array, even `[]`,
@@ -76,7 +82,11 @@ the adapter receives.
   `ref_image_args` (sd.cpp docs/edit.md, for example `preset=krea2_edit`) from
   the request's `refImageArgs`, else the model's `defaults.refImageArgs`,
   joined with the presize marker when the references were sized here. A
-  request without references sends none.
+  request without references sends none, and so does any request to a runtime
+  that does not read them: sd.cpp removed the option after master-1088
+  (luma-b8) and a later build answers a request that carries it with HTTP 400.
+  On such a build the model's own reference handling applies, so a row's
+  `preset=...` has no effect there.
 - `ImageRequestPlanner.measureRef(ref)` reads `{ width, height }` from a
   reference's PNG or JPEG header (Buffer, base64 or data URL), else `null`.
   The constructor's `measure` option replaces it in tests.

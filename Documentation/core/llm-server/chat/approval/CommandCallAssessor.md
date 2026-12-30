@@ -36,7 +36,10 @@ Judges one call to a shell-running tool by its command line, for the
   `'off'`; on otherwise, when there is no db, or when `get` throws.
 - `isCommandTool(toolName)`: own-key lookup in `COMMAND_TOOLS`.
 - `COMMAND_TOOLS`: data, one entry per tool that runs a shell string, with
-  `command(p)`, `cwd(p)` and `shell(p)` accessors. Only `run_command` today.
+  `command(p)`, `cwd(p)` and `shell(p)` accessors: `run_command`, `terminal_run`
+  (the session's own shell decides the dialect) and `ssh_run` (a command run on a
+  server by [extensions/ssh](../../../../extensions/ssh/SshTools.md), always judged
+  as `bash`).
 
 ## Why
 

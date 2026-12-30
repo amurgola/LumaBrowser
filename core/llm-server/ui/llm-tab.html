@@ -11,8 +11,11 @@
     <link rel="stylesheet" href="css/text-editor.css">
     <link rel="stylesheet" href="css/code-editor.css">
     <link rel="stylesheet" href="css/live-module.css">
+    <link rel="stylesheet" href="css/opengrid.css">
+    <link rel="stylesheet" href="css/table-grid.css">
     <script src="/llm-ui/luma-modal.js"></script>
     <script src="resonant.js"></script>
+    <script src="opengrid.js"></script>
     <script type="importmap">{ "imports": { "/llm-server/ui/": "/llm-ui/", "/llm-ui/core/llm-server/ui/": "/llm-ui/" } }</script>
     <script type="module" src="js/entry.js"></script>
 </head>
@@ -48,6 +51,7 @@
         <button data-view="image" res-style="current === 'image' ? 'active' : ''" res-onclick="res.openImage">Image</button>
         <button data-view="music" id="navMusic" res-style="current === 'music' ? 'active' : ''" res-onclick="res.openMusic">Music</button>
         <span class="pagenav-slot" res="engineTabs" res-use="pageNavExt" res-container></span>
+        <button data-view="knowledge" res-style="current === 'knowledge' ? 'active' : ''" res-onclick="res.openKnowledge">Knowledge</button>
         <button data-view="advanced" id="navAdvanced" res-style="current === 'advanced' ? 'active' : ''" res-onclick="res.openAdvanced">Advanced</button>
         <span class="pagenav-slot" res="tabGroups" res-use="pageNavGroup" res-container></span>
     </div>
@@ -116,7 +120,7 @@
         <section class="card" id="cardImageModels" data-card-group="image">
             <div class="card-head">
                 <h2 class="card-title">Image models</h2>
-                <button type="button" class="luma-icon-btn card-head-icon" data-open-image-search title="Search CivitAI for models to install" aria-label="Search CivitAI for models to install">
+                <button type="button" class="luma-icon-btn card-head-icon" data-open-image-search title="Search CivitAI and Hugging Face for models to install" aria-label="Search CivitAI and Hugging Face for models to install">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
                 </button>
                 <span class="luma-badge accent" id="imageModelsPill" res="pillText" res-style="pillTone">…</span>
@@ -155,6 +159,25 @@
             </div>
             <div id="musicTryBody" class="luma-muted">Loading…</div>
         </section>
+    </div>
+
+    <div id="knowledgeRoot" data-view-pane="knowledge" hidden>
+        <div class="grid kn-grid">
+            <section class="card" id="cardKnowledge" data-card-group="knowledge">
+                <div class="card-head">
+                    <h2 class="card-title">Documents</h2>
+                    <span class="luma-badge accent" id="knowledgePill" res="pillText" res-style="pillTone">…</span>
+                </div>
+                <div id="knowledgeBody" class="luma-muted">Loading…</div>
+            </section>
+            <section class="card" id="cardChatMemory" data-card-group="knowledge">
+                <div class="card-head">
+                    <h2 class="card-title">Memory</h2>
+                    <span class="luma-badge accent" id="chatMemoryPill" res="pillText" res-style="pillTone">…</span>
+                </div>
+                <div id="chatMemoryBody" class="luma-muted">Loading…</div>
+            </section>
+        </div>
     </div>
 
     <div id="advancedRoot" data-view-pane="advanced" hidden>

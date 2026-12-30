@@ -16,7 +16,8 @@
   run waits four minutes for an answer. A web search does not stop for this: a
   result behind a bot check or a sign-in is skipped for another source.
 - A knowledge base over your PDFs and documents (BM25 plus optional
-  embeddings), filled one file at a time or from a whole folder.
+  embeddings), filled from files, a whole folder or pasted text. See
+  [Knowledge and memory](#knowledge-and-memory).
 - Connect outside MCP servers over stdio, streamable HTTP or SSE.
 - Text that comes back from tools, web pages and desktop windows is treated
   as content to read, never as commands to follow.
@@ -25,6 +26,53 @@
   ticks each one off; fold it to one line, or clear it when it no longer applies.
 - Keep typing while the model works: Enter queues the message, and it is sent
   by itself when the current reply finishes. Stopping a reply holds the queue.
+
+## Files on this computer
+
+The assistant, and AI tools connected over MCP, can look at the files on your
+computer. This is off until you switch on "Let AI look at files on this
+computer" in **Settings > Editors & agents**, under Files.
+
+| Tool | Does |
+|---|---|
+| `files_list` | lists a folder, or your folders and drives to start from |
+| `files_find` | finds files and folders by name in a folder and below it |
+| `files_info` | tells the kind, size and last change of one file or folder |
+| `files_read` | reads a file's text, a PDF or an Excel workbook included |
+| `files_show` | opens a files tab for you on a folder or a file |
+
+- These tools are read-only: none of them changes, moves or deletes a file.
+- With the switch on they reach any file you can open yourself.
+- People you share your models with never get these tools, and neither do chats
+  that come in through the web app or the local API.
+
+The files tab itself is described under [Files](browser.md#files).
+
+## Knowledge and memory
+
+Both are in Setup, Knowledge, and stay on your computer.
+
+**Documents** are reference material for your chats. Drop files on the card, add
+files or a whole folder (PDF, text, Markdown, HTML), or paste text and give it a
+title. Each document gets a line saying whether it was added, and why not when it
+was not. A chat with Tools on can search them.
+
+**Memory** is a list of short facts you want remembered across chats. It is off
+until you turn it on:
+
+- For one chat, with "Use memory in this chat" in the gear in the reply box. A
+  "Memory" pill above the box shows it is on. Every new chat starts with it off.
+- For one of your agents, with "Let this agent use my memory" in its settings.
+
+Any other chat neither reads nor writes it. Nothing is saved on its own: add an
+entry yourself in Setup, or ask in a chat that has memory on ("remember that I
+prefer metric units"). You can also ask it to forget an entry. With Tools off a
+chat can read the memory but not save to it.
+
+Every entry is listed in Setup with its date and whether you or a chat saved it, to
+reword, delete or clear. An entry holds up to 1000 characters; a longer one is
+refused, never cut. When there are too many to show a chat at once, it gets the
+newest and searches the rest.
 
 ## Background tasks
 
@@ -47,6 +95,9 @@ the model starts it, says what it started and ends its reply, so you can carry o
 Named sub-agents with their own prompt, tools, model and knowledge, callable
 from chat, the API or MCP. Chat can hand a task to Code, Game or any of your
 agents as a nested sub-conversation.
+
+- An agent can use your [memory](#knowledge-and-memory) if you turn that on in its
+  settings. It is off for every agent until you do.
 
 - Every conversation gets a short AI title after its first answer, wherever it
   started: Chat with agent, a terminal or IDE session, a sub-conversation, a
@@ -122,6 +173,26 @@ model carry the steps out there while you watch: the Hub does this for ClickUp
 steps and only the page tools for that one tab, and secrets such as an API
 token go straight to the add-on without passing through the model's replies.
 See [Site setup offers](browser.md#site-setup-offers).
+
+## SSH (add-on)
+
+Save SSH connections to your own servers and let the assistant run commands on
+them.
+
+- Add a connection in LLM, Setup, SSH: a name, the host, the user, and how to
+  sign in (a private key file, a password, or your running ssh-agent). Click
+  Connect to check it.
+- Ask in chat ("check the disk space on web-server"): the assistant runs the
+  command with the `ssh_run` tool and reads the output and exit code. The
+  connection opens when it is first used and stays open.
+- Read-only commands run straight away; a command that changes something asks
+  you first, and restarts, shutdowns and the like ask every time.
+- Passwords and key passphrases are sealed by your OS keychain and are never
+  shown to a model. A server whose host key has changed is refused until you
+  say the change is expected.
+- The same connections work from MCP clients (the `ssh_*` tools) and the REST
+  API (`/api/ext/ssh`). People using your models over Network Sharing never
+  get these tools.
 
 ## Roleplay mode (add-on)
 

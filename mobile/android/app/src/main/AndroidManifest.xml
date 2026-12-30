@@ -59,6 +59,15 @@
                 android:value="Keeps one connection open to the user's own self-hosted LumaBrowser server to receive its notifications (a sideloaded client for a self-hosted server, with no push service)." />
         </service>
 
+        <service
+            android:name=".watch.WatchSessionService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:host="*" android:pathPrefix="/luma/session" android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".events.BootReceiver"
             android:exported="true">

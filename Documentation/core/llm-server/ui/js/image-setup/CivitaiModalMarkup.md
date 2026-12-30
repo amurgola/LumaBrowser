@@ -17,3 +17,7 @@ The shell, the row, the pane and the bar moved to
 [ModelBrowserMarkup](../model-browser/ModelBrowserMarkup.md). This class keeps `PERIOD_OPTIONS` (CivitAI's periods
 in the shared words), `FILTERS` (type, base, Adult), `BELOW_RESULTS` (Load more and the API key fold), `MARKUP` and
 `TEMPLATES` (its pane words). The search box keeps the id `civQuery`; the order picker is the shared `.ms-order`.
+
+## Changes (2026-12-30, Hugging Face search)
+
+`MARKUP` puts the source tabs ([ImageSearchSources](ImageSearchSources.md)`.TABS`) above the search box.

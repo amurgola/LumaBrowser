@@ -3,6 +3,9 @@ import OverlayMenuTemplates from './OverlayMenuTemplates.js';
 import OverlayPanelTemplates from './OverlayPanelTemplates.js';
 import OverlayPromptTemplates from './OverlayPromptTemplates.js';
 import OverlaySetupTemplates from './OverlaySetupTemplates.js';
+import OverlayZoomTemplates from './OverlayZoomTemplates.js';
+import OverlaySignIn from './OverlaySignIn.js';
+import OverlaySignInTemplates from './OverlaySignInTemplates.js';
 import OverlayTips from './OverlayTips.js';
 
 export default class OverlayView {
@@ -15,6 +18,8 @@ export default class OverlayView {
     ...OverlayPanelTemplates.TEMPLATES,
     ...OverlayPromptTemplates.TEMPLATES,
     ...OverlaySetupTemplates.TEMPLATES,
+    ...OverlaySignInTemplates.TEMPLATES,
+    ...OverlayZoomTemplates.TEMPLATES,
   };
 
   constructor(root, api, win, input) {
@@ -27,14 +32,15 @@ export default class OverlayView {
       draw: (state) => this._view.set(state).flush(),
       element: () => this._root.querySelector('.bd-row-tip'),
     });
+    this._signIn = new OverlaySignIn(api, () => this.current());
   }
 
   attach() {
     this._view = new ResonantView({
       markup: OverlayView.MARKUP,
       templates: OverlayView.TEMPLATES,
-      state: { surfaces: [], tipText: '', tipStyle: '' },
-      handlers: { ...this._input.handlers(), ...this._tips.handlers(), iconFailed: (row) => { row.iconSrc = ''; } },
+      state: { surfaces: [], maxHeight: 0, tipText: '', tipStyle: '' },
+      handlers: { ...this._input.handlers(), ...this._tips.handlers(), ...this._signIn.handlers(), iconFailed: (row) => { row.iconSrc = ''; } },
     }).mount(this._root);
     this._tips.attach(this._root.ownerDocument);
     this._api.onContent((p) => this.render(p));
@@ -42,16 +48,23 @@ export default class OverlayView {
     return this;
   }
 
-  render({ surface, redrawn = false } = {}) {
+  render({ surface, maxHeight = 0, redrawn = false } = {}) {
     if (!redrawn) this._tips.hide();
-    const shown = surface ? [OverlayView._keepDraft(surface, this.current())] : [];
-    this._view.set({ surfaces: shown }).flush();
+    const previous = this.current();
+    const shown = surface ? [OverlayView._keepDraft(surface, previous)] : [];
+    this._view.set({ maxHeight, surfaces: shown }).flush();
+    if (surface && (!previous || previous.key !== surface.key)) this._focusFirstBox();
     if (redrawn) this._tips.hideIfOrphaned();
     this._win.requestAnimationFrame(() => this._win.requestAnimationFrame(() => this.measure()));
   }
 
   current() {
     return this._view.state.surfaces[0] || null;
+  }
+
+  _focusFirstBox() {
+    const box = this._root.querySelector('[data-bd-autofocus]');
+    if (box) box.focus();
   }
 
   measure() {
@@ -65,11 +78,14 @@ export default class OverlayView {
     for (const row of (surface && surface.rows) || []) {
       if (row.index != null) row.active = row.index === activeIndex;
     }
+    this._view.flush();
+    const active = this._root.querySelector('.bd-active');
+    if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' });
   }
 
   static _keepDraft(surface, previous) {
     if (!('draft' in surface)) return surface;
     const draft = previous && previous.key === surface.key ? previous.draft : surface.draft;
-    return { ...surface, draft: draft || '' };
+    return { ...surface, draft: ResonantView.plain(draft || '') };
   }
 }

@@ -7,14 +7,23 @@ changed.
 
 ## Methods
 
-- `HtmlPatcher.apply(el, html)`: parses `html` (a `<template>`), keeps the
-  leading nodes of `el` that are the same as the new ones (text by value,
-  elements by `outerHTML`); when the first node that differs is the same kind
-  of element (same tag and attributes) it is patched inside, the same way,
-  rather than replaced; everything after is removed and the new nodes from
-  there on appended. Returns the number of top-level nodes kept. `null`
-  empties the element. The result is always what `el.innerHTML = html` would
-  have produced.
+- `HtmlPatcher.apply(el, html)`: parses `html` (a `<template>`) and walks the
+  nodes of `el` against the new ones. A node that is the same stays (text by
+  value, elements by `outerHTML`); a node that is the same kind of element
+  (same tag and attributes) but differs inside is patched inside, the same
+  way, and the walk goes on; the first node of another kind ends the walk, and
+  from there the old nodes are removed and the new ones put in. Returns the
+  number of top-level nodes the walk kept. `null` empties the element. Without
+  islands the result is always what `el.innerHTML = html` would have produced.
+- `HtmlPatcher.island(el, adopt)`: `el` is an element a component drew in place
+  of a node of the HTML (the chat draws a reply `<table>` as a grid, see
+  [ReplyTables](../chat/tables/ReplyTables.md)). On every patch that reaches it,
+  `adopt(fresh)` is asked whether `el` still stands for the fresh node: `true`
+  (it has taken what changed from it) keeps `el`, anything else lets the fresh
+  node replace it. An island is found where it sits, not only at the same
+  position as before, and one that stays is never taken out of the page and
+  put back, which would reset a scroll position inside it. Islands are asked
+  in the order they sit in.
 
 ## Why
 
@@ -31,8 +40,13 @@ block keeps its highlighted spans. This is the DOM half of what Streamdown's mem
 
 A node that [StreamFade](../chat/stream/StreamFade.md) has wrapped words in
 differs from its fresh counterpart until the fade window passes (about half a
-second), so it is rebuilt a few more times; that is the tail of the answer,
-which is being rebuilt anyway.
+second), so it is patched inside a few more times. The walk goes on past it,
+so the blocks after a paragraph that is still fading in keep their elements.
+Text that sits loose in the body (the renderer leaves the text after a table
+or a code block outside any `<p>`) is one node in the HTML and several while
+its words fade in, so the positions after it do not line up: everything after
+it is rebuilt for those flushes, except islands, which are found again
+wherever they sit.
 
 ## Globals
 

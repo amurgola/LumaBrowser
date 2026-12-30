@@ -3,12 +3,12 @@
 `core/llm-server/ui/js/model-browser/ModelBrowserMarkup.js`
 
 The markup every model browser window draws. A browser ([ModelSearchMarkup](../models/ModelSearchMarkup.md),
-[CivitaiModalMarkup](../image-setup/CivitaiModalMarkup.md)) adds only its words, its own filters and what goes under
+[CivitaiModalMarkup](../image-setup/CivitaiModalMarkup.md), [HfImageModalMarkup](../image-setup/HfImageModalMarkup.md)) adds only its words, its own filters and what goes under
 its results. **A change here changes every model browser.**
 
 ## The shell
 
-`shell({ title, placeholder, modalClass?, boxId?, filters?, belowResults? })` returns the window:
+`shell({ title, placeholder, modalClass?, boxId?, aboveBox?, filters?, belowResults? })` returns the window (`aboveBox` is markup over the search box's line, which the box keeps to itself: the image search's source tabs):
 
 - the head: title, subtitle (`subtitle`), Minimize (`.ms-min`, hidden unless `minimizable`), Close (`.ms-x`);
 - the left pane: the search box alone on its line (`query`), then the order picker (`.ms-order`: `sort`,

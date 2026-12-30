@@ -23,6 +23,7 @@ class ReadyPhase {
     const setupComplete = Boolean(this._s.db.get('core.setupComplete', null));
     this._ctx.boot.log(`setup gate: core.setupComplete=${setupComplete}`);
     sessions.hookSessions();
+    await this._settleClearOnExit();
     this._installMenus();
     this._createWindow();
     this._startDeferred(setupComplete);
@@ -59,6 +60,10 @@ class ReadyPhase {
   async _initChromeExtensions() {
     await this._s.chromeExtensionService.init();
     this._ctx.boot.log('chromeExtensionService.init done');
+  }
+
+  async _settleClearOnExit() {
+    try { await this._s.clearOnExit.settleStart(); } catch (err) { this._log.error('[clear-on-exit] could not settle at start:', err && err.message); }
   }
 
   _installMenus() {

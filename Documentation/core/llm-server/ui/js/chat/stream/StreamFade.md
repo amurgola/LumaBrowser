@@ -23,7 +23,9 @@ left it. A word never replays, and only a few dozen spans exist at a time.
   still running carry on there when its text length matches the live text,
   otherwise they are dropped. Resets.
 
-Text inside an inline SVG (the pulse icon) is not counted. The keyframes live
+Text inside an inline SVG (the pulse icon) is not counted, and neither is the
+text of a table drawn as a grid (`.cm-table-grid`), which draws and redraws its
+own cells. The keyframes live
 in `ui/css/chat.css` (`cm-word-in`).
 
 ## Globals

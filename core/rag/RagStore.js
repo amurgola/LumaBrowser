@@ -23,12 +23,12 @@ class RagStore {
     return this.db.prepare('SELECT * FROM documents WHERE scope = ? AND sha256 = ?').get(scope, sha256) || null;
   }
 
-  addDocument({ scope = RagStore.DEFAULT_SCOPE, filename, sha256, pages = 0, created = null }) {
+  addDocument({ scope = RagStore.DEFAULT_SCOPE, filename, sha256, pages = 0, created = null, meta = null }) {
     const existing = this.getDocumentByHash(scope, sha256);
     if (existing) return { id: existing.id, deduped: true };
     const info = this.db.prepare(
-      'INSERT INTO documents(scope, filename, sha256, pages, created) VALUES (?,?,?,?,?)',
-    ).run(scope, filename || null, sha256, pages || 0, created || Date.now());
+      'INSERT INTO documents(scope, filename, sha256, pages, created, meta) VALUES (?,?,?,?,?,?)',
+    ).run(scope, filename || null, sha256, pages || 0, created || Date.now(), meta ? JSON.stringify(meta) : null);
     return { id: Number(info.lastInsertRowid), deduped: false };
   }
 
@@ -97,6 +97,19 @@ class RagStore {
       FROM documents d LEFT JOIN chunks c ON c.doc_id = d.id
       WHERE d.scope = ? GROUP BY d.id ORDER BY d.created DESC
     `).all(scope);
+  }
+
+  entriesInScope(scope) {
+    const rows = this.db.prepare(`
+      SELECT d.id, d.created, d.meta, c.text
+      FROM documents d JOIN chunks c ON c.doc_id = d.id
+      WHERE d.scope = ? GROUP BY d.id ORDER BY d.created DESC, d.id DESC
+    `).all(scope);
+    return rows.map((row) => ({ id: row.id, text: row.text, created: row.created, meta: RagStore._meta(row.meta) }));
+  }
+
+  static _meta(json) {
+    try { return json ? JSON.parse(json) : null; } catch (_) { return null; }
   }
 
   removeDocument(id) {

@@ -36,11 +36,13 @@ object, and exposes the lifecycle other surfaces drive. Start with
   (`{ kind: 'selection'|'file', path, startLine?, endLine?, text? }`) for the
   next prompt.
 - `activeConversationId()`: the open conversation's id or `null`.
-- `sidebarExpanded()`, `collapseSidebar()`: the sidebar's open state, and folding an open sidebar as its own toggle
-  does (the state and the remembered preference follow). The web client's phone drawer
-  ([MobileDrawer](../../../../network-sharing/webapp/public/js/web/MobileDrawer.md)) reads and closes it through them.
+- `sidebarExpanded()`, `collapseSidebar()`, `expandSidebar()`: the sidebar's open state, folding an open sidebar as
+  its own toggle does, and opening a folded one (the state and the remembered preference follow). The web client's
+  phone drawer ([MobileDrawer](../../../../network-sharing/webapp/public/js/web/MobileDrawer.md)) reads, closes and
+  opens it through them.
 - `keepsPromptCacheOn(modelRef)`: true when that model's server holds the prompt cache of the conversation on screen ([ConversationPromptCache](ConversationPromptCache.md)). The Code surface asks it so its text suggestions wait.
 - The component `composerEditor` ([ComposerEditor](composer/ComposerEditor.md)) puts the app's text editor on the reply box.
+- The component `memory` ([MemorySwitch](composer/MemorySwitch.md)) is this chat's "Use memory in this chat" switch.
 - `startVoiceConversation()`, `stopVoiceConversation()`: a new chat with the voice loop listening, and ending it
   ([VoiceBridge](voice/VoiceBridge.md); the web client's
   [VoiceLaunch](../../../../network-sharing/webapp/public/js/web/VoiceLaunch.md) calls them for the Android app's
@@ -54,7 +56,7 @@ web. The chat stays transport-agnostic exactly as legacy: every optional member
 is feature-detected and its affordance hidden when absent (the shim has no
 `share`, `schedTasks`, `triggers`, `tabPreview`, `openAppSettings`,
 `openDashboard`, `pinToDashboard`, `conv.setChoices`, `chat.agentTools`,
-`chat.readWorkspaceFile`, `readDroppedAttachments`, `docsSource`, ...).
+`chat.readWorkspaceFile`, `readDroppedAttachments`, `docsSource`, `memory`, ...).
 
 Required: `onChatEvent(cb)`, `chat2(args)`, `chatAbort()`, `listModels()`,
 `getSidebarCollapsed()`, `setSidebarCollapsed(b)`, `setLastModelRef(ref)`,

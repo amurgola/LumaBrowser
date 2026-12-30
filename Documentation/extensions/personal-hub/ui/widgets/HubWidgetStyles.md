@@ -33,8 +33,9 @@ helpers restyled inside the settings panel.
   (neutral tag with a `--hub-status` dot), `.hub-badge.hub-app` (neutral tag
   with a `--hub-app` dot), `.hub-avatar(s)`. Board: `.hub-lanes`
   (horizontal scroll), `.hub-lane` (240px minimum, `is-over`, `is-done`),
-  `.hub-lane-add` and `.hub-target` (the `Add to` select, shown on focus or
-  `is-busy`), `.hub-card` (the source is named in `.hub-card-where`; the
+  `.hub-lane-add` and `.hub-target` (the `Add to` select, shown on focus,
+  while `is-busy`, and while its list is open: the app's dropdown marks the
+  select `data-select-open` and holds the focus outside the row), `.hub-card` (the source is named in `.hub-card-where`; the
   `--hub-source` colour is set but only the filter chip swatch shows it;
   `is-hidden` dimmed and dashed, `.hub-card-hide`; where a dragged card will
   land is an accent line, above the card with `is-drop-before` or at the end

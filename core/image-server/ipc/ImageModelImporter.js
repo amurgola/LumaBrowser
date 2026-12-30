@@ -5,6 +5,7 @@ const ImagePromptProfiles = require('../prompt/ImagePromptProfiles');
 const PathPicker = require('../../shared/ipc/PathPicker');
 const CivitaiModelResolver = require('../civitai/CivitaiModelResolver');
 const CivitaiRecipe = require('../civitai/CivitaiRecipe');
+const HfImageResolver = require('../hf/HfImageResolver');
 const AllInOneCheckpoint = require('./AllInOneCheckpoint');
 const CatalogModelInstaller = require('./CatalogModelInstaller');
 const FileCopyProgress = require('./FileCopyProgress');
@@ -23,7 +24,7 @@ class ImageModelImporter {
 
   constructor({
     imageServerService, slot, catalog = new ImageModelCatalog(), fetchSiblings = HfRepoSiblings.fetchListing, pickPath = PathPicker.pick,
-    civitai = null, recipes = null,
+    civitai = null, recipes = null, huggingface = null,
   }) {
     this._svc = imageServerService;
     this._slot = slot;
@@ -32,6 +33,7 @@ class ImageModelImporter {
     this._pickPath = pickPath;
     this._civitai = civitai;
     this._recipes = recipes;
+    this._huggingface = huggingface;
   }
 
   static promptProfiles() {
@@ -158,10 +160,11 @@ class ImageModelImporter {
   async _fromRepo(args, send) {
     const repo = HfRepoRecipes.parseRepoUrl(args.url);
     if (!repo) return { success: false, error: ImageModelImporter.REPO_URL_HINT };
+    if (args.file) return this._fromRepoFile(repo.id, args.file, send);
     const listed = await this._listRepo(repo.id);
     if (listed.error) return { success: false, error: listed.error };
     const recipe = HfRepoRecipes.resolve(repo.id, listed.files, this._catalog, listed.listing);
-    if (recipe.error) return { success: false, error: recipe.error };
+    if (recipe.error) return this._fromRepoFile(repo.id, null, send);
     const { entry } = recipe;
     const { dir } = this._target(entry.id);
     const files = CatalogModelInstaller.downloadList(entry.files, dir);
@@ -178,6 +181,13 @@ class ImageModelImporter {
     });
   }
 
+  async _fromRepoFile(repoId, file, send) {
+    const resolved = await this._hfResolver().resolve({ repoId, file });
+    if (resolved.error) return { success: false, error: resolved.error };
+    const result = await this._downloadEntry(resolved.entry, send, resolved.expectations);
+    return result.success ? { ...result, huggingface: resolved.entry.huggingface } : result;
+  }
+
   async _listRepo(repoId) {
     try {
       const answer = await this._fetchSiblings(repoId);
@@ -191,6 +201,11 @@ class ImageModelImporter {
   _civitaiResolver() {
     if (!this._civitai) this._civitai = new CivitaiModelResolver();
     return this._civitai;
+  }
+
+  _hfResolver() {
+    if (!this._huggingface) this._huggingface = new HfImageResolver({ catalog: this._catalog });
+    return this._huggingface;
   }
 
   _target(id) {

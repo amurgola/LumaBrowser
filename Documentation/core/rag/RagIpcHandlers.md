@@ -11,7 +11,9 @@ is wrapped by `IpcEnvelope.enveloped`, so a throw replies `{ success: false, err
 - `new RagIpcHandlers(ragService, { getMainWindow? })`.
 - `register()` registers (scope defaults to `kb`):
   - `core.rag.pickAndIngest` -> `RagDocumentImporter.pickAndIngest()`
+  - `core.rag.pickFolderAndIngest` -> `RagDocumentImporter.pickFolderAndIngest()`
   - `core.rag.ingest({ path | paths, scope })` -> `RagDocumentImporter.ingest`
+  - `core.rag.addText({ title, text, scope })` -> `RagDocumentImporter.addText`
   - `core.rag.list({ scope })` -> `{ documents: ragService.documentsInScope(scope) }`
   - `core.rag.remove({ id })` -> `ragService.removeDocument(id)`; `{ success: false, error: 'id is required.' }` without an id
   - `core.rag.count({ scope })` -> `{ count: ragService.count(scope) }`

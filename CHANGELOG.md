@@ -1,5 +1,79 @@
 # Changelog
 
+## 2.3.15
+
+### New features
+- **Files: a file explorer in a tab.** Open it from **Files** in the gear menu, with Ctrl+Shift+E, or by typing a path such as `~/Documents` or `C:\Users` in the address bar.
+  - Your folders and drives are on the left. Type to narrow the folder you are in, and press Enter to search the folders inside it too.
+  - Click a file for its details and a preview. Double-click opens it in a tab, or in your default program when the browser cannot show it.
+  - Rename, make a new folder, move to the trash, or open a terminal in a folder from the right-click menu.
+  - Your assistant can look at your files too, once you switch on **Let AI look at files on this computer** in Settings > Editors & agents. It is off until you do, and it only reads: it cannot change or delete anything.
+- **Memory: facts your chats remember.** Turn it on for one chat with **Use memory in this chat** in the gear of the reply box, or for an agent with **Let this agent use my memory** in its settings. It is off everywhere until you do.
+  - Nothing is saved on its own. Say "remember that I prefer metric units" in a chat with memory on, or add an entry yourself.
+  - Every entry is listed in Setup > Knowledge, where you can reword, delete or clear them. Memory stays on your computer.
+- **Knowledge: your documents for every chat.** The new **Knowledge** page in Setup takes files, a whole folder or pasted text, and shows for each one whether it was added. Chats with Tools on can search them.
+- **Talk to LumaBrowser from your watch.** There is now a Wear OS app: speak, hear the answer from your wrist, and keep talking. Your computer does the listening, thinking and speaking.
+  - It gets its sign-in from the phone app, so there is nothing to type on the watch. You need the 2.3.15 phone app and voice set up on your computer.
+  - Lower your wrist to rest the conversation, raise it to go on. There is also a tile and a watch face shortcut.
+  - It is `LumaBrowser-<version>-wear.apk` in the GitHub release. Installing it takes a computer with adb.
+- **Tables in chat are now real grids.** Sort and filter by column, resize columns, and right-click to copy a row or the whole table into a spreadsheet. Tables fill in row by row as the reply arrives, in the web app and the Android app too.
+- **Search Hugging Face for image models.** The image model search now has a **Hugging Face** tab beside CivitAI. It shows which models can be installed, and what each file installs as. LoRAs are still searched on CivitAI.
+- **SSH (new add-on, 1.0.0): let your assistant run commands on your servers.** Save a connection in Setup > SSH, then ask, for example, "check the disk space on web-server".
+  - Commands that only read run straight away. Commands that change something ask you first.
+  - Passwords are protected by your system's keychain and never shown to a model.
+- **Moonlight (new add-on, 1.0.0): use another computer in a tab.** It works with computers that run Sunshine or Apollo. Install its helper and pair the computer once in Settings > Moonlight.
+  - If you allow it, your assistant can see and control that computer too. A chat asks before each action. It needs a model that reads images.
+- **3D Models (new add-on, 0.1.0): design parts and view 3D files.**
+  - Describe a bracket, holder or enclosure with its sizes. Your chat model designs it, and you can turn it around in the chat and download an STL for printing.
+  - View GLB, glTF, STL, OBJ, 3MF, PLY and 3DS files in a tab.
+  - Experimental: make a 3D model from a picture. This needs a 16.5 GB download and a graphics card with 16 GB of memory, and has had little testing so far.
+- **More browser basics.**
+  - **Import and export bookmarks** as an HTML file, folders included, to move to or from any other browser. Both are in the bookmark manager (Ctrl+Shift+O).
+  - **Your own search engines.** Add any site with a search address, such as Kagi or SearXNG, in Settings > General.
+  - **Sign-in prompt** for routers, NAS pages and other sites that ask for a username and password before they load. Over HTTPS it offers your saved logins.
+  - **Save page as** (Ctrl+S), **View page source** (Ctrl+U) and **copy the page address** (Ctrl+Shift+C). Pages that use these keys themselves keep them.
+  - **Rename a tab** from its right-click menu. The name survives a restart.
+  - **Picture in picture** from a tab's right-click menu while a video plays.
+  - **Zoom in the address bar.** The percentage shows when a page is not at 100%. Click it to change or reset it.
+  - **Link addresses.** Rest the pointer on a link to see where it leads, at the bottom of the window.
+  - **Ctrl+Tab through recently used tabs**, if you switch it on in Settings > General.
+- **Clear when LumaBrowser closes.** Choose history, cookies, cache or the downloads list in Settings > Privacy & permissions, and they are cleared each time you quit. Off by default.
+- **Ad blocker: cookie banners and your own rules.** Under the ad blocker's switch you can now also block cookie banners and other annoyances (off by default), and write your own rules in **My filters**.
+
+### Changes
+- **One look for every dropdown.** Dropdown lists now match the rest of LumaBrowser, and lists with eight or more choices have a filter box. The chat's model picker can be filtered and used from the keyboard as well.
+- **Model Testing (add-on 1.1.0): quick tests.** Four short tests cover math, JSON formatting, logic and reading, and take a few minutes each. You can also run tests with the tool router off, on, or both, to compare.
+- **Network Sharing: people you share with can no longer search your documents.** An agent of yours that they chat with still searches that agent's own documents.
+- **Web app and Android app:** on a phone the chat now has the full width of the screen. The chat list opens from the button at the top left.
+- **The ad blocker's lists are now refreshed about once a week.** Before, they were not updated after the first download.
+- **Linux and macOS: LumaBrowser now tells websites which system it really runs on.** Before, it always said Windows, which made some "are you human" checks fail on Linux, such as the one on CivitAI's sign-in page.
+
+### Fixes
+- Typing is no longer interrupted when a page loads in another tab or an agent works in the background.
+- Ctrl+F from a page now puts what you type in the find box.
+- Ctrl and the mouse wheel now zoom the page.
+- The mouse's back and forward buttons now also work over the tab strip and the toolbar.
+- Zooming a page in a private window is no longer remembered.
+- Turning the ad blocker off for a site now switches off every rule there. Some rules stayed on before.
+- The bookmark manager opens much faster with thousands of bookmarks, and you can move bookmarks into folders inside other folders.
+- Images: Flux and Chroma models in GGUF format imported from CivitAI or a link now load. They use the companion files of a Flux or Chroma model you already have, and LumaBrowser tells you before downloading if there is none.
+- Images and video: requests no longer fail on newer versions of the image engine when they use reference images, more than 100 steps or a fractional frame rate.
+
+### Add-ons
+- New: SSH 1.0.0, Moonlight 1.0.0 and 3D Models 0.1.0.
+- Updated: Model Testing 1.1.0, Hub 1.4.3, Desktop Integration 1.0.5 (uses your own search engines), Text Editor 0.4.1 and Chatterbox Voice Cloning 1.0.5 (a voice preview can be stopped).
+- Update LumaBrowser to 2.3.15 before you install or update them: some of them need it.
+
+## 2.3.14
+
+### New features
+- **The Android app is now a download.** Each LumaBrowser release on GitHub now includes the Android app, as `LumaBrowser-<version>.apk` beside the desktop installers. Before, you had to build it yourself.
+  - Download the APK onto your phone and open it. Allow installing from that source when Android asks.
+  - To connect it to your computer, turn on Network Sharing and its web app in Settings > Sharing. On the same Wi-Fi, your computer appears in the app under "On this network".
+  - The app has the same version number as LumaBrowser on your computer.
+  - To update, install the newer APK the same way. It replaces the app and keeps your connection.
+  - If you built and installed the app yourself before, this one installs beside it as a separate app. Connect it to your computer, then uninstall the old one.
+
 ## 2.3.13
 
 ### New features

@@ -1,4 +1,5 @@
 const AgentKnowledgeGrant = require('./AgentKnowledgeGrant');
+const MemoryTools = require('../../core/memory/MemoryTools');
 const AgentModels = require('./AgentModels');
 
 class AgentChatMode {
@@ -13,15 +14,22 @@ class AgentChatMode {
     this._knowledge = knowledge;
   }
 
-  buildTurn(meta) {
+  buildTurn(meta, { memory = true } = {}) {
     const data = (meta && meta.data) || {};
     const agent = data.agentId ? this._store.get(data.agentId) : null;
     if (!agent) return { systemPrompt: AgentChatMode.DELETED_PROMPT };
     const { kbScope, allowedTools, modeSystemPrompt } = AgentKnowledgeGrant.forTurn(agent, this._knowledge.ragService());
     const turn = { systemPrompt: modeSystemPrompt || null, agent: allowedTools.length > 0, kbScope };
     if (allowedTools.length) turn.allowedTools = allowedTools;
+    if (memory && agent.memory === true) AgentChatMode._withMemory(turn);
     if (agent.modelRef && AgentModels.isInstalled(agent.modelRef)) turn.modelRef = agent.modelRef;
     return turn;
+  }
+
+  static _withMemory(turn) {
+    turn.memory = true;
+    turn.agent = true;
+    if (!turn.allowedTools) turn.allowedTools = MemoryTools.NAMES.slice();
   }
 
   sync() {

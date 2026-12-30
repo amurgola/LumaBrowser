@@ -10,6 +10,8 @@ Builds the services everything else leans on, over the one settings database.
   - `historyService`, `bookmarkService` (over the db), `vaultService`
     ([VaultService](../../core/vault/VaultService.md), the password manager), `faviconCache` at
     `<userData>/favicons.json`;
+  - `browsingDataClearer` ([BrowsingDataClearer](../../core/browser-data/BrowsingDataClearer.md)) and `clearOnExit`
+    ([ClearOnExit](../../core/browser-data/ClearOnExit.md)) over it;
   - `lmStudioService` ([OpenAICompatibleProvider](../../core/llm-service/providers/OpenAICompatibleProvider.md)),
     `anthropicService`, `llmService` over both, `llmQueueManager` set as its queue;
   - `networkWatcherService`, `networkInterceptor` over it;
@@ -40,6 +42,9 @@ Builds the services everything else leans on, over the one settings database.
 - `authUsageLog` ([AuthUsageLog](../../core/shared/auth/AuthUsageLog.md)) is built over the db (the usage level), a
   [UsageStore](../../core/network-sharing/UsageStore.md) and `activityLogService`, and follows the registry's
   verifications, which it logs at the Verbose level only.
+
+`httpAuthPrompts` ([HttpAuthPrompts](../../core/browser/http-auth/HttpAuthPrompts.md)) is built over the vault's logins
+with the browser data.
 
 ## Chrome extension bridge
 

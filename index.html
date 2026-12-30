@@ -113,6 +113,8 @@
         <div class="url-bar-wrap">
             <span class="url-bar-security" id="urlBarSecurity" data-state="" hidden res-attr="{ hidden: !level, 'data-state': level, title: title, 'aria-label': title }"><svg class="icon" aria-hidden="true"><use href="#i-lock" res-attr="{ href: glyph }"/></svg></span>
             <input type="text" class="url-bar" id="urlBar" placeholder="Search or enter address" autocomplete="off" spellcheck="false" aria-label="Address and search bar">
+            <button class="url-bar-zoom" id="urlBarZoom" title="Page zoom" aria-label="Page zoom" aria-haspopup="true" hidden res-attr="{ hidden: !zoomed, title: title, 'aria-label': title }"><span res="percentText"></span></button>
+            <span class="url-bar-note" id="urlBarNote" role="status" res="note"></span>
             <button class="url-bar-key" id="urlBarKey" title="Saved passwords" aria-label="Saved passwords" aria-haspopup="true" hidden res-attr="{ hidden: !count, title: title, 'aria-label': title }"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></button>
             <button class="url-bar-popups" id="urlBarPopups" title="Pop-up blocked" aria-label="Pop-up blocked" aria-haspopup="true" hidden res-attr="{ hidden: !count, title: title, 'aria-label': title }"><svg class="icon" aria-hidden="true"><use href="#i-popup-blocked"/></svg></button>
         </div>
@@ -151,7 +153,7 @@
         <svg class="icon bookmark-edit-icon" aria-hidden="true"><use href="#i-star"/></svg>
         <span class="bookmark-edit-status" id="bmEditStatus" res="status">Bookmark added</span>
         <label class="bookmark-edit-field"><span>Name</span><input type="text" class="form-input" id="bmEditName" autocomplete="off" spellcheck="false" res="name"></label>
-        <label class="bookmark-edit-field"><span>Folder</span><select class="form-select" id="bmEditFolder" res="folder" res-options="folderChoices"></select></label>
+        <label class="bookmark-edit-field"><span>Folder</span><button type="button" class="form-select menu-button" id="bmEditFolder" aria-haspopup="menu" res="folderName" res-onclick="res.pickFolder" res-attr="{ 'aria-expanded': pickingFolder ? 'true' : 'false' }"></button></label>
         <button class="luma-btn" id="bmEditRemove" res-onclick="res.remove">Remove</button>
         <button class="luma-btn primary" id="bmEditDone" res-onclick="res.save">Done</button>
         <button class="luma-icon-btn luma-icon-btn--sq" id="bmEditClose" title="Close (Esc)" aria-label="Close" res-onclick="res.close"><svg class="icon"><use href="#i-x"/></svg></button>
@@ -201,10 +203,13 @@
             <div class="bd-modal-header">
                 <h2>Bookmarks</h2>
                 <div class="bd-modal-header-actions">
+                    <button class="luma-btn" id="bmImportBtn" title="Add the bookmarks another browser saved to an HTML file" res-onclick="res.importFile" res-attr="{ disabled: fileBusy }">Import bookmarks</button>
+                    <button class="luma-btn" id="bmExportBtn" title="Save all bookmarks to an HTML file any browser can import" res-onclick="res.exportFile" res-attr="{ disabled: fileBusy }">Export bookmarks</button>
                     <button class="luma-btn" id="bmAddFolderBtn">New folder</button>
                     <button class="bd-modal-close icon-btn" id="bookmarkManagerCloseBtn" aria-label="Close" title="Close (Esc)"><svg class="icon"><use href="#i-x"/></svg></button>
                 </div>
             </div>
+            <div class="bd-modal-notices" id="bookmarkManagerNotices" res="notices" res-use="notice" res-container></div>
             <div class="bd-modal-body" id="bookmarkManagerList" res="nodes" res-use="managerRow" res-use-by="type" res-empty="managerEmpty" res-container></div>
         </div>
     </div>
@@ -309,6 +314,16 @@
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
+                                <span class="gs-row-label">Ctrl+Tab switches to recently used tabs</span>
+                                <span class="gs-row-help">Goes back to the tab you used last. Off, it goes to the next tab in the strip.</span>
+                            </div>
+                            <label class="luma-switch" aria-label="Ctrl+Tab switches to recently used tabs">
+                                <input type="checkbox" id="gsRecentTabs" res="recentTabs" res-onchange="res.saveRecentTabs">
+                                <span class="luma-switch-track"></span>
+                            </label>
+                        </div>
+                        <div class="gs-row">
+                            <div class="gs-row-text">
                                 <span class="gs-row-label">Start page</span>
                                 <span class="gs-row-help">Opens in new tabs when "New tabs open" says so.</span>
                             </div>
@@ -320,6 +335,31 @@
                                 <span class="gs-row-help">Used when you type a search into the address bar.</span>
                             </div>
                             <select class="form-select gs-input-select" id="gsSearchEngine" aria-label="Search engine" res="engine" res-options="engines" res-onchange="res.saveEngine"></select>
+                        </div>
+                        <div class="gs-view-host" id="gsEngineSection" res-scope>
+                        <div class="gs-row">
+                            <div class="gs-row-text">
+                                <span class="gs-row-label">Your search engines</span>
+                                <span class="gs-row-help">Add any site you can search by address, such as Kagi or your own SearXNG.</span>
+                            </div>
+                            <button class="gs-action-btn" id="gsEngineAdd" res-onclick="res.add">Add search engine</button>
+                        </div>
+                        <form class="gs-vault-editor" id="gsEngineEditor" hidden autocomplete="off" novalidate res-attr="{ hidden: !editor.open }" res-onsubmit="res.save">
+                            <div class="gs-vault-field"><label for="gsEngineName">Name</label><div>
+                                <input type="text" class="form-input" id="gsEngineName" placeholder="Kagi" spellcheck="false" aria-describedby="gsEngineNameError" res="editor.name">
+                                <div class="gs-inline-error" id="gsEngineNameError" role="alert" res-display="editor.nameError" res="editor.nameError"></div>
+                            </div></div>
+                            <div class="gs-vault-field"><label for="gsEngineUrl">Search address</label><div>
+                                <input type="text" class="form-input" id="gsEngineUrl" placeholder="https://kagi.com/search?q=%s" spellcheck="false" aria-describedby="gsEngineUrlHelp gsEngineUrlError" res="editor.url">
+                                <div class="gs-row-help" id="gsEngineUrlHelp">Write %s where the search words go.</div>
+                                <div class="gs-inline-error" id="gsEngineUrlError" role="alert" res-display="editor.urlError" res="editor.urlError"></div>
+                            </div></div>
+                            <div class="gs-vault-editor-actions">
+                                <button type="button" class="gs-action-btn" id="gsEngineCancel" res-onclick="res.cancel">Cancel</button>
+                                <button type="submit" class="gs-action-btn gs-vault-primary" id="gsEngineSave">Save</button>
+                            </div>
+                        </form>
+                        <div id="gsEngineList" class="gs-ide-list" res="engineRows" res-use="vaultRow" res-container></div>
                         </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
@@ -419,6 +459,29 @@
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
+                        <div class="gs-row gs-row--nested" id="gsAnnoyancesRow" res-display="adblocker">
+                            <div class="gs-row-text">
+                                <span class="gs-row-label">Block cookie banners and other annoyances</span>
+                                <span class="gs-row-help" res-display="!annoyancesBusy">Adds the EasyList Cookie and uBlock annoyances lists. If a site stops working, turn blocking off for it from the lock in the address bar.</span>
+                                <span class="gs-row-help" role="status" res-display="annoyancesBusy">Loading the lists...</span>
+                            </div>
+                            <label class="luma-switch" aria-label="Block cookie banners and other annoyances">
+                                <input type="checkbox" id="gsBlockAnnoyances" res="annoyances" res-onchange="res.saveAnnoyances" res-attr="{ disabled: annoyancesBusy }">
+                                <span class="luma-switch-track"></span>
+                            </label>
+                        </div>
+                        <div class="gs-row gs-row--nested gs-row--stack" id="gsMyFiltersRow" res-display="adblocker">
+                            <div class="gs-row-text">
+                                <span class="gs-row-label">My filters</span>
+                                <span class="gs-row-help">Your own rules in ad block filter syntax, one per line. ||example.com^ blocks requests to a site, example.com##.sidebar hides an element. Applies to pages you load after saving.</span>
+                            </div>
+                            <textarea class="form-textarea" id="gsMyFilters" rows="6" spellcheck="false" autocomplete="off" aria-label="My filters" res="filters" res-oninput="res.typeFilters"></textarea>
+                            <div class="gs-inline-controls">
+                                <button type="button" class="gs-action-btn" id="gsMyFiltersSave" res-onclick="res.saveFilters" res-attr="{ disabled: filtersBusy || !filtersChanged }">Save</button>
+                                <span class="gs-row-help" id="gsMyFiltersNote" role="status" res="filtersNote" res-style="filtersFailed ? 'gs-inline-error' : ''"></span>
+                            </div>
+                            <div id="gsMyFiltersSkipped" res="skippedLines" res-use="adblockSkippedLine" res-container res-display="skippedLines.length > 0"></div>
+                        </div>
                         <div class="gs-row">
                             <div class="gs-row-text">
                                 <span class="gs-row-label">DNS provider</span>
@@ -462,6 +525,25 @@
                                     <span class="gs-row-help">History and the downloads list follow the time range. Cookies, site data and the cache always clear entirely, and clearing cookies signs you out of most sites, persisted tabs included.</span>
                                     <button class="gs-action-btn" id="gsClearDataBtn" res-onclick="res.clear" res-attr="{ disabled: busy }">Clear</button>
                                 </div>
+                            </div>
+                        </details>
+                        <details class="gs-disclosure" id="gsClearOnExit">
+                            <summary class="gs-row">
+                                <div class="gs-row-text">
+                                    <span class="gs-row-label">Clear when LumaBrowser closes</span>
+                                    <span class="gs-row-help" id="gsClearOnExitSummary" res="summary">Nothing is cleared when you quit.</span>
+                                </div>
+                                <span class="gs-action-btn gs-disclosure-btn" id="gsClearOnExitToggle">Choose what to clear</span>
+                            </summary>
+                            <div class="gs-disclosure-body">
+                                <div class="gs-exit-options">
+                                    <label class="luma-check"><input type="checkbox" id="gsExitHistory" res="history" res-onchange="res.saveHistory"> Browsing history</label>
+                                    <label class="luma-check"><input type="checkbox" id="gsExitCookies" res="cookies" res-onchange="res.saveCookies" aria-describedby="gsExitCookiesHelp"> Cookies and site data</label>
+                                    <span class="gs-row-help gs-exit-note" id="gsExitCookiesHelp">You start signed out of every site. That includes persisted tabs, so their notifications stop until you sign in again.</span>
+                                    <label class="luma-check"><input type="checkbox" id="gsExitCache" res="cache" res-onchange="res.saveCache"> Cached images and files</label>
+                                    <label class="luma-check"><input type="checkbox" id="gsExitDownloads" res="downloads" res-onchange="res.saveDownloads"> Downloads list</label>
+                                </div>
+                                <p class="gs-row-help gs-exit-foot">Clears everything of the ticked kinds, whatever its age, when you quit. Closing the window to the tray is not quitting. After a crash or a restart it clears at the next start instead. Tabs set to reopen still do. Passwords, bookmarks, settings and chats are kept, and so are downloaded files.</p>
                             </div>
                         </details>
                     </div>
@@ -721,6 +803,22 @@
                             </div>
                             <label class="luma-switch" aria-label="Let AI use the terminal">
                                 <input type="checkbox" id="gsTerminalAgent" res="agentAccess" res-onchange="res.saveAgentAccess">
+                                <span class="luma-switch-track"></span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="gs-subsection" id="gsSecFiles">
+                    <h4 class="gs-subsection-title">Files</h4>
+                    <div class="gs-body">
+                        <div class="gs-row" id="gsFilesAgentRow">
+                            <div class="gs-row-text">
+                                <span class="gs-row-label">Let AI look at files on this computer</span>
+                                <span class="gs-row-help">The assistant, and AI tools connected through MCP, can list folders, find files by name and read their text, anywhere you can. They cannot change or delete files this way. Never offered to people you share your models with.</span>
+                            </div>
+                            <label class="luma-switch" aria-label="Let AI look at files on this computer">
+                                <input type="checkbox" id="gsFilesAgent" res="agentAccess" res-onchange="res.save">
                                 <span class="luma-switch-track"></span>
                             </label>
                         </div>
@@ -1430,6 +1528,7 @@
             <span class="notif-dock-note" id="notifDockNote" res="note"></span>
         </button>
         <div class="modal-dock" id="modalDock"></div>
+        <div class="link-target" id="linkTarget" aria-hidden="true"><span class="link-target-lead" res="lead"></span><span class="link-target-host"><bdi dir="ltr" res="host"></bdi></span><span class="link-target-rest" res="rest"></span></div>
         <button type="button" class="theme-toggle" id="themeToggle" title="Switch to light theme" aria-label="Switch to light theme" res-attr="{ 'aria-label': label, title: label }">
             <svg class="icon theme-toggle-sun" aria-hidden="true"><use href="#i-sun"/></svg>
             <svg class="icon theme-toggle-moon" aria-hidden="true"><use href="#i-moon"/></svg>

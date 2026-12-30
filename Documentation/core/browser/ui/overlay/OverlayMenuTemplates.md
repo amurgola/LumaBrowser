@@ -15,6 +15,8 @@ with its rows (`menuRow` item, `menuRow:twoLine`, `menuRow:sep`, `menuRow:headin
   fallback, or a trusted `svg`.
 - `SEARCH_SVG`, `GLOBE_SVG`: the suggestion symbols.
 
+- `FIT`: a menu or folder list grows to the view's `maxHeight` (what main allows) and scrolls beyond it.
+
 ## Hover labels
 
 `TIP` (`res-onmouseenter="res.tip" res-onmouseleave="res.tipEnd"`) is on menu items and folder rows: the row's `title` becomes the overlay's own hover label ([OverlayTips](OverlayTips.md)) and its `aria-description`; no row has a `title` attribute.

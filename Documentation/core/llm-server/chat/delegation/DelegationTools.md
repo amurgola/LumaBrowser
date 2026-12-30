@@ -48,6 +48,10 @@ run" grant there (once). So a build asks at most once per tool, even when the
 chat reaches back into it with a later `delegate_task`; another sub-conversation
 starts with none.
 
+A sub-conversation does not take over the chat's memory switch: a delegate uses
+memory only when it is an agent the user opted in. `opts.chat.forGuest` (a turn run
+for someone else) is passed on as `withoutMemory`, which rules that out too.
+
 Guards: a sub-conversation cannot delegate again (one level only); a missing
 `target` or `task`, an unknown target (the error lists the ids), a conversation
 that is not this chat's sub-conversation, and a continue without `message` each

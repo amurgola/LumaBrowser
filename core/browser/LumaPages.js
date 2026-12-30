@@ -3,10 +3,11 @@ const NewTabPage = require('./newtab/NewTabPage');
 const SharedUiRoute = require('./SharedUiRoute');
 const TerminalPage = require('../terminal/TerminalPage');
 const DownloadsPage = require('./downloads/DownloadsPage');
+const FilesPage = require('../files/FilesPage');
 
 class LumaPages {
   static SCHEME = NewTabPage.SCHEME;
-  static PAGES = [NewTabPage, TerminalPage, DownloadsPage];
+  static PAGES = [NewTabPage, TerminalPage, DownloadsPage, FilesPage];
 
   static _sessions = new WeakSet();
 

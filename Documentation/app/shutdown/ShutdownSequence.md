@@ -22,7 +22,11 @@ The orderly shutdown of everything the app owns.
      group router), image (`shutdown`), the image RAM pin, music, speech-to-text,
      text-to-speech, grounding, desktop control. LLM, image and music failures
      warn `<service>.shutdown failed:`; the rest are quiet;
-  6. sharing host, sharing client, the local API, then `await restGateway.stop()`.
+  6. sharing host, sharing client, the local API, then `await restGateway.stop()`;
+  7. `_clearBrowsingData()`: when [ClearOnExit](../../core/browser-data/ClearOnExit.md) owes a clear, close the tabs
+     (an open page would write new cookies behind it) and clear. It has until `CLEAR_DEADLINE_MS` (4 s) after the
+     sequence began, inside AppLifecycle's 5 s, so it never raises the hung-shutdown dialog by itself; what does not
+     fit is done at the next start. Last, so a hung shutdown the user keeps open has closed and cleared nothing.
 
 The window is not destroyed here: `app.exit` handles it, and destroying it would
 fire `window-all-closed` and re-enter `before-quit`.

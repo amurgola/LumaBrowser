@@ -42,6 +42,13 @@ Read it before a first view and again when a view misbehaves. The rule itself is
 - **A top-level list without `res-container` is a hidden template.** Its rows are appended at the end of its
   parent, after any sibling. Use `res-container` so the list element holds its rows.
 - **A list element must be inside the view's host**, not the host itself.
+- **A select's list is not the system's.** [SelectMenu](../core/llm-server/ui/js/select/SelectMenu.md) draws it,
+  in the top layer of the same document, and stops the list's keys and clicks at the window. A test that opens a
+  select with a real press finds `.luma-select-menu`, not a system popup; setting the value from code or with
+  Playwright's `selectOption` works as before. A select in the shell's chrome with a page view below it cannot
+  show a list in the document: mark it `data-native-select` or use the overlay's menu.
+- **A select shown only while the focus is inside its row** (`:focus-within`) hides when its list opens, because
+  the focus moves into the list. Add `:has(select[data-select-open])` to that rule, as the Hub's quick add does.
 - **A select's options are never a template.** Fill them with `res-options` (`{ value, label, title,
   disabled }`, groups as `{ label, options }`).
 - **The shared template names are taken** on every view (`badge`, `chip`, `action`, `menuItem`, `keyValue`,

@@ -21,3 +21,7 @@ its tools.
   list. A view is mounted on the slot itself; the panel's list leaves its inside alone.
 
 `GearTemplates.TEMPLATES` is the map a view registers.
+
+## Changes (2026-12-30)
+
+The model pill carries `aria-haspopup="listbox"`.

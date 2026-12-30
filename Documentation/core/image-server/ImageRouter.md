@@ -65,6 +65,7 @@ The service must provide `getDefaults()`, `getModelsDirConfig()`,
 5. [ImageRequestPlanner](router/ImageRequestPlanner.md) resolves the parameters, the model's tuned steps,
    guidance, sampler and scheduler first replacing the request's own ([ImageTuneLayer](router/ImageTuneLayer.md)
    `overRequest`; the tuned size and negative prompt are only defaults); `meta` reports what actually runs.
+   The planner is given the slot's launch plan, so reference options go out only to a build that reads them.
 6. [LocalImageRun](router/LocalImageRun.md) drives the adapter from
    [ImageAdapterRegistry](server/image/ImageAdapterRegistry.md) at
    `http://127.0.0.1:<port>` with the first launch API key.

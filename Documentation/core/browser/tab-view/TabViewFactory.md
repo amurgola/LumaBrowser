@@ -11,7 +11,8 @@ Builds a tab's native view, parks it in its window, moves it between windows, an
   `session.fromPartition(partition)` with the [ChromeIdentity](../ChromeIdentity.md)
   user agent and Accept-Language, context isolation, no node integration, the
   given preload (else the default), an opaque white background and 20 max listeners.
-  `backgroundThrottling` is off for silent and keep-alive tabs. `sandbox` is
+  `backgroundThrottling` is off for silent and keep-alive tabs. `focusOnNavigation` is off for every tab.
+  `sandbox` is
   `!preloadPath`: a web tab (default preload) runs in Chromium's sandbox; a tab
   given a preload of its own (the app's internal pages) stays unsandboxed.
 - `attach(entry)`: adds the view to the tab's window hidden at 0x0 bounds, with crash-trace
@@ -25,6 +26,13 @@ Builds a tab's native view, parks it in its window, moves it between windows, an
   `.apply`, with child auto-attach off for automation tabs. Must run before the first load.
 
 ## Why
+
+`focusOnNavigation` off: by default Electron gives the keyboard to a view of the focused window each time
+its main frame navigates, whether the view is shown or not. A silent tab an agent drove, a hidden persisted
+tab reloading or a background tab following a redirect then took the keyboard from the page or the chrome
+box the user was typing in, and a dropdown open there closed. With it off the keyboard moves only on a click
+or through [TabActivation](TabActivation.md); a page that had the keyboard keeps it across its own
+navigations.
 
 Silent tabs render hidden and keep-alive tabs live hidden; Chromium would clamp
 their timers to about 1 Hz and pause rAF, so JS-heavy pages would load slowly or

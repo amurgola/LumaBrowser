@@ -55,6 +55,7 @@ export default class VoiceCloningTab {
     this._status = null;
     this._clip = null;
     this._previewing = null;
+    this._previewRun = 0;
     this._cardPlayer = null;
     this._pollTimer = null;
     this._recorder = new ClipRecorder({
@@ -165,34 +166,17 @@ export default class VoiceCloningTab {
   }
 
   async preview(voice) {
+    if (this._previewing === voice.id) { this._cancelPreview(); return; }
     if (this._previewing) return;
-    this._previewing = voice.id;
-    this._setNotice(null);
-    this._showVoices();
-    try {
-      const result = await this._inv('voices.preview', { id: voice.id });
-      new Audio(ClipAudio.dataUrl(result.wavBase64)).play().catch(() => {});
-      this._setNotice({ title: 'Preview of "' + voice.name + '"', lines: VoiceCloningTab._previewLines(result) });
-    } catch (e) {
-      this._setNotice({ warn: true, title: 'Preview failed', lines: [e.message] });
-    } finally {
-      this._previewing = null;
-      this._showVoices();
-    }
+    if (this._stopCardSound(voice.id, 'preview')) { this._showVoices(); return; }
+    await this._renderPreview(voice);
   }
 
   async playClip(voice) {
-    const same = this._cardPlayer && this._cardPlayer.id === voice.id;
-    this._stopCardClip();
-    if (same) { this._showVoices(); return; }
+    if (this._stopCardSound(voice.id, 'clip')) { this._showVoices(); return; }
     try {
       const result = await this._inv('voices.clip', { id: voice.id });
-      const audio = new Audio(ClipAudio.dataUrl(result.wavBase64));
-      this._cardPlayer = { id: voice.id, audio };
-      audio.addEventListener('ended', () => {
-        if (this._cardPlayer && this._cardPlayer.audio === audio) { this._cardPlayer = null; this._showVoices(); }
-      });
-      audio.play().catch(() => {});
+      this._playOnCard(voice.id, 'clip', result.wavBase64);
     } catch (e) {
       this._setNotice({ warn: true, title: 'Could not play the clip', lines: [e.message] });
     }
@@ -224,6 +208,29 @@ export default class VoiceCloningTab {
       cancel: () => this.closeForm(),
       save: (_none, event) => { event.preventDefault(); this.saveForm(); },
     };
+  }
+
+  async _renderPreview(voice) {
+    const run = ++this._previewRun;
+    this._previewing = voice.id;
+    this._setNotice(null);
+    this._showVoices();
+    try {
+      const result = await this._inv('voices.preview', { id: voice.id });
+      if (run !== this._previewRun) return;
+      this._playOnCard(voice.id, 'preview', result.wavBase64);
+      this._setNotice({ title: 'Preview of "' + voice.name + '"', lines: VoiceCloningTab._previewLines(result) });
+    } catch (e) {
+      if (run === this._previewRun) this._setNotice({ warn: true, title: 'Preview failed', lines: [e.message] });
+    } finally {
+      if (run === this._previewRun) { this._previewing = null; this._showVoices(); }
+    }
+  }
+
+  _cancelPreview() {
+    this._previewRun++;
+    this._previewing = null;
+    this._showVoices();
   }
 
   async _confirmThen(question, action, payload) {
@@ -301,10 +308,26 @@ export default class VoiceCloningTab {
     this._clip = null;
   }
 
-  _stopCardClip() {
-    if (!this._cardPlayer) return;
-    try { this._cardPlayer.audio.pause(); } catch (_) {}
+  _playOnCard(id, kind, wavBase64) {
+    this._stopCardSound();
+    const audio = new Audio(ClipAudio.dataUrl(wavBase64));
+    this._cardPlayer = { id, kind, audio };
+    audio.addEventListener('ended', () => {
+      if (this._cardPlayer && this._cardPlayer.audio === audio) { this._cardPlayer = null; this._showVoices(); }
+    });
+    audio.play().catch(() => {});
+  }
+
+  _stopCardSound(id, kind) {
+    const player = this._cardPlayer;
+    if (!player) return false;
+    try { player.audio.pause(); } catch (_) {}
     this._cardPlayer = null;
+    return player.id === id && player.kind === kind;
+  }
+
+  _playingId(kind) {
+    return this._cardPlayer && this._cardPlayer.kind === kind ? this._cardPlayer.id : null;
   }
 
   _showVoices() {
@@ -313,7 +336,8 @@ export default class VoiceCloningTab {
       voices: VoiceCard.rows(this._status, this._view.state.formOpen, {
         activeVoiceId: this._status.activeVoiceId,
         previewing: this._previewing,
-        playingClipId: this._cardPlayer ? this._cardPlayer.id : null,
+        playingClipId: this._playingId('clip'),
+        playingPreviewId: this._playingId('preview'),
       }),
     });
   }

@@ -33,7 +33,14 @@ export default class BookmarkTree {
   }
 
   folderChoices() {
-    return [{ value: '', label: 'Bookmarks bar' }, ...this.folders().map((folder) => ({ value: folder.id, label: folder.title || 'Folder' }))];
+    return [{ value: '', label: 'Bookmarks bar' }, ...BookmarkTree._folderChoicesIn(this.nodes, '')];
+  }
+
+  static _folderChoicesIn(nodes, path) {
+    return nodes.filter((node) => node.type === 'folder').flatMap((folder) => {
+      const label = `${path}${folder.title || 'Folder'}`;
+      return [{ value: folder.id, label }, ...BookmarkTree._folderChoicesIn(folder.children || [], `${label} / `)];
+    });
   }
 
   urls() {

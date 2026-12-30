@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "luma-android"
-include(":app")
+include(":app", ":shared", ":wear")

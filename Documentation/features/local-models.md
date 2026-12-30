@@ -114,12 +114,16 @@ The Model Testing add-on adds a "Model testing" tab to Setup.
 
 - Pick any downloaded model and the tests to run against it. A model other
   than your default is loaded for the run and your default is put back after.
+- Four quick tests take a minute or two each: math, JSON formatting, logic
+  and reasoning, and reading and extraction. They are ticked when the tab opens.
 - The compatibility gambit grades a model on the work the app gives it:
   following instructions, holding a conversation, driving the browser, picking
   tools, answering correctly, building an artifact and finishing a turn
   without looping. It takes 30 to 60 minutes.
-- Each test keeps its latest result per model, and the full transcripts of the
-  last run can be downloaded.
+- Run the tests with the tool router off, on, or both one after the other, to
+  see what the router does for a model. Your own setting is put back after.
+- Each test keeps its latest result per model for each tool router state, and
+  the full transcripts of the last run can be downloaded.
 
 ## Other providers and the local API
 

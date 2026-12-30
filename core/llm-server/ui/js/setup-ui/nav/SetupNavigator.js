@@ -5,6 +5,7 @@ export default class SetupNavigator {
     settings: { eyebrow: 'LLM Server', title: 'LLM setup' },
     image: { eyebrow: 'Image Server', title: 'Image generation' },
     music: { eyebrow: 'Music Server', title: 'Music generation' },
+    knowledge: { eyebrow: 'Your data', title: 'Knowledge and memory' },
     advanced: { eyebrow: 'LLM Server', title: 'Advanced' },
   };
 

@@ -15,6 +15,12 @@ class BookmarkStore {
     return this.getById(row.id);
   }
 
+  createTrees(additions) {
+    this._db.transaction(() => {
+      for (const { parentId, nodes } of additions) this._insertNodes(nodes, parentId, this._nextPosition(parentId));
+    })();
+  }
+
   getById(id) {
     const row = this._getById.get(id);
     return row ? BookmarkStore._hydrate(row) : null;
@@ -76,7 +82,15 @@ class BookmarkStore {
     );
   }
 
-  _newRow({ id, type, title, url, parentId, position, openOnStartup }) {
+  _insertNodes(nodes, parentId, firstPosition) {
+    nodes.forEach((node, index) => {
+      const row = this._newRow({ ...node, parentId, position: firstPosition + index });
+      this._insert.run(row);
+      if (node.children) this._insertNodes(node.children, row.id, 0);
+    });
+  }
+
+  _newRow({ id, type, title, url, parentId, position, openOnStartup, createdAt }) {
     return {
       id: id || BookmarkStore._newId(type),
       parent_id: parentId,
@@ -85,7 +99,7 @@ class BookmarkStore {
       url: type === 'folder' ? null : (url || null),
       position: position != null ? position : this._nextPosition(parentId),
       open_on_startup: openOnStartup ? 1 : 0,
-      created_at: new Date().toISOString(),
+      created_at: createdAt || new Date().toISOString(),
     };
   }
 

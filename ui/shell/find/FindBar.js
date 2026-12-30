@@ -1,4 +1,5 @@
 import ResonantView from '../../../core/llm-server/ui/js/resonant/ResonantView.js';
+import KeyboardHolder from '../keyboard/KeyboardHolder.js';
 
 export default class FindBar {
   static DEBOUNCE_MS = 80;
@@ -58,6 +59,7 @@ export default class FindBar {
     if (id != null && window.tabAPI && typeof window.tabAPI.stopFindInPage === 'function') {
       window.tabAPI.stopFindInPage(id, clearSelection ? 'clearSelection' : 'keepSelection');
     }
+    if (clearSelection) KeyboardHolder.toPage();
     this._bounds.queue();
   }
 
@@ -98,7 +100,10 @@ export default class FindBar {
 
   static _focusInput() {
     const input = document.getElementById('findInput');
-    if (input) { input.focus(); input.select(); }
+    if (!input) return;
+    KeyboardHolder.toChrome();
+    input.focus();
+    input.select();
   }
 
   _query() {

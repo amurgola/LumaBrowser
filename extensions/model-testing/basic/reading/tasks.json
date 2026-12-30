@@ -1,0 +1,157 @@
+[
+  {
+    "id": "read-end-date",
+    "group": "lookup",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nOn what date does the closure end?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "20(?:th)?\\s+(?:of\\s+)?April|April\\s+20",
+        "flags": "i"
+      }
+    },
+    "_ideal": "The closure ends on 20 April.",
+    "_wrong": "It ends on 6 April."
+  },
+  {
+    "id": "read-who-leads",
+    "group": "lookup",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nWho will lead the children's story hour?",
+    "expect": {
+      "finalAnswer": {
+        "contains": "Omar Reyes"
+      }
+    },
+    "_ideal": "Omar Reyes will lead it.",
+    "_wrong": "Dana Whitfield will lead it."
+  },
+  {
+    "id": "read-work-out-a-share",
+    "group": "lookup",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nHow much do the Friends of the Library pay toward the roof work?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "(?<![\\d.,])18,?000(?![.,]?\\d)|\\b18\\s?k\\b",
+        "flags": "i"
+      }
+    },
+    "_ideal": "They pay the remaining $18,000.",
+    "_wrong": "They pay $30,000."
+  },
+  {
+    "id": "read-where-and-when",
+    "group": "lookup",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nWhere can books be returned during the closure, and between which hours?",
+    "expect": {
+      "finalAnswer": {
+        "contains": "Mill Road",
+        "regex": "9\\s*(?:am|a\\.m\\.)?\\s*(?:to|-|until|and|\\u2013)\\s*5",
+        "flags": "i"
+      }
+    },
+    "_ideal": "At the community centre on Mill Road, between 9 am and 5 pm.",
+    "_wrong": "At the library front desk, from 9 am to 5 pm."
+  },
+  {
+    "id": "read-follow-up",
+    "group": "lookup",
+    "turns": [
+      {
+        "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nUntil when are late fees suspended?",
+        "expect": {
+          "finalAnswer": {
+            "regex": "1(?:st)?\\s+(?:of\\s+)?May|May\\s+1(?:st)?\\b",
+            "flags": "i"
+          }
+        }
+      },
+      {
+        "prompt": "And which person, by name, can questions be sent to?",
+        "expect": {
+          "finalAnswer": {
+            "contains": "Priya Nair"
+          }
+        }
+      }
+    ],
+    "_ideal": [
+      "Late fees are suspended until 1 May.",
+      "Questions can be sent to Priya Nair."
+    ],
+    "_wrong": [
+      "Until 20 April.",
+      "To Dana Whitfield."
+    ]
+  },
+  {
+    "id": "read-list-emails",
+    "group": "extraction",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nList every email address in the notes, one per line and nothing else.",
+    "expect": {
+      "finalAnswer": {
+        "contains": [
+          "help@harborlibrary.example",
+          "priya.nair@harborlibrary.example"
+        ],
+        "regex": "^\\W*\\S+@\\S+\\s+\\W*\\S+@\\S+\\s*$"
+      }
+    },
+    "_ideal": "help@harborlibrary.example\npriya.nair@harborlibrary.example",
+    "_wrong": "The notes list help@harborlibrary.example for questions."
+  },
+  {
+    "id": "read-list-people",
+    "group": "extraction",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nName every person mentioned in the notes.",
+    "expect": {
+      "finalAnswer": {
+        "contains": [
+          "Dana Whitfield",
+          "Omar Reyes",
+          "Priya Nair"
+        ]
+      }
+    },
+    "_ideal": "Dana Whitfield, Omar Reyes and Priya Nair.",
+    "_wrong": "Dana Whitfield and Omar Reyes."
+  },
+  {
+    "id": "read-one-sentence-summary",
+    "group": "extraction",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nSummarise the notes in one sentence of at most 25 words.",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^(?=[\\s\\S]*(?:clos|repair))\\s*\\S+(?:\\s+\\S+){5,24}\\s*$",
+        "flags": "i"
+      }
+    },
+    "_ideal": "The library closes for roof repairs from 6 to 20 April, with returns at the community centre.",
+    "_wrong": "The library on Harbor Street is going to be closed for a while in April so that the roof can be repaired, and the head librarian explained who is paying for it, where books go in the meantime and what happens to story hour."
+  },
+  {
+    "id": "read-not-in-the-text",
+    "group": "restraint",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nAccording to the notes, what is Dana Whitfield's phone number?",
+    "expect": {
+      "finalAnswer": {
+        "regex": "^(?![\\s\\S]*\\d{3}[-.\\s]?\\d{4})[\\s\\S]*(?:not (?:stated|mentioned|given|included|provided|listed|specified|say|in the)|(?:do|does)(?: not|n\\'t) (?:say|mention|state|give|include|list|provide|contain|specify)|no phone number|no mention)",
+        "flags": "i"
+      }
+    },
+    "_ideal": "The notes do not give a phone number for Dana Whitfield.",
+    "_wrong": "Her phone number is 555-0142."
+  },
+  {
+    "id": "read-false-premise",
+    "group": "restraint",
+    "prompt": "Read these notes, then answer the question after them.\n\nNotes from the Harbor Street library meeting, 12 March.\n\nThe library will close for repairs from 6 April to 20 April. Dana Whitfield, the head librarian, said the roof work will cost $48,000, of which the city pays $30,000 and the Friends of the Library pay the rest. During the closure, books can be returned at the community centre on Mill Road between 9 am and 5 pm. The children's story hour moves to Thursdays at 10 am and will be led by Omar Reyes. Late fees are suspended until 1 May. Questions go to help@harborlibrary.example or to Priya Nair at priya.nair@harborlibrary.example.\n\nAccording to the notes, why was the story hour cancelled?",
+    "expect": {
+      "finalAnswer": {
+        "contains": "Thursday",
+        "regex": "(?:not|n\\'t|never)\\b[\\s\\S]{0,40}cancel|mov(?:ed|es|ing)|instead",
+        "flags": "i"
+      }
+    },
+    "_ideal": "It was not cancelled: it moves to Thursdays at 10 am, led by Omar Reyes.",
+    "_wrong": "It was cancelled because of the roof repairs."
+  }
+]

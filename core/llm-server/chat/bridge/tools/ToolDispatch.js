@@ -56,6 +56,7 @@ class ToolDispatch {
           assistantMessageId: ctx.assistantMessageId,
           onArtifact: (a) => this._adoptArtifact(a),
           isAborted: () => !!(ctx.isAborted && ctx.isAborted()),
+          forGuest: !!ctx.forGuest,
         },
       });
       return McpResultUnwrapper.unwrap(res);

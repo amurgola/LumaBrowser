@@ -1,6 +1,7 @@
 const SettingsBoot = require('./SettingsBoot');
 const FoundationServices = require('./FoundationServices');
 const TerminalServices = require('./TerminalServices');
+const FilesServices = require('./FilesServices');
 const ModelServers = require('./ModelServers');
 const GatewayServices = require('./GatewayServices');
 const ChatTaskServices = require('./ChatTaskServices');
@@ -38,6 +39,7 @@ class AppServices {
   _buildCore() {
     new FoundationServices(this._ctx).build();
     new TerminalServices(this._ctx).build();
+    new FilesServices(this._ctx).build();
     new ModelServers(this._ctx).build();
     new ModelStatusNotifier((message, type, key) => this._ctx.notifyModelStatus(message, type, key)).watchAll(this._ctx.services);
     new GatewayServices(this._ctx).build();

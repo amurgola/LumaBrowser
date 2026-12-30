@@ -14,7 +14,8 @@ the chat-wide Resonant owns the streaming answer inside it.
 
 ## Methods
 
-- `build()`: also installs the [CodeBlockBar](CodeBlockBar.md) and routes
+- `build()`: also installs the [CodeBlockBar](CodeBlockBar.md) and
+  [ReplyTables](../tables/ReplyTables.md) (reply tables drawn as grids) and routes
   scroller clicks to [TableSort](../turns/TableSort.md) (the turns' own buttons
   are bound in their views); scrolling and window
   resizes poke the [PreviewSlot](../turns/PreviewSlot.md).

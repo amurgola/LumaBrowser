@@ -118,17 +118,21 @@ class MainWorldScript {
     });
 
     // navigator.permissions.query({ name: 'notifications' }) tells the same story as Notification.permission.
+    // A Proxy over the native method, left on the prototype where the browser keeps it: a plain function set on
+    // navigator.permissions printed this script to any page that called toString on it, which bot checks do.
     try {
-      var perms = navigator.permissions;
-      if (perms && typeof perms.query === 'function') {
-        var originalQuery = perms.query.bind(perms);
-        perms.query = function(descriptor) {
-          return originalQuery(descriptor).then(function(status) {
-            if (!descriptor || descriptor.name !== 'notifications' || status.state === 'granted' || notificationsDenied) return status;
-            try { Object.defineProperty(status, 'state', { get: function() { return 'prompt'; } }); } catch (_) {}
-            return status;
-          });
-        };
+      var permissionsProto = window.Permissions && window.Permissions.prototype;
+      if (permissionsProto && typeof permissionsProto.query === 'function') {
+        permissionsProto.query = new Proxy(permissionsProto.query, {
+          apply: function(nativeQuery, self, args) {
+            var descriptor = args[0];
+            return Reflect.apply(nativeQuery, self, args).then(function(status) {
+              if (!descriptor || descriptor.name !== 'notifications' || status.state === 'granted' || notificationsDenied) return status;
+              try { Object.defineProperty(status, 'state', { get: function() { return 'prompt'; } }); } catch (_) {}
+              return status;
+            });
+          }
+        });
       }
     } catch (_) {}
   }

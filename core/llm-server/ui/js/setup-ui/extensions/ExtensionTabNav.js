@@ -28,7 +28,7 @@ export default class ExtensionTabNav {
 
   static GROUP_ORDER = ['integrations', 'developer'];
 
-  static BUILT_IN_VIEWS = ['settings', 'image', 'music', 'advanced'];
+  static BUILT_IN_VIEWS = ['settings', 'image', 'music', 'knowledge', 'advanced'];
 
   constructor(doc = document) {
     this._doc = doc;

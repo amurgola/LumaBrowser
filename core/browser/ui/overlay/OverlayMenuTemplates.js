@@ -25,7 +25,9 @@ export default class OverlayMenuTemplates {
 
   static HEADING = '<div class="bd-menu-heading" res-prop="label"></div>';
 
-  static MENU = '<div class="bd-context-menu" res-prop="rows" res-use="menuRow" res-use-by="kind"></div>';
+  static FIT = 'res-attr="{ style: maxHeight ? \'max-height:\' + maxHeight + \'px\' : null }"';
+
+  static MENU = `<div class="bd-context-menu" ${OverlayMenuTemplates.FIT} res-prop="rows" res-use="menuRow" res-use-by="kind"></div>`;
 
   static FOLDER_ROW = `<button class="bookmark-item" ${OverlayMenuTemplates.PICK} ${OverlayMenuTemplates.TIP} res-style="active ? 'bd-active' : ''" `
     + 'res-attr="{ \'data-bd-action\': action, \'data-bd-index\': index, \'aria-description\': title || null }">'
@@ -33,7 +35,7 @@ export default class OverlayMenuTemplates {
     + `<span class="bd-slot" res-display="!folder">${FaviconTemplates.ICON}</span>`
     + '<span class="bookmark-label" res-prop="label"></span></button>';
 
-  static FOLDER = '<div class="bd-folder-menu" res-prop="rows" res-use="folderRow" res-empty="folderEmpty"></div>';
+  static FOLDER = `<div class="bd-folder-menu" ${OverlayMenuTemplates.FIT} res-prop="rows" res-use="folderRow" res-empty="folderEmpty"></div>`;
 
   static FOLDER_EMPTY = '<div class="bd-folder-menu-empty">Empty folder</div>';
 

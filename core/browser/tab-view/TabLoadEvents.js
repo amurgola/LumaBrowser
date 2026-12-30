@@ -3,6 +3,7 @@ const TabHistory = require('./TabHistory');
 const HiddenTabState = require('./HiddenTabState');
 const PermissionManager = require('../PermissionManager');
 const FaviconCache = require('../FaviconCache');
+const ViewSource = require('../ViewSource');
 
 class TabLoadEvents {
   static HISTORY_LIMIT = 50;
@@ -69,7 +70,7 @@ class TabLoadEvents {
   }
 
   static _takeDisplayUrl(entry, url) {
-    if (!entry._renderedSourceUrl) return url;
+    if (!entry._renderedSourceUrl) return ViewSource.committedUrl(entry.webContents, url);
     const source = entry._renderedSourceUrl;
     entry._renderedSourceUrl = null;
     return source;

@@ -1,5 +1,5 @@
 const ChromeBrandList = require('./identity/ChromeBrandList');
-const WindowsPlatformVersion = require('./identity/WindowsPlatformVersion');
+const ChromePlatform = require('./identity/ChromePlatform');
 
 class ChromeIdentity {
   static ENGINE_FALLBACK_VERSION = '156.0.8078.159';
@@ -11,8 +11,10 @@ class ChromeIdentity {
   static BRANDS = ChromeBrandList.build(ChromeIdentity.SEED, ChromeIdentity.CHROME_VERSION, '');
   static FULL_VERSION_BRANDS = ChromeBrandList.build(ChromeIdentity.SEED, ChromeIdentity.CHROME_FULL_VERSION, '.0.0.0');
 
+  static PLATFORM = ChromePlatform.forHost();
+
   static USER_AGENT =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+    `Mozilla/5.0 (${ChromeIdentity.PLATFORM.userAgentToken}) AppleWebKit/537.36 ` +
     `(KHTML, like Gecko) Chrome/${ChromeIdentity.CHROME_REDUCED_VERSION} Safari/537.36`;
 
   static ARCHITECTURE = process.arch === 'arm64' ? 'arm' : 'x86';
@@ -21,7 +23,7 @@ class ChromeIdentity {
   static LOW_ENTROPY_HEADERS = {
     'Sec-CH-UA': ChromeBrandList.toHeader(ChromeIdentity.BRANDS),
     'Sec-CH-UA-Mobile': '?0',
-    'Sec-CH-UA-Platform': '"Windows"',
+    'Sec-CH-UA-Platform': `"${ChromeIdentity.PLATFORM.hintName}"`,
   };
 
   static _platformVersion = null;
@@ -29,7 +31,7 @@ class ChromeIdentity {
   static _uaMetadata = null;
 
   static get PLATFORM_VERSION() {
-    if (ChromeIdentity._platformVersion === null) ChromeIdentity._platformVersion = WindowsPlatformVersion.detect();
+    if (ChromeIdentity._platformVersion === null) ChromeIdentity._platformVersion = ChromePlatform.version();
     return ChromeIdentity._platformVersion;
   }
 
@@ -55,7 +57,7 @@ class ChromeIdentity {
         brands: ChromeIdentity.BRANDS,
         fullVersionList: ChromeIdentity.FULL_VERSION_BRANDS,
         fullVersion: ChromeIdentity.CHROME_FULL_VERSION,
-        platform: 'Windows',
+        platform: ChromeIdentity.PLATFORM.hintName,
         platformVersion: ChromeIdentity.PLATFORM_VERSION,
         architecture: ChromeIdentity.ARCHITECTURE,
         model: '',
@@ -94,7 +96,6 @@ class ChromeIdentity {
     return {
       userAgent: ChromeIdentity.USER_AGENT,
       acceptLanguage: ChromeIdentity.acceptLanguage(),
-      platform: 'Win32',
       userAgentMetadata: ChromeIdentity.UA_METADATA,
     };
   }
@@ -108,6 +109,6 @@ class ChromeIdentity {
   }
 }
 
-WindowsPlatformVersion.prefetch().catch(() => {});
+ChromePlatform.prefetchVersion().catch(() => {});
 
 module.exports = ChromeIdentity;

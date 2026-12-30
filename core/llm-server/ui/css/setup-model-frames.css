@@ -52,17 +52,7 @@
 .model-frame-pin select {
     min-height: 28px;
     padding: 2px var(--space-2);
-    font-family: inherit;
     font-size: var(--text-sm);
-    color: var(--text-primary);
-    background: var(--surface-input);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-}
-.model-frame-pin select:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: var(--focus-ring);
 }
 .model-frame-pin-status {
     font-size: var(--text-sm);

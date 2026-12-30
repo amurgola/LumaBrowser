@@ -32,6 +32,12 @@ export default class ViewBoundsReporter {
     return this._lastSent;
   }
 
+  get pageBox() {
+    if (!this._lastSent) return null;
+    const { x, y, width, height } = this._lastSent;
+    return { left: x, top: y, right: x + width, bottom: y + height };
+  }
+
   queue() {
     if (this._scheduled) return;
     this._scheduled = true;

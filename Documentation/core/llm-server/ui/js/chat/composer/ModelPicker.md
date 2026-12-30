@@ -81,3 +81,25 @@ Rows with `role: 'helper'` (the resident helper model) are left out of the provi
   The suffix "(shared)" is gone from the picker, the pill and the landing line.
 - The landing's status line reads "<model> runs on <computer>, on your network. The connection is encrypted." for a
   paired computer's model (`_peerLine`), next to the existing local and provider forms.
+
+## Filter, keys and focus (2026-12-30)
+
+The open picker answers as the shared dropdown does ([SelectMenu](../../select/SelectMenu.md)); it stays a class of its
+own because its rows hold more than an option can (profiles, context sizes, Tune, Detect settings).
+
+- From eight models up a filter box sits over the rows, with the shared dropdown's classes
+  (`.luma-select-menu-filter`, `.luma-select-menu-input`). What it keeps is decided by
+  [ModelPickerOptions](ModelPickerOptions.md), and drawn by [ModelPickerCursor](ModelPickerCursor.md). The popover may
+  get shorter while filtered, not narrower.
+- One row is filled (`.is-active`), the highlighted one; the arrow keys, Page Up and Page Down and the pointer all move
+  it. The model in use says "In use". Enter picks the highlighted model or profile (`selectRef`), Escape closes the
+  picker only (the gear stays open, a running reply goes on). Tab is left to the browser: it leads to the rows' own
+  buttons, and Enter or Space on one of them presses it.
+- On opening, the focus goes to the filter box (or to the list without one); after a pick, Escape or a click on nothing
+  in particular it goes to the composer (`_returnFocus`). On a touch-only device the focus is not moved, so the
+  on-screen keyboard stays down.
+- The popover lives inside the button that opens it. `ModelPicker.LIST` is one box (`.cm-model-pick-body`) that stops
+  clicks and keys; the handlers are not on the popover element, because a mounted view's host is still an element of
+  the outer view, and the gear's redraw would bind them to its own handlers. A released space in the filter box is
+  cancelled (`_onKeyUp`), or the browser would press that outer button.
+- Roles: `listbox`, `option`, `aria-selected`, and `aria-activedescendant` on the box and the list.

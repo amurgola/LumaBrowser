@@ -137,6 +137,19 @@ Rules:
 - **Settings rows:** label on the left (13px/500) with optional helper text under it (12px, `--text-secondary`), and the control right-aligned. Rows are separated by `--border-soft` hairlines inside a group. A group has a 15px/600 title above it and no box around each row. Advanced options collapse behind a plain "Advanced" disclosure.
 - **Settings pages:** a tab is one subject a person would name ("Privacy & permissions", "Editors & agents"), short enough to read in one or two screens; the sidebar groups tabs under quiet labels and keeps "Jump to a setting" at the top. Rows people change often stay in view. A set-once group (installers, allow-lists, long lists of paired things) is a fold group (ui/shell/settings/general/FoldGroups.md): one line with its title and a few words on its state, opened by the user or by something that needs attention. Buttons are state-driven: offer Install, Update or Connect only when there is something to do, and keep the rare action (Remove, Reinstall) quiet. A list of configured things (providers) is compact rows that open in place, with the ones that still need setting up open; adding one is the list's last row (`.gs-add-row`, dashed), which opens its form in place, and a choice between kinds of thing is a row of radio cards (`.gs-choice`). Sidebar groups are parted by a hairline, and the group label is smaller and heavier than a tab.
 - **Extension lists:** every Settings > Extensions pane draws extensions with `ExtCard` (core/shell/ui/settings/ExtCard.md): one bordered card per extension, a single folded line (active checkbox, icon or initial, name and version, one-line summary, a state word, one primary action, chevron) and a sunken tray for the rest. Checked means active, as in the tools lists. Offer Update only when a newer version is known; otherwise Reinstall lives in the tray.
+- **Dropdowns:** a choice of one value from a list is a native `<select>`, and its opened list is the app's own
+  ([SelectMenu](../core/llm-server/ui/js/select/SelectMenu.md)), never the system's and never a hand-built copy.
+  - The closed control has the fill, border and size of the text boxes beside it, the shared stroked arrow, and the
+    focus ring while its list is open. New markup uses `.luma-field-select` (or sits in a `.luma-field`).
+  - The list is a level 2 surface against its control, as wide as the control or its longest row. Rows are 28px with
+    `--radius-md`; the cursor is `--bg-elevated`; the selected option carries a check in the accent, the one place
+    the accent appears. Group names are quiet headings, not rows.
+  - A list of eight or more options has a filter box; a shorter one answers a typed letter. Arrows never choose:
+    Enter or a click does.
+  - An option's `title` is its note, shown under the list while the cursor is on that option. Do not put the note
+    in the label.
+  - A picker with rows a select cannot express (the composer's model picker) keeps its own rows and takes the same
+    filter box, keys and cursor.
 - **Badges:** only when they carry state the user acts on. Neutral by default (`--bg-surface-2` fill, `--text-secondary`, 11px, `--radius-sm`); status color only for warnings and errors. Counts are plain text, not pills.
 - **Navigation:**
   - The selected item gets an `--bg-surface-2` fill and primary text.

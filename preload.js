@@ -163,7 +163,11 @@ try {
     focusChrome: () => ipcRenderer.invoke('tab-view:focus-chrome'),
     focusPage: () => ipcRenderer.invoke('tab-view:focus-page'),
     setPinned: (tabId, pinned) => ipcRenderer.invoke('tab-view:set-pinned', tabId, pinned),
+    rename: (tabId, name) => ipcRenderer.invoke('tab-view:rename', tabId, name),
+    getPictureInPicture: (tabId) => ipcRenderer.invoke('tab-view:pip-state', tabId),
+    togglePictureInPicture: (tabId) => ipcRenderer.invoke('tab-view:pip-toggle', tabId),
     print: (tabId) => ipcRenderer.invoke('tab-view:print', tabId),
+    runPageCommand: (tabId, command) => ipcRenderer.invoke('tab-view:page-command', tabId, command),
     toggleDevTools: (tabId) => ipcRenderer.invoke('tab-view:toggle-devtools', tabId),
     openBlockedPopup: (tabId, index) => ipcRenderer.invoke('tab-view:popup-open', tabId, index),
     allowPopups: (tabId) => ipcRenderer.invoke('tab-view:popup-allow-site', tabId),
@@ -173,6 +177,11 @@ try {
       const listener = (_e, payload) => cb(payload);
       ipcRenderer.on('tab-view:found-in-page', listener);
       return () => ipcRenderer.removeListener('tab-view:found-in-page', listener);
+    },
+    onLinkTarget: (cb) => {
+      const listener = (_e, payload) => cb(payload);
+      ipcRenderer.on('tab-view:link-target', listener);
+      return () => ipcRenderer.removeListener('tab-view:link-target', listener);
     },
     onAccelerator: (cb) => {
       const listener = (_e, payload) => cb(payload);
@@ -195,6 +204,7 @@ try {
       return () => ipcRenderer.removeListener('tab-view:downloads-changed', listener);
     },
     openDownloadsPage: () => ipcRenderer.invoke('core.downloads.openPage'),
+    openFilesPage: (path) => ipcRenderer.invoke('core.files.openPage', { path: path || null }),
     onMoved: (cb) => {
       const listener = (_e, payload) => cb(payload);
       ipcRenderer.on('tab:moved', listener);
@@ -291,6 +301,11 @@ try {
     onState: pushedEvent('site-setup:state'),
   });
 
+  contextBridge.exposeInMainWorld('httpAuthAPI', {
+    state: (tabId) => ipcRenderer.invoke('core.httpAuth.state', tabId),
+    onState: pushedEvent('http-auth:state'),
+  });
+
   contextBridge.exposeInMainWorld('bookmarksAPI', {
     getTree: () => ipcRenderer.invoke('bookmarks:get-tree'),
     add: (payload) => ipcRenderer.invoke('bookmarks:add', payload),
@@ -300,6 +315,8 @@ try {
     remove: (id) => ipcRenderer.invoke('bookmarks:remove', id),
     isBookmarked: (url) => ipcRenderer.invoke('bookmarks:is-bookmarked', url),
     toggleUrl: (url, title) => ipcRenderer.invoke('bookmarks:toggle-url', url, title),
+    importFile: () => ipcRenderer.invoke('bookmarks:import-file'),
+    exportFile: () => ipcRenderer.invoke('bookmarks:export-file'),
     onChanged: (cb) => {
       const listener = () => cb();
       ipcRenderer.on('bookmarks:changed', listener);
@@ -336,6 +353,8 @@ try {
     getSearchEngine: () => ipcRenderer.invoke('settings:get-search-engine'),
     setSearchEngine: (id) => ipcRenderer.invoke('settings:set-search-engine', id),
     listSearchEngines: () => ipcRenderer.invoke('settings:list-search-engines'),
+    saveSearchEngine: (engine) => ipcRenderer.invoke('settings:save-search-engine', engine),
+    removeSearchEngine: (id) => ipcRenderer.invoke('settings:remove-search-engine', id),
     searchUrl: (query) => ipcRenderer.invoke('settings:search-url', query),
   });
 
